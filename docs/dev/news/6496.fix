@@ -1,0 +1,1 @@
+In Python, `==` and `!=` on references, datatype equality on reference fields, and the non-null check of bound variables now use identity (`is`), so an extern class that defines `__eq__` no longer changes their result
