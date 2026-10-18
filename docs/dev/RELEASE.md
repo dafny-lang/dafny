@@ -20,19 +20,25 @@
    branch>` (`--source-branch` is optional and defaults to 'master')
    from the root of the repository. The script will check that the
    repository is in a good state, create and check out a new release
-   branch, update `Source/Directory.Build.props` and `RELEASE_NOTES.md`.
+   branch, update `Source/Directory.Build.props` and `RELEASE_NOTES.md`,
+   commit the changes, and push the branch.
 
 1. You don't need to update the version number as the patch number
    is already set for the next release. However, if you wish to change the
    minor or major version, see [VERSIONBUMP.md](VERSIONBUMP.md)
 
+1. Wait for the "Release branch deep tests" run on the release branch's last
+   commit to pass; `prepare` prints a link to the runs. Each push to the branch
+   starts a run of the tests that the release tag will have to pass. If the
+   run fails, re-run its failed jobs, or push fixes to the release branch.
+
 1. Run `./Scripts/prepare_release.py $VER
    release` from the root of the repository. The script will tag the
-   current commit and push it. A
+   release branch and push the tag. A
    GitHub action will automatically run in reaction to the tag being
    pushed, which will run the deep integration test suite,
-   build the artifacts and reference manual,
-   publish artifacts to nuget.org, and then
+   publish the NuGet packages to nuget.org,
+   build the artifacts and reference manual, and then
    create a draft GitHub release. You can find and watch the progress of
    this workflow at <https://github.com/dafny-lang/dafny/actions>.
 
@@ -49,7 +55,7 @@
 1. We are going to merge the release branch into master to take into account
    any fix that was implemented there, and also update the version number.
    With the release branch checked out, run `./Scripts/prepare_release.py
-   $NEXT_VER set-next version` to set the version number for the next
+   $NEXT_VER set-next-version` to set the version number for the next
    release, where `$NEXT_VER` is `$VER` with the patch incremented.
    Then follow the instructions [VERSIONBUMP.md](VERSIONBUMP.md) to keep Dafny
    up-to-date with the new version number.
@@ -81,18 +87,26 @@
    code. It will just install Dafny from Homebrew and run it on some
    examples.
 
+1. Announce the new release to the world.
+
 If something goes wrong with the `prepare` step:
 
-- Remove the release commit (`git reset --hard HEAD~1`)
+- If `prepare` failed after its checks passed, undo its changes:
+  `git reset --hard HEAD~1` if `git log -1` shows the `Release Dafny $VER`
+  commit, and `git reset --hard` otherwise.
 - Commit fixes
 - Re-run the `prepare` step; the script will recognize the `release-` branch and will not recreate it.
 
 If something goes wrong with the `release` step:
+- If a job only flaked, re-run the failed jobs of the tag's workflow and skip
+  the steps below.
+- nuget.org never replaces a version: if it already has `$VER`, a fix that
+  changes the NuGet packages needs the next patch version. Other fixes can
+  follow the steps below.
 - Delete the local tag: `git tag -d vA.B.C`
 - Delete the remote tag: `git push --delete origin vA.B.C`
-- Return to the `prepare` step.
-
-1. Announce the new release to the world.
+- Push any fixes to the release branch, wait for its deep tests to pass, and
+  run `release` again.
 
 ## Updating Dafny on Homebrew
 
@@ -135,8 +149,8 @@ with git commands and concepts is helpful.
    so check that the formula's `depends_on "dotnet@..."` matches it
    (`dotnet@10` for SDK 10.0.x) and change it if not.
 
-3. Expect comments from the reviewers. If changes are needed, do 4-6
-   again. Eventually the reviewers will accept and merge the PR.
+3. Expect comments from the reviewers. If changes are needed, push them to the
+   pull request's branch. Eventually the reviewers will accept and merge the PR.
 
 4. Test the installation by running
 
