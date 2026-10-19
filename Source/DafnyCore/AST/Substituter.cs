@@ -823,16 +823,17 @@ namespace Microsoft.Dafny {
         var s = (ForallStmt)stmt;
         var newBoundVars = CreateBoundVarSubstitutions(s.BoundVars, false);
         var body = SubstStmt(s.Body);
-        // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.Vars)
-        foreach (var bv in s.BoundVars) {
-          substMap.Remove(bv);
-        }
 
         // Put things together
         var rr = new ForallStmt(s.Origin, newBoundVars, SubstAttributes(s.Attributes), Substitute(s.Range), s.Ens.ConvertAll(SubstMayBeFreeExpr), body);
         rr.Kind = s.Kind;
         rr.CanConvert = s.CanConvert;
         rr.Bounds = SubstituteBoundedPoolList(s.Bounds);
+        // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.Vars)
+        foreach (var bv in s.BoundVars) {
+          substMap.Remove(bv);
+        }
+        // after the undo, since these quantify over s.BoundVars themselves
         if (s.EffectiveEnsuresClauses != null) {
           rr.EffectiveEnsuresClauses = s.EffectiveEnsuresClauses.ConvertAll(Substitute);
         }
@@ -901,7 +902,8 @@ namespace Microsoft.Dafny {
         Contract.Assert(false); throw new Cce.UnreachableException();  // unexpected statement
       }
 
-      r.Attributes = SubstAttributes(stmt.Attributes);
+      // a forall statement's attributes, set above, can mention its variables, which are out of scope here
+      r.Attributes ??= SubstAttributes(stmt.Attributes);
       r.IsGhost = stmt.IsGhost;
       if (stmt is LabeledStatement labelledStatement2) {
         ((LabeledStatement)r).Labels = labelledStatement2.Labels.ToList();
@@ -1044,7 +1046,9 @@ namespace Microsoft.Dafny {
     /// Substitution in a comprehension expression. 
     /// Parameter 'forceSubstituteOfBoundVars' should be set to false if and only if
     /// the expression is a binding guard, in which case a bound variable is introduced.
-    /// Such a variable must not be substituted. 
+    /// Such a variable must not be substituted. If it is renamed anyway, say because its type changes, the
+    /// guarded statements use the new one too, so its entry stays in substMap, as a local variable's does,
+    /// until the enclosing block restores substMap.
     /// </summary>
     protected Expression SubstituteComprehensionExpr(ComprehensionExpr expr, bool forceSubstituteOfBoundVars) {
 
@@ -1088,12 +1092,16 @@ namespace Microsoft.Dafny {
           Contract.Assert(false); // unexpected ComprehensionExpr
         }
 
+        // Substitute sets the type of what it returns, but a statement's binding guard comes here directly
+        newExpr.Type = e.Type.Subst(typeMap);
         ((ComprehensionExpr)newExpr).Bounds = newBounds;
       }
 
       // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.BoundVars)
-      foreach (var bv in e.BoundVars) {
-        substMap.Remove(bv);
+      if (forceSubstituteOfBoundVars) {
+        foreach (var bv in e.BoundVars) {
+          substMap.Remove(bv);
+        }
       }
 
       return newExpr;
