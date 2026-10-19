@@ -902,6 +902,12 @@ public abstract class Type : NodeWithOrigin {
   public bool MayInvolveInfiniteCollection => MayInvolve(t => t is SetType { Finite: false } or MapType { Finite: false }, null);
 
   /// <summary>
+  /// True if values of this type may contain an ORDINAL, so that there may be as many of them as there
+  /// are ordinals. That includes any type that may stand for such a type.
+  /// </summary>
+  public bool MayInvolveOrdinal => MayInvolve(t => t.IsBigOrdinalType, null);
+
+  /// <summary>
   /// True if values of this type may contain a value of a type that satisfies "isBase", including through
   /// a type that may stand for one. "visitedDatatypes" plays the same role as in ComputeMayInvolveReferences,
   /// where it is documented.
