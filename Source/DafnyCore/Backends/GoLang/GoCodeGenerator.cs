@@ -66,6 +66,7 @@ namespace Microsoft.Dafny.Compilers {
     private ModuleDefinition CurrentModule;
     private ConcreteSyntaxTree RootImportWriter;
     private ConcreteSyntaxTree RootImportDummyWriter;
+    private ConcreteSyntaxTree ModuleInitWriter;
 
     private string MainModuleName;
     private static List<Import> StandardImports = [
@@ -209,6 +210,7 @@ namespace Microsoft.Dafny.Compilers {
       string libraryName /*?*/, Attributes moduleAttributes, ConcreteSyntaxTree wr) {
       if (isDefault) {
         // Fold the default module into the main module
+        ModuleInitWriter = wr.Fork();
         return wr;
       }
 
@@ -226,6 +228,7 @@ namespace Microsoft.Dafny.Compilers {
       var filename = string.Format("{0}/{0}.go", import.Path);
       var w = wr.NewFile(filename);
       EmitModuleHeader(w);
+      ModuleInitWriter = w.Fork();
 
       import.Path = goModuleName + import.Path;
       AddImport(module, import);
@@ -273,8 +276,33 @@ namespace Microsoft.Dafny.Compilers {
     }
 
     protected override void FinishModule() {
+      // An extern module's emitted code is replaced by its Go file, or is the runtime's
+      if (CurrentModule?.IsExtern(Options) != true) {
+        // The extern classes, and the classes of extern modules, whose Go files replace what Dafny emits, of this
+        // module and those before it. Registering an extern class that Dafny emits anyway is harmless, since
+        // AreEqual tries EqualsGeneric first. Every module registers them, as a Go program may use Dafny modules
+        // as a library, without a Dafny main package.
+        var types = ModuleImports
+          .SelectMany(import => import.Key.TopLevelDecls.OfType<ClassDecl>()
+            .Where(cl => import.Key.IsExtern(Options) || cl.IsExtern(Options))
+            .Select(cl => GoTypeName(cl, import.Value.Path)))
+          .Distinct().Order(StringComparer.Ordinal).ToList();
+        if (types.Count != 0) {
+          var wInit = ModuleInitWriter.NewBlock("func init()");
+          foreach (var type in types) {
+            wInit.WriteLine($"{HelperModulePrefix}RegisterReferenceType({type})");
+          }
+        }
+      }
+      ModuleInitWriter = null;
       CurrentModule = null;
       ModuleName = MainModuleName;
+    }
+
+    // The quoted package path and name of the class's Go type, which keeps an extern name unprotected
+    private string GoTypeName(ClassDecl cl, string path) {
+      var name = cl.IsExtern(Options) ? cl.GetCompileName(Options) : IdName(cl);
+      return $"\"{path}\", \"{name}\"";
     }
 
     private void AddImport(ModuleDefinition module, Import import) {

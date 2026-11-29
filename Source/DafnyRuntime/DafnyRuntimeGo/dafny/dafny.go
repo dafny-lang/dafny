@@ -43,10 +43,24 @@ type EqualsGeneric interface {
 	EqualsGeneric(other interface{}) bool
 }
 
+type typeName struct{ pkgPath, name string }
+
+var referenceTypes = map[typeName]bool{}
+
+// RegisterReferenceType makes AreEqual compare pointers to the named type, a
+// class implemented outside Dafny, by identity: Go does not allow declaring an
+// EqualsGeneric method on another package's type. Naming the type, rather than
+// passing one, spares the caller an import of its package, which may not
+// define the type or may import the caller. It must only be called during
+// package initialization.
+func RegisterReferenceType(pkgPath, name string) {
+	referenceTypes[typeName{pkgPath, name}] = true
+}
+
 // AreEqual compares two values for equality in a generic way.  Besides the
 // refl.DeepEqual logic (to which this method defers as a last resort), the
-// values are handled intelligently if their type is refl.Value or any type that
-// implements the EqualsGeneric interface.
+// values are handled intelligently if their type is refl.Value, any type that
+// implements the EqualsGeneric interface, or a registered reference type.
 func AreEqual(x, y interface{}) bool {
 	if IsDafnyNull(x) {
 		return IsDafnyNull(y)
@@ -64,6 +78,9 @@ func AreEqual(x, y interface{}) bool {
 	case EqualsGeneric:
 		return x.EqualsGeneric(y)
 	default:
+		if t := refl.TypeOf(x); t.Kind() == refl.Ptr && referenceTypes[typeName{t.Elem().PkgPath(), t.Elem().Name()}] {
+			return x == y
+		}
 		return refl.DeepEqual(x, y)
 	}
 }
