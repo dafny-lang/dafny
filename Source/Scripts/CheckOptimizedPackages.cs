@@ -36,6 +36,10 @@ public static class CheckOptimizedPackages {
         }
       }
     }
+    if (assemblies == 0) {
+      Console.Error.WriteLine("No package has an assembly in its lib folder");
+      return 1;
+    }
     Console.WriteLine($"{assemblies - unoptimized} of {assemblies} assemblies were compiled with optimizations");
     return unoptimized == 0 ? 0 : 1;
   }
