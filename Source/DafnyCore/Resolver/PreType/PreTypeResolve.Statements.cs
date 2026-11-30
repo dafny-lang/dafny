@@ -956,7 +956,7 @@ namespace Microsoft.Dafny {
 
         lhsExtract = s.Lhss[0];
         var lhsResolved = lhsExtract.Resolved;
-        // Make a new unresolved expression
+        // A select case takes the original LHS's pre-type, which marks it resolved, so its errors aren't reported again.
         if (lhsResolved is MemberSelectExpr lexr) {
           Expression id = Expression.AsThis(lexr.Obj) != null ? lexr.Obj : resolver.makeTemp("recv", s, resolutionContext, lexr.Obj);
           var lex = lhsExtract as ExprDotName; // might be just a NameSegment
@@ -967,9 +967,9 @@ namespace Microsoft.Dafny {
             return;
           }
           Expression id = resolver.makeTemp("recv", s, resolutionContext, lseq.Seq);
-          Expression id0 = id0 = resolver.makeTemp("idx", s, resolutionContext, lseq.E0);
+          Expression id0 = resolver.makeTemp("idx", s, resolutionContext, lseq.E0);
           lhsExtract = new SeqSelectExpr(lseq.Origin, lseq.SelectOne, id, id0, null, lseq.CloseParen);
-          lhsExtract.Type = lseq.Type;
+          lhsExtract.PreType = lseq.PreType;
         } else if (lhsResolved is MultiSelectExpr lmulti) {
           Expression id = resolver.makeTemp("recv", s, resolutionContext, lmulti.Array);
           var idxs = new List<Expression>();
@@ -978,7 +978,7 @@ namespace Microsoft.Dafny {
             idxs.Add(idx);
           }
           lhsExtract = new MultiSelectExpr(lmulti.Origin, id, idxs);
-          lhsExtract.Type = lmulti.Type;
+          lhsExtract.PreType = lmulti.PreType;
         } else if (lhsResolved is IdentifierExpr) {
           // do nothing
         } else if (lhsResolved == null) {
