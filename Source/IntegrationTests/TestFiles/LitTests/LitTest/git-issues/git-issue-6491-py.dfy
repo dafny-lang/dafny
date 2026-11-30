@@ -25,8 +25,7 @@ method Main() {
   assert W(a) != W(b);
   print W(a) != W(b), "\n";
 
-  var s := [a];
-  assert a in s;
+  var s := {a};
   assert exists x: BoxPkg.Box :: x in s;
   print exists x: BoxPkg.Box :: x in s, "\n"; // compiled with a check that x is not null
 }
