@@ -17,6 +17,9 @@ method Main() {
   var b := new BoxPkg.Box();
   assert a != b;
   print a == b, " ", a != b, "\n";
+  var n: BoxPkg.Box? := a;
+  assert n != null;
+  print n != null, " ", null != n, "\n"; // None != n falls back to n.__ne__(None)
   assert D(a, 0) != D(b, 0);
   print D(a, 0) != D(b, 0), "\n";
   assert W(a) != W(b);
