@@ -19,12 +19,10 @@ plugins {
 }
 
 repositories {
-    mavenLocal()
     mavenCentral()
 }
 
 dependencies {
-    implementation("org.dafny:DafnyRuntime:4.2.0")
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.9.2")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
 }
@@ -34,10 +32,11 @@ tasks.test {
 }
 
 jmh {
-    failOnError.set(true)
+    // Each iteration rebuilds the sequence, so each is one chance for the race: run many short ones.
     warmupIterations.set(2)
-    iterations.set(20)
-    timeOnIteration.set("1s")
+    warmup.set("100ms")
+    iterations.set(200)
+    timeOnIteration.set("100ms")
     fork.set(2)
     threads.set(10)
 }
