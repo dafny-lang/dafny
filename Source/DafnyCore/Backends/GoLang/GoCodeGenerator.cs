@@ -276,12 +276,10 @@ namespace Microsoft.Dafny.Compilers {
     }
 
     protected override void FinishModule() {
-      // An extern module's emitted code is replaced by its Go file, or is the runtime's
+      // An extern module's Go file replaces this code, except for the runtime's, whose classes have EqualsGeneric
       if (CurrentModule?.IsExtern(Options) != true) {
-        // The extern classes, and the classes of extern modules, whose Go files replace what Dafny emits, of this
-        // module and those before it. Registering an extern class that Dafny emits anyway is harmless, since
-        // AreEqual tries EqualsGeneric first. Every module registers them, as a Go program may use Dafny modules
-        // as a library, without a Dafny main package.
+        // Even extern classes with compiled members: Dafny emits nothing for a module it does not compile. Every
+        // module registers them, as a Go program may use Dafny modules as a library, without a Dafny main package.
         var types = ModuleImports
           .SelectMany(import => import.Key.TopLevelDecls.OfType<ClassDecl>()
             .Where(cl => import.Key.IsExtern(Options) || cl.IsExtern(Options))
@@ -299,7 +297,7 @@ namespace Microsoft.Dafny.Compilers {
       ModuleName = MainModuleName;
     }
 
-    // The quoted package path and name of the class's Go type, which keeps an extern name unprotected
+    // As in UserDefinedTypeName, an extern class keeps its name unprotected
     private string GoTypeName(ClassDecl cl, string path) {
       var name = cl.IsExtern(Options) ? cl.GetCompileName(Options) : IdName(cl);
       return $"\"{path}\", \"{name}\"";
