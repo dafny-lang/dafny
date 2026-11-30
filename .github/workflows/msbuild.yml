@@ -60,7 +60,7 @@ jobs:
     - name: Create NuGet package (just to make sure it works)
       run: dotnet pack -c Release dafny/Source/Dafny.sln
     - name: Check that the packaged libraries are optimized
-      run: dotnet run --project dafny/Source/Scripts -c Release --no-build -- check-optimized-packages dafny/Binaries/*.nupkg
+      run: dotnet run --project dafny/Source/Scripts --no-build -- check-optimized-packages dafny/Binaries/*.nupkg
     - name: Check uniformity of integration tests that exercise backends
       run: DAFNY_INTEGRATION_TESTS_MODE=uniformity-check dotnet test dafny/Source/IntegrationTests
 
