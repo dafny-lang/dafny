@@ -22,7 +22,8 @@ public static class CheckOptimizedPackages {
     var unoptimized = 0;
     foreach (var package in packages) {
       using var archive = ZipFile.OpenRead(package.FullName);
-      foreach (var entry in archive.Entries.Where(e => e.FullName.StartsWith("lib/") && e.FullName.EndsWith(".dll"))) {
+      foreach (var entry in archive.Entries.Where(e => e.FullName.StartsWith("lib/", StringComparison.Ordinal) &&
+                                                       e.FullName.EndsWith(".dll", StringComparison.Ordinal))) {
         using var assembly = new MemoryStream();
         using (var entryStream = entry.Open()) {
           entryStream.CopyTo(assembly);
@@ -30,8 +31,10 @@ public static class CheckOptimizedPackages {
         assembly.Position = 0;
         using var reader = new PEReader(assembly);
         assemblies++;
-        if (DisablesOptimizations(reader.GetMetadataReader())) {
-          Console.Error.WriteLine($"{package.Name}: {entry.FullName} was compiled without optimizations");
+        var modes = GetDebuggingModes(reader.GetMetadataReader());
+        if (modes == null || modes.Value.HasFlag(DebuggableAttribute.DebuggingModes.DisableOptimizations)) {
+          var problem = modes == null ? "has no DebuggableAttribute" : "was compiled without optimizations";
+          Console.Error.WriteLine($"{package.Name}: {entry.FullName} {problem}");
           unoptimized++;
         }
       }
@@ -44,7 +47,7 @@ public static class CheckOptimizedPackages {
     return unoptimized == 0 ? 0 : 1;
   }
 
-  private static bool DisablesOptimizations(MetadataReader metadata) {
+  private static DebuggableAttribute.DebuggingModes? GetDebuggingModes(MetadataReader metadata) {
     foreach (var handle in metadata.GetAssemblyDefinition().GetCustomAttributes()) {
       var attribute = metadata.GetCustomAttribute(handle);
       if (attribute.Constructor.Kind != HandleKind.MemberReference) {
@@ -58,8 +61,8 @@ public static class CheckOptimizedPackages {
       var value = metadata.GetBlobReader(attribute.Value);
       value.ReadUInt16(); // prolog
       // The C# compiler uses the DebuggableAttribute(DebuggingModes) constructor.
-      return ((DebuggableAttribute.DebuggingModes)value.ReadInt32()).HasFlag(DebuggableAttribute.DebuggingModes.DisableOptimizations);
+      return (DebuggableAttribute.DebuggingModes)value.ReadInt32();
     }
-    return false;
+    return null;
   }
 }
