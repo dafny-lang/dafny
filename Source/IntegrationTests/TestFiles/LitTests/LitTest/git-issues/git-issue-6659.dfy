@@ -48,9 +48,9 @@ module Predicates {
     exists t: List<Hidden.Tree> :: t < s && BelowAHiddenList(t)
   }
 
-  // Legal: a value without an imap or iset has finitely many values below it
-  greatest predicate BelowAList[nat](s: List<int>) {
-    exists t :: t < s && BelowAList(t)
+  // Legal: a value without an imap or iset has finitely many values below it, so a bound below one suffices
+  greatest predicate BelowAList[nat](s: List<int>, b: Bag) {
+    exists t: List<int> :: t < b && t < s && BelowAList(t, b)
   }
 }
 

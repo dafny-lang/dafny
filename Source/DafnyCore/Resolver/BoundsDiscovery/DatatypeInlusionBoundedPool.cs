@@ -16,7 +16,7 @@ public class DatatypeInclusionBoundedPool : BoundedPool {
 
   public override PoolVirtues Virtues =>
     (IsFinite ? PoolVirtues.Finite : PoolVirtues.None) | PoolVirtues.IndependentOfAlloc | PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc;
-  public override int Preference() => 2;
+  public override int Preference() => IsFinite ? 2 : 1;
   public override BoundedPool Clone(Cloner cloner) {
     return this;
   }

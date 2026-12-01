@@ -38,9 +38,10 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
   /// 0: OlderBoundedPool
   ///
   /// 1: WiggleWaggleBound
+  /// 1: DatatypeInclusionBoundedPool that is not finite
   ///
   /// 2: SuperSetBoundedPool
-  /// 2: DatatypeInclusionBoundedPool
+  /// 2: DatatypeInclusionBoundedPool that is finite
   ///
   /// 3: SubSetBoundedPool
   ///
