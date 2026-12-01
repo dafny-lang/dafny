@@ -1,4 +1,4 @@
-// RUN: %resolve "%s"
+// RUN: %testDafnyForEachResolver "%s"
 
 module A {
   datatype D = X | Y
