@@ -473,12 +473,12 @@ namespace Microsoft.Dafny {
             break;
           case BinaryExpr.ResolvedOpcode.RankLt:
             if (whereIsBv == 0) {
-              bounds.Add(new DatatypeInclusionBoundedPool(e0.Type.IsIndDatatype));
+              bounds.Add(new DatatypeInclusionBoundedPool(e0.Type.IsIndDatatype && !e1.Type.MayInvolveInfiniteCollection));
             }
             break;
           case BinaryExpr.ResolvedOpcode.RankGt:
             if (whereIsBv == 1) {
-              bounds.Add(new DatatypeInclusionBoundedPool(e1.Type.IsIndDatatype));
+              bounds.Add(new DatatypeInclusionBoundedPool(e1.Type.IsIndDatatype && !e0.Type.MayInvolveInfiniteCollection));
             }
             break;
           default:

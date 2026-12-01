@@ -8,14 +8,14 @@
 namespace Microsoft.Dafny;
 
 public class DatatypeInclusionBoundedPool : BoundedPool {
-  public readonly bool IsIndDatatype;
+  public readonly bool IsFinite;
 
-  public DatatypeInclusionBoundedPool(bool isIndDatatype) : base() {
-    IsIndDatatype = isIndDatatype;
+  public DatatypeInclusionBoundedPool(bool isFinite) : base() {
+    IsFinite = isFinite;
   }
 
   public override PoolVirtues Virtues =>
-    (IsIndDatatype ? PoolVirtues.Finite : PoolVirtues.None) | PoolVirtues.IndependentOfAlloc | PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc;
+    (IsFinite ? PoolVirtues.Finite : PoolVirtues.None) | PoolVirtues.IndependentOfAlloc | PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc;
   public override int Preference() => 2;
   public override BoundedPool Clone(Cloner cloner) {
     return this;
