@@ -15,7 +15,6 @@ public class Field : MemberDecl, ICanFormat, IHasDocstring {
 
   public PreType? PreType;
 
-  // ExplicitType itself, if there is one, so that resolving this type in place resolves ExplicitType too.
   public Type Type;
 
   public Type? ExplicitType;

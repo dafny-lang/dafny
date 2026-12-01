@@ -14,7 +14,6 @@ public class AllocateArray : TypeRhs, ICloneable<AllocateArray> {
   public readonly Expression? ElementInit;
   public readonly List<Expression>? InitDisplay;
 
-  // ExplicitType itself, if there is one, so that resolving this type in place resolves ExplicitType too.
   [FilledInDuringResolution]
   public Type ElementType;
 
