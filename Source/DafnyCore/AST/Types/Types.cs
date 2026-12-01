@@ -896,7 +896,29 @@ public abstract class Type : NodeWithOrigin {
   public bool MayInvolveReferences => ComputeMayInvolveReferences(null);
 
   /// <summary>
-  /// True if values of this type may contain an iset or imap, and with it infinitely many datatype values.
+  /// This is an auxiliary method used to compute the value of MayInvolveReferences (above). It is
+  /// needed to handle datatypes, because determining whether or not a datatype contains references
+  /// involves recursing over the types in the datatype's constructor parameters. Since those types
+  /// may be mutually dependent on the datatype itself, care must be taken to avoid infinite recursion.
+  ///
+  /// Parameter visitedDatatypes is used to prevent infinite recursion. It is passed in as null
+  /// (the "first phase") as long as no datatype has been encountered. From the time a first datatype
+  /// is encountered and through all subsequent recursive calls to ComputeMayInvolveReferences that
+  /// are performed on the types of the parameters of the datatype's constructors, the method enters
+  /// a "second phase", where visitedDatatypes is passed in as a set that records all datatypes visited.
+  /// By not recursing through a datatype that's already being visited, infinite recursion is prevented.
+  ///
+  /// The type parameters to recursive uses of datatypes may be passed in in different ways. In fact,
+  /// there is no bound on the set of different instantiations one can encounter with the recursive uses
+  /// of the datatypes. Rather than keeping track of type instantiations in (some variation of)
+  /// visitedDatatypes, the type arguments passed to a datatype are checked separately. If the datatype
+  /// uses all the type parameters it declares, then this will have the same effect. During the second
+  /// phase, formal type parameters (which necessarily are ones declared in datatypes) are ignored.
+  /// </summary>
+  public abstract bool ComputeMayInvolveReferences(ISet<DatatypeDecl> /*?*/ visitedDatatypes);
+
+  /// <summary>
+  /// True if values of this type may contain an iset or imap, and so may have infinitely many values below them.
   /// That includes any type that may stand for such a type.
   /// </summary>
   public bool MayInvolveInfiniteCollection => MayInvolve(t => t is SetType { Finite: false } or MapType { Finite: false }, null);
@@ -938,28 +960,6 @@ public abstract class Type : NodeWithOrigin {
     }
     return t.TypeArgs.Any(ta => ta.MayInvolve(isBase, visitedDatatypes));
   }
-
-  /// <summary>
-  /// This is an auxiliary method used to compute the value of MayInvolveReferences (above). It is
-  /// needed to handle datatypes, because determining whether or not a datatype contains references
-  /// involves recursing over the types in the datatype's constructor parameters. Since those types
-  /// may be mutually dependent on the datatype itself, care must be taken to avoid infinite recursion.
-  ///
-  /// Parameter visitedDatatypes is used to prevent infinite recursion. It is passed in as null
-  /// (the "first phase") as long as no datatype has been encountered. From the time a first datatype
-  /// is encountered and through all subsequent recursive calls to ComputeMayInvolveReferences that
-  /// are performed on the types of the parameters of the datatype's constructors, the method enters
-  /// a "second phase", where visitedDatatypes is passed in as a set that records all datatypes visited.
-  /// By not recursing through a datatype that's already being visited, infinite recursion is prevented.
-  ///
-  /// The type parameters to recursive uses of datatypes may be passed in in different ways. In fact,
-  /// there is no bound on the set of different instantiations one can encounter with the recursive uses
-  /// of the datatypes. Rather than keeping track of type instantiations in (some variation of)
-  /// visitedDatatypes, the type arguments passed to a datatype are checked separately. If the datatype
-  /// uses all the type parameters it declares, then this will have the same effect. During the second
-  /// phase, formal type parameters (which necessarily are ones declared in datatypes) are ignored.
-  /// </summary>
-  public abstract bool ComputeMayInvolveReferences(ISet<DatatypeDecl> /*?*/ visitedDatatypes);
 
   /// <summary>
   /// Returns true if it is known how to meaningfully compare the type's inhabitants.
