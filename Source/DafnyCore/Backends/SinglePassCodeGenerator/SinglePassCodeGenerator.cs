@@ -1085,7 +1085,7 @@ namespace Microsoft.Dafny.Compilers {
           for (var i = 0; i < formals.Count; i++) {
             r.Add(new TypeArgumentInstantiation(formals[i], actuals[i]));
           }
-        };
+        }
 
         if (classActuals != null && classActuals.Count != 0) {
           Contract.Assert(member.EnclosingClass.TypeArgs.TrueForAll(ta => ta.Parent is TopLevelDecl));

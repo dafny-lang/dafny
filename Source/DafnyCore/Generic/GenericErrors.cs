@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 namespace Microsoft.Dafny;
+
 using static Microsoft.Dafny.ErrorRegistry;
 
 public class GenericErrors {

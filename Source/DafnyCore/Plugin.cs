@@ -6,6 +6,7 @@ using System.Reflection;
 using Microsoft.Dafny.Plugins;
 
 namespace Microsoft.Dafny;
+
 using Dafny.Plugins;
 
 public interface Plugin {

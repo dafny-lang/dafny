@@ -269,7 +269,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
           case GutterVerificationStatus.Inconclusive:
             return $"{obsolescence}**Ignored or could not reach conclusion**";
           default: return $"{obsolescence}**Waiting to be verified...**";
-        };
+        }
       }
 
       var counterexample = assertionNode.GetCounterExample();

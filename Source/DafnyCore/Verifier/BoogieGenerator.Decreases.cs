@@ -148,7 +148,7 @@ public partial class BoogieGenerator {
         Bpl.Expr prefixIsLess = Bpl.Expr.False;
         for (int i = 0; i < k; i++) {
           prefixIsLess = BplOr(prefixIsLess, Less[i]);
-        };
+        }
 
         Bpl.Expr zero = null;
         Expression dafnyZero = null;
