@@ -34,3 +34,6 @@ The combined build-and-run command is `dafny run --target:js A.dfy`.
 ## Combining Dafny and Javascript source files
 
 The dafny tool  is not yet able to automatically combine Dafny and Javascript source files.
+
+A JavaScript class used through an `{:extern}` declaration must compare by
+identity; see [Equality of extern types](../DafnyRef#sec-extern-equality).

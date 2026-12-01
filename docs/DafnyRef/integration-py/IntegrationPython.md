@@ -87,6 +87,9 @@ The second command then uses `python` to execute the `main()` method in
 To call python from Dafny, one must edit the translation of the `.dfy` file to 
 add the needed imports.
 
+A Python class used through an `{:extern}` declaration must compare by identity;
+see [Equality of extern types](../DafnyRef#sec-extern-equality).
+
 ## **Matching Dafny and Python types**
 
 The correspondence between the Dafny and Python types is shown in this table.
