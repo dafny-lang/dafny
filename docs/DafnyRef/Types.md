@@ -3802,8 +3802,11 @@ greatest predicates, no other kinds of functions.
 
 [^fn-copredicate-restriction]: To be specific, Dafny has two forms of
 extreme predicates and lemmas, one in which `_k` has type `nat` and one in
-which it has type `ORDINAL` (the default). The continuous restriction
-applies only when `_k` is `nat`. Also, higher-order function support in Dafny is
+which it has type `ORDINAL` (the default). When `_k` is `nat`, the range of
+such an existential (universal, for a least predicate) must be finite. When `_k`
+is `ORDINAL`, it must be finite only if the type of the quantified variable may
+involve `ORDINAL`, as a datatype with an `ORDINAL` field or a type parameter may.
+Also, higher-order function support in Dafny is
     rather modest and typical reasoning patterns do not involve them, so this
     restriction is not as limiting as it would have been in, e.g., Coq.
 

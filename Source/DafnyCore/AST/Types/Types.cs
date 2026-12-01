@@ -918,6 +918,50 @@ public abstract class Type : NodeWithOrigin {
   public abstract bool ComputeMayInvolveReferences(ISet<DatatypeDecl> /*?*/ visitedDatatypes);
 
   /// <summary>
+  /// True if values of this type may contain an iset or imap, and so may have infinitely many values below them.
+  /// That includes any type that may stand for such a type.
+  /// </summary>
+  public bool MayInvolveInfiniteCollection => MayInvolve(t => t is SetType { Finite: false } or MapType { Finite: false }, null);
+
+  /// <summary>
+  /// True if values of this type may contain an ORDINAL, so that there may be as many of them as there
+  /// are ordinals. That includes any type that may stand for such a type.
+  /// </summary>
+  public bool MayInvolveOrdinal => MayInvolve(t => t.IsBigOrdinalType, null);
+
+  /// <summary>
+  /// True if values of this type may contain a value of a type that satisfies "isBase", including through
+  /// a type that may stand for one. "visitedDatatypes" plays the same role as in ComputeMayInvolveReferences,
+  /// where it is documented.
+  /// </summary>
+  private bool MayInvolve(Func<Type, bool> isBase, ISet<DatatypeDecl> /*?*/ visitedDatatypes) {
+    var t = NormalizeToAncestorType();
+    if (isBase(t)) {
+      return true;
+    }
+    if (t is UserDefinedType { ResolvedClass: DatatypeDecl dt } udt) {
+      if (udt.TypeArgs.Any(ta => ta.MayInvolve(isBase, visitedDatatypes))) {
+        return true;
+      }
+      if (visitedDatatypes != null && visitedDatatypes.Contains(dt)) {
+        return false;
+      }
+      visitedDatatypes ??= new HashSet<DatatypeDecl>();
+      visitedDatatypes.Add(dt);
+      return dt.Ctors.Any(ctor => ctor.Formals.Any(f => f.Type.MayInvolve(isBase, visitedDatatypes)));
+    }
+    if (t is UserDefinedType { ResolvedClass: TypeParameter }) {
+      // In the second phase this is a datatype's own formal parameter, whose actuals were checked above
+      return visitedDatatypes == null;
+    }
+    if (t is UserDefinedType { ResolvedClass: AbstractTypeDecl or TypeSynonymDeclBase or TraitDecl { IsReferenceTypeDecl: false } }) {
+      // hidden from this scope, abstract, or a trait that any datatype may extend
+      return true;
+    }
+    return t.TypeArgs.Any(ta => ta.MayInvolve(isBase, visitedDatatypes));
+  }
+
+  /// <summary>
   /// Returns true if it is known how to meaningfully compare the type's inhabitants.
   /// </summary>
   public bool IsOrdered {

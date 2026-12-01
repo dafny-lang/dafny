@@ -220,8 +220,8 @@ namespace Microsoft.Dafny {
                 foreach (var bv in BoundedPool.MissingBounds(e.BoundVars, e.Bounds,
                            BoundedPool.PoolVirtues.Finite)) {
                   Reporter.Error(MessageSource.Resolver, e,
-                    "the result of a {0} must be finite, but Dafny's heuristics can't figure out how to produce a bounded set of values for '{1}'",
-                    e.WhatKind, bv.Name);
+                    "the result of a {0} must be finite, but Dafny's heuristics can't figure out how to produce a bounded set of values for '{1}'{2}",
+                    e.WhatKind, bv.Name, DatatypeInclusionBoundedPool.WhyNotFinite(e.Bounds?[e.BoundVars.IndexOf(bv)]));
                 }
               }
             }
@@ -473,12 +473,12 @@ namespace Microsoft.Dafny {
             break;
           case BinaryExpr.ResolvedOpcode.RankLt:
             if (whereIsBv == 0) {
-              bounds.Add(new DatatypeInclusionBoundedPool(e0.Type.IsIndDatatype));
+              bounds.Add(new DatatypeInclusionBoundedPool(e0.Type.IsIndDatatype, e1.Type));
             }
             break;
           case BinaryExpr.ResolvedOpcode.RankGt:
             if (whereIsBv == 1) {
-              bounds.Add(new DatatypeInclusionBoundedPool(e1.Type.IsIndDatatype));
+              bounds.Add(new DatatypeInclusionBoundedPool(e1.Type.IsIndDatatype, e0.Type));
             }
             break;
           default:
