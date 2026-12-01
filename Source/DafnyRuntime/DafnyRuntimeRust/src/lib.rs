@@ -2937,7 +2937,7 @@ macro_rules! update_nodrop {
         // safety: Dafny won't call this function unless it can guarantee the value at the address was not
         // yet initialized, so that not dropping it won't create a memory leak
         unsafe { ::std::ptr::addr_of_mut!($ptr).write($value) }
-    };
+    }
 }
 
 // Given a class or array pointer, transforms it to a mutable reference
