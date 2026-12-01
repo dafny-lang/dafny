@@ -232,7 +232,7 @@ pub mod dafny_runtime_conversions {
         T: DafnyType,
     {
         let mut array: Vec<T> = Vec::with_capacity(s.cardinality_usize());
-        DafnySequence::<T>::append_to_vec(&mut array, s);
+        s.append_to_vec(&mut array);
         array.iter().map(elem_converter).collect()
     }
 
@@ -565,106 +565,114 @@ where
                         return Rc::clone(cache);
                     }
                 }
-                // Let's create an array of size length and fill it up iteratively
                 // We don't materialize nested arrays because most of the time they are forgotten
                 let mut array: Vec<T> = Vec::with_capacity(*length);
-                Sequence::<T>::append_to_vec(&mut array, self);
+                self.append_to_vec(&mut array);
                 let result = Rc::new(array);
-                // Releasing the children is only safe when this sequence is
-                // their last owner: another sequence may share these cells,
-                // and a concurrent materialization would observe emptied
-                // cells and produce a wrong result (15/15 failures in the
-                // `sync` regression test before this check was added).
-                // Exclusively-owned cells cannot be reached by any other
-                // thread, so the check makes the release race-free by
-                // construction. Cells that stay shared keep their children
-                // until `Drop` dismantles them for the last owner.
-                #[cfg(not(feature = "sync"))]
-                {
-                    if Rc::strong_count(left) == 1 {
-                        *left.borrow_mut() = seq!();
-                    }
-                    if Rc::strong_count(right) == 1 {
-                        *right.borrow_mut() = seq!();
-                    }
-                }
-                #[cfg(feature = "sync")]
-                {
-                    if Rc::strong_count(left) == 1 {
-                        *left.as_ref().lock().unwrap() = seq!();
-                    }
-                    if Rc::strong_count(right) == 1 {
-                        *right.as_ref().lock().unwrap() = seq!();
-                    }
-                }
                 #[cfg(not(feature = "sync"))]
                 let mut guard = cache.borrow_mut();
                 #[cfg(feature = "sync")]
                 let mut guard = cache.as_ref().lock().unwrap();
                 *guard = Some(result.clone());
+                drop(guard);
+                // Release only after publishing: under `sync`, append_to_vec copies the children
+                // while the cache is still empty. Release outside the cache lock, so readers
+                // needn't wait for the teardown.
+                #[cfg(not(feature = "sync"))]
+                {
+                    *left.borrow_mut() = seq!();
+                    *right.borrow_mut() = seq!();
+                }
+                #[cfg(feature = "sync")]
+                {
+                    let mut left_guard = left.as_ref().lock().unwrap();
+                    let mut right_guard = right.as_ref().lock().unwrap();
+                    *left_guard = seq!();
+                    *right_guard = seq!();
+                }
                 result
             }
         }
     }
 
-    /// Appends the elements of `this` to `array` in order, visiting any
-    /// concatenation tree iteratively.
-    ///
-    /// The traversal uses an explicit heap-allocated work list of child
-    /// sequence handles instead of recursion, so the call-stack depth stays
-    /// constant no matter how deeply the concatenation tree is nested
-    /// ([issue #6620](https://github.com/dafny-lang/dafny/issues/6620)).
-    /// Subtrees whose elements are already cached are appended as a whole.
-    fn append_to_vec(array: &mut Vec<T>, this: &Sequence<T>) {
-        let mut pending: Vec<Rc<RefCell<Sequence<T>>>> = Vec::new();
-        match this {
-            Sequence::ArraySequence { values, .. } => {
-                array.extend(values.iter().cloned());
-            }
-            Sequence::ConcatSequence { left, right, .. } => {
-                // The caller `to_array` has already consulted the cache of
-                // `this`, so only the children remain to be visited.
-                // Children are pushed right-before-left so that the left
-                // subtree is processed first, preserving element order.
-                pending.push(Rc::clone(right));
-                pending.push(Rc::clone(left));
-            }
-        }
-        while let Some(child) = pending.pop() {
-            // `as_ref` first: a plain `child.borrow()` would resolve to the
-            // `Borrow` trait method on `Rc` instead of `RefCell::borrow`.
-            #[cfg(not(feature = "sync"))]
-            let child_ref = child.as_ref().borrow();
-            #[cfg(feature = "sync")]
-            let child_ref = child.as_ref().lock().unwrap();
-            match child_ref.deref() {
-                Sequence::ArraySequence { values, .. } => {
-                    array.extend(values.iter().cloned());
-                }
-                Sequence::ConcatSequence {
-                    cache, left, right, ..
-                } => {
+    fn append_to_vec(&self, array: &mut Vec<T>) {
+        let mut visit = |node: &Sequence<T>, pending: &mut Vec<_>| match node {
+            Sequence::ArraySequence { values } => array.extend_from_slice(values),
+            Sequence::ConcatSequence {
+                cache, left, right, ..
+            } => {
+                #[cfg(not(feature = "sync"))]
+                let cache = cache.as_ref().borrow();
+                #[cfg(feature = "sync")]
+                let cache = cache.lock().unwrap();
+                match cache.as_ref() {
+                    Some(values) => {
+                        let values = Rc::clone(values);
+                        drop(cache);
+                        array.extend_from_slice(&values);
+                    }
                     #[cfg(not(feature = "sync"))]
-                    let cached: Option<Rc<Vec<T>>> = {
-                        let guard = cache.as_ref().borrow();
-                        guard.as_ref().map(|values| Rc::clone(values))
-                    };
-                    #[cfg(feature = "sync")]
-                    let cached: Option<Rc<Vec<T>>> = {
-                        let guard = cache.as_ref().lock().unwrap();
-                        guard.as_ref().map(|values| Rc::clone(values))
-                    };
-                    if let Some(values) = cached {
-                        array.extend(values.iter().cloned());
-                    } else {
-                        // The borrow of `child` is held only while the handles
-                        // of its distinct child cells are cloned here; the
-                        // children themselves are visited in later iterations.
+                    None => {
                         pending.push(Rc::clone(right));
                         pending.push(Rc::clone(left));
                     }
+                    // Another thread's to_array may release the children once it has published,
+                    // so copy them under the cache lock.
+                    #[cfg(feature = "sync")]
+                    None => {
+                        pending.push(right.lock().unwrap().clone());
+                        pending.push(left.lock().unwrap().clone());
+                    }
                 }
             }
+        };
+        let mut pending = Vec::new();
+        visit(self, &mut pending);
+        while let Some(next) = pending.pop() {
+            #[cfg(not(feature = "sync"))]
+            let next = next.as_ref().borrow();
+            visit(&next, &mut pending);
+        }
+    }
+
+    // Dropping an array, or a concatenation whose children are both shared (such as the old `s`
+    // in `s := s + [x]`), frees no concatenation node.
+    fn drops_shallowly(&self) -> bool {
+        match self {
+            Sequence::ArraySequence { .. } => true,
+            Sequence::ConcatSequence { left, right, .. } => {
+                Rc::strong_count(left) > 1 && Rc::strong_count(right) > 1
+            }
+        }
+    }
+
+    // Out of line, so that `drop` stays small enough to inline.
+    #[inline(never)]
+    fn tear_down(&mut self) {
+        let mut empty = None;
+        let mut take_unshared_children = |node: &mut Sequence<T>, pending: &mut Vec<_>| {
+            if let Sequence::ConcatSequence { left, right, .. } = node {
+                for child in [left, right] {
+                    if let Some(child) = Rc::get_mut(child) {
+                        #[cfg(not(feature = "sync"))]
+                        let child = child.get_mut();
+                        #[cfg(feature = "sync")]
+                        let child = child
+                            .get_mut()
+                            .unwrap_or_else(|poisoned| poisoned.into_inner());
+                        if !child.drops_shallowly() {
+                            // One placeholder for the whole teardown, not an allocation per node.
+                            let placeholder = empty.get_or_insert_with(Sequence::default).clone();
+                            pending.push(mem::replace(child, placeholder));
+                        }
+                    }
+                }
+            }
+        };
+        let mut pending = Vec::new();
+        take_unshared_children(self, &mut pending);
+        while let Some(mut next) = pending.pop() {
+            take_unshared_children(&mut next, &mut pending);
         }
     }
     /// Returns the cardinality or length of this [`Sequence<T>`].
@@ -721,79 +729,12 @@ where
     }
 }
 
+// The compiler-generated drop glue would recurse once per level of a concatenation tree.
 impl<T: DafnyType> Drop for Sequence<T> {
-    /// Releases the sequence, dismantling any concatenation tree iteratively.
-    ///
-    /// The compiler-generated drop glue would release each concatenation
-    /// node's children recursively, so dropping a deep, unmaterialized
-    /// concatenation chain — including the tree released by `to_array` when it
-    /// empties a materialized node's children — would overflow the stack
-    /// ([issue #6620](https://github.com/dafny-lang/dafny/issues/6620)).
-    ///
-    /// Instead, child cells that this sequence exclusively owns are emptied
-    /// one at a time, and their former children are processed from an explicit
-    /// work list. Cells still shared with other live sequences are left
-    /// untouched, so a shared subtree is always dismantled by the sequence
-    /// that holds the last reference to it.
-    ///
-    /// The common patterns stay allocation-free: cells with array contents
-    /// (including the empty cells left behind by `to_array`) and cells shared
-    /// with other owners require no work, so `pending` stays empty and its
-    /// `Vec::new` never allocates. Dismantling an n-node tree performs O(n)
-    /// work and one placeholder allocation per node.
+    #[inline]
     fn drop(&mut self) {
-        if let Sequence::ConcatSequence { left, right, .. } = self {
-            let mut pending: Vec<Rc<RefCell<Sequence<T>>>> = Vec::new();
-            // A cell is exclusively owned when this sequence holds its only
-            // strong reference; nobody else can borrow or lock it then. Under
-            // `sync`, concurrent owners can only lower the count, so a count
-            // of 1 cannot be a transient state of a race.
-            for field in [left, right] {
-                if Rc::strong_count(field) == 1 {
-                    Sequence::<T>::dismantle_exclusive_cell(field.as_ref(), &mut pending);
-                }
-            }
-            while let Some(child) = pending.pop() {
-                if Rc::strong_count(&child) == 1 {
-                    Sequence::<T>::dismantle_exclusive_cell(child.as_ref(), &mut pending);
-                }
-                // Otherwise another live sequence shares this cell and will
-                // dismantle it when it holds the last reference; releasing
-                // our handle here is all that is needed.
-            }
-        }
-    }
-}
-
-impl<T: DafnyType> Sequence<T> {
-    /// Empties an exclusively-owned cell whose contents are a concatenation,
-    /// moving the contents' child cells onto `pending` for further
-    /// dismantling. Cells with array contents are left alone: they are
-    /// released shallowly by the ordinary drop glue.
-    ///
-    /// The caller must hold the only strong reference to `cell`, which makes
-    /// the interior-mutability access below uncontended.
-    fn dismantle_exclusive_cell(
-        cell: &RefCell<Sequence<T>>,
-        pending: &mut Vec<Rc<RefCell<Sequence<T>>>>,
-    ) {
-        #[cfg(not(feature = "sync"))]
-        let mut guard = cell.borrow_mut();
-        #[cfg(feature = "sync")]
-        let mut guard = cell
-            .lock()
-            // A poisoned lock still hands back its data; dropping must not panic.
-            .unwrap_or_else(|poison| poison.into_inner());
-        if let Sequence::ConcatSequence { left, right, .. } = &*guard {
-            // Hold handles to the children, then empty the cell. Dropping the
-            // old contents while `guard` is held runs this same drop logic on
-            // them, which sees shared children and does nothing.
-            let old_left = Rc::clone(left);
-            let old_right = Rc::clone(right);
-            let old_contents = mem::take(&mut *guard);
-            drop(old_contents);
-            pending.push(old_left);
-            pending.push(old_right);
+        if !self.drops_shallowly() {
+            self.tear_down();
         }
     }
 }
@@ -2996,7 +2937,7 @@ macro_rules! update_nodrop {
         // safety: Dafny won't call this function unless it can guarantee the value at the address was not
         // yet initialized, so that not dropping it won't create a memory leak
         unsafe { ::std::ptr::addr_of_mut!($ptr).write($value) }
-    }
+    };
 }
 
 // Given a class or array pointer, transforms it to a mutable reference
