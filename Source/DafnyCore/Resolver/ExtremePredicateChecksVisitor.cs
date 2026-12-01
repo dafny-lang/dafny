@@ -1,10 +1,12 @@
 using System.Diagnostics.Contracts;
+using System.Linq;
 
 namespace Microsoft.Dafny;
 
 class ExtremePredicateChecksVisitor : FindFriendlyCallsVisitor {
   readonly ExtremePredicate context;
   Type unboundedVariableType; // the type of the variable that made the enclosing quantifier non-friendly, if any
+  string whyNotFinite = ""; // why a rank bound of the enclosing non-friendly quantifier is not finite, if one is not
   public ExtremePredicateChecksVisitor(ErrorReporter reporter, ExtremePredicate context)
     : base(reporter, context is GreatestPredicate, context.KNat) {
     Contract.Requires(reporter != null);
@@ -25,7 +27,7 @@ class ExtremePredicateChecksVisitor : FindFriendlyCallsVisitor {
           var quantifier = context is LeastPredicate ? "universal" : "existential";
           if (ContinuityIsImportant && cp == CallingPosition.Neither) {
             // this may be inside an non-friendly quantifier
-            msg += $" and cannot sit inside an unbounded {quantifier} quantifier";
+            msg += $" and cannot sit inside an unbounded {quantifier} quantifier{whyNotFinite}";
           } else if (unboundedVariableType != null) {
             msg += $" and cannot sit inside an unbounded {quantifier} quantifier over '{unboundedVariableType}'," +
                    " because values of that type may involve ORDINAL";
@@ -52,6 +54,13 @@ class ExtremePredicateChecksVisitor : FindFriendlyCallsVisitor {
         unboundedVariableType = null;
         return false;
       }
+    } else if (expr is QuantifierExpr q && ContinuityIsImportant && IsNonFriendlyQuantifier(q, cp) &&
+               q.Bounds?.Select(DatatypeInclusionBoundedPool.WhyNotFinite).FirstOrDefault(w => w != "") is { } why) {
+      var outer = whyNotFinite;
+      whyNotFinite = why;
+      Visit(q.LogicalBody(), CallingPosition.Neither);
+      whyNotFinite = outer;
+      return false;
     }
     return base.VisitOneExpr(expr, ref cp);
   }
