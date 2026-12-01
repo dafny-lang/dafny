@@ -1,0 +1,1 @@
+Fix `Std.JSON` decoding `\uXXXX` escapes in base 22, which turned `"\u0041"` into `"Y"` and crashed C# on escapes from `\u6390` up
