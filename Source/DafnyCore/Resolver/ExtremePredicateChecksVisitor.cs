@@ -30,7 +30,7 @@ class ExtremePredicateChecksVisitor : FindFriendlyCallsVisitor {
             msg += $" and cannot sit inside an unbounded {quantifier} quantifier{whyNotFinite}";
           } else if (unboundedVariableType != null) {
             msg += $" and cannot sit inside an unbounded {quantifier} quantifier over '{unboundedVariableType}'," +
-                   " because values of that type may involve ORDINAL";
+                   $" because values of that type may involve ORDINAL{whyNotFinite}";
           } else {
             // we don't care about the continuity restriction or
             // the extreme-call is not inside an quantifier, so don't bother mentioning the part of existentials/universals in the error message
@@ -50,8 +50,10 @@ class ExtremePredicateChecksVisitor : FindFriendlyCallsVisitor {
       var bv = BoundedPool.MissingBounds(e.BoundVars, e.Bounds, BoundedPool.PoolVirtues.Finite).Find(v => v.Type.MayInvolveOrdinal);
       if (bv != null) {
         unboundedVariableType = bv.Type;
+        whyNotFinite = DatatypeInclusionBoundedPool.WhyNotFinite(e.Bounds?[e.BoundVars.IndexOf(bv)]);
         Visit(e.LogicalBody(), CallingPosition.Neither);
         unboundedVariableType = null;
+        whyNotFinite = "";
         return false;
       }
     } else if (expr is QuantifierExpr q && ContinuityIsImportant && IsNonFriendlyQuantifier(q, cp) &&
