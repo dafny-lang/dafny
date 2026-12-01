@@ -896,6 +896,44 @@ public abstract class Type : NodeWithOrigin {
   public bool MayInvolveReferences => ComputeMayInvolveReferences(null);
 
   /// <summary>
+  /// True if values of this type may contain an iset or imap, and with it infinitely many datatype values.
+  /// That includes any type that may stand for such a type.
+  /// </summary>
+  public bool MayInvolveInfiniteCollection => MayInvolve(t => t is SetType { Finite: false } or MapType { Finite: false }, null);
+
+  /// <summary>
+  /// True if values of this type may contain a value of a type that satisfies "isBase", including through
+  /// a type that may stand for one. "visitedDatatypes" plays the same role as in ComputeMayInvolveReferences,
+  /// where it is documented.
+  /// </summary>
+  private bool MayInvolve(Func<Type, bool> isBase, ISet<DatatypeDecl> /*?*/ visitedDatatypes) {
+    var t = NormalizeToAncestorType();
+    if (isBase(t)) {
+      return true;
+    }
+    if (t is UserDefinedType { ResolvedClass: DatatypeDecl dt } udt) {
+      if (udt.TypeArgs.Any(ta => ta.MayInvolve(isBase, visitedDatatypes))) {
+        return true;
+      }
+      if (visitedDatatypes != null && visitedDatatypes.Contains(dt)) {
+        return false;
+      }
+      visitedDatatypes ??= new HashSet<DatatypeDecl>();
+      visitedDatatypes.Add(dt);
+      return dt.Ctors.Any(ctor => ctor.Formals.Any(f => f.Type.MayInvolve(isBase, visitedDatatypes)));
+    }
+    if (t is UserDefinedType { ResolvedClass: TypeParameter }) {
+      // In the second phase this is a datatype's own formal parameter, whose actuals were checked above
+      return visitedDatatypes == null;
+    }
+    if (t is UserDefinedType { ResolvedClass: AbstractTypeDecl or TypeSynonymDeclBase or TraitDecl { IsReferenceTypeDecl: false } }) {
+      // hidden from this scope, abstract, or a trait that any datatype may extend
+      return true;
+    }
+    return t.TypeArgs.Any(ta => ta.MayInvolve(isBase, visitedDatatypes));
+  }
+
+  /// <summary>
   /// This is an auxiliary method used to compute the value of MayInvolveReferences (above). It is
   /// needed to handle datatypes, because determining whether or not a datatype contains references
   /// involves recursing over the types in the datatype's constructor parameters. Since those types

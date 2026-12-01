@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable) in `set` comprehensions and `[nat]` extreme predicates bounded by a rank comparison `t < s`, which no longer counts as finite when `s` may hold an `imap` or `iset`
