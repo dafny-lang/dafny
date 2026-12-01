@@ -26,7 +26,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-      <PackageReference Include="JetBrains.Annotations" Version="2021.1.0" />
+      <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
       <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.15" />
       <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
       <PackageReference Include="NJsonSchema" Version="11.1.0" />
