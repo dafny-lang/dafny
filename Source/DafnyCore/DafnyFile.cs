@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
@@ -29,7 +30,7 @@ public class DafnyFile {
   public Uri Uri { get; private set; }
   public IOrigin? Origin { get; }
 
-  private static readonly Dictionary<Uri, Uri> ExternallyVisibleEmbeddedFiles = new();
+  private static readonly ConcurrentDictionary<Uri, Uri> ExternallyVisibleEmbeddedFiles = new();
 
   static DafnyFile() {
     OptionRegistry.RegisterGlobalOption(DoNotVerifyDependencies, OptionCompatibility.OptionLibraryImpliesLocalError);
@@ -44,7 +45,7 @@ public class DafnyFile {
   public delegate IAsyncEnumerable<DafnyFile> HandleExtension(DafnyOptions options, IFileSystem
     fileSystem, ErrorReporter reporter, Uri uri, IOrigin origin, bool asLibrary);
 
-  private static readonly Dictionary<string, HandleExtension> ExtensionHandlers = new();
+  private static readonly ConcurrentDictionary<string, HandleExtension> ExtensionHandlers = new();
 
   public static void RegisterExtensionHandler(string extension, HandleExtension handler) {
     ExtensionHandlers[extension] = handler;
@@ -55,6 +56,7 @@ public class DafnyFile {
     DafnyOptions options, Uri uri, IOrigin? uriOrigin,
     bool asLibrary = false, string? errorOnNotRecognized = null) {
 
+    Registrations.Ensure();
     var embeddedFile = ExternallyVisibleEmbeddedFiles.GetValueOrDefault(uri);
     if (embeddedFile != null) {
       var embeddedResults = CreateAndValidate(fileSystem, reporter, options, embeddedFile, uriOrigin, asLibrary, errorOnNotRecognized);
