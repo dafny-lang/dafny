@@ -83,8 +83,6 @@ public class CsharpBackend : ExecutableBackend {
     var itemGroup = @$"
   <ItemGroup>
       {sourceFiles}
-      <PackageReference Include=""System.Runtime.Numerics"" Version=""4.3.0"" />
-      <PackageReference Include=""System.Collections.Immutable"" Version=""1.7.1"" />
       {itemGroupExtra}
   </ItemGroup>";
 
