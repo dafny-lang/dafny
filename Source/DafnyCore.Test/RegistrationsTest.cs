@@ -81,6 +81,7 @@ public class RegistrationsTest {
 
   private static IEnumerable<string> Registered(Assembly core) {
     (System.Type Type, string Field)[] registries = [
+      (typeof(DafnyOptions), "legacyUis"),
       (typeof(DafnyOptions), "legacyBindings"),
       (typeof(OptionRegistry), "OptionScopes"),
       (typeof(ErrorRegistry), "errorDetailMap"),
