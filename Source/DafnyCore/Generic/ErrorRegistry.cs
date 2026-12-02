@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 
 namespace Microsoft.Dafny;
@@ -139,13 +140,16 @@ public static class ErrorRegistry {
   /// <summary>
   /// Maps an errorID (error code) to a code action and explanatory text (which could be moderately lengthy)
   /// </summary>
-  private static readonly Dictionary<string, string> errorDetailMap = new();
-  private static Dictionary<string, ActionSignature> codeActionMap = new();
+  private static readonly ConcurrentDictionary<string, string> errorDetailMap = new();
+  private static readonly ConcurrentDictionary<string, ActionSignature> codeActionMap = new();
 
   public static void Add(object errorId, string detail, ActionSignature codeAction = null) {
-    errorDetailMap.Add(errorId.ToString()!, detail);
+    var id = errorId.ToString()!;
+    if (!errorDetailMap.TryAdd(id, detail)) {
+      throw new ArgumentException($"Error {id} is already registered", nameof(errorId));
+    }
     if (codeAction != null) {
-      codeActionMap.Add(errorId.ToString()!, codeAction);
+      codeActionMap[id] = codeAction;
     }
   }
 
