@@ -18,7 +18,7 @@ public class DooFileTest {
     dooFile.Write(path);
     var loadedDooFile = await DooFile.Read(path);
 
-    Assert.Equal(loadedDooFile.Manifest.DooFileVersion, DooFile.ManifestData.CurrentDooFileVersion);
+    Assert.Equal(DooFile.ManifestData.CurrentDooFileVersion, loadedDooFile.Manifest.DooFileVersion);
     Assert.Equal(loadedDooFile.Manifest.DafnyVersion, options.VersionNumber);
     Assert.Equal(loadedDooFile.Manifest.SolverIdentifier, options.SolverIdentifier);
     Assert.Equal(loadedDooFile.Manifest.SolverVersion, options.SolverVersion.ToString());

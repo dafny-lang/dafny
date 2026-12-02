@@ -88,7 +88,7 @@ public class LargeFilesTest : ClientBasedLanguageServerTest {
             $"changeMilliseconds {changeMilliseconds}, openMilliseconds {openMilliseconds}");
 
           return;
-        } catch (AssertActualExpectedException e) {
+        } catch (XunitException e) {
           lastException = e;
         }
       }

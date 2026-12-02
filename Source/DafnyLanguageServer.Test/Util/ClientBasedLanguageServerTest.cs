@@ -316,7 +316,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase, IAsync
     var statusReport = await verificationStatusReceiver.AwaitNextNotificationAsync(cancellationToken);
     try {
       Assert.Equal(verificationDocumentItem.Uri, statusReport.Uri);
-    } catch (AssertActualExpectedException) {
+    } catch (XunitException) {
       await output.WriteLineAsync($"StatusReport: {statusReport.Stringify()}");
     }
     client.DidCloseTextDocument(new DidCloseTextDocumentParams {
@@ -387,7 +387,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase, IAsync
   public async Task<PublishedVerificationStatus> PopNextStatus() {
     var nextNotification = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
     Assert.NotNull(nextNotification);
-    Assert.Equal(1, nextNotification.NamedVerifiables.Count);
+    Assert.Single(nextNotification.NamedVerifiables);
     return nextNotification.NamedVerifiables.Single().Status;
   }
 

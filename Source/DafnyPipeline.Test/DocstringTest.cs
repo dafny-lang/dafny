@@ -375,7 +375,7 @@ type Int3
             if (iHasDocString is Declaration decl && decl.Name.Contains("NoDocstring")) {
               // OK
             } else {
-              Assert.True(false, $"\"[START Docstring{i}...END Docstring{i}]\" not found in {triviaWithDocstring}");
+              Assert.Fail($"\"[START Docstring{i}...END Docstring{i}]\" not found in {triviaWithDocstring}");
             }
           } else {
             Assert.Equal(triviaWithDocstring.Trim(), triviaWithDocstring);
@@ -778,7 +778,7 @@ iterator Iter2(x: int) yields (y: int)
         var dafnyProgram = await Utils.Parse(reporter, programString, false);
         if (reporter.HasErrors) {
           var error = reporter.AllMessagesByLevel[ErrorLevel.Error][0];
-          Assert.False(true, $"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
+          Assert.Fail($"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
         }
 
         foreach (var (nodeTokenValue, expectedDocstring) in tests) {

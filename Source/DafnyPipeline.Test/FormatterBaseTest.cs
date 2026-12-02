@@ -67,12 +67,12 @@ namespace DafnyPipeline.Test {
 
         if (reporter.HasErrors) {
           var error = reporter.AllMessagesByLevel[ErrorLevel.Error][0];
-          Assert.False(true, $"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
+          Assert.Fail($"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
         }
 
         var firstToken = dafnyProgram.GetFirstTokenForUri(uri);
         if (firstToken == null && !expectNoToken) {
-          Assert.False(true, "Did not find a first token");
+          Assert.Fail("Did not find a first token");
         }
 
         var reprinted = firstToken != null && firstToken.line > 0
@@ -177,9 +177,9 @@ namespace DafnyPipeline.Test {
       errorString = errorString.Substring(0,
         Math.Min(errorString.Length, beforeContextLength + wrappedToken.Length + 50));
 
-      Assert.False(true, $"The token '{notOwnedToken.val}' (L" + notOwnedToken.line + ", C" +
-                         (notOwnedToken.col + 1) + ") or (P" + notOwnedToken.pos + ") is not owned:\n" +
-                         errorString
+      Assert.Fail($"The token '{notOwnedToken.val}' (L" + notOwnedToken.line + ", C" +
+                  (notOwnedToken.col + 1) + ") or (P" + notOwnedToken.pos + ") is not owned:\n" +
+                  errorString
       );
     }
 
