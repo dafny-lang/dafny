@@ -31,8 +31,6 @@ jobs:
       with:
         submodules: recursive
         path: dafny
-    # The Windows image was recently updated with a .NET 9 CLI which made CI fail, 
-    # We added a global.json to force it to use any .NET CLI with 8 as a major version
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
       with:
