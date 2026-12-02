@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  dotnet-version: 8.0.x # SDK Version for building Dafny
+  dotnet-version: 8.0.x
 
 jobs:
   check-deep-tests:
@@ -22,15 +22,16 @@ jobs:
     if: always() && (( github.event_name == 'pull_request' && (needs.check-deep-tests.result == 'success' || contains(github.event.pull_request.labels.*.name, 'run-deep-tests'))) || ( github.event_name == 'push' && ( github.ref_name == 'master' || vars.TEST_ON_FORK == 'true' )))
     runs-on: ubuntu-24.04
     steps:
-    - name: Setup dotnet
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: ${{env.dotnet-version}}
     - name: Checkout Dafny
       uses: actions/checkout@v7
       with:
         path: dafny
         submodules: recursive
+    - name: Setup dotnet
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{env.dotnet-version}}
+        global-json-file: dafny/global.json
     - name: Restore tools
       working-directory: dafny
       run: dotnet tool restore
@@ -58,11 +59,14 @@ jobs:
       working-directory: dafny
       run: dotnet build Source/Dafny.sln
     - name: Create NuGet package (just to make sure it works)
-      run: dotnet pack -c Release dafny/Source/Dafny.sln
+      working-directory: dafny
+      run: dotnet pack -c Release Source/Dafny.sln
     - name: Check that the packaged libraries are optimized
-      run: dotnet run --project dafny/Source/Scripts --no-build -- check-optimized-packages dafny/Binaries/*.nupkg
+      working-directory: dafny
+      run: dotnet run --project Source/Scripts --no-build -- check-optimized-packages Binaries/*.nupkg
     - name: Check uniformity of integration tests that exercise backends
-      run: DAFNY_INTEGRATION_TESTS_MODE=uniformity-check dotnet test dafny/Source/IntegrationTests
+      working-directory: dafny
+      run: DAFNY_INTEGRATION_TESTS_MODE=uniformity-check dotnet test Source/IntegrationTests
 
   xunit-tests:
     needs: check-deep-tests
@@ -103,6 +107,7 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{env.dotnet-version}}
+          global-json-file: dafny/global.json
 
       - name: Install dotnet-reportgenerator and coverage
         run: |

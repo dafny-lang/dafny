@@ -30,7 +30,7 @@ on:
         required: false
 
 env:
-  dotnet-version: 8.0.x # SDK Version for building Dafny
+  dotnet-version: 8.0.x
   
 jobs:
 
@@ -57,6 +57,7 @@ jobs:
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: ${{env.dotnet-version}}
+        global-json-file: dafny/global.json
     - name: Set up JDK 18
       uses: actions/setup-java@v6
       with:
@@ -70,11 +71,13 @@ jobs:
        python-version: '3.11'
     - name: Create release NuGet package (for uploading)
       if: ${{ !inputs.prerelease }}
-      run: dotnet pack -c Release dafny/Source/Dafny.sln
+      working-directory: dafny
+      run: dotnet pack -c Release Source/Dafny.sln
     - name: Create prerelease NuGet package (for uploading)
       if: ${{ inputs.prerelease }}
       # NuGet will consider any package with a version-suffix as a prerelease
-      run: dotnet pack -c Release --version-suffix ${{ inputs.name }} dafny/Source/Dafny.sln
+      working-directory: dafny
+      run: dotnet pack -c Release --version-suffix ${{ inputs.name }} Source/Dafny.sln
 
     - name: Make NuGet package available as an artifact
       uses: actions/upload-artifact@v7
@@ -120,7 +123,8 @@ jobs:
         tectonic-version: 0.16.1
 
     - name: Clean Dafny
-      run: dotnet clean dafny/Source/Dafny.sln
+      working-directory: dafny
+      run: dotnet clean Source/Dafny.sln
     # First we build the ZIPs (which do not include the refman)
     - name: Package release files (release)
       if: ${{ !inputs.prerelease }}
@@ -136,7 +140,8 @@ jobs:
     # a platform-specific directory), we build Dafny once here.
     - name: Re-build Dafny
       if: ${{ !inputs.prerelease }}
-      run: dotnet build dafny/Source/Dafny.sln
+      working-directory: dafny
+      run: dotnet build Source/Dafny.sln
     - name: Build reference manual
       if: ${{ !inputs.prerelease }}
       run: |

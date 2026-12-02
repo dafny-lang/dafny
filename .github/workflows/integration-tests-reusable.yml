@@ -19,7 +19,7 @@ on:
         default: ""
 
 env:
-  dotnet-version: 8.0.x # SDK Version for building Dafny
+  dotnet-version: 8.0.x
 
 jobs:
   # This job is used to dynamically calculate the matrix dimensions.
@@ -60,10 +60,6 @@ jobs:
     - name: Manually sync certs
       if: runner.os == 'Linux'
       run: which cert-sync && cert-sync /etc/ssl/certs/ca-certificates.crt || true
-    - name: Setup dotnet
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: ${{ env.dotnet-version }}
     #  Setup dotnet 6.0 for running Boogie. Alternatively we could try running Boogie with a roll forward policy, or updating Boogie.
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
@@ -112,6 +108,11 @@ jobs:
 #    - name: Clean up libraries for testing
 #      run: |
 #        rm dafny/Test/libraries/lit.site.cfg # we remove the lit configuration file in the library repo (a git submodule) to prevent override
+    - name: Setup dotnet
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.dotnet-version }}
+        global-json-file: dafny/global.json
     - name: Use the default Rust linker (Non-Windows)
       if: runner.os != 'Windows'
       run: rustup default 1.85.1
@@ -152,6 +153,7 @@ jobs:
     - name: Run integration tests (Windows)
       if: runner.os == 'Windows'
       shell: pwsh
+      working-directory: dafny
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
@@ -159,7 +161,7 @@ jobs:
         DAFNY_INTEGRATION_TESTS_ONLY_COMPILERS: ${{ inputs.compilers }}
       run: |
         cmd /c mklink ${{ env.DAFNY_RELEASE }}\z3\bin\z3-4.16.0 ${{ env.DAFNY_RELEASE }}\z3\bin\z3-4.16.0.exe
-        dotnet test --logger trx --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --settings dafny/Source/IntegrationTests/coverlet.runsettings dafny/Source/IntegrationTests/IntegrationTests.csproj
+        dotnet test --logger trx --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --settings Source/IntegrationTests/coverlet.runsettings Source/IntegrationTests/IntegrationTests.csproj
     - name: Generate tests (non-Windows)
       ## This step creates lit tests from examples in documentation
       ## These are then picked up by the integration tests below
@@ -170,13 +172,14 @@ jobs:
         ./check-examples -c HowToFAQ/Errors-*.md
     - name: Run integration tests (non-Windows)
       if: runner.os != 'Windows'
+      working-directory: dafny
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
         DAFNY_INTEGRATION_TESTS_ONLY_COMPILERS: ${{ inputs.compilers }}
       run: |
         ${{ inputs.all_platforms }} && export DAFNY_RELEASE="${{ github.workspace }}/unzippedRelease/dafny"
-        dotnet test --logger trx --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --settings dafny/Source/IntegrationTests/coverlet.runsettings dafny/Source/IntegrationTests
+        dotnet test --logger trx --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --settings Source/IntegrationTests/coverlet.runsettings Source/IntegrationTests
     # Only test-coverage-analysis reads coverage, and only from ubuntu, so the other platforms
     # do not upload it at all. This one stays strict: that job runs with fail_below_min, so a
     # missing shard would resurface there as an unexplained coverage drop.
