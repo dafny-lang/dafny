@@ -44,10 +44,10 @@ public class VerificationStatusTest : ClientBasedLanguageServerTest {
 
     var documentA = await CreateOpenAndWaitForResolve(source);
     var status = await WaitUntilAllStatusAreCompleted(documentA);
-    Assert.Equal(1, status.NamedVerifiables.Count);
+    Assert.Single(status.NamedVerifiables);
     ApplyChange(ref documentA, new Range(0, 0, 0, 12), "");
     var status2 = await WaitUntilAllStatusAreCompleted(documentA);
-    Assert.Equal(0, status2.NamedVerifiables.Count);
+    Assert.Empty(status2.NamedVerifiables);
   }
 
   [Fact]
@@ -366,16 +366,16 @@ function fib(n: nat): nat {
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
 
     var translatedStatusBefore = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(1, translatedStatusBefore.NamedVerifiables.Count);
+    Assert.Single(translatedStatusBefore.NamedVerifiables);
 
     // Delete the end of the Foo range, so Foo() becomes F()
     ApplyChange(ref documentItem, new Range(0, 8, 0, 12), "()");
 
     var translatedStatusAfter1 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(0, translatedStatusAfter1.NamedVerifiables.Count);
+    Assert.Empty(translatedStatusAfter1.NamedVerifiables);
 
     var translatedStatusAfter2 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(1, translatedStatusAfter2.NamedVerifiables.Count);
+    Assert.Single(translatedStatusAfter2.NamedVerifiables);
   }
 
   [Fact]
@@ -663,7 +663,7 @@ iterator ThatIterator(x: int) yields (y: int, z: int)
     var documentItem = CreateTestDocument(source, "AddedMethodIsShownBeforeItVerifies.dfy");
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var status1 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(1, status1.NamedVerifiables.Count);
+    Assert.Single(status1.NamedVerifiables);
     await WaitUntilAllStatusAreCompleted(documentItem);
     ApplyChange(ref documentItem, new Range(1, 0, 1, 0), "\n" + NeverVerifies); // Remove 'm'
     var status2 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);

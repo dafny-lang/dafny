@@ -8,7 +8,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using DafnyCore.Options;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Tomlyn;
 using Tomlyn.Model;
@@ -161,7 +160,7 @@ public class DafnyProject : IEquatable<DafnyProject> {
 
   public bool ContainsSourceFile(Uri uri) {
     var matcher = GetMatcher(out var searchRoot);
-    var fileSystemWithSourceFile = new InMemoryDirectoryInfoFromDotNet8(searchRoot, new[] { uri.LocalPath });
+    var fileSystemWithSourceFile = new InMemoryDirectoryInfo(searchRoot, new[] { uri.LocalPath });
     return matcher.Execute(fileSystemWithSourceFile).HasMatches;
   }
 

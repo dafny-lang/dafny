@@ -22,8 +22,12 @@ public class CombinedDirectoryInfo : DirectoryInfoBase {
   public override string Name => Parts[0].Name;
   public override string FullName => Parts[0].FullName;
 
-  public override DirectoryInfoBase ParentDirectory =>
-    new CombinedDirectoryInfo(Parts.Select(part => part.ParentDirectory).ToArray());
+  public override DirectoryInfoBase? ParentDirectory => Combine(Parts.Select(part => part.ParentDirectory));
+
+  private static DirectoryInfoBase? Combine(IEnumerable<DirectoryInfoBase?> directories) {
+    var present = directories.OfType<DirectoryInfoBase>().ToArray();
+    return present.Length == 0 ? null : new CombinedDirectoryInfo(present);
+  }
 
   public override IEnumerable<FileSystemInfoBase> EnumerateFileSystemInfos() {
     return Parts.SelectMany(part => part.EnumerateFileSystemInfos()).GroupBy(f => f.FullName).SelectMany(g => {
@@ -43,20 +47,23 @@ public class CombinedDirectoryInfo : DirectoryInfoBase {
     });
   }
 
-  public override DirectoryInfoBase GetDirectory(string path) {
-    return new CombinedDirectoryInfo(Parts.Select(part => part.GetDirectory(path)).ToArray());
+  public override DirectoryInfoBase? GetDirectory(string path) {
+    return Combine(Parts.Select(part => part.GetDirectory(path)));
   }
 
-  public override FileInfoBase GetFile(string path) {
+  // Parts are asked in order, and an on-disk part returns a file even if it does not exist.
+  public override FileInfoBase? GetFile(string path) {
     Exception? lastException = null;
     foreach (var part in Parts) {
       try {
-        return part.GetFile(path);
+        if (part.GetFile(path) is { } file) {
+          return file;
+        }
       } catch (IOException e) {
         lastException = e;
       }
     }
 
-    throw lastException!;
+    return lastException == null ? null : throw lastException;
   }
 }

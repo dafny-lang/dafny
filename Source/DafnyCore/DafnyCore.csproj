@@ -27,8 +27,8 @@
 
   <ItemGroup>
       <PackageReference Include="JetBrains.Annotations" Version="2021.1.0" />
-      <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="5.0.0" />
-      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="5.0.0" />
+      <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.15" />
+      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
       <PackageReference Include="NJsonSchema" Version="11.1.0" />
       <PackageReference Include="NJsonSchema.Annotations" Version="11.1.0" />
       <PackageReference Include="OmniSharp.Extensions.LanguageServer" Version="0.19.5" />

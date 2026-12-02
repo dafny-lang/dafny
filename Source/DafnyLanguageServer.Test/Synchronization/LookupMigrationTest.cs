@@ -147,7 +147,7 @@ class Test {
       try {
         Assert.True(state.SignatureAndCompletionTable.TryGetSymbolAt((22, 10), out var symbol));
         Assert.Equal("y", symbol.Name);
-      } catch (AssertActualExpectedException) {
+      } catch (XunitException) {
         await output.WriteLineAsync($"state version is {state.Version}, diagnostics: {state.GetAllDiagnostics().Stringify()}");
         var programString = new StringWriter();
         var printer = new Printer(programString, DafnyOptions.Default);

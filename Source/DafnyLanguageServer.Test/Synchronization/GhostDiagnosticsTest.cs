@@ -77,7 +77,7 @@ class C {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       await GetLastDiagnostics(documentItem);
       await WaitUntilAllStatusAreCompleted(documentItem);
-      Assert.Equal(0, ghostnessReceiver.History.Count);
+      Assert.Empty(ghostnessReceiver.History);
     }
 
     [Fact]

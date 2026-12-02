@@ -117,7 +117,7 @@ module Importer {
     // Make any change that should cause a diagnostic to be shown 
     ApplyChange(ref importer, ((2, 18), (2, 19)), "true");
     var diagnostics2 = await GetLastDiagnostics(importer);
-    Assert.Single(diagnostics2.Where(d => d.Severity == DiagnosticSeverity.Error));
+    Assert.Single(diagnostics2, d => d.Severity == DiagnosticSeverity.Error);
     await AssertNoDiagnosticsAreComing(CancellationToken);
   }
 
@@ -347,7 +347,7 @@ module ChangedClonedId {
     var documentItem1 = CreateTestDocument(usingFile, Path.Combine(testFiles, "notCached.dfy"));
     await client.OpenDocumentAndWaitAsync(documentItem1, CancellationToken);
     var diagnostics1 = await GetLastDiagnostics(documentItem1);
-    Assert.Empty(diagnostics1.Where(d => d.Severity == DiagnosticSeverity.Error));
+    Assert.DoesNotContain(diagnostics1, d => d.Severity == DiagnosticSeverity.Error);
 
     ApplyChange(ref documentItem1, new Range(2, 0, 2, 0), "//comment\n");
     await AssertNoDiagnosticsAreComing(CancellationToken);

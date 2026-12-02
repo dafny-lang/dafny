@@ -178,7 +178,7 @@ function-syntax = 4";
     await File.WriteAllTextAsync(Path.Combine(directory, DafnyProject.FileName), projectFileSource);
     var sourceFile = await CreateOpenAndWaitForResolve(source, Path.Combine(directory, "source.dfy"));
     var diagnostics2 = await GetLastDiagnostics(sourceFile);
-    Assert.Empty(diagnostics2.Where(d => d.Severity == DiagnosticSeverity.Error));
+    Assert.DoesNotContain(diagnostics2, d => d.Severity == DiagnosticSeverity.Error);
     Directory.Delete(directory, true);
   }
 
