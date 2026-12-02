@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
@@ -11,10 +12,12 @@ using Overrides = ImmutableDictionary<System.Type, Action<object, TextWriter>>;
 
 public static class StringifyUtil {
 
-  private static Dictionary<System.Type, Action<object, TextWriter>> globalOverrides = new();
+  private static readonly ConcurrentDictionary<System.Type, Action<object, TextWriter>> globalOverrides = new();
 
   public static void AddGlobalOverride<T>(Action<T, TextWriter> write) {
-    globalOverrides.Add(typeof(T), (o, w) => write((T)o, w));
+    if (!globalOverrides.TryAdd(typeof(T), (o, w) => write((T)o, w))) {
+      throw new ArgumentException($"{typeof(T)} already has a global override", nameof(write));
+    }
   }
 
   public static Overrides EmptyOverrides() {

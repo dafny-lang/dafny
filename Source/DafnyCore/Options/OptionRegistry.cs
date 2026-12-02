@@ -17,6 +17,7 @@ public class OptionRegistry {
   /// and therefore which have to be saved to safely support separate verification/compilation.
   /// </summary>
   public static void CheckOptionsAreKnown(IEnumerable<Option> allOptions) {
+    Registrations.Ensure();
     var unsupportedOptions = allOptions.ToHashSet()
       .Where(o =>
         !OptionScopes.ContainsKey(o))
@@ -34,13 +35,24 @@ public class OptionRegistry {
   private static readonly ConcurrentDictionary<Option, GlobalOptionCheck> GlobalOptionChecks = new();
   private static readonly ConcurrentDictionary<Option, OptionScope> OptionScopes = new();
 
-  public static IEnumerable<Option> GlobalOptions => GlobalOptionChecks.Keys.OrderBy(o => o.Name);
-  public static IEnumerable<Option> TranslationOptions =>
-    OptionScopes.Where(kv => kv.Value == OptionScope.Translation).Select(kv => kv.Key).OrderBy(o => o.Name);
-  public static IEnumerable<Option> ModuleOptions => OptionScopes.Where(kv => kv.Value == OptionScope.Module).
-    Select(kv => kv.Key).OrderBy(o => o.Name);
+  public static IEnumerable<Option> GlobalOptions {
+    get {
+      Registrations.Ensure();
+      return GlobalOptionChecks.Keys.OrderBy(o => o.Name);
+    }
+  }
+
+  public static IEnumerable<Option> TranslationOptions => OptionsIn(OptionScope.Translation);
+
+  public static IEnumerable<Option> ModuleOptions => OptionsIn(OptionScope.Module);
+
+  private static IEnumerable<Option> OptionsIn(OptionScope scope) {
+    Registrations.Ensure();
+    return OptionScopes.Where(kv => kv.Value == scope).Select(kv => kv.Key).OrderBy(o => o.Name);
+  }
 
   public static GlobalOptionCheck? GlobalCheck(Option option) {
+    Registrations.Ensure();
     return GlobalOptionChecks.GetValueOrDefault(option);
   }
 

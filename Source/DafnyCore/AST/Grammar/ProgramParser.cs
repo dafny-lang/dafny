@@ -319,8 +319,6 @@ public class ProgramParser {
     ErrorReporter errorReporter /*!*/, CancellationToken cancellationToken) {
     Contract.Requires(s != null);
     Contract.Requires(uri != null);
-    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ParseErrors).TypeHandle);
-    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ResolutionErrors).TypeHandle);
     byte[] /*!*/ buffer = Cce.NonNull(Encoding.Default.GetBytes(s));
     var ms = new MemoryStream(buffer, false);
     var firstToken = new Token {

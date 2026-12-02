@@ -12,8 +12,6 @@ namespace Microsoft.Dafny;
 
 public class CommonOptionBag {
 
-  public static void EnsureStaticConstructorHasRun() { }
-
   public static readonly Option<bool> CheckSourceLocationConsistency =
     new("--check-source-location-consistency", "Check that parent nodes contain their children") {
       IsHidden = true

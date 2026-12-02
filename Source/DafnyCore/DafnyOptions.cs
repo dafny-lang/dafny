@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.CommandLine;
 using System.CommandLine.Binding;
@@ -121,6 +122,7 @@ namespace Microsoft.Dafny {
     }
 
     public void ApplyBinding(Option option) {
+      Registrations.Ensure();
       if (legacyBindings.ContainsKey(option)) {
         legacyBindings[option](this, Get(option));
       }
@@ -163,7 +165,7 @@ namespace Microsoft.Dafny {
       base.AddFile(file, ps);
     }
 
-    private static Dictionary<Option, Action<DafnyOptions, object>> legacyBindings = new();
+    private static readonly ConcurrentDictionary<Option, Action<DafnyOptions, object>> legacyBindings = new();
     public static void RegisterLegacyBinding<T>(Option<T> option, Action<DafnyOptions, T> bind) {
       legacyBindings[option] = (options, o) => bind(options, (T)o);
     }
@@ -224,19 +226,27 @@ namespace Microsoft.Dafny {
       }
     }
 
-    private static readonly List<LegacyUiForOption> LegacyUis = [];
+    private static ImmutableArray<LegacyUiForOption> legacyUis = [];
+
+    private static ImmutableArray<LegacyUiForOption> LegacyUis {
+      get {
+        Registrations.Ensure();
+        return legacyUis;
+      }
+    }
 
     public static void RegisterLegacyUi<T>(Option<T> option,
       Action<Option<T>, Bpl.CommandLineParseState, DafnyOptions> parse,
       string category, string legacyName = null, string legacyDescription = null, T defaultValue = default(T), string argumentName = null) {
-      LegacyUis.Add(new LegacyUiForOption(
+      var legacyUi = new LegacyUiForOption(
         option,
         (state, options) => parse(option, state, options),
         category,
         legacyName ?? option.Name,
         legacyDescription ?? option.Description,
         argumentName ?? option.ArgumentHelpName ?? "value",
-        defaultValue));
+        defaultValue);
+      ImmutableInterlocked.Update(ref legacyUis, uis => uis.Add(legacyUi));
     }
 
     private static DafnyOptions defaultImmutableOptions;
