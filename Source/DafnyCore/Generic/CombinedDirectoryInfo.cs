@@ -51,6 +51,7 @@ public class CombinedDirectoryInfo : DirectoryInfoBase {
     return Combine(Parts.Select(part => part.GetDirectory(path)));
   }
 
+  // Parts are asked in order, and an on-disk part returns a file even if it does not exist.
   public override FileInfoBase? GetFile(string path) {
     Exception? lastException = null;
     foreach (var part in Parts) {
