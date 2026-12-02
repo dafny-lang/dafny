@@ -55,6 +55,7 @@ public class DafnyFile {
     DafnyOptions options, Uri uri, IOrigin? uriOrigin,
     bool asLibrary = false, string? errorOnNotRecognized = null) {
 
+    Registrations.Ensure();
     var embeddedFile = ExternallyVisibleEmbeddedFiles.GetValueOrDefault(uri);
     if (embeddedFile != null) {
       var embeddedResults = CreateAndValidate(fileSystem, reporter, options, embeddedFile, uriOrigin, asLibrary, errorOnNotRecognized);
