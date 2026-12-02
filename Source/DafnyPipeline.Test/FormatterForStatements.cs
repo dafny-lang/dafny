@@ -236,6 +236,18 @@ module ModifyStmtBreak1 refines ModifyStmtBreak0 {
   }
 
   [Fact]
+  public async Task FormatterWorksForNestedAssertBy() {
+    await FormatterWorksFor(@"
+lemma L() {
+  assert true by {
+    assert true by {
+    }
+  }
+}
+");
+  }
+
+  [Fact]
   public async Task FormatterWorksForReveal() {
     await FormatterWorksFor(@"
 method Foo() {

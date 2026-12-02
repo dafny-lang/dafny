@@ -56,7 +56,7 @@ public abstract class BlockLikeStmt : LabeledStatement, ICanFormat {
     }
 
     foreach (var childStatement in Body) {
-      if (childStatement is not BlockStmt or BlockByProofStmt && OwnedTokens.Any()) {
+      if (childStatement is not BlockStmt && OwnedTokens.Any()) {
         formatter.SetIndentations(childStatement.StartToken, innerBlockIndent, innerBlockIndent);
       }
 

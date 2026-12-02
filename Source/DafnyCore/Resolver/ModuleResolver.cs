@@ -2469,7 +2469,7 @@ namespace Microsoft.Dafny {
 
         var baseMember = member.OverriddenMember;
         var baseType = baseMember.EnclosingClass;
-        if (baseType is not TraitDecl or ClassDecl) {
+        if (baseType is not TraitDecl) {
           reporter.Error(MessageSource.Resolver, member.Origin,
             $"{baseMember.WhatKindAndName} is inherited from {baseType.WhatKindAndName} and is not allowed to be re-declared in {cl.WhatKindAndName}");
         } else if (baseMember.IsStatic) {
