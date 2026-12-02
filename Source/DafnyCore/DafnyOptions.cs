@@ -276,8 +276,9 @@ namespace Microsoft.Dafny {
         }
         MainArgs = arguments.Skip(i + 1).ToList();
         return BaseParse(arguments.Take(i).ToArray(), true);
-      } catch (Exception e) when (e is ArgumentException or FormatException or OverflowException or IOException
-                                   or UnauthorizedAccessException or BadImageFormatException) {
+      } catch (Exception e) when (e is ArgumentException and not ArgumentNullException or FormatException
+                                   or OverflowException or IOException or UnauthorizedAccessException
+                                   or BadImageFormatException) {
         // Other exceptions are bugs, not malformed arguments.
         ErrorWriter.WriteLine("Invalid argument: " + e.Message);
         return false;

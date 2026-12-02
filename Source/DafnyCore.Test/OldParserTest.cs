@@ -28,10 +28,10 @@ public class OldParserTest {
 
   [Fact]
   public void ParseLetsBugsPropagate() {
-    Assert.Throws<InvalidOperationException>(() => new BuggyOptions().Parse(["a.dfy"]));
+    Assert.Throws<ArgumentNullException>(() => new BuggyOptions().Parse(["a.dfy"]));
   }
 
   private class BuggyOptions() : DafnyOptions(TextReader.Null, TextWriter.Null, TextWriter.Null) {
-    protected override void AddFile(string file, CommandLineParseState ps) => throw new InvalidOperationException();
+    protected override void AddFile(string file, CommandLineParseState ps) => throw new ArgumentNullException();
   }
 }
