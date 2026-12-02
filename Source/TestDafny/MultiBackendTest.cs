@@ -84,9 +84,7 @@ public class MultiBackendTest {
       with.HelpWriter = errorWriter;
     });
     var parseResult = parser.ParseArguments<ForEachCompilerOptions, FeaturesOptions, ForEachResolverOptions>(args);
-#pragma warning disable VSTHRD002
     parseResult.WithParsed<ForEachCompilerOptions>(options => { result = ForEachCompiler(options); })
-#pragma warning restore VSTHRD002
       .WithParsed<FeaturesOptions>(options => { result = Task.FromResult(GenerateCompilerTargetSupportTable(options)); })
       .WithParsed<ForEachResolverOptions>(options => { result = ForEachResolver(options); });
 

@@ -12,11 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 // Justification: The handler must not await document loads. Errors are handled within the observer set up by ForwardDiagnostics.
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
 #pragma warning disable VSTHRD110 // Observe result of async calls
-
-// Justification: The task is launched within the same class
-#pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
 
 namespace Microsoft.Dafny.LanguageServer.Handlers {
   /// <summary>

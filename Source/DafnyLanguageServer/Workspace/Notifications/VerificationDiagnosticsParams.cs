@@ -15,8 +15,6 @@ using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-
 namespace Microsoft.Dafny.LanguageServer.Workspace.Notifications {
   /// <summary>
   /// DTO used to communicate the current verification diagnostics to the LSP client.
