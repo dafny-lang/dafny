@@ -19,7 +19,7 @@ on:
         default: ""
 
 env:
-  dotnet-version: 8.0.x
+  dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
 
 jobs:
   # This job is used to dynamically calculate the matrix dimensions.

@@ -30,7 +30,7 @@ on:
         required: false
 
 env:
-  dotnet-version: 8.0.x
+  dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
   
 jobs:
 
