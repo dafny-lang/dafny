@@ -153,7 +153,7 @@ internal class CSharpFile : PrettyPrintable {
       st => Path.GetFullPath(st.FilePath),
       st => st);
 
-    return sourceFiles.Select(filePath => {
+    var syntaxes = sourceFiles.Select(filePath => {
       var fullPath = Path.GetFullPath(filePath);
       if (!syntaxTrees.TryGetValue(fullPath, out var syntax)) {
         Console.WriteLine($"Error: No syntax tree found in project '{projectPath}' for file '{fullPath}'.");
@@ -163,9 +163,22 @@ internal class CSharpFile : PrettyPrintable {
         }
         throw new Exception("Unexpected errors while building project");
       }
-      var model = compilation.GetSemanticModel(syntax);
-      return new CSharpFile(syntax, new SemanticModel(rootModule, nameRewriter, skippedInterfaces, model));
-    });
+      return syntax;
+    }).ToList();
+
+    var syntaxErrors = syntaxes.SelectMany(syntax => syntax.GetDiagnostics())
+      .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToList();
+    if (syntaxErrors.Count != 0) {
+      foreach (var error in syntaxErrors) {
+        Console.Error.WriteLine(error);
+      }
+      Console.Error.WriteLine("AutoExtern's Roslyn supports C# up to {0}.",
+        LanguageVersion.Latest.MapSpecifiedToEffectiveVersion().ToDisplayString());
+      throw new Exception("Unexpected syntax errors in source files");
+    }
+
+    return syntaxes.Select(syntax => new CSharpFile(syntax,
+      new SemanticModel(rootModule, nameRewriter, skippedInterfaces, compilation.GetSemanticModel(syntax))));
   }
 
   private CompilationUnitSyntax Root => syntax.GetCompilationUnitRoot();
