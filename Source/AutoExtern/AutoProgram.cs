@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -137,8 +136,6 @@ internal class CSharpFile : PrettyPrintable {
   public static IEnumerable<CSharpFile> FromFiles(
     string projectPath, IEnumerable<string> sourceFiles,
     string rootModule, INameRewriter nameRewriter, IList<string> skippedInterfaces) {
-    // https://github.com/dotnet/roslyn/issues/44586
-    MSBuildLocator.RegisterDefaults();
     var workspace = Microsoft.CodeAnalysis.MSBuild.MSBuildWorkspace.Create();
     workspace.LoadMetadataForReferencedProjects = true;
 
