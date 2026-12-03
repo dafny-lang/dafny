@@ -26,17 +26,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps: 
-    # The Windows image was recently updated with a .NET 9 CLI which made CI fail, 
-    # We added a global.json to force it to use any .NET CLI with 8 as a major version
-    - name: Setup dotnet
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 8.0.x
     - name: Checkout Dafny
       uses: actions/checkout@v7
       with:
         submodules: recursive
         path: dafny
+    - name: Setup dotnet
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
+        global-json-file: dafny/global.json
     - name: Load Z3
       run: |
         sudo apt-get update && sudo apt-get install -qq libarchive-tools
@@ -45,7 +44,8 @@ jobs:
         mv z3-* dafny/Binaries/z3/bin/
         chmod +x dafny/Binaries/z3/bin/z3-*
     - name: Build Dafny
-      run: dotnet build dafny/Source/Dafny.sln
+      working-directory: dafny
+      run: dotnet build Source/Dafny.sln
     - name: Check generated error catalog
       run: |
         which java

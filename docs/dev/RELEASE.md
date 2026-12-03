@@ -130,6 +130,11 @@ with git commands and concepts is helpful.
     --sha256 <sha256 of the source .tar.gz for the release>
 ```
 
+   `bump-formula-pr` only changes the URL and checksum. The formula builds
+   Dafny with `make exe`, which needs the .NET SDK that `global.json` names,
+   so check that the formula's `depends_on "dotnet@..."` matches it
+   (`dotnet@10` for SDK 10.0.x) and change it if not.
+
 3. Expect comments from the reviewers. If changes are needed, do 4-6
    again. Eventually the reviewers will accept and merge the PR.
 

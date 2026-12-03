@@ -6,9 +6,6 @@ on:
     tags:
       - 'v*'
 
-env:
-  dotnet-version: 8.0.x # SDK Version for building Dafny
-
 jobs:
   deep-integration-tests:
     if: github.repository_owner == 'dafny-lang'

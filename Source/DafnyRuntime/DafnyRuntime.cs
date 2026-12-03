@@ -1443,7 +1443,7 @@ namespace Dafny {
         case '\"': return "\\\"";
         case '\\': return "\\\\";
         default: return r.ToString();
-      };
+      }
     }
 
     public static void Print<G>(G g) {
