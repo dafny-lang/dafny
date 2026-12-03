@@ -30,10 +30,10 @@ jobs:
         with:
           dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
           global-json-file: global.json
-      - name: Set up JDK 18
+      - name: Set up JDK
         uses: actions/setup-java@v6
         with:
-          java-version: 18
+          java-version: 17
           distribution: corretto
       - name: Set up oldest supported Go
         uses: actions/setup-go@v7
@@ -94,6 +94,10 @@ jobs:
                  if struct.unpack(">H", p.read_bytes()[6:8])[0] != 52]
           assert not bad, f"not Java 8 class files: {bad}"
           EOF
+          if find shipped-java-runtime -name '*.class' -exec javap -v -p {} + | grep -q '<no name>'; then
+            echo "javac 21 and later write MethodParameters entries without names, which make getParameters() throw on Java 8 before 8u442 (JDK-8058322)"
+            exit 1
+          fi
       - name: Test DafnyRuntimePython
         run: |
           cd ./Source/DafnyRuntime/DafnyRuntimePython
