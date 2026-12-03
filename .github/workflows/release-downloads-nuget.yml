@@ -43,10 +43,10 @@ jobs:
     steps:
     - name: OS
       run: echo ${{ runner.os }} ${{ matrix.os }}
-    - name: Set up JDK 18
+    - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: 18
+        java-version: 17
         distribution: corretto
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6

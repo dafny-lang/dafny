@@ -29,15 +29,13 @@ jobs:
           osn: 'x64-windows-2022'
     # There is no hosted environment for Ubuntu 14.04 or for debian
 
-    # Java is installed by default, but we need to select 18
-
     steps:
     - name: OS
       run: echo ${{ runner.os }} ${{ matrix.os }}
-    - name: Set up JDK 18
+    - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: 18
+        java-version: 17
         distribution: corretto
     - name: Download ${{matrix.os}} releases
       uses: dsaltares/fetch-gh-release-asset@master
