@@ -29,10 +29,10 @@ jobs:
         with:
           dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
           global-json-file: global.json
-      - name: Set up JDK 18
+      - name: Set up JDK
         uses: actions/setup-java@v6
         with:
-          java-version: 18
+          java-version: 17
           distribution: corretto
       - name: Set up oldest supported Go
         uses: actions/setup-go@v7

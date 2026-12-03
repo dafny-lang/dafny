@@ -58,10 +58,10 @@ jobs:
       with:
         dotnet-version: ${{env.dotnet-version}}
         global-json-file: dafny/global.json
-    - name: Set up JDK 18
+    - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: 18
+        java-version: 17
         distribution: corretto
     - uses: actions/setup-node@v7
     - run: npm install bignumber.js
