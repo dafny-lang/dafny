@@ -50,7 +50,7 @@ jobs:
           GOTOOLCHAIN: auto
         run: go install golang.org/x/tools/cmd/goimports@latest
       - name: Build Dafny
-        run: dotnet build Source/Dafny.sln
+        run: dotnet build Source/Dafny.slnx
       - name: Get Z3
         run: make z3-mac
       - run: npm install bignumber.js
