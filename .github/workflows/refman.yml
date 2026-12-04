@@ -37,7 +37,7 @@ jobs:
         global-json-file: dafny/global.json
     - name: Build Dafny
       working-directory: dafny
-      run: dotnet build Source/Dafny.sln
+      run: dotnet build Source/Dafny.slnx
     - name: Install pandoc - Linux
       if: runner.os == 'Linux'
       run: |
