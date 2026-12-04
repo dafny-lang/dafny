@@ -46,7 +46,8 @@ public abstract class PluginsTestBase : ClientBasedLanguageServerTest {
       "System.Runtime",
       "Boogie.Core",
       "System.Collections",
-      "MediatR"
+      "MediatR",
+      "MediatR.Contracts"
     };
     compilation = compilation.AddReferences(standardLibraries.Select(fileName =>
         MetadataReference.CreateFromFile(Assembly.Load((string)fileName).Location)))

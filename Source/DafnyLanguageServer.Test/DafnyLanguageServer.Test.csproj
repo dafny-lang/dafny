@@ -20,7 +20,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="coverlet.collector" Version="3.2.0" />
-    <PackageReference Include="OmniSharp.Extensions.LanguageProtocol.Testing" Version="0.19.5" />
+    <PackageReference Include="OmniSharp.Extensions.LanguageProtocol.Testing" Version="0.19.11" />
   </ItemGroup>
 
   <ItemGroup>

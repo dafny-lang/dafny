@@ -33,7 +33,7 @@ public class DafnyCodeActionHandler : CodeActionHandlerBase {
   protected override CodeActionRegistrationOptions CreateRegistrationOptions(CodeActionCapability capability,
     ClientCapabilities clientCapabilities) {
     return new CodeActionRegistrationOptions {
-      DocumentSelector = DocumentSelector.ForLanguage("dafny"),
+      DocumentSelector = TextDocumentSelector.ForLanguage("dafny"),
       ResolveProvider = true,
       CodeActionKinds = Container<CodeActionKind>.From(
         CodeActionKind.QuickFix
@@ -59,7 +59,7 @@ public class DafnyCodeActionHandler : CodeActionHandlerBase {
 
   private readonly ConcurrentDictionary<string, IReadOnlyList<DafnyCodeActionWithId>> documentUriToDafnyCodeActions = new();
 
-  public override async Task<CommandOrCodeActionContainer> Handle(CodeActionParams request, CancellationToken cancellationToken) {
+  public override async Task<CommandOrCodeActionContainer?> Handle(CodeActionParams request, CancellationToken cancellationToken) {
     var projectManager = await projects.GetProjectManager(request.TextDocument);
     if (projectManager == null) {
       logger.LogWarning("dafny code actions requested for unloaded document {DocumentUri}", request.TextDocument.Uri);
