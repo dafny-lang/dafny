@@ -1,0 +1,1 @@
+Fix crashes on `if x :| ...` statements in lemma postconditions used by forall statements, in preconditions copied by `{:autoReq}` and in default parameter values, and on forall statements in generic preconditions copied by `{:autoReq}`.
