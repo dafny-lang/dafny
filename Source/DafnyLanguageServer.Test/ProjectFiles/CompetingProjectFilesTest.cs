@@ -34,7 +34,7 @@ public class CompetingProjectFilesTest : ClientBasedLanguageServerTest {
     var diagnostics = await GetLastDiagnostics(project);
     var errors = diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
     Assert.Single(errors);
-    Assert.Contains("but is part of a different project", errors[0].Message);
+    Assert.Contains("but is part of a different project", errors[0].Message.String);
     Directory.Delete(tempDirectory, true);
   }
 
@@ -69,7 +69,7 @@ warn-shadowing = true
 
     var diagnostics0 = await GetLastDiagnostics(sourceFile);
     Assert.Single(diagnostics0);
-    Assert.Contains("Shadowed", diagnostics0[0].Message);
+    Assert.Contains("Shadowed", diagnostics0[0].Message.String);
 
     await File.WriteAllTextAsync(Path.Combine(nestedDirectory, DafnyProject.FileName), "");
 

@@ -211,7 +211,7 @@ method Foo() {
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await GetLastDiagnostics(documentItem);
     Assert.Equal(2, diagnostics.Length);
-    Assert.Contains(diagnostics, d => d.Message.Contains("Shadowed"));
+    Assert.Contains(diagnostics, d => d.Message.String.Contains("Shadowed"));
   }
 
   [Fact]
@@ -232,7 +232,7 @@ warn-shadowing = true
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await GetLastDiagnostics(documentItem);
     Assert.Single(diagnostics);
-    Assert.Contains("Shadowed", diagnostics[0].Message);
+    Assert.Contains("Shadowed", diagnostics[0].Message.String);
   }
 
   public ProjectFilesTest(ITestOutputHelper output) : base(output) {

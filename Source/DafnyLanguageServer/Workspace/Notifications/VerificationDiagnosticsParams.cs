@@ -24,7 +24,7 @@ namespace Microsoft.Dafny.LanguageServer.Workspace.Notifications {
     DocumentUri Uri,
     int? Version,
     LineVerificationStatus[] PerLineStatus
-    ) : IRequest {
+    ) : IRequest<Unit> {
 
     public static VerificationStatusGutter ComputeFrom(
         DocumentUri uri,
