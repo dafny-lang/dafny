@@ -45,6 +45,33 @@ public class IntegrationTests {
   }
 
   /// <summary>
+  /// Translate <c>Minimal/Broken.cs</c>, whose class header does not parse, so that Roslyn drops the class's members,
+  /// and check that AutoExtern fails instead of emitting an empty trait. <see cref="MinimalTest"/> translates the other
+  /// files of the same project, so it checks that only the translated files need to parse.
+  /// </summary>
+  [Fact]
+  public void SyntaxErrorTest() {
+    var startInfo = new ProcessStartInfo("dotnet", [
+      "../AutoExtern.dll", "Library.csproj", "NS", "Library.dfy.template", "CSharpModel.dfy", "Broken.dfy", "Broken.cs"
+    ]) {
+      UseShellExecute = false,
+      RedirectStandardError = true,
+      WorkingDirectory = Path.GetFullPath("Minimal/")
+    };
+
+    var dotnet = Process.Start(startInfo);
+
+    Assert.NotNull(dotnet);
+    Debug.Assert(dotnet != null);
+
+    var errors = dotnet.StandardError.ReadToEnd();
+    dotnet.WaitForExit();
+    Assert.NotEqual(0, dotnet.ExitCode);
+    Assert.Contains("error CS1514", errors);
+    Assert.Contains("AutoExtern's Roslyn supports C# up to ", errors);
+  }
+
+  /// <summary>
   /// Run <c>make</c> in Tests/tutorial/AutoExtern and check the output.
   /// This is not done as a lit test because we use lit tests to test Dafny releases, and this
   /// tool is not part of Dafny releases.
