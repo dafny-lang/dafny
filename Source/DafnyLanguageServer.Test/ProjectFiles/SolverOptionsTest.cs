@@ -29,7 +29,7 @@ lemma Test(a: real, b: real)
       CreateAndOpenTestDocument(source, Path.Combine(directory, "DisableNonLinearArithmeticIsUsed.dfy"));
     var diagnostics = await GetLastDiagnostics(sourceDocument);
     Assert.Single(diagnostics);
-    Assert.Contains("a postcondition", diagnostics.First().Message);
+    Assert.Contains("a postcondition", diagnostics.First().Message.String);
   }
 
   public SolverOptionsTest(ITestOutputHelper output, LogLevel dafnyLogLevel = LogLevel.Information) : base(output, dafnyLogLevel) {

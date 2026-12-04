@@ -21,7 +21,7 @@ public class ProjectFileDiagnosticsTest : ClientBasedLanguageServerTest {
     var diagnostics = await GetLastDiagnostics(projectFile, DiagnosticSeverity.Error);
     Assert.Single(diagnostics);
     Assert.Equal(new Range(0, 12, 0, 12), diagnostics.First().Range);
-    Assert.Contains("Unexpected token", diagnostics.First().Message);
+    Assert.Contains("Unexpected token", diagnostics.First().Message.String);
   }
 
   [Fact]
@@ -36,7 +36,7 @@ public class ProjectFileDiagnosticsTest : ClientBasedLanguageServerTest {
     var errors = diagnostics.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
     Assert.Equal(DocumentUri.File(projectFilePath), diagnostics.Uri.GetFileSystemPath());
     Assert.Single(errors);
-    Assert.Contains(errors, d => d.Message.Contains("Unexpected token"));
+    Assert.Contains(errors, d => d.Message.String.Contains("Unexpected token"));
     Directory.Delete(directory, true);
   }
 
@@ -49,7 +49,7 @@ includes = [""doesNotExist.dfy""]
     var project = CreateAndOpenTestDocument(projectFile, DafnyProject.FileName);
     var diagnostics = await GetLastDiagnostics(project);
     Assert.Single(diagnostics);
-    Assert.Contains("no Dafny source files were specified as input", diagnostics[0].Message);
+    Assert.Contains("no Dafny source files were specified as input", diagnostics[0].Message.String);
   }
 
   [Fact]
@@ -62,7 +62,7 @@ library = [""doesNotExist.dfy""]
     var project = CreateAndOpenTestDocument(projectFile, DafnyProject.FileName);
     var diagnostics = await GetLastDiagnostics(project, DiagnosticSeverity.Error);
     Assert.Equal(2, diagnostics.Length);
-    Assert.Contains(diagnostics, d => d.Message.Contains("not found"));
+    Assert.Contains(diagnostics, d => d.Message.String.Contains("not found"));
   }
 
   public ProjectFileDiagnosticsTest(ITestOutputHelper output, LogLevel dafnyLogLevel = LogLevel.Information)
