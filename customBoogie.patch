@@ -54,13 +54,13 @@ index 426b132e2..18db4aebb 100644
  	EndGlobalSection
  EndGlobal
 diff --git a/Source/DafnyCore/DafnyCore.csproj b/Source/DafnyCore/DafnyCore.csproj
-index 62abba8a6..ec877e696 100644
+index 3d5d42405..ade29870c 100644
 --- a/Source/DafnyCore/DafnyCore.csproj
 +++ b/Source/DafnyCore/DafnyCore.csproj
-@@ -37,7 +37,17 @@
-       <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
-       <PackageReference Include="System.Runtime.Numerics" Version="4.3.0" />
-       <PackageReference Include="System.Collections.Immutable" Version="1.7.1" />
+@@ -27,7 +27,17 @@
+ 
+   <!-- Apart from and before the other package references, so that customBoogie.patch, which replaces it, doesn't depend on them. -->
+   <ItemGroup>
 -      <PackageReference Include="Boogie.ExecutionEngine" Version="3.5.8" />
 +      <ProjectReference Include="..\..\boogie\Source\ExecutionEngine\ExecutionEngine.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\BaseTypes\BaseTypes.csproj" />
@@ -73,6 +73,6 @@ index 62abba8a6..ec877e696 100644
 +      <ProjectReference Include="..\..\boogie\Source\Provers\SMTLib\SMTLib.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\Houdini\Houdini.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\Concurrency\Concurrency.csproj" />
-       <PackageReference Include="Tomlyn" Version="0.17.0" />
    </ItemGroup>
  
+   <ItemGroup>
