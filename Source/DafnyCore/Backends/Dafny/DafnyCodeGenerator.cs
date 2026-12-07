@@ -1710,10 +1710,36 @@ namespace Microsoft.Dafny.Compilers {
       AddUnsupported(Token.NoToken, "<i>EmitStringLiteral</i>");
     }
 
+    /// <summary>
+    /// Produce a DAST expression masking the high bits of <paramref name="value"/> so that it respects
+    /// the modulo-2^Width semantics of the bit-vector type <paramref name="bvType"/>.
+    /// Only call this when the native representation is strictly wider than the bit-vector type
+    /// (for example, bv7 backed by u8); when the widths are equal, wrapping arithmetic already
+    /// produces in-range values and no mask is needed.
+    /// </summary>
+    private DAST.Expression BitvectorMask(DAST.Expression value, BitvectorType bvType) {
+      var type = GenType(bvType);
+      var mask = (BigInteger.One << bvType.Width) - BigInteger.One;
+      var maskLiteral = (DAST.Expression)DAST.Expression.create_Literal(DAST.Literal.create_IntLiteral(
+        Sequence<Rune>.UnicodeFromString(mask.ToString()), type));
+      return (DAST.Expression)DAST.Expression.create_BinOp(
+        DAST.TypedBinOp.create_TypedBinOp(DAST.BinOp.create_BitwiseAnd(), type, type, type),
+        value, maskLiteral, new BinaryOpFormat_NoFormat());
+    }
+
     protected override ConcreteSyntaxTree EmitBitvectorTruncation(BitvectorType bvType, [CanBeNull] NativeType nativeType,
       bool surroundByUnchecked, ConcreteSyntaxTree wr) {
-      if (nativeType != null && bvType.NativeType.Name == nativeType.Name && bvType.NativeType.Bitwidth == nativeType.Bitwidth) {
+      if (nativeType != null && bvType.Width == nativeType.Bitwidth) {
+        // The native representation is exactly as wide as the bit-vector type,
+        // so wrapping arithmetic on the native type already produces in-range values.
         return wr;
+      }
+
+      if (nativeType != null && bvType.Width < nativeType.Bitwidth && GetExprBuilder(wr, out var builder)) {
+        // The native representation is wider than the bit-vector type (for example, bv7 backed by u8):
+        // mask the high bits away so that results respect the bit-vector's modulo-2^Width semantics.
+        var masked = builder.Builder.Wrapper(value => BitvectorMask(value, bvType));
+        return new BuilderSyntaxTree<ExprContainer>(masked, this);
       }
 
       AddUnsupported(bvType.Origin, $"<i>EmitBitvectorTruncation from {bvType} to {nativeType}</i>");
@@ -2868,8 +2894,24 @@ namespace Microsoft.Dafny.Compilers {
         var typeRight = GenType(e1Type);
         var typeResult = GenType(resultType);
 
+        // Bit-vector results whose logical width is smaller than the backing native type
+        // (for example, bv7 backed by u8) must be masked after operations that can produce
+        // values outside the logical width: wrapping native arithmetic keeps the result in
+        // the native range, but not necessarily in the bit-vector's modulo-2^Width range.
+        var resultBitvectorType = overflows ? resultType.NormalizeToAncestorType().AsBitVectorType : null;
+        var resultNativeType = overflows ? resultType.AsNativeType() : null;
+
         object B(_IBinOp binOp) {
           return builder.Builder.BinOp((DAST.BinOp)binOp, typeLeft, typeRight, typeResult);
+        }
+
+        object BMasked(_IBinOp binOp) {
+          if (resultBitvectorType == null || resultNativeType == null ||
+              resultBitvectorType.Width == resultNativeType.Bitwidth) {
+            return B(binOp);
+          }
+          var masked = builder.Builder.Wrapper(value => BitvectorMask(value, resultBitvectorType));
+          return ((ExprContainer)masked).BinOp((DAST.BinOp)binOp, typeLeft, typeRight, typeResult);
         }
 
         var opStringClosure = opString;
@@ -2996,13 +3038,21 @@ namespace Microsoft.Dafny.Compilers {
           BinaryExpr.ResolvedOpcode.Concat => B(BinOp.create_Concat()),
           BinaryExpr.ResolvedOpcode.And => B(BinOp.create_And()),
           BinaryExpr.ResolvedOpcode.Or => B(BinOp.create_Or()),
-          BinaryExpr.ResolvedOpcode.Add => B(BinOp.create_Plus(overflows)),
-          BinaryExpr.ResolvedOpcode.Sub => B(BinOp.create_Minus(overflows)),
-          BinaryExpr.ResolvedOpcode.Mul => B(BinOp.create_Times(overflows)),
+          // Add, Sub, Mul and LeftShift on bit-vectors can produce values above the logical
+          // bit-vector width, so their results are masked when the native representation is wider
+          // than the bit-vector type. Unary minus is a Sub on 0 - x, and !x is masked in
+          // EmitBitvectorTruncation. BitwiseAnd/Or/Xor and RightShift cannot exceed the width
+          // of their (already in-range) operands, so they need no mask.
+          BinaryExpr.ResolvedOpcode.Add => BMasked(BinOp.create_Plus(overflows)),
+          BinaryExpr.ResolvedOpcode.Sub => BMasked(BinOp.create_Minus(overflows)),
+          BinaryExpr.ResolvedOpcode.Mul => BMasked(BinOp.create_Times(overflows)),
           BinaryExpr.ResolvedOpcode.BitwiseAnd => B(BinOp.create_BitwiseAnd()),
           BinaryExpr.ResolvedOpcode.BitwiseOr => B(BinOp.create_BitwiseOr()),
           BinaryExpr.ResolvedOpcode.BitwiseXor => B(BinOp.create_BitwiseXor()),
-          BinaryExpr.ResolvedOpcode.LeftShift => B(BinOp.create_BitwiseShiftLeft()),
+          // The Dafny semantics of a left shift are (x * 2^y) modulo 2^Width, so the result is
+          // masked like arithmetic. Shift amounts at or above the native width are a separate,
+          // pre-existing gap (the Rust shift itself is out of range there) and are not addressed here.
+          BinaryExpr.ResolvedOpcode.LeftShift => BMasked(BinOp.create_BitwiseShiftLeft()),
           BinaryExpr.ResolvedOpcode.RightShift => B(BinOp.create_BitwiseShiftRight()),
           BinaryExpr.ResolvedOpcode.Lt =>
             B(BinOp.create_Lt()),
