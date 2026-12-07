@@ -724,6 +724,22 @@ mod tests {
         let _h = seq![g];
     }
 
+    #[cfg(not(feature = "sync"))]
+    #[test]
+    fn test_zero_arity_function_is_callable_and_printable() {
+        let f: Rc<dyn Fn() -> i32> = Rc::new(|| 1);
+        assert_eq!(f(), 1);
+        assert_eq!(DafnyPrintWrapper(&f).to_string(), "<function>");
+    }
+
+    #[cfg(feature = "sync")]
+    #[test]
+    fn test_zero_arity_function_is_callable_and_printable_sync() {
+        let f: Rc<dyn Fn() -> i32 + Send + Sync> = Rc::new(|| 1);
+        assert_eq!(f(), 1);
+        assert_eq!(DafnyPrintWrapper(&f).to_string(), "<function>");
+    }
+
     #[test]
     fn test_forall_exists() {
         assert!(integer_range(Zero::zero(), int!(10))
