@@ -77,11 +77,8 @@ public class JavaScriptBackend : ExecutableBackend {
       await nodeProcess.StandardInput.FlushAsync();
       nodeProcess.StandardInput.Close();
       // Fixes a problem of Node on Windows, where Node does not prints to the parent console its standard outputs.
-      await PassthroughBuffer(nodeProcess.StandardError, Options.ErrorWriter);
       await using var tempOutputWriter = Options.OutputWriter.StatusWriter();
-      await PassthroughBuffer(nodeProcess.StandardOutput, tempOutputWriter);
-      await nodeProcess.WaitForExitAsync();
-      return nodeProcess.ExitCode == 0;
+      return await WaitForExit(nodeProcess, tempOutputWriter, Options.ErrorWriter) == 0;
     } catch (System.ComponentModel.Win32Exception e) {
       await outputWriter.Status($"Error: Unable to start node.js ({psi.FileName}): {e.Message}");
       return false;
