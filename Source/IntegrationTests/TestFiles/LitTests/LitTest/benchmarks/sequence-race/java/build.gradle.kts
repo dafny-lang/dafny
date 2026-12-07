@@ -19,6 +19,8 @@ plugins {
 }
 
 repositories {
+    // Maven Central rate-limits CI runners (HTTP 429), so its Google mirror comes before it.
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
     mavenCentral()
 }
 
