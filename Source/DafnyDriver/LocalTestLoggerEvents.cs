@@ -424,7 +424,8 @@ namespace Microsoft.Dafny {
     #endregion
 
     /// <summary>
-    /// VSTest's TestPlatformDefaults, copied so that DafnyDriver does not need Microsoft.TestPlatform.TestHost.
+    /// VSTest's TestPlatformDefaults from src/Microsoft.TestPlatform.Common/Constants.cs, copied so that DafnyDriver
+    /// does not need Microsoft.TestPlatform.TestHost.
     /// </summary>
     private static class TestPlatformDefaults {
       public const string MaxNumberOfEventsLoggerEventQueueCanHold = "MaxNumberOfEventsLoggerEventQueueCanHold";
