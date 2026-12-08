@@ -22,11 +22,11 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
     }
     protected override DefinitionRegistrationOptions CreateRegistrationOptions(DefinitionCapability capability, ClientCapabilities clientCapabilities) {
       return new DefinitionRegistrationOptions {
-        DocumentSelector = DocumentSelector.ForLanguage("dafny")
+        DocumentSelector = TextDocumentSelector.ForLanguage("dafny")
       };
     }
 
-    public override async Task<LocationOrLocationLinks> Handle(DefinitionParams request, CancellationToken cancellationToken) {
+    public override async Task<LocationOrLocationLinks?> Handle(DefinitionParams request, CancellationToken cancellationToken) {
       var state = await projects.GetResolvedDocumentAsyncNormalizeUri(request.TextDocument);
       if (state == null) {
         logger.LogWarning("location requested for unloaded document {DocumentUri}", request.TextDocument.Uri);
