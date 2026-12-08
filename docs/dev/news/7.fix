@@ -1,0 +1,1 @@
+The Rust backend now prints the cargo/rustc compile errors and the "Error while compiling Rust files" message when the generated Rust program fails to compile, instead of exiting with code 3 and no message.
