@@ -72,12 +72,12 @@ jobs:
     - name: Create release NuGet package (for uploading)
       if: ${{ !inputs.prerelease }}
       working-directory: dafny
-      run: dotnet pack -c Release Source/Dafny.sln
+      run: dotnet pack -c Release Source/Dafny.slnx
     - name: Create prerelease NuGet package (for uploading)
       if: ${{ inputs.prerelease }}
       # NuGet will consider any package with a version-suffix as a prerelease
       working-directory: dafny
-      run: dotnet pack -c Release --version-suffix ${{ inputs.name }} Source/Dafny.sln
+      run: dotnet pack -c Release --version-suffix ${{ inputs.name }} Source/Dafny.slnx
 
     - name: Make NuGet package available as an artifact
       uses: actions/upload-artifact@v7
@@ -124,7 +124,7 @@ jobs:
 
     - name: Clean Dafny
       working-directory: dafny
-      run: dotnet clean Source/Dafny.sln
+      run: dotnet clean Source/Dafny.slnx
     # First we build the ZIPs (which do not include the refman)
     - name: Package release files (release)
       if: ${{ !inputs.prerelease }}
@@ -141,7 +141,7 @@ jobs:
     - name: Re-build Dafny
       if: ${{ !inputs.prerelease }}
       working-directory: dafny
-      run: dotnet build Source/Dafny.sln
+      run: dotnet build Source/Dafny.slnx
     - name: Build reference manual
       if: ${{ !inputs.prerelease }}
       run: |
