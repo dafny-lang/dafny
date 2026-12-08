@@ -88,7 +88,6 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
         global-json-file: dafny/global.json
     - name: Install dependencies
       run: |
