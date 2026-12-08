@@ -77,7 +77,7 @@ jobs:
             z3_os: ubuntu-24.04
             chmod: true
     env:
-      solutionPath: Source/Dafny.sln
+      solutionPath: Source/Dafny.slnx
       z3BaseUri: https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03
       Logging__LogLevel__Microsoft: Debug
     steps:

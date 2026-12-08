@@ -8,13 +8,13 @@ default: exe
 all: exe refman
 
 exe:
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln ) ## includes parser
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx ) ## includes parser
 
 exe-2:
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln ) ## includes parser
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx ) ## includes parser
 
 exe-3:
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln ) ## includes parser
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx ) ## includes parser
 
 format-dfy:
 	(cd "${DIR}"/Source/DafnyCore ; make format)
@@ -92,11 +92,11 @@ z3-ubuntu:
 	chmod +x "${DIR}"/Binaries/z3/bin/z3-*
 
 format:
-	dotnet format whitespace Source/Dafny.sln --exclude boogie --exclude Source/DafnyCore/GeneratedFromDafny/* --exclude Source/DafnyCore.Test/GeneratedFromDafny/* --exclude Source/DafnyRuntime/DafnyRuntimeSystemModule.cs
+	dotnet format whitespace Source/Dafny.slnx --exclude boogie --exclude Source/DafnyCore/GeneratedFromDafny/* --exclude Source/DafnyCore.Test/GeneratedFromDafny/* --exclude Source/DafnyRuntime/DafnyRuntimeSystemModule.cs
 
 clean:
 	(cd "${DIR}"; cd Source; rm -rf Dafny/bin Dafny/obj DafnyDriver/bin DafnyDriver/obj DafnyRuntime/obj DafnyRuntime/bin DafnyServer/bin DafnyServer/obj DafnyPipeline/obj DafnyPipeline/bin DafnyCore/obj DafnyCore/bin)
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln -v:q --nologo -target:clean )
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx -v:q --nologo -target:clean )
 	make -C "${DIR}"/Source/DafnyCore -f Makefile clean
 	(cd "${DIR}"/Source/Dafny && rm -rf Scanner.cs Parser.cs obj )
 	rm -rf "${DIR}"/Source/DafnyRuntime/DafnyRuntimeJava/build
