@@ -37,6 +37,7 @@
   we may be able to get away with only embedding these files inside this assembly.
   -->
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="11.0.0" />
     <EmbeddedResource Include="..\DafnyStandardLibraries\binaries\DafnyStandardLibraries-notarget.doo">
       <LogicalName>DafnyStandardLibraries-notarget.doo</LogicalName>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
