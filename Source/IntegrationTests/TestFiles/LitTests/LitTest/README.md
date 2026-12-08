@@ -81,7 +81,7 @@ You can specify one or multiple platforms separated by a comma among `windows`, 
 You will likely find it more convenient to run tests from an IDE such as
 [JetBrains Rider](https://github.com/dafny-lang/dafny/wiki/JetBrains-Rider-FAQ), with a proper JDK installed like JDK 8.
 
-Assuming you have loaded the `Dafny.sln` solution in Rider, you can execute all the integration tests
+Assuming you have loaded the `Dafny.slnx` solution in Rider, you can execute all the integration tests
 by right-clicking on the `IntegrationTests` package and selecting `Run Unit Tests`.
 
 ![Running Integration Tests in Rider](rider-run-unit-tests.png)

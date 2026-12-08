@@ -28,7 +28,7 @@ update-binary: build-binary
 	cp ${DOO_FILE_SOURCE} ${DOO_FILE_TARGET}
 	make -C src/Std/TargetSpecific update-binary-all
 # Rebuild Dafny to pick up the new embedded assets
-	dotnet build ../Dafny.sln
+	dotnet build ../Dafny.slnx
 
 # For now we only have examples and no dedicated tests.
 # We will likely want a test directory as well,
