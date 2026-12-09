@@ -1,7 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using Microsoft.VisualStudio.TestPlatform.Common;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
@@ -423,5 +422,18 @@ namespace Microsoft.Dafny {
       return value;
     }
     #endregion
+
+    /// <summary>
+    /// VSTest's TestPlatformDefaults from src/Microsoft.TestPlatform.Common/Constants.cs, copied so that DafnyDriver
+    /// does not need Microsoft.TestPlatform.TestHost.
+    /// </summary>
+    private static class TestPlatformDefaults {
+      public const string MaxNumberOfEventsLoggerEventQueueCanHold = "MaxNumberOfEventsLoggerEventQueueCanHold";
+      public const int DefaultMaxNumberOfEventsLoggerEventQueueCanHold = 500;
+      public const string MaxBytesLoggerEventQueueCanHold = "MaxBytesLoggerEventQueueCanHold";
+      public const string EnableBoundsOnLoggerEventQueue = "EnableBoundsOnLoggerEventQueue";
+      public const int DefaultMaxBytesLoggerEventQueueCanHold = 25000000;
+      public const bool DefaultEnableBoundsOnLoggerEventQueue = true;
+    }
   }
 }

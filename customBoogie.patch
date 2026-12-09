@@ -1,66 +1,35 @@
-diff --git a/Source/Dafny.sln b/Source/Dafny.sln
-index 426b132e2..18db4aebb 100644
---- a/Source/Dafny.sln
-+++ b/Source/Dafny.sln
-@@ -43,6 +43,32 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoExtern.Test", "AutoExte
- EndProject
- Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scripts", "Scripts\Scripts.csproj", "{3FAB051A-1745-497B-B4C0-D49194BB5D32}"
- EndProject
-+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Boogie", "Boogie", "{60332269-9C5D-465E-8582-01F9B738BD90}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BaseTypes", "..\boogie\Source\BaseTypes\BaseTypes.csproj", "{68721962-0D91-4355-BC94-BE1CCBD30E47}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AbstractInterpretation", "..\boogie\Source\AbstractInterpretation\AbstractInterpretation.csproj", "{2A6B36F4-9F15-459A-8EDB-5BAEED98FE17}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CodeContractsExtender", "..\boogie\Source\CodeContractsExtender\CodeContractsExtender.csproj", "{09662044-5640-4785-92E3-2F7CDBA4DDB2}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Concurrency", "..\boogie\Source\Concurrency\Concurrency.csproj", "{DA8A9BA8-9BBA-4C64-9736-FD967517DCA9}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Core", "..\boogie\Source\Core\Core.csproj", "{2BF5ECCA-24B2-4A4B-86B6-D0DB17331109}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ExecutionEngine", "..\boogie\Source\ExecutionEngine\ExecutionEngine.csproj", "{0145DC89-7243-41F8-AB3E-F716F04E9BFF}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Graph", "..\boogie\Source\Graph\Graph.csproj", "{05DE24BB-D639-40C4-894F-701652F51559}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Houdini", "..\boogie\Source\Houdini\Houdini.csproj", "{51D6B0D1-2D15-40A3-80F4-E32A5C07B0A6}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Model", "..\boogie\Source\Model\Model.csproj", "{D97C23B6-FB4A-4450-930E-58EC83D308A0}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SMTLib", "..\boogie\Source\Provers\SMTLib\SMTLib.csproj", "{0EC245EE-54DD-4AE3-9C2E-34E67EE28B9F}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VCExpr", "..\boogie\Source\VCExpr\VCExpr.csproj", "{E760E37E-0257-4C96-89C4-722F85BABDBB}"
-+EndProject
-+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VCGeneration", "..\boogie\Source\VCGeneration\VCGeneration.csproj", "{1EE372AA-4FF9-47FB-9C04-18CBF219F6E8}"
-+EndProject
- EndProject
- Global
- 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
-@@ -126,5 +152,17 @@ Global
- 		SolutionGuid = {280F572B-D27A-4613-998F-00B6FFE01187}
- 	EndGlobalSection
- 	GlobalSection(NestedProjects) = preSolution
-+		{68721962-0D91-4355-BC94-BE1CCBD30E47} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{2A6B36F4-9F15-459A-8EDB-5BAEED98FE17} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{09662044-5640-4785-92E3-2F7CDBA4DDB2} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{DA8A9BA8-9BBA-4C64-9736-FD967517DCA9} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{2BF5ECCA-24B2-4A4B-86B6-D0DB17331109} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{0145DC89-7243-41F8-AB3E-F716F04E9BFF} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{05DE24BB-D639-40C4-894F-701652F51559} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{51D6B0D1-2D15-40A3-80F4-E32A5C07B0A6} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{D97C23B6-FB4A-4450-930E-58EC83D308A0} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{0EC245EE-54DD-4AE3-9C2E-34E67EE28B9F} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{E760E37E-0257-4C96-89C4-722F85BABDBB} = {60332269-9C5D-465E-8582-01F9B738BD90}
-+		{1EE372AA-4FF9-47FB-9C04-18CBF219F6E8} = {60332269-9C5D-465E-8582-01F9B738BD90}
- 	EndGlobalSection
- EndGlobal
+diff --git a/Source/Dafny.slnx b/Source/Dafny.slnx
+index 0b85f5560..3e5377ebd 100644
+--- a/Source/Dafny.slnx
++++ b/Source/Dafny.slnx
+@@ -1,4 +1,19 @@
+ <Solution>
++  <Folder Name="/Boogie/">
++    <Project Path="../boogie/Source/AbstractInterpretation/AbstractInterpretation.csproj" />
++    <Project Path="../boogie/Source/BaseTypes/BaseTypes.csproj" />
++    <Project Path="../boogie/Source/CodeContractsExtender/CodeContractsExtender.csproj" />
++    <Project Path="../boogie/Source/Concurrency/Concurrency.csproj" />
++    <Project Path="../boogie/Source/Core/Core.csproj" />
++    <Project Path="../boogie/Source/ExecutionEngine/ExecutionEngine.csproj" />
++    <Project Path="../boogie/Source/Graph/Graph.csproj" />
++    <Project Path="../boogie/Source/Houdini/Houdini.csproj" />
++    <Project Path="../boogie/Source/Model/Model.csproj" />
++    <Project Path="../boogie/Source/Provers/LeanAuto/LeanAuto.csproj" />
++    <Project Path="../boogie/Source/Provers/SMTLib/SMTLib.csproj" />
++    <Project Path="../boogie/Source/VCExpr/VCExpr.csproj" />
++    <Project Path="../boogie/Source/VCGeneration/VCGeneration.csproj" />
++  </Folder>
+   <Project Path="AutoExtern.Test/AutoExtern.Test.csproj" />
+   <Project Path="AutoExtern/AutoExtern.csproj" />
+   <Project Path="Dafny/Dafny.csproj" />
 diff --git a/Source/DafnyCore/DafnyCore.csproj b/Source/DafnyCore/DafnyCore.csproj
-index 62abba8a6..ec877e696 100644
+index 3d5d42405..ade29870c 100644
 --- a/Source/DafnyCore/DafnyCore.csproj
 +++ b/Source/DafnyCore/DafnyCore.csproj
-@@ -37,7 +37,17 @@
-       <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
-       <PackageReference Include="System.Runtime.Numerics" Version="4.3.0" />
-       <PackageReference Include="System.Collections.Immutable" Version="1.7.1" />
+@@ -27,7 +27,17 @@
+ 
+   <!-- Apart from and before the other package references, so that customBoogie.patch, which replaces it, doesn't depend on them. -->
+   <ItemGroup>
 -      <PackageReference Include="Boogie.ExecutionEngine" Version="3.5.8" />
 +      <ProjectReference Include="..\..\boogie\Source\ExecutionEngine\ExecutionEngine.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\BaseTypes\BaseTypes.csproj" />
@@ -73,6 +42,6 @@ index 62abba8a6..ec877e696 100644
 +      <ProjectReference Include="..\..\boogie\Source\Provers\SMTLib\SMTLib.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\Houdini\Houdini.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\Concurrency\Concurrency.csproj" />
-       <PackageReference Include="Tomlyn" Version="0.17.0" />
    </ItemGroup>
  
+   <ItemGroup>

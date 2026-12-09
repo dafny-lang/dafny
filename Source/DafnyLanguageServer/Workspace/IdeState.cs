@@ -56,9 +56,9 @@ public record IdeState(
   public static IEnumerable<Diagnostic> MarkDiagnosticsAsOutdated(IEnumerable<Diagnostic> diagnostics) {
     return diagnostics.Select(diagnostic => diagnostic with {
       Severity = diagnostic.Severity == DiagnosticSeverity.Error ? DiagnosticSeverity.Warning : diagnostic.Severity,
-      Message = diagnostic.Message.StartsWith(OutdatedPrefix)
-        ? diagnostic.Message
-        : OutdatedPrefix + diagnostic.Message
+      Message = diagnostic.Message.String is { } message && !message.StartsWith(OutdatedPrefix)
+        ? new StringOrMarkupContent(OutdatedPrefix + message)
+        : diagnostic.Message
     });
   }
 

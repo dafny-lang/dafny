@@ -36,7 +36,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
       Assert.Single(matchesFo);
       Assert.Contains(matchesFo, si => si.Name == "foo" &&
                                        si.Kind == SymbolKind.Method &&
-                                       si.Location.Uri.ToString().EndsWith("defines-foo.dfy"));
+                                       si.Location.Location.Uri.ToString().EndsWith("defines-foo.dfy"));
 
       var matchesBar = await client.RequestWorkspaceSymbols(
         new WorkspaceSymbolParams {
@@ -45,7 +45,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
       Assert.Single(matchesBar);
       Assert.Contains(matchesBar, si => si.Name == "bar" &&
                                         si.Kind == SymbolKind.Method &&
-                                        si.Location.Uri.ToString().EndsWith("includes-foo.dfy"));
+                                        si.Location.Location.Uri.ToString().EndsWith("includes-foo.dfy"));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ predicate TestPredicate() { false }", "test-workspace-symbols.dfy", false);
       });
       Assert.Single(response);
       Assert.Contains(response, symbol => symbol.Name == "foo" &&
-                                        symbol.Location.Uri.ToString().EndsWith("defines-foo.dfy"));
+                                        symbol.Location.Location.Uri.ToString().EndsWith("defines-foo.dfy"));
     }
 
     [Fact]
