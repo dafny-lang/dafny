@@ -1,0 +1,1 @@
+Fix bit-vector arithmetic on widths that are not native widths (e.g. bv7, bv33, bv53) in the Rust backend: results of `+`, `-`, `*`, unary `-`, `!` and `<<` are now truncated to the logical width, so verified programs no longer observe out-of-range values or panic on a verified in-bounds array index.
