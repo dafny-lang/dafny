@@ -4,3 +4,19 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "nuget"
+    directory: "/Source"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Its version is also in dotnet-tools.json and customBoogie.patch.
+      - dependency-name: "Boogie.*"
+      # Dafny uses the 2.0 beta, whose API the stable releases changed.
+      - dependency-name: "System.CommandLine"

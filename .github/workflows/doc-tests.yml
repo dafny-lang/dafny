@@ -45,7 +45,7 @@ jobs:
         chmod +x dafny/Binaries/z3/bin/z3-*
     - name: Build Dafny
       working-directory: dafny
-      run: dotnet build Source/Dafny.sln
+      run: dotnet build Source/Dafny.slnx
     - name: Check generated error catalog
       run: |
         which java

@@ -2352,8 +2352,8 @@ and what information it produces about the verification process.
 
 * `--track-print-effects` - If true, a compiled method, constructor, or 
    iterator is allowed to have print effects only if it is marked with 
-   {{:print}}. (default false)
-   The legacy option was `-trackPrintEffects:<n>`) with values 0 or 1
+   `{:print}`. (default false)
+   The legacy option was `-trackPrintEffects:<n>` with values 0 or 1
    for false and true.
 
 * `--relax-definite-assignment` - control the rules governing definite
