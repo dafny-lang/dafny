@@ -264,7 +264,7 @@ function HasResolutionError(): int {
       var documentItem = CreateTestDocument(SlowToVerify, "DiagnosticsForVerificationTimeout.dfy");
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var diagnostics = await GetLastDiagnostics(documentItem);
-      Assert.Contains("Verification out of resource", diagnostics[0].Message);
+      Assert.Contains("Verification out of resource", diagnostics[0].Message.String);
       Assert.Equal(new Range(0, 31, 0, 53), diagnostics[0].Range);
     }
 
@@ -323,7 +323,7 @@ method Foo() ensures false {
 
       var diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
       Assert.Single(diagnostics);
-      Assert.Contains("semanticError.dfy", diagnostics[0].Message);
+      Assert.Contains("semanticError.dfy", diagnostics[0].Message.String);
       await AssertNoDiagnosticsAreComing(CancellationToken);
     }
     [Fact]
@@ -454,7 +454,7 @@ module N refines M
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var diagnostics = await GetLastDiagnostics(documentItem);
       Assert.Equal(2, diagnostics.Length);
-      Assert.Contains(diagnostics, d => d.Message.Contains(
+      Assert.Contains(diagnostics, d => d.Message.String.Contains(
         "static non-ghost const field 't' of type 'T' (which does not have a default compiled value) must give a defining value"));
       await AssertNoDiagnosticsAreComing(CancellationToken);
     }
@@ -874,7 +874,7 @@ module ModC {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var diagnostics = await GetLastDiagnostics(documentItem);
       Assert.Single(diagnostics);
-      Assert.Contains("a postcondition", diagnostics[0].Message);
+      Assert.Contains("a postcondition", diagnostics[0].Message.String);
     }
 
     [Fact]
@@ -1087,7 +1087,7 @@ method test() {
       var diagnostics = await GetLastDiagnostics(documentItem);
       Assert.True(diagnostics.Length is 1 or 2); // Ack and Test sometimes time out at the same time
       for (var i = 0; i < diagnostics.Length; i++) {
-        Assert.True(diagnostics[i].Message.Contains("timed out") || diagnostics[i].Message.Contains("Prover died"));
+        Assert.True(diagnostics[i].Message.String.Contains("timed out") || diagnostics[i].Message.String.Contains("Prover died"));
       }
     }
 

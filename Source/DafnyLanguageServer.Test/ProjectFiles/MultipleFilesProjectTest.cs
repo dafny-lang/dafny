@@ -42,8 +42,8 @@ method Bar() {
     var diagnostics = new[] { diagnostics1, diagnostics2, diagnostics3 };
     Assert.Single(diagnostics1.Diagnostics);
     Assert.Single(diagnostics2.Diagnostics);
-    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.Contains("char"));
-    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.Contains("int"));
+    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.String.Contains("char"));
+    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.String.Contains("int"));
     Directory.Delete(directory, true);
   }
 
@@ -72,7 +72,7 @@ method Bar() {
 
     var diagnostics1 = await GetLastDiagnostics(consumer);
     Assert.Single(diagnostics1);
-    Assert.Contains("assertion could not be proved", diagnostics1.First().Message);
+    Assert.Contains("assertion could not be proved", diagnostics1.First().Message.String);
     await AssertNoDiagnosticsAreComing(CancellationToken);
     Directory.Delete(directory, true);
   }
@@ -111,9 +111,9 @@ method Bar() {
     var producerDiagnostics = await GetLastDiagnostics(producer);
 
     Assert.Single(consumerDiagnostics);
-    Assert.Contains("assertion could not be proved", consumerDiagnostics.First().Message);
+    Assert.Contains("assertion could not be proved", consumerDiagnostics.First().Message.String);
     Assert.Single(producerDiagnostics);
-    Assert.Contains("assertion could not be proved", producerDiagnostics.First().Message);
+    Assert.Contains("assertion could not be proved", producerDiagnostics.First().Message.String);
     Directory.Delete(directory, true);
   }
 
@@ -255,7 +255,7 @@ warn-shadowing = true
 
     var diagnostics1 = await GetLastDiagnostics(sourceFile);
     Assert.Equal(2, diagnostics1.Count(d => d.Severity <= DiagnosticSeverity.Warning));
-    Assert.Contains(diagnostics1, s => s.Message.Contains("Shadowed"));
+    Assert.Contains(diagnostics1, s => s.Message.String.Contains("Shadowed"));
 
     ApplyChange(ref projectFile, new Range(3, 17, 3, 21), "false");
 
@@ -287,7 +287,7 @@ includes = [""src/**/*.dfy""]
 
     var consumerDiagnostics1 = await GetLastDiagnostics(consumer);
     Assert.Single(consumerDiagnostics1);
-    Assert.Contains("int", consumerDiagnostics1[0].Message);
+    Assert.Contains("int", consumerDiagnostics1[0].Message.String);
 
     ApplyChange(ref producerItem, new Range(0, 14, 0, 17), "bool");
     await WaitUntilAllStatusAreCompleted(producerItem);
@@ -314,7 +314,7 @@ method Bar() {
 
     var consumer1Diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken, consumer);
     Assert.Single(consumer1Diagnostics);
-    Assert.Contains("int", consumer1Diagnostics[0].Message);
+    Assert.Contains("int", consumer1Diagnostics[0].Message.String);
 
     ApplyChange(ref producerItem, new Range(0, 0, 2, 0), "");
 
@@ -326,7 +326,7 @@ method Bar() {
     var consumer3 = await CreateOpenAndWaitForResolve(consumerSource, Path.Combine(Directory.GetCurrentDirectory(), "consumer3.dfy"));
     var consumer3Diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken, consumer3);
     Assert.Single(consumer3Diagnostics);
-    Assert.Contains("not found", consumer3Diagnostics[0].Message);
+    Assert.Contains("not found", consumer3Diagnostics[0].Message.String);
   }
 
   public MultipleFilesProjectTest(ITestOutputHelper output) : base(output, LogLevel.Trace) {

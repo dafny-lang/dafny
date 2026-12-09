@@ -29,9 +29,9 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
       };
     }
 
-    public override async Task<Container<SymbolInformation>?> Handle(WorkspaceSymbolParams request, CancellationToken cancellationToken) {
+    public override async Task<Container<WorkspaceSymbol>?> Handle(WorkspaceSymbolParams request, CancellationToken cancellationToken) {
       var queryText = request.Query.ToLower();
-      var result = new Dictionary<SymbolInformation, int>();
+      var result = new Dictionary<WorkspaceSymbol, int>();
       foreach (var projectManager in projects.Managers) {
         cancellationToken.ThrowIfCancellationRequested();
         var state = await projectManager.GetStateAfterParsingAsync();
@@ -64,7 +64,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
             // The fewer extra characters there are in the string, the
             // better the match.
             var matchDistance = name.Length - queryText.Length;
-            result.TryAdd(new SymbolInformation {
+            result.TryAdd(new WorkspaceSymbol {
               Name = name,
               ContainerName = symbol.Kind.ToString(),
               Kind = symbol.Kind.Value,
