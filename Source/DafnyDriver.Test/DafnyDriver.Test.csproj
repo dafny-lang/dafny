@@ -8,10 +8,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.7.0" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-        <PackageReference Include="OmniSharp.Extensions.JsonRpc" Version="0.19.5" />
-        <PackageReference Include="OmniSharp.Extensions.LanguageProtocol" Version="0.19.5" />
+        <PackageReference Include="OmniSharp.Extensions.JsonRpc" Version="0.19.11" />
+        <PackageReference Include="OmniSharp.Extensions.LanguageProtocol" Version="0.19.11" />
         <PackageReference Include="xunit" Version="2.9.3" />
         <PackageReference Include="Xunit.AssertMessages" Version="2.9.2" />
         <PackageReference Include="xunit.extensibility.core" Version="2.9.3" />
@@ -19,7 +19,7 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
-        <PackageReference Include="coverlet.collector" Version="3.2.0">
+        <PackageReference Include="coverlet.collector" Version="10.1.1">
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>

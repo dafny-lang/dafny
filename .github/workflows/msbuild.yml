@@ -37,7 +37,7 @@ jobs:
       run: dotnet tool restore
     - name: Check whitespace and style
       working-directory: dafny
-      run: dotnet format whitespace Source/Dafny.sln --verify-no-changes --exclude Source/DafnyCore/GeneratedFromDafny/* --exclude Source/DafnyCore.Test/GeneratedFromDafny/* --exclude Source/DafnyRuntime/DafnyRuntimeSystemModule.cs
+      run: dotnet format whitespace Source/Dafny.slnx --verify-no-changes --exclude Source/DafnyCore/GeneratedFromDafny/* --exclude Source/DafnyCore.Test/GeneratedFromDafny/* --exclude Source/DafnyRuntime/DafnyRuntimeSystemModule.cs
     - name: Check that it's possible to bump the version
       working-directory: dafny
       run: make bumpversion-test
@@ -57,10 +57,10 @@ jobs:
         ref: v${{ env.boogieVersion }}
     - name: Build Dafny with local Boogie
       working-directory: dafny
-      run: dotnet build Source/Dafny.sln
+      run: dotnet build Source/Dafny.slnx
     - name: Create NuGet package (just to make sure it works)
       working-directory: dafny
-      run: dotnet pack -c Release Source/Dafny.sln
+      run: dotnet pack -c Release Source/Dafny.slnx
     - name: Check that the packaged libraries are optimized
       working-directory: dafny
       run: dotnet run --project Source/Scripts --no-build -- check-optimized-packages Binaries/*.nupkg
@@ -142,6 +142,7 @@ jobs:
           reportgenerator \
             -reports:"./**/coverage.cobertura.xml" \
             -reporttypes:Cobertura -targetdir:coverage-cobertura \
+            -assemblyfilters:"-DafnyLanguageServer" \
             -classfilters:"-Microsoft.Dafny.*PreType*;-Microsoft.Dafny.ResolverPass;-Microsoft.Dafny.*Underspecification*;-Microsoft.Dafny.DetectUnderspecificationVisitor;-Microsoft.Dafny.Microsoft.Dafny.UnderspecificationDetector;-Microsoft.Dafny.Compilers.DafnyCompiler;-DAST.*;-DCOMP.*"
           # Generate HTML from combined report, leaving out XUnitExtensions
           reportgenerator \
