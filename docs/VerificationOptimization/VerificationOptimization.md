@@ -171,7 +171,7 @@ If the time or resource count taken to verify a given assertion batch is higher 
 To measure the variation in resource use for the method from the previous section, on 10 different random seeds, we could use the following command.
 
 ```sh
-$ dafny measure-complexity ProveSomeArithmetic.dfy --log-format csv --iterations 10
+$ dafny measure-complexity ProveSomeArithmetic.dfy --log-format csv --mutations 10
 ```
 
 This will produce a CSV file and print out its name, as in the previous `dafny verify` case. With the `measure-complexity` command, however, each assertion batch will appear multiple times in the file. Given a CSV report containing the results of multiple iterations of verification, the [`dafny-reportgenerator`](https://github.com/dafny-lang/dafny-reportgenerator) tool can perform statistical analysis on this data, and can even be used to fail a build if the statistics exceed specified bounds.
@@ -195,6 +195,14 @@ Errors occurred: see above for details.
 ```
 
 Here we can see that the assertion identified as the most expensive in the previous section also has the highest variability. The exit code from `dafny-reportgenerator` will be `1` in this case, since `0.47` is higher than `0.20`, so it can be used to fail a build or CI job.
+
+The `measure-complexity` command can also do a similar check by itself. When `--mutations` is at least 2, it lists the definitions that verified with some random seeds but not with others, and the definitions whose resource count has the highest relative standard deviation (the coefficient of variation, as a percentage). The `--max-resource-deviation` option turns that second list into errors.
+
+```sh
+$ dafny measure-complexity ProveSomeArithmetic.dfy --mutations 10 --max-resource-deviation 20
+```
+
+This reports an error, and so returns a non-zero exit code, for each definition whose relative standard deviation is above 20%. Note that a definition can fail on a few seeds while its relative standard deviation stays low, so the list of definitions that verified with only some seeds is worth checking too. Those failures are reported as verification errors in any case.
 
 # Types of assertion that can be difficult to verify
 
