@@ -87,7 +87,8 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
        * ObjectDisposedExceptions in tests that might relate to this, so let's be more specific and only dispose
        * IProjectDatabase
        */
-      // This call's server rather than Server, which setting up again replaces; it stays null if the call fails.
+      // Dispose the database of the server this call creates, not Server's: a test that sets up again replaces Server.
+      // It stays null if this call fails.
       ILanguageServer server = null;
       Disposable.Add(new AnonymousDisposable(() => server?.Services.GetRequiredService<IProjectDatabase>().Dispose()));
       var result = await base.Initialize(clientOptionsAction, GetServerOptionsAction(serverOptionsAction));
