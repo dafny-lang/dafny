@@ -165,9 +165,12 @@ jobs:
 
     # This step is separate from the release one because the refman is omitted
     - name: Create GitHub release (prerelease)
+      id: create-prerelease
       if: ${{ inputs.prerelease }}
+      # The action does not retry a failed release update or upload, so the step is retried below.
+      continue-on-error: true
       uses: softprops/action-gh-release@v3
-      with:
+      with: &prerelease
         name: Dafny ${{ inputs.name }}
         tag_name: ${{ inputs.tag_name }}
         body: ${{ inputs.release_notes }}
@@ -176,6 +179,17 @@ jobs:
         files: |
           dafny/Package/dafny-${{ inputs.name }}*
         fail_on_unmatched_files: true
+    - name: Wait before retrying the GitHub release
+      if: ${{ steps.create-prerelease.outcome == 'failure' }}
+      # Both GitHub incidents that failed this step (#6708) were resolved within the hour.
+      run: |
+        echo "::warning::Creating the GitHub release failed on the first attempt; retrying in an hour"
+        sleep 3600
+    # Named like the first attempt: nightly-flake-triage.js keys its issues on step names.
+    - name: Create GitHub release (prerelease)
+      if: ${{ steps.create-prerelease.outcome == 'failure' }}
+      uses: softprops/action-gh-release@v3
+      with: *prerelease
 
     - name: Delete outdated assets
       if: ${{ inputs.prerelease }}
