@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.IO;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
-using Xunit.Abstractions;
 using Xunit;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {

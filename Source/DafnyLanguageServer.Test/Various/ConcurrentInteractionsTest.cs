@@ -9,7 +9,6 @@ using System.Text;
 using System.Threading.Tasks;
 using OmniSharp.Extensions.JsonRpc.Server;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {

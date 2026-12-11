@@ -12,7 +12,6 @@ using Microsoft.Dafny;
 using Scripts;
 using TestDafny;
 using Xunit;
-using Xunit.Abstractions;
 using XUnitExtensions;
 using XUnitExtensions.Lit;
 

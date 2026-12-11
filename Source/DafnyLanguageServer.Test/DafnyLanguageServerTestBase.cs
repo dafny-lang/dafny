@@ -22,12 +22,11 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
 using Microsoft.Dafny.LanguageServer.Language;
 using OmniSharp.Extensions.LanguageServer.Client;
 using Xunit;
-using Xunit.Abstractions;
 
 [assembly: TestCollectionOrderer(typeof(XUnitExtensions.TestCollectionShardFilter))]
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest {
-  public class DafnyLanguageServerTestBase : LanguageProtocolTestBase {
+  public class DafnyLanguageServerTestBase : LanguageProtocolTestBase, IAsyncLifetime {
 
     protected readonly string SlowToVerify = @"
 lemma {:resource_limit 100000} SquareRoot2NotRational(p: nat, q: nat)
@@ -93,6 +92,31 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
         database.Dispose();
       }));
       return base.Initialize(clientOptionsAction, GetServerOptionsAction(serverOptionsAction));
+    }
+
+    protected virtual Task InitializeAsync() => Task.CompletedTask;
+
+    protected virtual Task DisposeAsync() => Task.CompletedTask;
+
+    ValueTask IAsyncLifetime.InitializeAsync() => new(InitializeAsync());
+
+    // xUnit.net calls only DisposeAsync on a test class that also implements IDisposable.
+    async ValueTask IAsyncDisposable.DisposeAsync() {
+      try {
+        await DisposeAsync();
+      } catch (Exception exception) {
+        DisposeAfterFailure(exception);
+        throw;
+      }
+      Dispose();
+    }
+
+    private void DisposeAfterFailure(Exception failure) {
+      try {
+        Dispose();
+      } catch (Exception disposeException) {
+        throw new AggregateException(failure, disposeException);
+      }
     }
 
     private sealed class AnonymousDisposable : IDisposable {

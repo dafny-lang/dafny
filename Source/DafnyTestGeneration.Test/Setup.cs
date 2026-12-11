@@ -21,7 +21,7 @@ using Token = Microsoft.Dafny.Token;
 // so as a stop gap we're trying disabling parallel execution
 // in the hopes it at least reduces the frequency of hanging.
 // See https://github.com/dafny-lang/dafny/issues/5488.
-[assembly: CollectionBehavior(DisableTestParallelization = true)]
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
 
 namespace DafnyTestGeneration.Test {
 

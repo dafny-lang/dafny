@@ -4,7 +4,6 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.IO;
 using System.Threading.Tasks;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
   /// <summary>
@@ -13,7 +12,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
   /// that for example syntax nodes are correctly visited.
   /// </summary>
   [Collection("Sequential Collection")] // Let slow tests run sequentially
-  public class StabilityTest : DafnyLanguageServerTestBase, IAsyncLifetime {
+  public class StabilityTest : DafnyLanguageServerTestBase {
     private const int MaxTestExecutionTimeMs = 60000;
 
     private ILanguageClient client;
@@ -24,12 +23,8 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
       return CreateTestDocument(source);
     }
 
-    public async Task InitializeAsync() {
+    protected override async Task InitializeAsync() {
       (client, Server) = await Initialize(_ => { }, _ => { });
-    }
-
-    public Task DisposeAsync() {
-      return Task.CompletedTask;
     }
 
     [Fact(Timeout = MaxTestExecutionTimeMs)]

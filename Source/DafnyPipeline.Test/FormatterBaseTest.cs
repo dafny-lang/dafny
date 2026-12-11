@@ -13,7 +13,6 @@ using Microsoft.Dafny;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test {
   // Simple test cases (FormatterWorksFor with only one argument)
