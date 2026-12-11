@@ -242,4 +242,6 @@ eval "set -- $(
         tr '\n' ' '
     )" '"$@"'
 
-for i in 1 2 3 4 5; do "$JAVACMD" "$@" && break || sleep 15; done
+# Retry failed runs four times, for flaky Gradle distribution downloads.
+for i in 1 2 3 4; do "$JAVACMD" "$@" && exit; sleep 15; done
+exec "$JAVACMD" "$@"
