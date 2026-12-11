@@ -6,11 +6,11 @@ namespace Scripts;
 public class MainClass {
   public static Task<int> Main(string[] args) {
     var root = new RootCommand("Various scripts that help develop Dafny");
-    root.AddCommand(UpdateTests.GetCommand());
-    root.AddCommand(SyntaxSchemaGenerator.GetCommand());
-    root.AddCommand(SyntaxDeserializerGenerator.GetCommand());
-    root.AddCommand(SourceToBinary.GetCommand(Console.Out));
-    root.AddCommand(CheckOptimizedPackages.GetCommand());
-    return root.InvokeAsync(args);
+    root.Add(UpdateTests.GetCommand());
+    root.Add(SyntaxSchemaGenerator.GetCommand());
+    root.Add(SyntaxDeserializerGenerator.GetCommand());
+    root.Add(SourceToBinary.GetCommand(Console.Out));
+    root.Add(CheckOptimizedPackages.GetCommand());
+    return root.Parse(args).InvokeAsync();
   }
 }

@@ -9,7 +9,7 @@ using Microsoft.Dafny.Compilers;
 namespace DafnyDriver.Commands;
 
 public class DocumentationCommand {
-  private static readonly Argument<FileInfo> FileInfoArgument = new();
+  private static readonly Argument<FileInfo> FileInfoArgument = new("file");
 
   static DocumentationCommand() {
     GeneratorErrors.RunStaticConstructor();
@@ -18,16 +18,16 @@ public class DocumentationCommand {
   }
   public static Command Create() {
     var result = new Command("documentation", "Generates some Dafny documentation files for errors based on a template");
-    result.IsHidden = true;
+    result.Hidden = true;
 
-    result.AddArgument(FileInfoArgument);
-    result.SetHandler(CreateDocumentation);
+    result.Add(FileInfoArgument);
+    result.SetAction(CreateDocumentation);
 
     return result;
   }
 
-  private static void CreateDocumentation(InvocationContext context) {
-    var file = context.ParseResult.GetValueForArgument(FileInfoArgument);
+  private static int CreateDocumentation(ParseResult parseResult) {
+    var file = parseResult.GetValue(FileInfoArgument);
 
     var outputPath = file.FullName.Replace("template", "tmp");
     using var reader = file.OpenRead();
@@ -42,8 +42,7 @@ public class DocumentationCommand {
         int errorIdEnd = line.LastIndexOf("}", StringComparison.Ordinal);
         if (errorIdStart == -1 || errorIdEnd == -1) {
           Console.WriteLine("SYNTAX ERROR IN TEMPLATE LINE " + lineNumber + ": no errorid");
-          context.ExitCode = 1;
-          return;
+          return 1;
         }
         errorId = line.Substring(errorIdStart + 2, errorIdEnd - (errorIdStart + 2));
         textWriter.WriteLine(line);
@@ -62,5 +61,6 @@ public class DocumentationCommand {
       }
     }
     textWriter.Flush();
+    return 0;
   }
 }

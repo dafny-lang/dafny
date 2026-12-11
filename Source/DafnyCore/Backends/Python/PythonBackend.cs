@@ -31,8 +31,8 @@ public class PythonBackend : ExecutableBackend {
   public bool PythonModuleMode { get; set; } = true;
   public string PythonModuleName;
 
-  public static readonly Option<string> PythonModuleNameCliOption = new("--python-module-name",
-    @"This Option is used to specify the Python Module Name for the translated code".TrimStart()) {
+  public static readonly Option<string> PythonModuleNameCliOption = new("--python-module-name") {
+    Description = @"This Option is used to specify the Python Module Name for the translated code".TrimStart()
   };
   public override IEnumerable<Option<string>> SupportedOptions => new List<Option<string>> { PythonModuleNameCliOption };
 

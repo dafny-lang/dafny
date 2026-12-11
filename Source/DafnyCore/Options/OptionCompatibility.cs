@@ -14,7 +14,7 @@ public class OptionCompatibility {
     }
 
     reporter.Error(MessageSource.Project, origin,
-      $"{prefix}: --{option.Name} is set locally to {OptionValueToString(option, localValue)}, " +
+      $"{prefix}: --{option.NameWithoutDashes()} is set locally to {OptionValueToString(option, localValue)}, " +
       $"but the library was built with {OptionValueToString(option, libraryValue)}");
     return false;
   }
@@ -71,7 +71,7 @@ public class OptionCompatibility {
 
     reporter.Message(MessageSource.Project, severity, "LibraryImpliesLocalOption", origin,
       "{0}: --{1} is set locally to {2}, but the library was built with {3}",
-      prefix, option.Name, OptionValueToString(option, localValue), OptionValueToString(option, libraryValue));
+      prefix, option.NameWithoutDashes(), OptionValueToString(option, localValue), OptionValueToString(option, libraryValue));
     return false;
   }
 
@@ -87,7 +87,7 @@ public class OptionCompatibility {
   }
 
   public static string LocalImpliesLibraryMessage(string prefix, Option option, object localValue, object libraryValue) {
-    return $"{prefix}: --{option.Name} is set locally to {OptionValueToString(option, localValue)}, but the library was built with {OptionValueToString(option, libraryValue)}";
+    return $"{prefix}: --{option.NameWithoutDashes()} is set locally to {OptionValueToString(option, localValue)}, but the library was built with {OptionValueToString(option, libraryValue)}";
   }
 
 

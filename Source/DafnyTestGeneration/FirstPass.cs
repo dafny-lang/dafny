@@ -112,7 +112,7 @@ public class FirstPass {
     if (callableWithMaxTimeLimit != null) {
       diagnostics.Add(new DafnyDiagnostic(MessageSource.TestGeneration, SmallTimeLimitWarning, callableWithMaxTimeLimit.Origin.ReportingRange,
         [$"Method/function {callableWithMaxTimeLimit} is annotated with {{:timeLimit {maxTimeLimit}}} but test " +
-        $"generation is called with --{BoogieOptionBag.VerificationTimeLimit.Name}:{options.TimeLimit}." +
+        $"generation is called with --{BoogieOptionBag.VerificationTimeLimit.NameWithoutDashes()}:{options.TimeLimit}." +
         $"\nConsider increasing the time limit for test generation"],
         ErrorLevel.Warning, new List<DafnyRelatedInformation>()));
       return false;

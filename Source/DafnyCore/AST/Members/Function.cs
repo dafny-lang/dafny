@@ -299,9 +299,8 @@ public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, I
     return frame.Exists(fe => fe.E is DoubleWildcardExpr);
   }
 
-  public static Option<string> FunctionSyntaxOption = new("--function-syntax",
-    () => "4",
-    @"
+  public static Option<string> FunctionSyntaxOption = new("--function-syntax") {
+    Description = @"
 The syntax for functions changed from Dafny version 3 to version 4. This switch controls access to the new syntax, and also provides a mode to help with migration.
 
 3 - Compiled functions are written `function method` and `predicate method`. Ghost functions are written `function` and `predicate`.
@@ -311,9 +310,9 @@ experimentalDefaultGhost - Like migration3to4, but allow `function` and `predica
 experimentalDefaultCompiled - Like migration3to4, but allow `function` and `predicate` as alternatives to declaring compiled
     functions and predicates, respectively.
 experimentalPredicateAlwaysGhost - Compiled functions are written `function`. Ghost functions are written `ghost function`. Predicates are always ghost and are written `predicate`."
-      .TrimStart()
-  ) {
-    ArgumentHelpName = "version",
+      .TrimStart(),
+    DefaultValueFactory = _ => "4",
+    HelpName = "version",
   };
 
   static Function() {
@@ -325,7 +324,7 @@ experimentalPredicateAlwaysGhost - Compiled functions are written `function`. Gh
       { "experimentalDefaultCompiled", FunctionSyntaxOptions.ExperimentalTreatUnspecifiedAsCompiled },
       { "experimentalPredicateAlwaysGhost", FunctionSyntaxOptions.ExperimentalPredicateAlwaysGhost },
     };
-    FunctionSyntaxOption = FunctionSyntaxOption.FromAmong(functionSyntaxOptionsMap.Keys.ToArray());
+    FunctionSyntaxOption = FunctionSyntaxOption.AcceptOnlyFromAmong(functionSyntaxOptionsMap.Keys.ToArray());
     DafnyOptions.RegisterLegacyBinding(FunctionSyntaxOption, (options, value) => {
       options.FunctionSyntax = functionSyntaxOptionsMap[value];
     });

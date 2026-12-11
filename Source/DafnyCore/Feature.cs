@@ -220,7 +220,7 @@ public class UnsupportedFeatureException : Exception {
 public class RecoverableUnsupportedFeatureException : UnsupportedFeatureException {
 
   public static readonly string MessageSuffix = ". To continue despite this issue, you can compile with the option --" +
-                                       CommonOptionBag.EmitUncompilableCode.Name;
+                                       CommonOptionBag.EmitUncompilableCode.NameWithoutDashes();
   public RecoverableUnsupportedFeatureException(IOrigin token, Feature feature)
     : base(token, feature, MessagePrefix + FeatureDescriptionAttribute.GetDescription(feature).Description + MessageSuffix) {
   }

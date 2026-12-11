@@ -36,20 +36,23 @@ public delegate ProjectManager CreateProjectManager(
 public class ProjectManager {
 
   public const int DefaultThrottleTime = 100;
-  public static readonly Option<int> UpdateThrottling = new("--update-throttling", () => DefaultThrottleTime,
-    @"How many milliseconds the server will wait before sending new document updates to the client. Higher values reduce bandwidth at the cost of responsiveness".TrimStart()) {
-    IsHidden = true
+  public static readonly Option<int> UpdateThrottling = new("--update-throttling") {
+    Description = @"How many milliseconds the server will wait before sending new document updates to the client. Higher values reduce bandwidth at the cost of responsiveness".TrimStart(),
+    DefaultValueFactory = _ => DefaultThrottleTime,
+    Hidden = true
   };
 
-  public static readonly Option<VerifyOnMode> Verification = new("--verify-on", () => VerifyOnMode.Change, @"
+  public static readonly Option<VerifyOnMode> Verification = new("--verify-on") {
+    Description = @"
 (experimental)
-Determine when to automatically verify the program. Choose from: Never, OnChange (verify everything in a file when changing the file), OnChangeProject or OnSave.".TrimStart()) {
-    ArgumentHelpName = "event"
+Determine when to automatically verify the program. Choose from: Never, OnChange (verify everything in a file when changing the file), OnChangeProject or OnSave.".TrimStart(),
+    DefaultValueFactory = _ => VerifyOnMode.Change,
+    HelpName = "event"
   };
 
-  public static readonly Option<bool> ReuseSolvers = new("--reuse-solvers",
-    @"(experimental) Reuse solver for different verification of different document versions. Reduces verification latency but may reduce reliability of verification.".TrimStart()) {
-    ArgumentHelpName = "event"
+  public static readonly Option<bool> ReuseSolvers = new("--reuse-solvers") {
+    Description = @"(experimental) Reuse solver for different verification of different document versions. Reduces verification latency but may reduce reliability of verification.".TrimStart(),
+    HelpName = "event"
   };
 
   private readonly CreateMigrator createMigrator;

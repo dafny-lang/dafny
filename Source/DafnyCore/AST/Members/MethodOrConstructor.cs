@@ -14,9 +14,9 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
   IMethodCodeContext, ICanFormat, IHasDocstring, IHasSymbolChildren, ICanAutoRevealDependencies, ICanVerify {
   public abstract List<Formal> Outs { get; }
 
-  public static readonly Option<bool> ReadsClausesOnMethods = new("--reads-clauses-on-methods",
-    "Allows reads clauses on methods (with a default of 'reads *') as well as functions."
-  );
+  public static readonly Option<bool> ReadsClausesOnMethods = new("--reads-clauses-on-methods") {
+    Description = "Allows reads clauses on methods (with a default of 'reads *') as well as functions."
+  };
 
   static MethodOrConstructor() {
     DafnyOptions.RegisterLegacyUi(ReadsClausesOnMethods, DafnyOptions.ParseBoolean, "Language feature selection", "readsClausesOnMethods", @"
