@@ -10,9 +10,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
-
 jobs:
   check-deep-tests:
     uses: ./.github/workflows/check-deep-tests-reusable.yml
@@ -30,7 +27,6 @@ jobs:
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: ${{env.dotnet-version}}
         global-json-file: dafny/global.json
     - name: Restore tools
       working-directory: dafny
@@ -106,7 +102,6 @@ jobs:
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{env.dotnet-version}}
           global-json-file: dafny/global.json
 
       - name: Install dotnet-reportgenerator and coverage

@@ -11,6 +11,9 @@ public static class DafnyCliTests {
   public static readonly string[] ReferencedEnvironmentVariables = [
     "PATH",
     "HOME",
+    // .NET keeps user-scoped named mutexes, such as Coverlet's, under these (dotnet/runtime#136802)
+    "TMPDIR",
+    "XDG_RUNTIME_DIR",
     "DOTNET_NOLOGO",
     "DAFNY_INTEGRATION_TESTS_IN_PROCESS",
     "DAFNY_INTEGRATION_TESTS_MODE",
