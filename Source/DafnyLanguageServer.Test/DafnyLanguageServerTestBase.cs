@@ -80,27 +80,36 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
     protected virtual void ServerOptionsAction(LanguageServerOptions serverOptions) {
     }
 
-    protected Task<(ILanguageClient client, ILanguageServer server)> Initialize(Action<LanguageClientOptions> clientOptionsAction, Action<DafnyOptions> serverOptionsAction) {
+    protected async Task<(ILanguageClient client, ILanguageServer server)> Initialize(Action<LanguageClientOptions> clientOptionsAction, Action<DafnyOptions> serverOptionsAction) {
       /*
        * I would rather use LanguageServerOptions.RegisterForDisposal, but it doesn't seem to work
        * Alternatively one can do Disposable.Add((IDisposable)Server.Services), but we've seen many
        * ObjectDisposedExceptions in tests that might relate to this, so let's be more specific and only dispose
        * IProjectDatabase
        */
-      Disposable.Add(new AnonymousDisposable(() => {
-        var database = Server.Services.GetRequiredService<IProjectDatabase>();
-        database.Dispose();
-      }));
-      return base.Initialize(clientOptionsAction, GetServerOptionsAction(serverOptionsAction));
+      // This call's server rather than Server, which setting up again replaces; it stays null if the call fails.
+      ILanguageServer server = null;
+      Disposable.Add(new AnonymousDisposable(() => server?.Services.GetRequiredService<IProjectDatabase>().Dispose()));
+      var result = await base.Initialize(clientOptionsAction, GetServerOptionsAction(serverOptionsAction));
+      server = result.server;
+      return result;
     }
 
     protected virtual Task InitializeAsync() => Task.CompletedTask;
 
     protected virtual Task DisposeAsync() => Task.CompletedTask;
 
-    ValueTask IAsyncLifetime.InitializeAsync() => new(InitializeAsync());
+    // xUnit.net disposes nothing when InitializeAsync throws, and calls only DisposeAsync on a test class that also
+    // implements IDisposable, so these dispose the test in both cases.
+    async ValueTask IAsyncLifetime.InitializeAsync() {
+      try {
+        await InitializeAsync();
+      } catch (Exception exception) {
+        DisposeAfterFailure(exception);
+        throw;
+      }
+    }
 
-    // xUnit.net calls only DisposeAsync on a test class that also implements IDisposable.
     async ValueTask IAsyncDisposable.DisposeAsync() {
       try {
         await DisposeAsync();
