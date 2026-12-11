@@ -18,9 +18,6 @@ on:
         required: false
         default: ""
 
-env:
-  dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
-
 jobs:
   # This job is used to dynamically calculate the matrix dimensions.
   # For now that just makes the sharding a little cleaner, but it will shortly
@@ -106,7 +103,6 @@ jobs:
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: ${{ env.dotnet-version }}
         global-json-file: dafny/global.json
     - name: Use the default Rust linker (Non-Windows)
       if: runner.os != 'Windows'

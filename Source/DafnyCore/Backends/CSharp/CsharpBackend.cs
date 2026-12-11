@@ -86,7 +86,7 @@ public class CsharpBackend : ExecutableBackend {
       {itemGroupExtra}
   </ItemGroup>";
 
-    // Programs built into the same directory must not share intermediate files like obj/Debug/net8.0/apphost,
+    // Programs built into the same directory must not share intermediate files like obj/Debug/net10.0/apphost,
     // or concurrent builds race on them. BaseIntermediateOutputPath has to be set before Sdk.props is imported.
     var projectFile = @$"<Project>
 
@@ -98,7 +98,7 @@ public class CsharpBackend : ExecutableBackend {
 
   <PropertyGroup>
     <OutputType>{outputType}</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS8600;CS8603;CS8604;CS8605;CS8625;CS8629;CS8714;CS8765;CS8769;CS8981</NoWarn>

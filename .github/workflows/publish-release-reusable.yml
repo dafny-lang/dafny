@@ -29,9 +29,6 @@ on:
       nuget_user:
         required: false
 
-env:
-  dotnet-version: 8.0.x # .NET 8 runtime for the net8.0 test hosts and tools; global.json names the SDK
-  
 jobs:
 
   publish-release:
@@ -56,7 +53,6 @@ jobs:
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: ${{env.dotnet-version}}
         global-json-file: dafny/global.json
     - name: Set up JDK
       uses: actions/setup-java@v6
