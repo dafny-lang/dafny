@@ -1593,7 +1593,7 @@ metric indicating that the proof may be brittle.
 #### 13.7.6.1. Measuring proof brittleness
 
 To measure the brittleness of your proofs, start by using the `dafny
-measure-complexity` command with the `--iterations N` flag to instruct
+measure-complexity` command with the `--mutations N` flag to instruct
 Dafny to attempt each proof goal `N` times, using a different random
 seed each time. The random seed used for each attempt is derived from
 the global random seed `S` specified with `-randomSeed:S`, which
@@ -1630,6 +1630,16 @@ the solver resource count at 10% (0.10). We recommend a limit of less
 than 20%, perhaps even as low as 5%. However, when beginning to analyze
 a new project, it may be necessary to set limits as high as a few
 hundred percent and incrementally ratchet down the limit over time.
+
+For a quick check without a separate tool, `dafny measure-complexity`
+also summarizes the attempts itself when `N` is at least 2. It lists
+the symbols that verified with some seeds but not with others, and the
+symbols whose total resource count has the highest relative standard
+deviation (the coefficient of variation, as a percentage). The option
+`--max-resource-deviation P` reports an error for each symbol whose
+relative standard deviation is above `P` percent. Unlike
+`dafny-reportgenerator`, these statistics are per symbol rather than
+per proof goal.
 
 When first analyzing proof brittleness, you may also find that certain proof
 goals succeed on some iterations and fail on others. If your aim is

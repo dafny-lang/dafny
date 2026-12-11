@@ -1,0 +1,1 @@
+With `--mutations` of at least 2, `dafny measure-complexity` now lists the symbols that verified with some mutations but not with others, and the symbols whose resource count has the highest relative standard deviation. The new option `--max-resource-deviation <percentage>` reports an error for each symbol whose relative standard deviation is above that percentage.
