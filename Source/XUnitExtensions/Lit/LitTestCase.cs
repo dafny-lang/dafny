@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
 using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace XUnitExtensions.Lit {
   public class LitTestCase {
@@ -27,7 +28,7 @@ namespace XUnitExtensions.Lit {
       foreach (var unsupported in commands.OfType<UnsupportedCommand>()) {
         foreach (var feature in config.Features) {
           if (unsupported.Features.Contains(feature)) {
-            throw new SkipException($"Test case not supported: {feature}");
+            throw SkipException.ForSkip($"Test case not supported: {feature}");
           }
         }
       }

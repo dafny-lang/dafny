@@ -24,7 +24,7 @@ using OmniSharp.Extensions.LanguageServer.Client;
 using Xunit;
 using Xunit.Abstractions;
 
-[assembly: TestCollectionOrderer("XUnitExtensions.TestCollectionShardFilter", "XUnitExtensions")]
+[assembly: TestCollectionOrderer(typeof(XUnitExtensions.TestCollectionShardFilter))]
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest {
   public class DafnyLanguageServerTestBase : LanguageProtocolTestBase {

@@ -16,7 +16,7 @@ using Xunit.Abstractions;
 using XUnitExtensions;
 using XUnitExtensions.Lit;
 
-[assembly: TestCollectionOrderer("XUnitExtensions.TestCollectionShardFilter", "XUnitExtensions")]
+[assembly: TestCollectionOrderer(typeof(TestCollectionShardFilter))]
 
 namespace IntegrationTests {
 
@@ -322,7 +322,7 @@ namespace IntegrationTests {
           }
           break;
         case "only-multi-backend":
-          Skip.IfNot(IsMultiBackend(LitTestCase.Read(path, Config)));
+          Assert.SkipUnless(IsMultiBackend(LitTestCase.Read(path, Config)), "Not a multi-backend test");
           LitTestCase.Run(path, Config, output);
           break;
         case null or "":
