@@ -8,7 +8,7 @@ using DafnyCore.Options;
 namespace Microsoft.Dafny;
 
 public abstract class MethodOrFunction : MemberDecl, ICodeContainer {
-  public static Option<bool> AllowExternalContracts = new("--allow-external-contracts") {
+  public static readonly Option<bool> AllowExternalContracts = new("--allow-external-contracts") {
     Description = "Allow exporting callables with preconditions, and importing callables with postconditions"
   };
 

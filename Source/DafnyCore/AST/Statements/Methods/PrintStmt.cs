@@ -12,7 +12,7 @@ namespace Microsoft.Dafny;
 public class PrintStmt : Statement, ICloneable<PrintStmt>, ICanFormat {
   public List<Expression> Args;
 
-  public static Option<bool> TrackPrintEffectsOption = new("--track-print-effects") {
+  public static readonly Option<bool> TrackPrintEffectsOption = new("--track-print-effects") {
     Description = "A compiled method, constructor, or iterator is allowed to have print effects only if it is marked with {{:print}}."
   };
   static PrintStmt() {

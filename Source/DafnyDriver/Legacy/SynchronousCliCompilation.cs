@@ -567,8 +567,8 @@ namespace Microsoft.Dafny {
     #region Compilation
 
     private record TargetPaths(string Directory, string Filename) {
-      private static Func<string, string> DeleteDot = p => p == "." ? "" : p;
-      private static Func<string, string> AddDot = p => p == "" ? "." : p;
+      private static readonly Func<string, string> DeleteDot = p => p == "." ? "" : p;
+      private static readonly Func<string, string> AddDot = p => p == "" ? "." : p;
       private Func<string, string> RelativeToDirectory =
         path => DeleteDot(Path.GetRelativePath(AddDot(Directory), path));
 

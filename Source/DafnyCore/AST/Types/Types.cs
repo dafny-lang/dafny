@@ -9,13 +9,13 @@ using System.Threading;
 namespace Microsoft.Dafny;
 
 public abstract class Type : NodeWithOrigin {
-  public static BoolType Bool = new BoolType();
-  public static CharType Char = new CharType();
-  public static IntType Int = new IntType();
-  public static RealType Real = new RealType();
-  public static Fp32Type Fp32 = new Fp32Type();
-  public static Fp64Type Fp64 = new Fp64Type();
-  public static FieldType Field = new FieldType();
+  public static readonly BoolType Bool = new BoolType();
+  public static readonly CharType Char = new CharType();
+  public static readonly IntType Int = new IntType();
+  public static readonly RealType Real = new RealType();
+  public static readonly Fp32Type Fp32 = new Fp32Type();
+  public static readonly Fp64Type Fp64 = new Fp64Type();
+  public static readonly FieldType Field = new FieldType();
 
   [SyntaxConstructor]
   protected Type(IOrigin origin = null) : base(origin) {
@@ -33,9 +33,9 @@ public abstract class Type : NodeWithOrigin {
     return new SeqType(new CharType());
   }
 
-  public static BigOrdinalType BigOrdinal = new();
+  public static readonly BigOrdinalType BigOrdinal = new();
 
-  private static ThreadLocal<List<VisibilityScope>> _scopes = new();
+  private static readonly ThreadLocal<List<VisibilityScope>> _scopes = new();
   private static List<VisibilityScope> Scopes => _scopes.Value ??= [];
 
   [ThreadStatic]

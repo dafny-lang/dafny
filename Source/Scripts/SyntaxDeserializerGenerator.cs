@@ -26,7 +26,7 @@ public class SyntaxDeserializerGenerator : SyntaxAstVisitor {
   private ClassDeclarationSyntax deserializeClass = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(@"
 partial class SyntaxDeserializer {}")!;
   private readonly List<StatementSyntax> deserializeObjectCases = new();
-  protected static Dictionary<Type, IDictionary<string, int>> ParameterToSchemaPositions = new();
+  protected static readonly Dictionary<Type, IDictionary<string, int>> ParameterToSchemaPositions = new();
 
   public static Command GetCommand() {
     var result = new Command("generate-syntax-deserializer", "");

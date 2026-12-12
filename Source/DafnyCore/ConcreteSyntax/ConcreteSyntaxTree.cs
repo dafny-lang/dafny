@@ -116,7 +116,7 @@ namespace Microsoft.Dafny {
       return WriteLine();
     }
 
-    static string anchorUUID = "20e34a49-f40b-4547-ba7a-3a1955826af2";
+    static readonly string anchorUUID = "20e34a49-f40b-4547-ba7a-3a1955826af2";
 
     public static ConcreteSyntaxTree Create(FormattableString input) {
       return new ConcreteSyntaxTree().Format(input);

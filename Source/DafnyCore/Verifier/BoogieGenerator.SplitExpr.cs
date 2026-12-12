@@ -430,6 +430,10 @@ namespace Microsoft.Dafny {
         translatedExpression = etran.TrExpr(expr);
         splitHappened = etran.Statistics_CustomLayerFunctionCount != 0;  // return true if the LayerOffset(1) came into play
       }
+      if (IsSharedLiteral(translatedExpression)) {
+        // e.g., the translation of "x in {}"
+        translatedExpression = new Bpl.LiteralExpr(GetToken(expr), ((Bpl.LiteralExpr)translatedExpression).asBool);
+      }
       if (TrSplitNeedsTokenAdjustment(expr)) {
         translatedExpression.tok = new ForceCheckOrigin(expr.Origin);
         splitHappened = true;

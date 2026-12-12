@@ -69,12 +69,12 @@ namespace Microsoft.Dafny.Compilers {
     private ConcreteSyntaxTree ModuleInitWriter;
 
     private string MainModuleName;
-    private static List<Import> StandardImports = [
+    private static readonly List<Import> StandardImports = [
       new Import { Name = "os", Path = "os" }
     ];
-    private static string DummyTypeName = "Dummy__";
+    private static readonly string DummyTypeName = "Dummy__";
 
-    private static string ImportPrefix = "m_";
+    private static readonly string ImportPrefix = "m_";
     private struct Import {
       public string Name, Path;
       public ModuleDefinition ExternModule;
