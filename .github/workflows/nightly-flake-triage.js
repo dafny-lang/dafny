@@ -89,7 +89,7 @@ function trxFilesUnder(dir) {
   return found;
 }
 
-// vstest's non-passing outcomes. "NotExecuted" is a skipped test, not a failure.
+// TRX's non-passing outcomes. "NotExecuted" is a skipped test, not a failure.
 const FAILED = new Set(["Failed", "Error", "Timeout", "Aborted"]);
 
 // Attributes are read individually; their order is not part of the trx format.
@@ -112,7 +112,7 @@ function trxStartedAt(xml) {
   return m ? Date.parse(m[1]) : NaN;
 }
 
-// The only source of test names. `--logger trx` is a contract in the test workflow; xUnit's
+// The only source of test names. `--report-trx` is a contract in the test workflow; dotnet test's
 // console output is not.
 function failedTestsFor({ core }, shortJobName, attemptWindow) {
   const dirs = artifactDirsFor(shortJobName, core);

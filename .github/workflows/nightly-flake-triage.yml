@@ -50,7 +50,7 @@ jobs:
           sparse-checkout: .github/workflows
           sparse-checkout-cone-mode: false
 
-      # Source for the test names: `--logger trx` is an explicit contract in
+      # Source for the test names: `--report-trx` is an explicit contract in
       # integration-tests-reusable.yml. Best effort - the upload may have been skipped.
       # Both prefixes are matched because #6517 moves the .trx into its own artifact.
       - name: Download the run's test results
