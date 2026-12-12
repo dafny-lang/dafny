@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="Code Coverage">
+        <Configuration>
+          <Format>Cobertura</Format>
+          <!-- As coverlet does, leave out the test assembly and the packages, which have no sources here. -->
+          <IncludeTestAssembly>False</IncludeTestAssembly>
+          <ExcludeAssembliesWithoutSources>MissingAll</ExcludeAssembliesWithoutSources>
+          <CodeCoverage>
+            <!-- Generated from Dafny; test-coverage-analysis leaves these out of its report as well. -->
+            <Functions>
+              <Exclude>
+                <Function>^DAST\..*</Function>
+                <Function>^DCOMP\..*</Function>
+              </Exclude>
+            </Functions>
+            <!-- Only rewrite the assemblies on disk, which also counts the Dafny processes that tests start. Dynamic
+                 instrumentation, on x64, left DafnyPipeline.Test's report with half of DafnyCore's covered lines, and
+                 measured the programs that AutoExtern.Test builds. -->
+            <EnableStaticManagedInstrumentation>True</EnableStaticManagedInstrumentation>
+            <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
+          </CodeCoverage>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+  <xUnit>
+    <!--
+    Important to disable the reporter auto-discovery
+    because we have a ton of classes in the integration tests,
+    especially those generated from Dafny,
+    which can cause close to an hour delay before starting any tests!
+    See https://github.com/xunit/xunit/issues/2549.
+    -->
+    <NoAutoReporters>true</NoAutoReporters>
+  </xUnit>
+</RunSettings>

@@ -116,7 +116,6 @@ jobs:
           dotnet tool restore
           dotnet tool run coco "Source/DafnyCore/Dafny.atg" -namespace Microsoft.Dafny -frames "Source/DafnyCore/Coco"
 
-      # Not merged, so that the shards' identically-named coverage files stay separate.
       - name: Download integration test coverage
         uses: actions/download-artifact@v8
         with:
@@ -132,10 +131,31 @@ jobs:
         run: |
           # Convert the coverage data from the language server to Cobertura format
           dotnet coverage merge DafnyLanguageServer.Test.*.coverage -o DafnyLanguageServer.Test.Cobertura.xml -f cobertura
+          # Microsoft's reports name a nested class Outer.Inner, so reportgenerator counts its lines in Outer as well
+          # (danielpalme/ReportGenerator#663). Named Outer/Inner, as coverlet names it, each line counts once.
+          reports=(*/*/TestResults/*/*.cobertura.xml)
+          python3 - DafnyLanguageServer.Test.Cobertura.xml "${reports[@]}" <<'EOF'
+          import re, sys
+          import xml.etree.ElementTree as ET
+          for path in sys.argv[1:]:
+              tree = ET.parse(path)
+              for package in tree.iter("package"):
+                  classes = list(package.iter("class"))
+                  # Without type parameters, which Microsoft's names put last: Outer.Inner<T> is nested in Outer<T>.
+                  # In one assembly, no namespace has the name of a class.
+                  outer = {re.sub(r"<[^.]*>$", "", c.get("name")): c.get("name") for c in classes}
+                  for c in classes:
+                      name = c.get("name")
+                      # A compiler-generated class, like Outer.<>c, may be nested in a class that has no lines itself.
+                      i = next((i for i, ch in enumerate(name) if ch == "." and (name[:i] in outer or name.startswith("<", i + 1))), None)
+                      if i is not None:
+                          c.set("name", outer.get(name[:i], name[:i]) + "/" + name[i + 1:])
+              tree.write(path, encoding="utf-8", xml_declaration=True)
+          EOF
           # Generate a combined report, including xUnit results but not
           # LSP results
           reportgenerator \
-            -reports:"./**/coverage.cobertura.xml" \
+            -reports:"$(IFS=';'; echo "${reports[*]}")" \
             -reporttypes:Cobertura -targetdir:coverage-cobertura \
             -assemblyfilters:"-DafnyLanguageServer" \
             -classfilters:"-Microsoft.Dafny.*PreType*;-Microsoft.Dafny.ResolverPass;-Microsoft.Dafny.*Underspecification*;-Microsoft.Dafny.DetectUnderspecificationVisitor;-Microsoft.Dafny.Microsoft.Dafny.UnderspecificationDetector;-Microsoft.Dafny.Compilers.DafnyCompiler;-DAST.*;-DCOMP.*"
