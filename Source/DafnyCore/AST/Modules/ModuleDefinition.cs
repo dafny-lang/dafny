@@ -700,7 +700,7 @@ Generate module names in the older A_mB_mC style instead of the current A.B.C sc
     return prefixNameModule with { Parts = rest };
   }
 
-  private static List<(string, string)> incompatibleAttributePairs =
+  private static readonly List<(string, string)> incompatibleAttributePairs =
     [("rlimit", "resource_limit")];
 
   private void CheckIncompatibleAttributes(ModuleResolver resolver, Attributes? attrs) {

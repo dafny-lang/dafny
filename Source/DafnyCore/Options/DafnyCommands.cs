@@ -111,7 +111,7 @@ public static class DafnyCommands {
     CommonOptionBag.Referrers
   });
 
-  public static IReadOnlyList<Option> ResolverOptions = new List<Option>(new Option[] {
+  public static readonly IReadOnlyList<Option> ResolverOptions = new List<Option>(new Option[] {
     CommonOptionBag.ShowHints,
     CommonOptionBag.WarnShadowing,
     CommonOptionBag.WarnMissingConstructorParenthesis,

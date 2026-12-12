@@ -15,10 +15,10 @@ using Microsoft.Boogie;
 
 namespace Microsoft.Dafny {
   class Interaction {
-    internal static string SUCCESS = "SUCCESS";
-    internal static string FAILURE = "FAILURE";
-    internal static string SERVER_EOM_TAG = "[[DAFNY-SERVER: EOM]]";
-    internal static string CLIENT_EOM_TAG = "[[DAFNY-CLIENT: EOM]]";
+    internal static readonly string SUCCESS = "SUCCESS";
+    internal static readonly string FAILURE = "FAILURE";
+    internal static readonly string SERVER_EOM_TAG = "[[DAFNY-SERVER: EOM]]";
+    internal static readonly string CLIENT_EOM_TAG = "[[DAFNY-CLIENT: EOM]]";
 
     internal static void Eom(TextWriter outputWriter, string header, string msg) {
       var trailer = (msg == null) ? "" : "\n";

@@ -22,7 +22,7 @@ public class Auditor : IRewriter {
   public static readonly Option<bool> CompareReportOption = new("--compare-report",
     "Compare the report that would have been generated with the existing file given by --report-file, and fail if they differ.");
 
-  public static string SupportedReportFormats = "plain text in the format of warnings ('txt', 'text'); standalone HTML ('html'); a Markdown table ('md', 'markdown', 'md-table', 'markdown-table'); or an IETF-language document in Markdown format ('md-ietf', 'markdown-ietf')";
+  public static readonly string SupportedReportFormats = "plain text in the format of warnings ('txt', 'text'); standalone HTML ('html'); a Markdown table ('md', 'markdown', 'md-table', 'markdown-table'); or an IETF-language document in Markdown format ('md-ietf', 'markdown-ietf')";
 
   public static Option<ReportFormat?> ReportFormatOption =
     new("--report-format",
@@ -103,7 +103,7 @@ public class Auditor : IRewriter {
     }
   }
 
-  private static Regex TableRegex = new Regex(@"\{\{TABLE\}\}\r?\n");
+  private static readonly Regex TableRegex = new Regex(@"\{\{TABLE\}\}\r?\n");
 
   private string GenerateHtmlReport(AuditReport report) {
     var table = report.RenderHTMLTable();
