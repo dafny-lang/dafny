@@ -24,8 +24,9 @@ public record BuiltInAtAttributeArgSyntax(
   Expression? DefaultValue) {
   public Formal ToFormal() {
     Contract.Assert(ArgType != null);
+    // A copy per use: an omitted argument puts the default value into the program, whose resolution writes to it.
     return new Formal(Token.NoToken, ArgName, ArgType, true, false,
-      DefaultValue);
+      new Cloner(cloneResolvedFields: true).CloneExpr(DefaultValue));
   }
 }
 
