@@ -26,10 +26,10 @@ public record Implements(ImplementationKind Kind, ModuleQualifiedId Target);
 
 public class ModuleDefinition : NodeWithOrigin, IAttributeBearingDeclaration, ICloneable<ModuleDefinition> {
 
-  public static Option<bool> LegacyModuleNames = new("--legacy-module-names",
-    @"
-Generate module names in the older A_mB_mC style instead of the current A.B.C scheme".TrimStart()) {
-    IsHidden = true
+  public static Option<bool> LegacyModuleNames = new("--legacy-module-names") {
+    Description = @"
+Generate module names in the older A_mB_mC style instead of the current A.B.C scheme".TrimStart(),
+    Hidden = true
   };
 
   static ModuleDefinition() {

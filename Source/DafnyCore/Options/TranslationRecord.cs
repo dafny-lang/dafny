@@ -43,7 +43,7 @@ public class TranslationRecord {
 
       foreach (var option in OptionRegistry.TranslationOptions) {
         var optionValue = program.Options.Get((dynamic)option);
-        recordedOptions.Add(option.Name, optionValue);
+        recordedOptions.Add(option.NameWithoutDashes(), optionValue);
       }
     }
   }
@@ -121,9 +121,9 @@ public class TranslationRecord {
 
   public object Get(ErrorReporter reporter, string moduleName, Option option) {
     if (OptionsByModule.TryGetValue(moduleName, out var moduleOptions)) {
-      if (moduleOptions.TryGetValue(option.Name, out var manifestValue)) {
+      if (moduleOptions.TryGetValue(option.NameWithoutDashes(), out var manifestValue)) {
         if (TomlUtil.TryGetValueFromToml(reporter, Token.NoToken, null,
-              option.Name, option.ValueType, manifestValue, out var libraryValue)) {
+              option.NameWithoutDashes(), option.ValueType, manifestValue, out var libraryValue)) {
           return libraryValue;
         }
       }

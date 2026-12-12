@@ -72,7 +72,7 @@ public class DooFile {
               break;
           }
         }
-        Options.Add(option.Name, optionValue);
+        Options.Add(option.NameWithoutDashes(), optionValue);
       }
     }
 
@@ -192,20 +192,18 @@ public class DooFile {
       var localValue = options.Get(option);
 
       object? libraryValue;
-      if (libraryOptions.TryGetValue(option.Name, out var manifestValue)) {
+      if (libraryOptions.TryGetValue(option.NameWithoutDashes(), out var manifestValue)) {
         var printTomlValue = DafnyProject.PrintTomlOptionToCliValue(libraryFile, manifestValue, option);
-        var parseResult = option.Parse(printTomlValue.ToArray());
+        var parseResult = option.ParseAlone(printTomlValue.ToArray());
         if (parseResult.Errors.Any()) {
-          reporter.Error(MessageSource.Project, origin, $"could not parse value '{manifestValue}' for option '{option.Name}' that has type '{option.ValueType.Name}'");
+          reporter.Error(MessageSource.Project, origin, $"could not parse value '{manifestValue}' for option '{option.NameWithoutDashes()}' that has type '{option.ValueType.Name}'");
           return null;
         }
-        // By using the dynamic keyword, we can use the generic version of GetValueForOption which does type conversion,
-        // which is sadly not accessible without generics.
-        libraryValue = parseResult.GetValueForOption((dynamic)option);
+        libraryValue = parseResult.GetValue(option);
       } else {
         // This else can occur because Tomlyn will drop aggregate properties with no values.
         // When this happens, use the default value
-        libraryValue = option.Parse("").GetValueForOption(option)!;
+        libraryValue = option.ParseAlone([]).GetValue(option);
       }
 
       result.Options.OptionArguments[option] = libraryValue;

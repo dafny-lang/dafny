@@ -24,22 +24,24 @@ public static class VerifyCommand {
     OptionRegistry.RegisterOption(PerformanceStatisticsOption, OptionScope.Cli);
   }
 
-  public static readonly Option<int> PerformanceStatisticsOption = new("--performance-stats",
-    "Report a summary of the verification performance. " +
-    "The given argument is used to divide all the output with, which can help ignore small differences.") {
-    IsHidden = true
+  public static readonly Option<int> PerformanceStatisticsOption = new("--performance-stats") {
+    Description = "Report a summary of the verification performance. " +
+    "The given argument is used to divide all the output with, which can help ignore small differences.",
+    Hidden = true
   };
-  public static readonly Option<string> FilterSymbol = new("--filter-symbol",
-    @"Filter what gets verified by selecting only symbols whose fully qualified name contains the given argument, for example: ""--filter-symbol=MyNestedModule.MyFooFunction"". Place a dot at the end of the argument to indicate the symbol name must end like this, which can be useful if one symbol name is a prefix of another.");
+  public static readonly Option<string> FilterSymbol = new("--filter-symbol") {
+    Description = @"Filter what gets verified by selecting only symbols whose fully qualified name contains the given argument, for example: ""--filter-symbol=MyNestedModule.MyFooFunction"". Place a dot at the end of the argument to indicate the symbol name must end like this, which can be useful if one symbol name is a prefix of another."
+  };
 
-  public static readonly Option<string> FilterPosition = new("--filter-position",
-    @"Filter what gets verified based on a source location. The location is specified as a file path suffix, optionally followed by a colon and a line number or line range. For example, `dafny verify dfyconfig.toml --filter-position=source1.dfy:5-7` will only verify things that between (and including) line 5 and 7 in the file `source1.dfy`. You can also use `:5`, `:5-`, `:-5` to specify individual lines or open ranges. In combination with `--isolate-assertions`, individual assertions can be verified by filtering on the line that contains them. When processing a single file, the filename can be skipped, for example: `dafny verify MyFile.dfy --filter-position=:23`");
+  public static readonly Option<string> FilterPosition = new("--filter-position") {
+    Description = @"Filter what gets verified based on a source location. The location is specified as a file path suffix, optionally followed by a colon and a line number or line range. For example, `dafny verify dfyconfig.toml --filter-position=source1.dfy:5-7` will only verify things that between (and including) line 5 and 7 in the file `source1.dfy`. You can also use `:5`, `:5-`, `:-5` to specify individual lines or open ranges. In combination with `--isolate-assertions`, individual assertions can be verified by filtering on the line that contains them. When processing a single file, the filename can be skipped, for example: `dafny verify MyFile.dfy --filter-position=:23`"
+  };
 
   public static Command Create() {
     var result = new Command("verify", "Verify the program.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
     foreach (var option in VerifyOptions) {
-      result.AddOption(option);
+      result.Add(option);
     }
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => HandleVerification(options));
     return result;

@@ -13,8 +13,9 @@ namespace Microsoft.Dafny;
 
 static class CoverageReportCommand {
 
-  public static readonly Option<CoverageLabel?> OnlyLabelOption = new("--only-label",
-    "Skip coverage labels other than the given one, after merging labels from the input reports.");
+  public static readonly Option<CoverageLabel?> OnlyLabelOption = new("--only-label") {
+    Description = "Skip coverage labels other than the given one, after merging labels from the input reports."
+  };
 
   public static IEnumerable<Option> Options =>
     new Option[] {
@@ -23,24 +24,29 @@ static class CoverageReportCommand {
     };
 
   static CoverageReportCommand() {
-    ReportsArgument = new("reports", r => {
-      return r.Tokens.Where(t => !string.IsNullOrEmpty(t.Value)).Select(t => new FileInfo(t.Value)).ToList();
-    }, true, "directories with coverage reports to be merged");
+    ReportsArgument = new("reports") {
+      Description = "directories with coverage reports to be merged",
+      CustomParser = r => {
+        return r.Tokens.Where(t => !string.IsNullOrEmpty(t.Value)).Select(t => new FileInfo(t.Value)).ToList();
+      },
+      DefaultValueFactory = _ => new List<FileInfo>()
+    };
     OptionRegistry.RegisterOption(OnlyLabelOption, OptionScope.Cli);
   }
 
   // FilesArgument is intended for Dafny files, so CoverageReportCommand adds its own argument instead
   public static Argument<List<FileInfo>> ReportsArgument { get; }
-  public static readonly Argument<string> OutDirArgument = new("outDir",
-    @"directory in which to save the combined coverage report");
+  public static readonly Argument<string> OutDirArgument = new("outDir") {
+    Description = @"directory in which to save the combined coverage report"
+  };
 
   public static Command Create() {
     var result = new Command("merge-coverage-reports",
       "Merge several previously generated coverage reports together.");
-    result.AddArgument(OutDirArgument);
-    result.AddArgument(ReportsArgument);
+    result.Add(OutDirArgument);
+    result.Add(ReportsArgument);
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
 
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, async (options, _) => {

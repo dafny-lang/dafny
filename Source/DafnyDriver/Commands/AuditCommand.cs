@@ -15,10 +15,10 @@ static class AuditCommand {
 
   public static Command Create() {
     var result = new Command("audit", "Report issues in the Dafny code that might limit the soundness claims of verification, emitting them as warnings or in a report document.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
 
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
 
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => {

@@ -6,13 +6,13 @@ public static class BuildCommand {
 
   public static Command Create() {
     var result = new Command("build", "Produce an executable binary or a library.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
     foreach (var option in new Option[] {
                  CommonOptionBag.Output,
                }.Concat(DafnyCommands.ExecutionOptions)
                .Concat(DafnyCommands.ConsoleOutputOptions)
                .Concat(DafnyCommands.ResolverOptions)) {
-      result.AddOption(option);
+      result.Add(option);
     }
 
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => {

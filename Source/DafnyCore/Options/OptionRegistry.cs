@@ -38,7 +38,7 @@ public class OptionRegistry {
   public static IEnumerable<Option> GlobalOptions {
     get {
       Registrations.Ensure();
-      return GlobalOptionChecks.Keys.OrderBy(o => o.Name);
+      return GlobalOptionChecks.Keys.OrderBy(o => o.NameWithoutDashes());
     }
   }
 
@@ -48,7 +48,7 @@ public class OptionRegistry {
 
   private static IEnumerable<Option> OptionsIn(OptionScope scope) {
     Registrations.Ensure();
-    return OptionScopes.Where(kv => kv.Value == scope).Select(kv => kv.Key).OrderBy(o => o.Name);
+    return OptionScopes.Where(kv => kv.Value == scope).Select(kv => kv.Key).OrderBy(o => o.NameWithoutDashes());
   }
 
   public static GlobalOptionCheck? GlobalCheck(Option option) {
