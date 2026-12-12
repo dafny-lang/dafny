@@ -779,8 +779,8 @@ namespace Microsoft.Dafny {
     }
 
     /// <summary>
-    /// Whether "e" is Bpl.Expr.True or Bpl.Expr.False. Boogie shares these among all programs, so their token is no
-    /// location in any of them, and setting it would change it for all.
+    /// Boogie shares Bpl.Expr.True and Bpl.Expr.False among all programs, so their token is no location in any of
+    /// them, and setting it would change it for all.
     /// </summary>
     static bool IsSharedLiteral(Bpl.Expr e) {
       return e == Bpl.Expr.True || e == Bpl.Expr.False;
