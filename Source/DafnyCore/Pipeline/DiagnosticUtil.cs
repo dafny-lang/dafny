@@ -13,7 +13,6 @@ public static class DiagnosticUtil {
       Message = dafnyDiagnostic.Message,
       Range = dafnyDiagnostic.Range.ToLspRange(),
       Source = dafnyDiagnostic.Source.ToString(),
-      // An LSP location needs a file, so related information without one is left out.
       RelatedInformation = dafnyDiagnostic.RelatedInformation.Where(r => r.Range.Uri != null).Select(r =>
         new DiagnosticRelatedInformation {
           Location = CreateLocation(r.Range),
