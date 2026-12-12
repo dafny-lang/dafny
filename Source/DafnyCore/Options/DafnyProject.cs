@@ -6,8 +6,8 @@ using System.CommandLine;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using DafnyCore.Generic;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Tomlyn;
 using Tomlyn.Model;
@@ -65,7 +65,8 @@ public class DafnyProject : IEquatable<DafnyProject> {
       using var textReader = fileSnapshot.Reader;
       var text = await textReader.ReadToEndAsync();
       try {
-        var model = Toml.ToModel<DafnyProjectFile>(text, null, new TomlModelOptions());
+        var model = TomlUtil.Read<DafnyProjectFile>(text,
+          property => $"Dafny project files do not have the property {property}");
         var directory = Path.GetDirectoryName(uri.LocalPath)!;
 
         result = new DafnyProject(fileSnapshot.Version, uri, model.Base == null ? null : new Uri(Path.GetFullPath(model.Base, directory!)),
@@ -102,37 +103,12 @@ public class DafnyProject : IEquatable<DafnyProject> {
           result.Includes.Add("**/*.dfy");
         }
       } catch (TomlException tomlException) {
-        var propertyNotFoundRegex = new Regex(
-          @$"\((\d+),(\d+)\) : error : The property `(\w+)` was not found on object type {typeof(DafnyProject).FullName}");
-        var propertyNotFoundMatch = propertyNotFoundRegex.Match(tomlException.Message);
-        if (propertyNotFoundMatch.Success) {
-          var line = int.Parse(propertyNotFoundMatch.Groups[1].Value);
-          var column = int.Parse(propertyNotFoundMatch.Groups[2].Value);
-          var property = propertyNotFoundMatch.Groups[3].Value;
-          result = new DafnyProject(fileSnapshot.Version, uri, null, new HashSet<string>(), new HashSet<string>(),
-            new Dictionary<string, object>());
-          var token = new Token(line, column) {
-            Uri = uri
-          };
-          result.Errors.Error(MessageSource.Project, token,
-            $"Dafny project files do not have the property {property}");
-        } else {
-          var genericRegex = new Regex(@$"\((\d+),(\d+)\) : error : (.*)");
-          var genericMatch = genericRegex.Match(tomlException.Message);
-          if (genericMatch.Success) {
-            var line = int.Parse(genericMatch.Groups[1].Value);
-            var column = int.Parse(genericMatch.Groups[2].Value);
-            var message = genericMatch.Groups[3].Value;
-            result = new DafnyProject(fileSnapshot.Version, uri, null, new HashSet<string>(), new HashSet<string>(),
-              new Dictionary<string, object>());
-            var token = new Token(line, column) {
-              Uri = uri
-            };
-            result.Errors.Error(MessageSource.Project, token, message);
-          } else {
-            throw new Exception("Could not parse Tomlyn error");
-          }
-        }
+        result = new DafnyProject(fileSnapshot.Version, uri, null, new HashSet<string>(), new HashSet<string>(),
+          new Dictionary<string, object>());
+        // Line and Column are those of the first diagnostic, whose message, unlike the exception's, has no position.
+        var message = tomlException.Diagnostics.FirstOrDefault()?.Message ?? tomlException.Message;
+        result.Errors.Error(MessageSource.Project,
+          new Token(tomlException.Line ?? 1, tomlException.Column ?? 1) { Uri = uri }, message);
       }
     } catch (IOException e) {
       result = new DafnyProject(null, uri, null, new HashSet<string>(), new HashSet<string>(),

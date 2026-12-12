@@ -35,6 +35,25 @@ public class DafnyProjectTest {
     Assert.NotEqual(first, second);
   }
 
+  [Theory]
+  // A value of the wrong kind, under a quoted key: `base` names one file.
+  [InlineData("\"base\" = [\"common.dfyconfig.toml\"]", 1, 10)]
+  // A table that is defined twice, which TomlSerializer by itself merges.
+  [InlineData("[options]\na = 1\n[options]\nb = 2", 3, 1)]
+  // An unknown table.
+  [InlineData("includes = [\"a.dfy\"]\n[option]\nwarn-shadowing = true", 2, 2)]
+  // A table for a string, which TomlSerializer by itself reports without a position.
+  [InlineData("includes = [\"a.dfy\"]\n[base]\nx = 1", 2, 2)]
+  // The same through a dotted key.
+  [InlineData("includes = [\"a.dfy\"]\nbase.file = \"x\"", 2, 1)]
+  public async Task MalformedProjectFileGivesAnErrorAtItsPosition(string text, int line, int column) {
+    var uri = new Uri(Path.Combine(Path.GetTempPath(), DafnyProject.FileName));
+    var fileSystem = new InMemoryFileSystem(new Dictionary<Uri, string> { [uri] = text });
+    var project = await DafnyProject.Open(fileSystem, uri, Token.Cli);
+    var error = Assert.Single(project.Errors.AllMessagesByLevel[ErrorLevel.Error]);
+    Assert.Equal((line, column), (error.Range.StartToken.line, error.Range.StartToken.col));
+  }
+
   // Regression test for https://github.com/dafny-lang/dafny/issues/6476: an include like `file.dfy` must not
   // also match `File.dfy`. The strict check only applies where it's both relevant and constructible -- a
   // case-sensitive OS whose filesystem actually distinguishes the two files (e.g. a typical Linux runner).

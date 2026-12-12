@@ -1,0 +1,1 @@
+Dafny reports an error when a project file gives a key a value of the wrong kind, such as `base = ["common.dfyconfig.toml"]`, instead of crashing or reading the value as a string. An integer above 9223372036854775807 is also an error instead of wrapping around to a negative number, and project files may now use TOML 1.1.
