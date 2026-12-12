@@ -778,6 +778,14 @@ namespace Microsoft.Dafny {
         : new Bpl.ForallExpr(tok, typeParams, formals, kv, triggers, body, immutable);
     }
 
+    /// <summary>
+    /// Whether "e" is Bpl.Expr.True or Bpl.Expr.False. Boogie shares these among all programs, so their token is no
+    /// location in any of them, and setting it would change it for all.
+    /// </summary>
+    static bool IsSharedLiteral(Bpl.Expr e) {
+      return e == Bpl.Expr.True || e == Bpl.Expr.False;
+    }
+
     public static Bpl.Expr BplAnd(IEnumerable<Bpl.Expr> conjuncts) {
       Contract.Requires(conjuncts != null);
       Bpl.Expr eq = Bpl.Expr.True;
