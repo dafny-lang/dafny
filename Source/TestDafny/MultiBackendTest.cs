@@ -2,7 +2,6 @@
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
-using CommandLine;
 using Microsoft.Dafny;
 using Microsoft.Dafny.Plugins;
 using XUnitExtensions;
@@ -10,50 +9,24 @@ using XUnitExtensions.Lit;
 
 namespace TestDafny;
 
-[Verb("for-each-compiler", HelpText = "Execute the given test file for every compiler, and assert the output matches the <test file>.expect file.")]
 public class ForEachCompilerOptions {
-
-  [Value(0, Required = true, MetaName = "Test file", HelpText = "The *.dfy file to test.")]
   public string? TestFile { get; set; } = null;
-
-  [Option("dafny", HelpText = "The dafny CLI to test with. Defaults to the locally built DafnyDriver project.")]
   public string? DafnyCliPath { get; set; } = null;
-
-  [Value(1, MetaName = "Dafny CLI arguments", HelpText = "Any arguments following '--' will be passed to the dafny CLI unaltered.")]
   public IEnumerable<string> OtherArgs { get; set; } = Array.Empty<string>();
-
-  [Option("run-fails", HelpText = "Whether the running program should return a non-zero exit code")]
   public bool RunShouldFail { get; set; } = false;
-
-  [Option("refresh-exit-code", HelpText = "If present, also run with --type-system-refresh and expect the given exit code.")]
   public int? RefreshExitCode { get; set; } = null;
-
-  [Option("compilers", HelpText = "Test on only the given compilers.")]
   public string? Compilers { get; set; } = null;
 }
 
-[Verb("features", HelpText = "Print the Markdown content documenting feature support for each compiler.")]
 public class FeaturesOptions {
-  [Value(1)]
   public IEnumerable<string> OtherArgs { get; set; } = Array.Empty<string>();
 }
 
-[Verb("for-each-resolver", HelpText = "For each resolver (legacy and refresh), execute the given test file, and assert the output matches the <test file>.expect file.")]
 public class ForEachResolverOptions {
-
-  [Value(0, Required = true, MetaName = "Test file", HelpText = "The *.dfy file to test.")]
   public string? TestFile { get; set; } = null;
-
-  [Option("dafny", HelpText = "The dafny CLI to test with. Defaults to the locally built DafnyDriver project.")]
   public string? DafnyCliPath { get; set; } = null;
-
-  [Value(1, MetaName = "Dafny CLI arguments", HelpText = "Any arguments following '--' will be passed to the dafny CLI unaltered.")]
   public IEnumerable<string> OtherArgs { get; set; } = Array.Empty<string>();
-
-  [Option("expect-exit-code", HelpText = "Expected exit code for legacy resolver (default 0).")]
   public int? ExpectExitCode { get; set; } = null;
-
-  [Option("refresh-exit-code", HelpText = "Expected exit code for refresh resolver (default expect-exit-code).")]
   public int? RefreshExitCode { get; set; } = null;
 }
 
@@ -78,17 +51,93 @@ public class MultiBackendTest {
   }
 
   public Task<int> Start(IEnumerable<string> args) {
-    var result = Task.FromResult(-1);
-    var parser = new CommandLine.Parser(with => {
-      with.EnableDashDash = true;
-      with.HelpWriter = errorWriter;
-    });
-    var parseResult = parser.ParseArguments<ForEachCompilerOptions, FeaturesOptions, ForEachResolverOptions>(args);
-    parseResult.WithParsed<ForEachCompilerOptions>(options => { result = ForEachCompiler(options); })
-      .WithParsed<FeaturesOptions>(options => { result = Task.FromResult(GenerateCompilerTargetSupportTable(options)); })
-      .WithParsed<ForEachResolverOptions>(options => { result = ForEachResolver(options); });
+    // The arguments after '--' go to the dafny CLI unparsed. Before it, a token that looks like an option has to be
+    // one of the options below.
+    var arguments = args.ToList();
+    var doubleDash = arguments.IndexOf("--");
+    string[] afterDoubleDash = doubleDash < 0 ? [] : arguments.Skip(doubleDash + 1).ToArray();
 
-    return result;
+    Argument<string> TestFile() => new("test-file") { Description = "The *.dfy file to test." };
+    Argument<string[]> DafnyArguments() {
+      var argument = new Argument<string[]>("dafny-arguments") {
+        Description = "Any arguments following '--' will be passed to the dafny CLI unaltered.",
+        Arity = ArgumentArity.ZeroOrMore
+      };
+      argument.Validators.Add(result => {
+        foreach (var token in result.Tokens.Where(token => token.Value.StartsWith('-'))) {
+          result.AddError($"Unrecognized option '{token.Value}'");
+        }
+      });
+      return argument;
+    }
+    string[] DafnyArgumentValues(ParseResult result, Argument<string[]> argument) =>
+      [.. result.GetValue(argument) ?? [], .. afterDoubleDash];
+    Option<string?> DafnyCli() => new("--dafny") {
+      Description = "The dafny CLI to test with. Defaults to the locally built DafnyDriver project."
+    };
+
+    var compilerTestFile = TestFile();
+    var compilerDafnyArguments = DafnyArguments();
+    var compilerDafnyCli = DafnyCli();
+    var runFails = new Option<bool>("--run-fails") {
+      Description = "Whether the running program should return a non-zero exit code"
+    };
+    var compilerRefreshExitCode = new Option<int?>("--refresh-exit-code") {
+      Description = "If present, also run with --type-system-refresh and expect the given exit code."
+    };
+    var compilers = new Option<string?>("--compilers") { Description = "Test on only the given compilers." };
+    var forEachCompiler = new Command("for-each-compiler",
+      "Execute the given test file for every compiler, and assert the output matches the <test file>.expect file.") {
+      compilerTestFile, compilerDafnyArguments, compilerDafnyCli, runFails, compilerRefreshExitCode, compilers
+    };
+    forEachCompiler.SetAction((result, _) => ForEachCompiler(new ForEachCompilerOptions {
+      TestFile = result.GetValue(compilerTestFile),
+      DafnyCliPath = result.GetValue(compilerDafnyCli),
+      OtherArgs = DafnyArgumentValues(result, compilerDafnyArguments),
+      RunShouldFail = result.GetValue(runFails),
+      RefreshExitCode = result.GetValue(compilerRefreshExitCode),
+      Compilers = result.GetValue(compilers)
+    }));
+
+    var featuresDafnyArguments = DafnyArguments();
+    var features = new Command("features",
+      "Print the Markdown content documenting feature support for each compiler.") { featuresDafnyArguments };
+    features.SetAction(result => GenerateCompilerTargetSupportTable(new FeaturesOptions {
+      OtherArgs = DafnyArgumentValues(result, featuresDafnyArguments)
+    }));
+
+    var resolverTestFile = TestFile();
+    var resolverDafnyArguments = DafnyArguments();
+    var resolverDafnyCli = DafnyCli();
+    var expectExitCode = new Option<int?>("--expect-exit-code") {
+      Description = "Expected exit code for legacy resolver (default 0)."
+    };
+    var resolverRefreshExitCode = new Option<int?>("--refresh-exit-code") {
+      Description = "Expected exit code for refresh resolver (default expect-exit-code)."
+    };
+    var forEachResolver = new Command("for-each-resolver",
+      "For each resolver (legacy and refresh), execute the given test file, and assert the output matches the <test file>.expect file.") {
+      resolverTestFile, resolverDafnyArguments, resolverDafnyCli, expectExitCode, resolverRefreshExitCode
+    };
+    forEachResolver.SetAction((result, _) => ForEachResolver(new ForEachResolverOptions {
+      TestFile = result.GetValue(resolverTestFile),
+      DafnyCliPath = result.GetValue(resolverDafnyCli),
+      OtherArgs = DafnyArgumentValues(result, resolverDafnyArguments),
+      ExpectExitCode = result.GetValue(expectExitCode),
+      RefreshExitCode = result.GetValue(resolverRefreshExitCode)
+    }));
+
+    var root = new RootCommand { forEachCompiler, features, forEachResolver };
+    // Arguments starting with @ are not response files. Exceptions propagate to the caller, and no termination handler
+    // is installed, since the caller may run many tests in this process.
+    var parseResult = root.Parse(doubleDash < 0 ? arguments : arguments.Take(doubleDash).ToList(),
+      new ParserConfiguration { ResponseFileTokenReplacer = null });
+    return parseResult.InvokeAsync(new InvocationConfiguration {
+      Output = output,
+      Error = errorWriter,
+      EnableDefaultExceptionHandler = false,
+      ProcessTerminationTimeout = null
+    });
   }
 
   private DafnyOptions? ParseDafnyOptions(IEnumerable<string> dafnyArgs) {

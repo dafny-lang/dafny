@@ -1,20 +1,16 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using CommandLine;
 using Xunit;
 
 namespace XUnitExtensions.Lit {
   public class OutputCheckOptions {
-
-    [Value(0)]
     public string? CheckFile { get; set; } = default!;
-
-    [Option("file-to-check", Required = true, HelpText = "File to check")]
     public string? FileToCheck { get; set; } = default!;
   }
 
@@ -179,11 +175,19 @@ namespace XUnitExtensions.Lit {
     }
 
     public static ILitCommand Parse(IEnumerable<string> args, LitTestConfiguration config) {
-      ILitCommand? result = null;
-      Parser.Default.ParseArguments<OutputCheckOptions>(args).WithParsed(o => {
-        result = new OutputCheckCommand(o);
+      var checkFile = new Argument<string>("check-file");
+      var fileToCheck = new Option<string>("--file-to-check") { Description = "File to check", Required = true };
+      var arguments = args.ToList();
+      var result = new Command("OutputCheck") { checkFile, fileToCheck }
+        .Parse(arguments, new ParserConfiguration { ResponseFileTokenReplacer = null });
+      if (result.Errors.Any()) {
+        throw new ArgumentException(
+          $"OutputCheck {string.Join(" ", arguments)}: {string.Join(" ", result.Errors.Select(error => error.Message))}");
+      }
+      return new OutputCheckCommand(new OutputCheckOptions {
+        CheckFile = result.GetValue(checkFile),
+        FileToCheck = result.GetValue(fileToCheck)
       });
-      return result!;
     }
 
     public static IList<CheckDirective> ParseCheckFile(string fileName) {
