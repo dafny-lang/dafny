@@ -833,7 +833,7 @@ public partial class Parser {
 
         if (!result.Errors.Any()) {
           foreach (var option in AttributeOptions) {
-            var value = (object)result.GetValue((dynamic)option);
+            var value = result.GetValue(option);
             options.Options.OptionArguments[option] = value;
             options.ApplyBinding(option);
           }

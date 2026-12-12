@@ -250,9 +250,7 @@ public class DafnyProject : IEquatable<DafnyProject> {
       value = null;
       return false;
     }
-    // By using the dynamic keyword, we can use the generic version of GetValue which does type conversion,
-    // which is sadly not accessible without generics.
-    value = parseResult.GetValue((dynamic)option);
+    value = parseResult.GetValue(option);
     return true;
   }
 

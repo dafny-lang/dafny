@@ -8,7 +8,6 @@ using System.CommandLine.Invocation;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using DafnyCore;
@@ -145,7 +144,7 @@ public static class DafnyNewCli {
       // If multiple values aren't allowed, CLI options take precedence over project file options
       value = (result == null || result.Implicit) && hasProjectFileValue
         ? projectFileValue!
-        : GetValueForOption(parseResult, option);
+        : parseResult.GetValue(option);
     } else {
       // If multiple values ARE allowed, CLI options come after project file options
       var elementType = option.ValueType.GetGenericArguments()[0];
@@ -156,7 +155,7 @@ public static class DafnyNewCli {
         }
       }
       if (result != null) {
-        foreach (var element in (IEnumerable)GetValueForOption(parseResult, option)) {
+        foreach (var element in (IEnumerable)parseResult.GetValue(option)) {
           valueAsList.Add(element);
         }
       }
@@ -188,19 +187,6 @@ public static class DafnyNewCli {
       ProcessTerminationTimeout = null
     };
     return RootCommand.Parse(arguments).InvokeAsync(configuration);
-  }
-
-  private static readonly MethodInfo GetValueForOptionMethod = typeof(ParseResult).GetMethod(nameof(ParseResult.GetValue), 1,
-    [typeof(Option<>).MakeGenericType(System.Type.MakeGenericMethodParameter(0))])!;
-
-  // ParseResult.GetValue<T>(Option<T>) converts tokens to T, and there is no such method for an untyped Option,
-  // so we use reflection to invoke the former, passing Option.ValueType as the T argument.
-  // This technique could also be used to fix the discrepancy between
-  // DafnyOptions.Get<T>(Option<T>) and DafnyOptions.Get(Option)
-  // (where in that case the latter doesn't set the default value).
-  private static object GetValueForOption(ParseResult result, Option option) {
-    var generic = GetValueForOptionMethod.MakeGenericMethod(option.ValueType);
-    return generic.Invoke(result, [option])!;
   }
 
   private static async Task<bool> ProcessFile(DafnyOptions dafnyOptions, FileInfo singleFile) {

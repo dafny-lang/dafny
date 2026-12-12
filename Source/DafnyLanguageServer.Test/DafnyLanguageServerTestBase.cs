@@ -166,7 +166,7 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
       var result = testCommand.Parse("test");
       foreach (var option in LanguageServer.Options) {
         if (!dafnyOptions.Options.OptionArguments.ContainsKey(option)) {
-          var value = (object)result.GetValue((dynamic)option);
+          var value = result.GetValue(option);
 
           dafnyOptions.SetUntyped(option, value);
         }

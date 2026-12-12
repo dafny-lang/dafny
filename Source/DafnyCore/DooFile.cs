@@ -199,13 +199,11 @@ public class DooFile {
           reporter.Error(MessageSource.Project, origin, $"could not parse value '{manifestValue}' for option '{option.NameWithoutDashes()}' that has type '{option.ValueType.Name}'");
           return null;
         }
-        // By using the dynamic keyword, we can use the generic version of GetValue which does type conversion,
-        // which is sadly not accessible without generics.
-        libraryValue = parseResult.GetValue((dynamic)option);
+        libraryValue = parseResult.GetValue(option);
       } else {
         // This else can occur because Tomlyn will drop aggregate properties with no values.
         // When this happens, use the default value
-        libraryValue = option.ParseAlone([]).GetValue((dynamic)option);
+        libraryValue = option.ParseAlone([]).GetValue(option);
       }
 
       result.Options.OptionArguments[option] = libraryValue;

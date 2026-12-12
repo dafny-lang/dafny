@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.CommandLine;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Microsoft.Dafny;
@@ -21,5 +22,16 @@ public static class CommandLineOptionExtensions {
   /// </summary>
   public static ParseResult ParseAlone(this Option option, IReadOnlyList<string> tokens) {
     return RootCommands.GetValue(option, o => new RootCommand { o }).Parse(tokens);
+  }
+
+  private static readonly MethodInfo GenericGetValue = typeof(ParseResult).GetMethod(nameof(ParseResult.GetValue), 1,
+    [typeof(Option<>).MakeGenericType(System.Type.MakeGenericMethodParameter(0))])!;
+
+  /// <summary>
+  /// The value of an option whose type is only known at run time, converted to that type.
+  /// </summary>
+  public static object GetValue(this ParseResult result, Option option) {
+    return GenericGetValue.MakeGenericMethod(option.ValueType)
+      .Invoke(result, BindingFlags.DoNotWrapExceptions, null, [option], null);
   }
 }
