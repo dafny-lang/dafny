@@ -22,7 +22,7 @@ public class RunAllTestsMainMethod : IRewriter {
         this main method!", argumentName: "n");
   }
 
-  public static Option<bool> IncludeTestRunner = new("--include-test-runner") {
+  public static readonly Option<bool> IncludeTestRunner = new("--include-test-runner") {
     Description = "Include a program entry point that will run all methods marked with {:test}"
   };
 
