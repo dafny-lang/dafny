@@ -116,7 +116,7 @@ namespace Microsoft.Dafny {
         } else if (ps.args[ps.i].Equals("opaque")) {
           options.Set(option, CommonOptionBag.DefaultFunctionOpacityOptions.Opaque);
         } else {
-          InvalidArgumentError(option.Name, ps);
+          InvalidArgumentError(option.NameWithoutDashes(), ps);
         }
       }
     }
@@ -140,11 +140,7 @@ namespace Microsoft.Dafny {
 
     public T GetOrOptionDefault<T>(Option<T> option) {
       return (T)Options.OptionArguments.GetOrDefault(option, () =>
-       ((IValueDescriptor<T>)option) is {
-         HasDefaultValue: true
-       } valueDescriptor
-          ? valueDescriptor.GetDefaultValue()
-          : (object)default(T)
+       option.HasDefaultValue ? option.GetDefaultValue() : default(T)
       );
     }
 
@@ -220,7 +216,7 @@ namespace Microsoft.Dafny {
             options.Set(option, CommonOptionBag.GeneralTraitsOptions.Full);
             break;
           default:
-            InvalidArgumentError(option.Name, ps);
+            InvalidArgumentError(option.NameWithoutDashes(), ps);
             break;
         }
       }
@@ -242,9 +238,9 @@ namespace Microsoft.Dafny {
         option,
         (state, options) => parse(option, state, options),
         category,
-        legacyName ?? option.Name,
+        legacyName ?? option.NameWithoutDashes(),
         legacyDescription ?? option.Description,
-        argumentName ?? option.ArgumentHelpName ?? "value",
+        argumentName ?? option.HelpName ?? "value",
         defaultValue);
       ImmutableInterlocked.Update(ref legacyUis, uis => uis.Add(legacyUi));
     }

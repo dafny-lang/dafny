@@ -14,7 +14,7 @@ public record LegacyUiForOption(Option Option, Action<Boogie.CommandLineParseSta
     var regex = new Regex(@"---- ([^-]+) -+\r?\n *\r?\n");
     var categories = regex.Matches(template).ToArray();
 
-    var optionsByCategory = options.Where(o => !o.Option.IsHidden).
+    var optionsByCategory = options.Where(o => !o.Option.Hidden).
       GroupBy(option => option.Category).
       ToDictionary(g => g.Key, g => g as IEnumerable<LegacyUiForOption>);
 

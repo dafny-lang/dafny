@@ -30,9 +30,9 @@ partial class SyntaxDeserializer {}")!;
 
   public static Command GetCommand() {
     var result = new Command("generate-syntax-deserializer", "");
-    var fileArgument = new Argument<FileInfo>();
-    result.AddArgument(fileArgument);
-    result.SetHandler((outputFile) => Handle(outputFile.FullName), fileArgument);
+    var fileArgument = new Argument<FileInfo>("output");
+    result.Add(fileArgument);
+    result.SetAction(parseResult => Handle(parseResult.GetValue(fileArgument)!.FullName));
     return result;
   }
 

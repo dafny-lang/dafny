@@ -9,9 +9,9 @@ public class UpdateTests {
 
   public static Command GetCommand() {
     var result = new Command("update-expect-files", "Use the 'log archive' file downloaded from CI to update the integration tests");
-    var fileArgument = new Argument<FileInfo>();
-    result.AddArgument(fileArgument);
-    result.SetHandler(file => Handle(file.Name), fileArgument);
+    var fileArgument = new Argument<FileInfo>("file");
+    result.Add(fileArgument);
+    result.SetAction(parseResult => Handle(parseResult.GetValue(fileArgument)!.Name));
     return result;
   }
 
