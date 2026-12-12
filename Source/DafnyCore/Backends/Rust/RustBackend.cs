@@ -142,7 +142,10 @@ public class RustBackend : DafnyExecutableBackend {
 
     var psi = PrepareProcessStartInfo("cargo", args);
     psi.WorkingDirectory = targetDirectory;
-    var sw = outputWriter.StatusWriter();
+    // The status writer buffers everything until Dispose; without this, cargo's rustc
+    // diagnostics and the error message below never reach the console and a failing
+    // compile looks like a silent exit 3.
+    await using var sw = outputWriter.StatusWriter();
     return (0 == await RunProcess(psi, sw, sw, "Error while compiling Rust files."), null);
   }
 
