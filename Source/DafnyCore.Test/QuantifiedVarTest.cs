@@ -4,10 +4,11 @@ using Microsoft.Dafny;
 namespace DafnyCore.Test;
 
 public class QuantifiedVarTest {
-  /// The range of `w` declares `x`, which the parser clones when it extracts the range.
+  /// The domain of `w` declares `y` and its range declares `x`; the parser clones both when it extracts the range.
   [Fact]
-  public async Task ParsingARangeKeepsNoTokenAlive() {
-    var token = await ParseAndGetAToken("function F(s: set<int>): set<int> { set w | w in s && exists x :: x in s && w == x }");
+  public async Task ParsingADomainAndRangeKeepsNoTokenAlive() {
+    var token = await ParseAndGetAToken(
+      "function F(s: set<int>): set<int> { set w <- (set y | y in s) | exists x :: x in s && w == x }");
     GC.Collect();
     GC.WaitForPendingFinalizers();
     GC.Collect();
