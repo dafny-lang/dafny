@@ -1,0 +1,1 @@
+The language server no longer keeps the text of every version of a document in memory when a range or domain of a quantifier, comprehension or forall statement in it declares a variable, as in `set w | w in s && exists x :: x in s && w == x`.
