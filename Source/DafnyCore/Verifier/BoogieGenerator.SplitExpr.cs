@@ -432,7 +432,7 @@ namespace Microsoft.Dafny {
       }
       if (IsSharedLiteral(translatedExpression)) {
         // e.g., the translation of "x in {}"
-        translatedExpression = new Bpl.LiteralExpr(GetToken(expr), translatedExpression == Bpl.Expr.True);
+        translatedExpression = new Bpl.LiteralExpr(GetToken(expr), ((Bpl.LiteralExpr)translatedExpression).asBool);
       }
       if (TrSplitNeedsTokenAdjustment(expr)) {
         translatedExpression.tok = new ForceCheckOrigin(expr.Origin);
