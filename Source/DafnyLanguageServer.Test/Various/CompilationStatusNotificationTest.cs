@@ -11,7 +11,6 @@ using JetBrains.Annotations;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
   [Collection("Sequential Collection")] // Sequential because we saw test failures after switching to parallel execution

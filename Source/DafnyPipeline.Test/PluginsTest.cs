@@ -9,7 +9,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 using Microsoft.Dafny;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test;
 

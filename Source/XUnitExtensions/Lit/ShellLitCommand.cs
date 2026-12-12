@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace XUnitExtensions.Lit {
   public class ShellLitCommand : ILitCommand {

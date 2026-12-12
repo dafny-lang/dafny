@@ -1,7 +1,6 @@
 ﻿using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test;
 

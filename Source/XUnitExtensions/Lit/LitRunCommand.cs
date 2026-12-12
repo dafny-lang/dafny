@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace XUnitExtensions.Lit {
   public abstract class LitRunCommand {
