@@ -2,7 +2,6 @@ using Microsoft.Dafny;
 
 namespace DafnyCore.Test;
 
-/// Related information whose range has no file, as one of Token.NoToken has.
 public class RelatedInformationWithoutAFileTest {
   private static readonly Token InAFile = new(7, 12) { Uri = new Uri("file:///nowhere/m.dfy"), val = "in" };
 
