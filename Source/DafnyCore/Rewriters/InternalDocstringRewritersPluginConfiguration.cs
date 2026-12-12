@@ -15,9 +15,9 @@ public class InternalDocstringRewritersPluginConfiguration : Plugins.PluginConfi
     OptionRegistry.RegisterOption(UseJavadocLikeDocstringRewriterOption, OptionScope.Cli);
   }
 
-  public static readonly Option<bool> UseJavadocLikeDocstringRewriterOption = new("--javadoclike-docstring-plugin",
-    "Rewrite docstrings using a simple Javadoc-to-markdown converter"
-  );
+  public static readonly Option<bool> UseJavadocLikeDocstringRewriterOption = new("--javadoclike-docstring-plugin") {
+    Description = "Rewrite docstrings using a simple Javadoc-to-markdown converter"
+  };
 
   public override DocstringRewriter[] GetDocstringRewriters(DafnyOptions options) {
     if (options.UseJavadocLikeDocstringRewriter) {

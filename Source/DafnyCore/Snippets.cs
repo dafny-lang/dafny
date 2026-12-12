@@ -11,8 +11,10 @@ using Microsoft.Dafny;
 namespace DafnyCore;
 
 public class Snippets {
-  public static readonly Option<bool> ShowSnippets = new("--show-snippets", () => true,
-    "Show a source code snippet for each Dafny message.");
+  public static readonly Option<bool> ShowSnippets = new("--show-snippets") {
+    Description = "Show a source code snippet for each Dafny message.",
+    DefaultValueFactory = _ => true
+  };
 
   static Snippets() {
     OptionRegistry.RegisterOption(ShowSnippets, OptionScope.Cli);

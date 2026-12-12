@@ -113,8 +113,9 @@ public class DafnyFile {
     }
   }
 
-  public static readonly Option<bool> DoNotVerifyDependencies = new("--dont-verify-dependencies",
-    "Allows Dafny to accept dependencies that may not have been previously verified, which can be useful during development.");
+  public static readonly Option<bool> DoNotVerifyDependencies = new("--dont-verify-dependencies") {
+    Description = "Allows Dafny to accept dependencies that may not have been previously verified, which can be useful during development."
+  };
 
   public static readonly Uri StdInUri = new Uri("stdin:///");
 

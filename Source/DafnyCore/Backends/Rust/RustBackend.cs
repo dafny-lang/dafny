@@ -25,11 +25,11 @@ public class RustBackend : DafnyExecutableBackend {
   public override bool SupportsInMemoryCompilation => false;
   public override bool TextualTargetIsExecutable => false;
 
-  public static readonly Option<string> RustModuleNameOption = new("--rust-module-name",
-    @"The enclosing Rust module name for the currently translated code, i.e. what goes between crate:: ...  ::module_name") {
+  public static readonly Option<string> RustModuleNameOption = new("--rust-module-name") {
+    Description = @"The enclosing Rust module name for the currently translated code, i.e. what goes between crate:: ...  ::module_name"
   };
-  public static readonly Option<bool> RustSyncOption = new("--rust-sync",
-    @"Ensures that all values implement the Sync and Send traits") {
+  public static readonly Option<bool> RustSyncOption = new("--rust-sync") {
+    Description = @"Ensures that all values implement the Sync and Send traits"
   };
   public override IEnumerable<Option> SupportedOptions => new List<Option> { RustModuleNameOption, RustSyncOption };
 

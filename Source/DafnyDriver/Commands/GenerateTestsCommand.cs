@@ -43,22 +43,24 @@ static class GenerateTestsCommand {
     InlinedBlock
   }
 
-  private static readonly Argument<Mode> modeArgument = new("mode", @"
+  private static readonly Argument<Mode> modeArgument = new("mode") {
+    Description = @"
 Block - Generate tests targeting block-coverage.
 InlinedBlock - Generate tests targeting block coverage after inlining (call-graph sensitive block coverage).
-Path - Generate tests targeting path-coverage.");
+Path - Generate tests targeting path-coverage."
+  };
 
   public static Command Create() {
     var result = new Command("generate-tests", "(Experimental) Generate Dafny tests that ensure block or path coverage of a particular Dafny program.");
-    result.AddArgument(modeArgument);
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(modeArgument);
+    result.Add(DafnyCommands.FilesArgument);
 
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
 
-    DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, async (options, context) => {
-      var mode = context.ParseResult.GetValueForArgument(modeArgument) switch {
+    DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, async (options, parseResult) => {
+      var mode = parseResult.GetValue(modeArgument) switch {
         Mode.Path => TestGenerationOptions.Modes.Path,
         Mode.Block => TestGenerationOptions.Modes.Block,
         Mode.InlinedBlock => TestGenerationOptions.Modes.InlinedBlock,
@@ -124,27 +126,30 @@ Path - Generate tests targeting path-coverage.");
     dafnyOptions.TestGenOptions.Mode = mode;
   }
 
-  public static readonly Option<bool> IgnoreWarnings = new("--ignore-warnings",
-    "Ignore warnings when generating tests.");
-
-  public static readonly Option<uint> SequenceLengthLimit = new("--length-limit",
-    "Add an axiom that sets the length of all sequences to be no greater than <n>. 0 (default) indicates no limit.");
-
-  public static readonly Option<int> LoopUnroll = new("--loop-unroll", () => -1,
-    "Higher values can improve accuracy of the analysis at the cost of taking longer to run.");
-
-  public static readonly Option<string> PrintBpl = new("--print-bpl",
-    "Print the Boogie code used during test generation.") {
-    ArgumentHelpName = "filename"
+  public static readonly Option<bool> IgnoreWarnings = new("--ignore-warnings") {
+    Description = "Ignore warnings when generating tests."
   };
-  public static readonly Option<string> ExpectedCoverageReport = new(["--expected-coverage-report",
-    "--coverage-report"
-    ],
-    "Emit expected test coverage report to a given directory.") {
-    ArgumentHelpName = "directory"
+
+  public static readonly Option<uint> SequenceLengthLimit = new("--length-limit") {
+    Description = "Add an axiom that sets the length of all sequences to be no greater than <n>. 0 (default) indicates no limit."
   };
-  public static readonly Option<bool> ForcePrune = new("--force-prune",
-    "Enable axiom pruning that Dafny uses to speed up verification. This may negatively affect the quality of tests.");
+
+  public static readonly Option<int> LoopUnroll = new("--loop-unroll") {
+    Description = "Higher values can improve accuracy of the analysis at the cost of taking longer to run.",
+    DefaultValueFactory = _ => -1
+  };
+
+  public static readonly Option<string> PrintBpl = new("--print-bpl") {
+    Description = "Print the Boogie code used during test generation.",
+    HelpName = "filename"
+  };
+  public static readonly Option<string> ExpectedCoverageReport = new("--expected-coverage-report", "--coverage-report") {
+    Description = "Emit expected test coverage report to a given directory.",
+    HelpName = "directory"
+  };
+  public static readonly Option<bool> ForcePrune = new("--force-prune") {
+    Description = "Enable axiom pruning that Dafny uses to speed up verification. This may negatively affect the quality of tests."
+  };
   static GenerateTestsCommand() {
     DafnyOptions.RegisterLegacyBinding(IgnoreWarnings, (options, value) => {
       options.TestGenOptions.IgnoreWarnings = value;

@@ -3,13 +3,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.CommandLine;
-using System.CommandLine.Builder;
+using System.CommandLine.Help;
 using System.CommandLine.Invocation;
-using System.CommandLine.Parsing;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using DafnyCore;
@@ -25,7 +23,7 @@ public static class DafnyNewCli {
   public static readonly RootCommand RootCommand = new("The Dafny CLI enables working with Dafny, a verification-aware programming language. Use 'dafny -?' to see help for the previous CLI format.");
 
   private static void AddCommand(Command command) {
-    RootCommand.AddCommand(command);
+    RootCommand.Add(command);
     RootCommand.TreatUnmatchedTokensAsErrors = false;
   }
 
@@ -50,28 +48,18 @@ public static class DafnyNewCli {
 
     OptionRegistry.CheckOptionsAreKnown(AllOptions);
 
-    // This SHOULD find the same method but returns null for some reason:
-    // typeof(ParseResult).GetMethod("GetValueForOption", 1, new[] { typeof(Option<>) });
-    foreach (var method in typeof(ParseResult).GetMethods()) {
-      if (method.Name == "GetValueForOption" && method.GetGenericArguments().Length == 1) {
-        GetValueForOptionMethod = method;
-      }
-    }
-    Debug.Assert(GetValueForOptionMethod != null);
-
-    var builder = new CommandLineBuilder(RootCommand).UseDefaults();
-    builder = AddDeveloperHelp(RootCommand, builder);
-    Parser = builder.Build();
+    AddDeveloperHelp(RootCommand);
+    RootCommand.Add(new Directive("parse") { Action = new DiagramDirective().Action });
   }
 
-  public delegate Task<int> ContinueWithOptions(DafnyOptions dafnyOptions, InvocationContext context);
+  public delegate Task<int> ContinueWithOptions(DafnyOptions dafnyOptions, ParseResult parseResult);
   public static void SetHandlerUsingDafnyOptionsContinuation(Command command, ContinueWithOptions continuation) {
 
-    async Task Handle(InvocationContext context) {
-      WritersConsole console = (WritersConsole)context.Console;
-      var dafnyOptions = new DafnyOptions(console.InputWriter, console.OutWriter, console.ErrWriter);
+    async Task<int> Handle(ParseResult parseResult, CancellationToken cancellationToken) {
+      var configuration = (DafnyInvocationConfiguration)parseResult.InvocationConfiguration;
+      var dafnyOptions = new DafnyOptions(configuration.Input, configuration.Output, configuration.Error);
       dafnyOptions.Environment =
-        "Command-line arguments: " + string.Join(" ", context.ParseResult.Tokens.Select(t => t.Value).
+        "Command-line arguments: " + string.Join(" ", parseResult.Tokens.Select(t => t.Value).
           Where(s => !string.IsNullOrEmpty(s)));
       dafnyOptions.ShowEnv = ExecutionEngineOptions.ShowEnvironment.Never;
       var optionValues = new Dictionary<Option, object>();
@@ -79,33 +67,31 @@ public static class DafnyNewCli {
       dafnyOptions.Options = options;
 
       foreach (var argument in command.Arguments) {
-        var result = context.ParseResult.FindResultFor(argument)?.GetValueOrDefault();
+        var result = parseResult.GetResult(argument)?.GetValueOrDefault<object>();
         if (result != null) {
           options.Arguments[argument] = result;
         }
       }
 
-      ProcessOption(context, CommonOptionBag.UseBaseFileName, dafnyOptions);
+      ProcessOption(parseResult, CommonOptionBag.UseBaseFileName, dafnyOptions);
       dafnyOptions.ApplyBinding(CommonOptionBag.UseBaseFileName);
 
-      var singleFile = context.ParseResult.GetValueForArgument(DafnyCommands.FileArgument);
+      var singleFile = parseResult.GetValue(DafnyCommands.FileArgument);
       if (singleFile != null) {
         if (!await ProcessFile(dafnyOptions, singleFile)) {
-          context.ExitCode = (int)ExitValue.PREPROCESSING_ERROR;
-          return;
+          return (int)ExitValue.PREPROCESSING_ERROR;
         }
       }
-      var files = context.ParseResult.GetValueForArgument(DafnyCommands.FilesArgument);
+      var files = parseResult.GetValue(DafnyCommands.FilesArgument);
       if (files != null) {
         foreach (var file in files) {
           if (!await ProcessFile(dafnyOptions, file)) {
-            context.ExitCode = (int)ExitValue.PREPROCESSING_ERROR;
-            return;
+            return (int)ExitValue.PREPROCESSING_ERROR;
           }
         }
       }
 
-      ProcessOption(context, DafnyProject.FindProjectOption, dafnyOptions);
+      ProcessOption(parseResult, DafnyProject.FindProjectOption, dafnyOptions);
       var firstFile = dafnyOptions.CliRootSourceUris.FirstOrDefault();
       if (dafnyOptions.DafnyProject == null && dafnyOptions.Get(DafnyProject.FindProjectOption) && firstFile != null) {
         var opener = new ProjectFileOpener(OnDiskFileSystem.Instance, Token.Cli);
@@ -120,17 +106,16 @@ public static class DafnyNewCli {
         if (option == CommonOptionBag.UseBaseFileName || option == DafnyProject.FindProjectOption) {
           continue;
         }
-        ProcessOption(context, option, dafnyOptions);
+        ProcessOption(parseResult, option, dafnyOptions);
       }
 
       foreach (var option in command.Options) {
         try {
           dafnyOptions.ApplyBinding(option);
         } catch (Exception e) {
-          context.ExitCode = (int)ExitValue.PREPROCESSING_ERROR;
           await dafnyOptions.OutputWriter.Status(
-            $"Invalid value for option {option.Name}: {e.Message}");
-          return;
+            $"Invalid value for option {option.NameWithoutDashes()}: {e.Message}");
+          return (int)ExitValue.PREPROCESSING_ERROR;
         }
       }
 
@@ -143,23 +128,23 @@ public static class DafnyNewCli {
         }
       }
 
-      context.ExitCode = await continuation(dafnyOptions, context);
+      return await continuation(dafnyOptions, parseResult);
     }
 
-    command.SetHandler(Handle);
+    command.SetAction(Handle);
   }
 
-  private static void ProcessOption(InvocationContext context, Option option, DafnyOptions dafnyOptions) {
+  private static void ProcessOption(ParseResult parseResult, Option option, DafnyOptions dafnyOptions) {
     var options = dafnyOptions.Options;
-    var result = context.ParseResult.FindResultFor(option);
+    var result = parseResult.GetResult(option);
     object? projectFileValue = null;
     var hasProjectFileValue = dafnyOptions.DafnyProject?.TryGetValue(option, out projectFileValue) ?? false;
     object value;
     if (option.Arity.MaximumNumberOfValues <= 1) {
       // If multiple values aren't allowed, CLI options take precedence over project file options
-      value = (result == null || Equals(result.Token, null)) && hasProjectFileValue
+      value = (result == null || result.Implicit) && hasProjectFileValue
         ? projectFileValue!
-        : GetValueForOption(context.ParseResult, option);
+        : parseResult.GetValue(option);
     } else {
       // If multiple values ARE allowed, CLI options come after project file options
       var elementType = option.ValueType.GetGenericArguments()[0];
@@ -170,7 +155,7 @@ public static class DafnyNewCli {
         }
       }
       if (result != null) {
-        foreach (var element in (IEnumerable)GetValueForOption(context.ParseResult, option)) {
+        foreach (var element in (IEnumerable)parseResult.GetValue(option)) {
           valueAsList.Add(element);
         }
       }
@@ -181,32 +166,27 @@ public static class DafnyNewCli {
     options.OptionArguments[option] = value;
   }
 
-  public static Task<int> Execute(IConsole console, IReadOnlyList<string> arguments) {
-    foreach (var symbol in AllSymbols) {
-      if (symbol is Option option) {
-        if (!option.Arity.Equals(ArgumentArity.ZeroOrMore) && !option.Arity.Equals(ArgumentArity.OneOrMore)) {
-          option.AllowMultipleArgumentsPerToken = true;
-        }
+  /// <summary>
+  /// The invocation configuration also carries the input that commands read.
+  /// </summary>
+  private class DafnyInvocationConfiguration(TextReader input) : InvocationConfiguration {
+    public TextReader Input { get; } = input;
+  }
+
+  public static Task<int> Execute(TextReader input, TextWriter output, TextWriter error, IReadOnlyList<string> arguments) {
+    foreach (var option in AllOptions) {
+      if (!option.Arity.Equals(ArgumentArity.ZeroOrMore) && !option.Arity.Equals(ArgumentArity.OneOrMore)) {
+        option.AllowMultipleArgumentsPerToken = true;
       }
     }
 
-    return Parser.InvokeAsync(arguments.ToArray(), console);
-  }
-
-  private static readonly MethodInfo GetValueForOptionMethod;
-  private static readonly System.CommandLine.Parsing.Parser Parser;
-
-  // This bit of reflective trickery is necessary because
-  // ParseResult.GetValueForOption<T>(Option<T>) will convert tokens to T as necessary,
-  // but ParseResult.GetValueForOption(Option) behaves like it was passed a Option<object> and doesn't.
-  // To work around this we use reflection to invoke the former, passing Option.ValueType as the T argument.
-  // This technique could also be used to fix the discrepancy between
-  // DafnyOptions.Get<T>(Option<T>) and DafnyOptions.Get(Option)
-  // (where in that case the latter doesn't set the default value).
-  private static object GetValueForOption(ParseResult result, Option option) {
-    // Use Reflection to invoke GetValueForOption<T> for the correct T
-    var generic = GetValueForOptionMethod.MakeGenericMethod(option.ValueType);
-    return generic.Invoke(result, [option])!;
+    var configuration = new DafnyInvocationConfiguration(input) {
+      Output = output,
+      Error = error,
+      // The commands do not observe cancellation, so Ctrl+C and SIGTERM end the process at once, not after a timeout.
+      ProcessTerminationTimeout = null
+    };
+    return RootCommand.Parse(arguments).InvokeAsync(configuration);
   }
 
   private static async Task<bool> ProcessFile(DafnyOptions dafnyOptions, FileInfo singleFile) {
@@ -237,9 +217,9 @@ public static class DafnyNewCli {
     return true;
   }
 
-  private static IEnumerable<IdentifierSymbol> AllSymbols {
+  private static IEnumerable<Symbol> AllSymbols {
     get {
-      var result = new HashSet<IdentifierSymbol>();
+      var result = new HashSet<Symbol>();
       var commands = new Stack<Command>();
       commands.Push(RootCommand);
       while (commands.Any()) {
@@ -256,28 +236,37 @@ public static class DafnyNewCli {
     }
   }
 
-  private static IEnumerable<Option> AllOptions => AllSymbols.OfType<Option>();
+  /// <summary>
+  /// The options of all commands, except System.CommandLine's own help and version options.
+  /// </summary>
+  private static IEnumerable<Option> AllOptions =>
+    AllSymbols.OfType<Option>().Where(option => option is not (HelpOption or VersionOption));
 
-  private static CommandLineBuilder AddDeveloperHelp(RootCommand rootCommand, CommandLineBuilder builder) {
-    var languageDeveloperHelp = new Option<bool>(ToolchainDebuggingHelpName,
-      "Show help and usage information, including options designed for developing the Dafny language and toolchain.");
-    rootCommand.AddGlobalOption(languageDeveloperHelp);
-    bool helpShown = false;
-    builder = builder.UseHelp(_ => helpShown = true);
+  private static void AddDeveloperHelp(RootCommand rootCommand) {
+    var languageDeveloperHelp = new Option<bool>(ToolchainDebuggingHelpName) {
+      Description = "Show help and usage information, including options designed for developing the Dafny language and toolchain.",
+      Recursive = true,
+      Action = new HelpIncludingHiddenSymbols(new HelpAction(), _ => true)
+    };
+    rootCommand.Add(languageDeveloperHelp);
+    var help = rootCommand.Options.OfType<HelpOption>().Single();
+    help.Action = new HelpIncludingHiddenSymbols((HelpAction)help.Action!, parseResult => parseResult.CommandResult.Command.Hidden);
+  }
 
-    builder = builder.AddMiddleware(async (context, next) => {
-      if ((context.ParseResult.CommandResult.Command.IsHidden && helpShown) || context.ParseResult.FindResultFor(languageDeveloperHelp) is { }) {
+  /// <summary>
+  /// Shows help, and includes the hidden commands and options when <c>showHidden</c> holds.
+  /// </summary>
+  private class HelpIncludingHiddenSymbols(HelpAction help, Func<ParseResult, bool> showHidden) : SynchronousCommandLineAction {
+    public override bool ClearsParseErrors => true;
 
+    public override int Invoke(ParseResult parseResult) {
+      if (showHidden(parseResult)) {
         foreach (var symbol in AllSymbols) {
-          symbol.IsHidden = false;
+          symbol.Hidden = false;
         }
-
-        context.InvocationResult = new HelpResult();
-      } else {
-        await next(context);
       }
-    }, MiddlewareOrder.Configuration - 101);
-    return builder;
+      return help.Invoke(parseResult);
+    }
   }
 
   private static async IAsyncEnumerable<DafnyFile> HandleDafnyProject(IFileSystem fileSystem, DafnyOptions options,

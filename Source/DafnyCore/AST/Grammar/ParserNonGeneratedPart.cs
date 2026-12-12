@@ -807,6 +807,11 @@ public partial class Parser {
   }
 
 
+  private static readonly Option[] AttributeOptions = [CommonOptionBag.QuantifierSyntax, Function.FunctionSyntaxOption];
+
+  // Adding an option to a command makes the command its parent for good, so all attributes share one command.
+  private static readonly RootCommand AttributeOptionsCommand = [.. AttributeOptions];
+
   public void ApplyOptionsFromAttributes(Attributes attrs) {
     var overrides = attrs.AsEnumerable().Where(a => a.Name == "options" || a is UserSuppliedAtAttribute { UserSuppliedName: "Options" })
       .Reverse().Select(a =>
@@ -824,14 +829,11 @@ public partial class Parser {
       var options = new DafnyAttributeOptions(theOptions, errors);
       foreach (var (token, opts) in overrides) {
 
-        var newOptionsCommand = new RootCommand();
-        newOptionsCommand.AddOption(CommonOptionBag.QuantifierSyntax);
-        newOptionsCommand.AddOption(Function.FunctionSyntaxOption);
-        var result = newOptionsCommand.Parse(string.Join(' ', opts));
+        var result = AttributeOptionsCommand.Parse(string.Join(' ', opts));
 
         if (!result.Errors.Any()) {
-          foreach (var option in newOptionsCommand.Options) {
-            var value = result.GetValueForOption(option);
+          foreach (var option in AttributeOptions) {
+            var value = result.GetValue(option);
             options.Options.OptionArguments[option] = value;
             options.ApplyBinding(option);
           }

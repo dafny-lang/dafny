@@ -14,13 +14,16 @@ namespace Microsoft.Dafny;
 public static class RunCommand {
   private static readonly Argument<IEnumerable<string>> UserProgramArguments;
 
-  public static readonly Option<IEnumerable<string>> Inputs = new("--input", "Specify an additional input file.") {
-    ArgumentHelpName = "file"
+  public static readonly Option<IEnumerable<string>> Inputs = new("--input") {
+    Description = "Specify an additional input file.",
+    HelpName = "file"
   };
 
   static RunCommand() {
-    UserProgramArguments = new Argument<IEnumerable<string>>("program-arguments", "arguments to the Dafny program");
-    UserProgramArguments.SetDefaultValue(new List<string>());
+    UserProgramArguments = new Argument<IEnumerable<string>>("program-arguments") {
+      Description = "arguments to the Dafny program",
+      DefaultValueFactory = _ => new List<string>()
+    };
 
     DafnyOptions.RegisterLegacyBinding(Inputs, (options, files) => {
       foreach (var file in files) {
@@ -38,7 +41,9 @@ public static class RunCommand {
   }
 
   public static readonly Option<string> MainOverride =
-    new("--main-method", "Override the method called to start the program, using a fully qualified method name.");
+    new("--main-method") {
+      Description = "Override the method called to start the program, using a fully qualified method name."
+    };
 
   public static IEnumerable<Option> Options =>
     new Option[] {
@@ -51,15 +56,15 @@ public static class RunCommand {
 
   public static Command Create() {
     var result = new Command("run", "Run the program.");
-    result.AddArgument(DafnyCommands.FileArgument);
-    result.AddArgument(UserProgramArguments);
+    result.Add(DafnyCommands.FileArgument);
+    result.Add(UserProgramArguments);
     // result.TreatUnmatchedTokensAsErrors = false;
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
-    DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, async (options, context) => {
-      await CheckForMistypedDafnyOption(context, options);
-      options.MainArgs = context.ParseResult.GetValueForArgument(UserProgramArguments).ToList();
+    DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, async (options, parseResult) => {
+      await CheckForMistypedDafnyOption(parseResult, options);
+      options.MainArgs = parseResult.GetValue(UserProgramArguments).ToList();
       options.Compile = true;
       options.RunAfterCompile = true;
       options.ForceCompile = options.Get(BoogieOptionBag.NoVerify);
@@ -74,14 +79,14 @@ public static class RunCommand {
   /// This check uses the position of a `--` token in a way that is not compliant with POSIX conventions,
   /// but we believe this is worth the improved feedback.
   /// </summary>
-  private static async Task CheckForMistypedDafnyOption(InvocationContext context, DafnyOptions options) {
-    var userProgramArgumentTokens = context.ParseResult.FindResultFor(UserProgramArguments)!.Tokens.Select(t => t.Value).ToHashSet();
-    foreach (var token in context.ParseResult.Tokens) {
+  private static async Task CheckForMistypedDafnyOption(ParseResult parseResult, DafnyOptions options) {
+    var userProgramArgumentTokens = parseResult.GetResult(UserProgramArguments)!.Tokens.Select(t => t.Value).ToHashSet();
+    foreach (var token in parseResult.Tokens) {
       // This check may lead to false positives if CLI is given the same value twice,
       // once as a Dafny option and once as a user program argument
-      // The problem is that the tokens in context.ParseResult.FindResultFor(UserProgramArguments)!.Tokens
+      // The problem is that the tokens in parseResult.GetResult(UserProgramArguments)!.Tokens
       // are not aware of their position in the argument list,
-      // and cannot be compared with the tokens in context.ParseResult.Tokens,
+      // and cannot be compared with the tokens in parseResult.Tokens,
       // so it's not possible to determine whether they occurred before the -- or not.
       var valueOfUserProgramArgument = userProgramArgumentTokens.Contains(token.Value);
       if (token.Value.StartsWith("--") && token.Type == TokenType.Argument && valueOfUserProgramArgument) {

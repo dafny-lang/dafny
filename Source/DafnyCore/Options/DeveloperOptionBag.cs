@@ -6,49 +6,52 @@ namespace Microsoft.Dafny;
 
 public class DeveloperOptionBag {
 
-  public static readonly Option<string> SplitPrint = new("--sprint",
-    @"
+  public static readonly Option<string> SplitPrint = new("--sprint") {
+    Description = @"
 Print Boogie splits translated from Dafny
-(use - as <file> to print to console)".TrimStart()) {
-    IsHidden = true,
-    ArgumentHelpName = "file",
+(use - as <file> to print to console)".TrimStart(),
+    Hidden = true,
+    HelpName = "file",
   };
 
-  public static readonly Option<string> PassivePrint = new("--pprint",
-    @"
+  public static readonly Option<string> PassivePrint = new("--pprint") {
+    Description = @"
 Print passified Boogie program translated from Dafny
-(use - as <file> to print to console)".TrimStart()) {
-    IsHidden = true,
-    ArgumentHelpName = "file",
+(use - as <file> to print to console)".TrimStart(),
+    Hidden = true,
+    HelpName = "file",
   };
 
-  public static readonly Option<string> BoogiePrint = new("--bprint",
-  @"
+  public static readonly Option<string> BoogiePrint = new("--bprint") {
+    Description = @"
 Print Boogie program translated from Dafny
-(use - as <file> to print to console)".TrimStart()) {
-    IsHidden = true,
-    ArgumentHelpName = "file",
+(use - as <file> to print to console)".TrimStart(),
+    Hidden = true,
+    HelpName = "file",
   };
 
-  public static readonly Option<string> PrintOption = new("--print", @"
+  public static readonly Option<string> PrintOption = new("--print") {
+    Description = @"
 Print Dafny program after parsing it.
-(Use - as <file> to print to console.)".TrimStart()) {
-    IsHidden = true,
-    ArgumentHelpName = "file"
+(Use - as <file> to print to console.)".TrimStart(),
+    Hidden = true,
+    HelpName = "file"
   };
 
-  public static readonly Option<string> ResolvedPrint = new("--rprint", @"
+  public static readonly Option<string> ResolvedPrint = new("--rprint") {
+    Description = @"
 Print Dafny program after resolving it.
-(use - as <file> to print to console.)".TrimStart()) {
-    IsHidden = true,
-    ArgumentHelpName = "file",
+(use - as <file> to print to console.)".TrimStart(),
+    Hidden = true,
+    HelpName = "file",
   };
 
-  public static readonly Option<bool> Bootstrapping = new("--bootstrapping", @"
+  public static readonly Option<bool> Bootstrapping = new("--bootstrapping") {
+    Description = @"
 (internal, may be removed in the future)
 Indicates the Dafny source is part of the Dafny implementation itself,
-enabling necessary special handling.".TrimStart()) {
-    IsHidden = true,
+enabling necessary special handling.".TrimStart(),
+    Hidden = true,
   };
 
   static DeveloperOptionBag() {

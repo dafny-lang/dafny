@@ -33,22 +33,27 @@ static class MeasureComplexityCommand {
     OptionRegistry.RegisterOption(TopX, OptionScope.Cli);
   }
 
-  private static readonly Option<uint> TopX = new("--worst-amount", () => 10U,
-    $"Configures the amount of worst performing verification tasks that are reported.");
+  private static readonly Option<uint> TopX = new("--worst-amount") {
+    Description = $"Configures the amount of worst performing verification tasks that are reported.",
+    DefaultValueFactory = _ => 10U
+  };
 
-  private static readonly Option<uint> RandomSeed = new("--random-seed", () => 0U,
-    $"Turn on randomization of the input that Dafny passes to the SMT solver and turn on randomization in the SMT solver itself. Certain Dafny proofs are complex in the sense that changes to the proof that preserve its meaning may cause its verification result to change. This option simulates meaning-preserving changes to the proofs without requiring the user to actually make those changes. The proof changes are renaming variables and reordering declarations in the SMT input passed to the solver, and setting solver options that have similar effects.");
+  private static readonly Option<uint> RandomSeed = new("--random-seed") {
+    Description = $"Turn on randomization of the input that Dafny passes to the SMT solver and turn on randomization in the SMT solver itself. Certain Dafny proofs are complex in the sense that changes to the proof that preserve its meaning may cause its verification result to change. This option simulates meaning-preserving changes to the proofs without requiring the user to actually make those changes. The proof changes are renaming variables and reordering declarations in the SMT input passed to the solver, and setting solver options that have similar effects.",
+    DefaultValueFactory = _ => 0U
+  };
 
-  private static readonly Option<uint> Mutations = new("--mutations", () => 1U,
-    $"Attempt to verify each proof n times with n random seeds, each seed derived from the previous one. {RandomSeed.Name} can be used to specify the first seed, which will otherwise be 0.") {
-    ArgumentHelpName = "n"
+  private static readonly Option<uint> Mutations = new("--mutations") {
+    Description = $"Attempt to verify each proof n times with n random seeds, each seed derived from the previous one. {RandomSeed.NameWithoutDashes()} can be used to specify the first seed, which will otherwise be 0.",
+    DefaultValueFactory = _ => 1U,
+    HelpName = "n"
   };
 
   public static Command Create() {
     var result = new Command("measure-complexity", "(Experimental) Measure the complexity of verifying the program.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => Execute(options));
     return result;
