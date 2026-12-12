@@ -17,8 +17,6 @@ namespace DafnyTestGeneration {
   /// <summary> Allows converting a counterexample to a test method </summary>
   public class TestMethod {
 
-    private static int nextId; // next unique id to be assigned
-
     // list of values to mock together with their types
     // maps a variable that is mocked to its unique id
     private readonly Dictionary<PartialValue, string> mockedVarId = new();
@@ -26,7 +24,7 @@ namespace DafnyTestGeneration {
     public readonly List<(string id, Type type, string value)> ValueCreation = [];
     // next id to assign to a variable with given name:
     private Dictionary<string, int> nameToNextId = new();
-    private readonly int id = nextId++;
+    private readonly int id;
     public readonly DafnyInfo DafnyInfo;
     // name of the method for which the counterexample is generated
     public readonly string MethodName;
@@ -52,6 +50,7 @@ namespace DafnyTestGeneration {
     public TestMethod(DafnyInfo dafnyInfo, string log, Modifications cache) {
       DafnyInfo = dafnyInfo;
       this.cache = cache;
+      id = cache.NextTestMethodId();
       var typeNames = ExtractPrintedInfo(log, "Types | ");
       var argumentNames = ExtractPrintedInfo(log, "Impl | ");
       dafnyModel = DafnyModel.ExtractModel(dafnyInfo.Options, log);
