@@ -42,7 +42,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
 
   protected CancellationToken CancellationTokenWithHighTimeout => cancellationSource.Token;
 
-  private static Regex errorTests = new Regex(@"\*\*Error:\*\*|\*\*Success:\*\*");
+  private static readonly Regex errorTests = new Regex(@"\*\*Error:\*\*|\*\*Success:\*\*");
 
   protected ClientBasedLanguageServerTest(ITestOutputHelper output, LogLevel dafnyLogLevel = LogLevel.Information)
     : base(output, dafnyLogLevel) {

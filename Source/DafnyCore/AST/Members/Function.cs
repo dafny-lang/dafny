@@ -299,7 +299,7 @@ public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, I
     return frame.Exists(fe => fe.E is DoubleWildcardExpr);
   }
 
-  public static Option<string> FunctionSyntaxOption = new("--function-syntax") {
+  public static readonly Option<string> FunctionSyntaxOption = new("--function-syntax") {
     Description = @"
 The syntax for functions changed from Dafny version 3 to version 4. This switch controls access to the new syntax, and also provides a mode to help with migration.
 
