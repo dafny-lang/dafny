@@ -22,14 +22,14 @@ public class RunAllTestsMainMethod : IRewriter {
         this main method!", argumentName: "n");
   }
 
-  public static Option<bool> IncludeTestRunner = new("--include-test-runner") {
+  public static readonly Option<bool> IncludeTestRunner = new("--include-test-runner") {
     Description = "Include a program entry point that will run all methods marked with {:test}"
   };
 
   /** The name used for Main when executing tests. Should be a name that cannot be a Dafny name,
       that Dafny will not use as a mangled Dafny name for any backend, and that is not likely
       to be chosen by the user as an extern name. **/
-  public static string SyntheticTestMainName = "_Test__Main_";
+  public static readonly string SyntheticTestMainName = "_Test__Main_";
 
   public RunAllTestsMainMethod(ErrorReporter reporter) : base(reporter) {
   }

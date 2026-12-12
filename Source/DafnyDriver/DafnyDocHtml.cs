@@ -185,7 +185,7 @@ $@"
     return "</table>\n";
   }
 
-  public static string LocalHeaderSize = "24px";
+  public static readonly string LocalHeaderSize = "24px";
 
   public static readonly string Style =
   @"
