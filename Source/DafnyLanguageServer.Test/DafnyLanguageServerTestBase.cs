@@ -22,12 +22,11 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
 using Microsoft.Dafny.LanguageServer.Language;
 using OmniSharp.Extensions.LanguageServer.Client;
 using Xunit;
-using Xunit.Abstractions;
 
-[assembly: TestCollectionOrderer("XUnitExtensions.TestCollectionShardFilter", "XUnitExtensions")]
+[assembly: TestCollectionOrderer(typeof(XUnitExtensions.TestCollectionShardFilter))]
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest {
-  public class DafnyLanguageServerTestBase : LanguageProtocolTestBase {
+  public class DafnyLanguageServerTestBase : LanguageProtocolTestBase, IAsyncLifetime {
 
     protected readonly string SlowToVerify = @"
 lemma {:resource_limit 100000} SquareRoot2NotRational(p: nat, q: nat)
@@ -81,18 +80,53 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
     protected virtual void ServerOptionsAction(LanguageServerOptions serverOptions) {
     }
 
-    protected Task<(ILanguageClient client, ILanguageServer server)> Initialize(Action<LanguageClientOptions> clientOptionsAction, Action<DafnyOptions> serverOptionsAction) {
+    protected async Task<(ILanguageClient client, ILanguageServer server)> Initialize(Action<LanguageClientOptions> clientOptionsAction, Action<DafnyOptions> serverOptionsAction) {
       /*
        * I would rather use LanguageServerOptions.RegisterForDisposal, but it doesn't seem to work
        * Alternatively one can do Disposable.Add((IDisposable)Server.Services), but we've seen many
        * ObjectDisposedExceptions in tests that might relate to this, so let's be more specific and only dispose
        * IProjectDatabase
        */
-      Disposable.Add(new AnonymousDisposable(() => {
-        var database = Server.Services.GetRequiredService<IProjectDatabase>();
-        database.Dispose();
-      }));
-      return base.Initialize(clientOptionsAction, GetServerOptionsAction(serverOptionsAction));
+      // Dispose the database of the server this call creates, not Server's: a test that sets up again replaces Server.
+      // It stays null if this call fails.
+      ILanguageServer server = null;
+      Disposable.Add(new AnonymousDisposable(() => server?.Services.GetRequiredService<IProjectDatabase>().Dispose()));
+      var result = await base.Initialize(clientOptionsAction, GetServerOptionsAction(serverOptionsAction));
+      server = result.server;
+      return result;
+    }
+
+    protected virtual Task InitializeAsync() => Task.CompletedTask;
+
+    protected virtual Task DisposeAsync() => Task.CompletedTask;
+
+    // xUnit.net disposes nothing when InitializeAsync throws, and calls only DisposeAsync on a test class that also
+    // implements IDisposable, so these dispose the test in both cases.
+    async ValueTask IAsyncLifetime.InitializeAsync() {
+      try {
+        await InitializeAsync();
+      } catch (Exception exception) {
+        DisposeAfterFailure(exception);
+        throw;
+      }
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync() {
+      try {
+        await DisposeAsync();
+      } catch (Exception exception) {
+        DisposeAfterFailure(exception);
+        throw;
+      }
+      Dispose();
+    }
+
+    private void DisposeAfterFailure(Exception failure) {
+      try {
+        Dispose();
+      } catch (Exception disposeException) {
+        throw new AggregateException(failure, disposeException);
+      }
     }
 
     private sealed class AnonymousDisposable : IDisposable {
@@ -126,13 +160,13 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
     private static void ApplyDefaultOptionValues(DafnyOptions dafnyOptions) {
       var testCommand = new System.CommandLine.Command("test");
       foreach (var serverOption in LanguageServer.Options) {
-        testCommand.AddOption(serverOption);
+        testCommand.Add(serverOption);
       }
 
       var result = testCommand.Parse("test");
       foreach (var option in LanguageServer.Options) {
         if (!dafnyOptions.Options.OptionArguments.ContainsKey(option)) {
-          var value = result.GetValueForOption(option);
+          var value = result.GetValue(option);
 
           dafnyOptions.SetUntyped(option, value);
         }

@@ -11,93 +11,104 @@ using Microsoft.Boogie;
 namespace Microsoft.Dafny;
 
 public static class BoogieOptionBag {
-  public static readonly Option<IEnumerable<string>> BoogieArguments = new("--boogie",
-    "Specify arguments that are passed to Boogie, a tool used to verify Dafny programs.") {
-    ArgumentHelpName = "arguments",
+  public static readonly Option<IEnumerable<string>> BoogieArguments = new("--boogie") {
+    Description = "Specify arguments that are passed to Boogie, a tool used to verify Dafny programs.",
+    HelpName = "arguments",
     Arity = ArgumentArity.ZeroOrMore
   };
 
-  public static readonly Option<uint> Cores = new("--cores", result => {
+  public static readonly Option<uint> Cores = new("--cores") {
+    Description = "Run the Dafny verifier using <n> cores, or using <XX%> of the machine's logical cores.",
+    CustomParser = result => {
 
-    var value = result.Tokens[^1].Value;
-    if (value.EndsWith('%')) {
-      if (double.TryParse(value.Substring(0, value.Length - 1), out var percentage)) {
-        return Math.Max(1U, (uint)(percentage / 100.0 * Environment.ProcessorCount));
+      var value = result.Tokens[^1].Value;
+      if (value.EndsWith('%')) {
+        if (double.TryParse(value.Substring(0, value.Length - 1), out var percentage)) {
+          return Math.Max(1U, (uint)(percentage / 100.0 * Environment.ProcessorCount));
+        }
+
+        result.AddError($"Could not parse percentage {value}");
+        return 1;
       }
 
-      result.ErrorMessage = $"Could not parse percentage {value}";
-      return 1;
-    }
+      if (uint.TryParse(value, out var number)) {
+        if (number > 0) {
+          return number;
+        }
 
-    if (uint.TryParse(value, out var number)) {
-      if (number > 0) {
-        return number;
+        result.AddError($"Number of cores to use must be greater than 0");
+        return 1;
       }
-
-      result.ErrorMessage = $"Number of cores to use must be greater than 0";
+      result.AddError($"Could not parse number {value}");
       return 1;
-    }
-    result.ErrorMessage = $"Could not parse number {value}";
-    return 1;
-  }, true,
-    "Run the Dafny verifier using <n> cores, or using <XX%> of the machine's logical cores.") {
-    ArgumentHelpName = "count",
+    },
+    DefaultValueFactory = _ => (uint)((Environment.ProcessorCount + 1) / 2),
+    HelpName = "count",
   };
 
-  public static readonly Option<bool> NoVerify = new("--no-verify", "Skip verification");
-
-  public static readonly Option<bool> HiddenNoVerify = new("--hidden-no-verify",
-    "Allows building unverified libraries without recording that they were not verified.") {
-    IsHidden = true
+  public static readonly Option<bool> NoVerify = new("--no-verify") {
+    Description = "Skip verification"
   };
 
-  public static readonly Option<uint> VerificationTimeLimit = new("--verification-time-limit", () => 30,
-    "Limit the number of seconds spent trying to verify each assertion batch. A value of 0 indicates no limit") {
-    ArgumentHelpName = "seconds",
+  public static readonly Option<bool> HiddenNoVerify = new("--hidden-no-verify") {
+    Description = "Allows building unverified libraries without recording that they were not verified.",
+    Hidden = true
+  };
+
+  public static readonly Option<uint> VerificationTimeLimit = new("--verification-time-limit") {
+    Description = "Limit the number of seconds spent trying to verify each assertion batch. A value of 0 indicates no limit",
+    DefaultValueFactory = _ => 30,
+    HelpName = "seconds",
   };
 
   public static readonly Option<int> VerificationErrorLimit =
-    new("--error-limit", () => 5, "Set the maximum number of errors to report (0 for unlimited).");
+    new("--error-limit") {
+      Description = "Set the maximum number of errors to report (0 for unlimited).",
+      DefaultValueFactory = _ => 5
+    };
 
-  public static readonly Option<uint> SolverResourceLimit = new("--resource-limit",
-    result => {
+  public static readonly Option<uint> SolverResourceLimit = new("--resource-limit") {
+    Description = @"Specify the maximum resource limit (rlimit) value to pass to Z3. A resource limit is a deterministic alternative to a time limit. The output produced by `--log-format csv` includes the resource use of each proof effort, which you can use to determine an appropriate limit for your program.",
+    CustomParser = result => {
       var value = result.Tokens[^1].Value;
 
       if (DafnyOptions.TryParseResourceCount(value, out var number)) {
         return number;
       }
 
-      result.ErrorMessage = $"Cannot parse resource limit: {value}";
+      result.AddError($"Cannot parse resource limit: {value}");
       return 0;
-    },
-    isDefault: false,
-    @"Specify the maximum resource limit (rlimit) value to pass to Z3. A resource limit is a deterministic alternative to a time limit. The output produced by `--log-format csv` includes the resource use of each proof effort, which you can use to determine an appropriate limit for your program.");
-  public static readonly Option<string> SolverPlugin = new("--solver-plugin",
-    @"Dafny uses Boogie as part of its verification process. This option allows customising that part using a Boogie plugin. More information about Boogie can be found at https://github.com/boogie-org/boogie. Information on how to construct Boogie plugins can be found by looking at the code in https://github.com/boogie-org/boogie/blob/v2.16.3/Source/Provers/SMTLib/ProverUtil.cs#L316");
+    }
+  };
+  public static readonly Option<string> SolverPlugin = new("--solver-plugin") {
+    Description = @"Dafny uses Boogie as part of its verification process. This option allows customising that part using a Boogie plugin. More information about Boogie can be found at https://github.com/boogie-org/boogie. Information on how to construct Boogie plugins can be found by looking at the code in https://github.com/boogie-org/boogie/blob/v2.16.3/Source/Provers/SMTLib/ProverUtil.cs#L316"
+  };
 
   public static readonly Option<string> SolverLog =
-    new("--solver-log", @"Specify a file to use to log the SMT-Lib text sent to the solver.") {
-      IsHidden = true
+    new("--solver-log") {
+      Description = @"Specify a file to use to log the SMT-Lib text sent to the solver.",
+      Hidden = true
     };
 
-  public static readonly Option<bool> IsolateAssertions = new("--isolate-assertions", @"Verify each assertion in isolation.");
-
-  public static readonly Option<FileInfo> SolverPath = new("--solver-path",
-    "Can be used to specify a custom SMT solver to use for verifying Dafny proofs.") {
-  };
-  public static readonly Option<IList<string>> SolverOption = new("--solver-option",
-    @"Specify an option to control how the solver works. Use --solver-option-help for details on possible parameters. Note that this directly changes the internal behavior of Boogie, and some option settings do not work well or at all with Dafny. More information about Boogie can be found at https://github.com/boogie-org/boogie.") {
-    IsHidden = true
+  public static readonly Option<bool> IsolateAssertions = new("--isolate-assertions") {
+    Description = @"Verify each assertion in isolation."
   };
 
-  public static readonly Option<bool> SolverOptionHelp = new("--solver-option-help",
-    @"Describe the possible parameters to --solver-option.") {
-    IsHidden = true
+  public static readonly Option<FileInfo> SolverPath = new("--solver-path") {
+    Description = "Can be used to specify a custom SMT solver to use for verifying Dafny proofs."
+  };
+  public static readonly Option<IList<string>> SolverOption = new("--solver-option") {
+    Description = @"Specify an option to control how the solver works. Use --solver-option-help for details on possible parameters. Note that this directly changes the internal behavior of Boogie, and some option settings do not work well or at all with Dafny. More information about Boogie can be found at https://github.com/boogie-org/boogie.",
+    Hidden = true
+  };
+
+  public static readonly Option<bool> SolverOptionHelp = new("--solver-option-help") {
+    Description = @"Describe the possible parameters to --solver-option.",
+    Hidden = true
   };
 
 
   static BoogieOptionBag() {
-    Cores.SetDefaultValue((uint)((Environment.ProcessorCount + 1) / 2));
 
     DafnyOptions.RegisterLegacyBinding(BoogieArguments, (o, boogieOptions) => {
       var splitOptions = boogieOptions.SelectMany(SplitArguments).ToArray();
@@ -124,10 +135,10 @@ public static class BoogieOptionBag {
         options.ProverOptions.Add($"PROVER_PATH={value?.FullName}");
       }
     });
-    SolverPlugin.AddValidator(r => {
+    SolverPlugin.Validators.Add(r => {
       var fi = r.GetValueOrDefault<string>();
       if (!File.Exists(fi)) {
-        r.ErrorMessage = $"--solver-plugin: File {fi} does not exist";
+        r.AddError($"--solver-plugin: File {fi} does not exist");
       }
     });
     DafnyOptions.RegisterLegacyBinding(SolverPlugin, (o, v) => {

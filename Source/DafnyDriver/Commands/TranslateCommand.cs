@@ -27,17 +27,17 @@ static class TranslateCommand {
 
     foreach (var backend in SinglePassCodeGenerator.Plugin.GetCompilers(DafnyOptions.Default)) {
       var command = backend.GetCommand();
-      result.AddCommand(command);
+      result.Add(command);
       if (!backend.IsStable) {
-        command.IsHidden = true;
+        command.Hidden = true;
       }
     }
 
     foreach (var subCommand in result.Subcommands) {
-      subCommand.AddArgument(DafnyCommands.FilesArgument);
+      subCommand.Add(DafnyCommands.FilesArgument);
 
       foreach (var option in Options) {
-        subCommand.AddGlobalOption(option);
+        subCommand.Add(option);
       }
 
       DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(subCommand, async (options, context) => {

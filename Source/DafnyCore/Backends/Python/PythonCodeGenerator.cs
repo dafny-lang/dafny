@@ -151,7 +151,7 @@ namespace Microsoft.Dafny.Compilers {
       var translatedRecord = program.Compilation.AlreadyTranslatedRecord;
       translatedRecord.OptionsByModule.TryGetValue(module.FullDafnyName, out var moduleOptions);
       object dependencyModuleName = null;
-      moduleOptions?.TryGetValue(PythonBackend.PythonModuleNameCliOption.Name, out dependencyModuleName);
+      moduleOptions?.TryGetValue(PythonBackend.PythonModuleNameCliOption.NameWithoutDashes(), out dependencyModuleName);
       if (dependencyModuleName is string && !string.IsNullOrEmpty((string)dependencyModuleName)) {
         dependencyPythonModuleName = dependencyModuleName is string name ? (string)dependencyModuleName + "." : "";
         if (String.IsNullOrEmpty(dependencyPythonModuleName)) {

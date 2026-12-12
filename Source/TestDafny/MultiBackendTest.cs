@@ -105,8 +105,8 @@ public class MultiBackendTest {
   );
 
   private async Task<int> ForEachCompiler(ForEachCompilerOptions options) {
-    var pluginParseResult = CommonOptionBag.PluginOption.Parse(options.OtherArgs.ToArray());
-    var pluginArguments = pluginParseResult.GetValueForOption(CommonOptionBag.PluginOption);
+    var pluginParseResult = CommonOptionBag.PluginOption.ParseAlone(options.OtherArgs.ToArray());
+    var pluginArguments = pluginParseResult.GetValue(CommonOptionBag.PluginOption);
     var plugins = DafnyOptions.ComputePlugins([], pluginArguments ?? new List<string>());
 
     string rawCompilerFilter = options.Compilers ??
@@ -344,7 +344,7 @@ public class MultiBackendTest {
       CommonOptionBag.OptimizeErasableDatatypeWrapper,
       CommonOptionBag.AddCompileSuffix,
       RunCommand.MainOverride,
-    }.Select(o => o.Name);
+    }.Select(o => o.NameWithoutDashes());
 
     return !compileOptions.Contains(name);
   }

@@ -6,13 +6,15 @@
       "version": "2014.12.25",
       "commands": [
         "coco"
-      ]
+      ],
+      "rollForward": true
     },
     "boogie": {
       "version": "3.5.8",
       "commands": [
         "boogie"
-      ]
+      ],
+      "rollForward": true
     }
   }
 }

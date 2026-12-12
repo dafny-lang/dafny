@@ -36,7 +36,8 @@ namespace Microsoft.Dafny.LanguageServer {
       }.Concat(DafnyCommands.VerificationOptions).
       Concat(DafnyCommands.ResolverOptions);
 
-    public static readonly Option<uint> VerifySnapshots = new("--cache-verification", @"
+    public static readonly Option<uint> VerifySnapshots = new("--cache-verification") {
+      Description = @"
 (experimental)
 0 - do not use any verification result caching (default)
 1 - use the basic verification result caching
@@ -44,8 +45,8 @@ namespace Microsoft.Dafny.LanguageServer {
 3 - use the more advanced caching and report errors according
   to the new source locations for errors and their
   related locations
-".TrimStart()) {
-      ArgumentHelpName = "level"
+".TrimStart(),
+      HelpName = "level"
     };
 
     public static void ConfigureDafnyOptionsForServer(DafnyOptions dafnyOptions) {

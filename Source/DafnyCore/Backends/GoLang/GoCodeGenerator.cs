@@ -259,7 +259,7 @@ namespace Microsoft.Dafny.Compilers {
           var translatedRecord = program.Compilation.AlreadyTranslatedRecord;
           translatedRecord.OptionsByModule.TryGetValue(module.FullDafnyName, out var moduleOptions);
           object moduleName = null;
-          moduleOptions?.TryGetValue(GoBackend.GoModuleNameCliOption.Name, out moduleName);
+          moduleOptions?.TryGetValue(GoBackend.GoModuleNameCliOption.NameWithoutDashes(), out moduleName);
 
           goModuleName = moduleName is string name ? moduleName + "/" : "";
           if (String.IsNullOrEmpty(goModuleName)) {

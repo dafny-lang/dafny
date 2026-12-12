@@ -22,8 +22,9 @@ public class RunAllTestsMainMethod : IRewriter {
         this main method!", argumentName: "n");
   }
 
-  public static Option<bool> IncludeTestRunner = new("--include-test-runner",
-    "Include a program entry point that will run all methods marked with {:test}");
+  public static Option<bool> IncludeTestRunner = new("--include-test-runner") {
+    Description = "Include a program entry point that will run all methods marked with {:test}"
+  };
 
   /** The name used for Main when executing tests. Should be a name that cannot be a Dafny name,
       that Dafny will not use as a mangled Dafny name for any backend, and that is not likely

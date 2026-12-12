@@ -18,12 +18,12 @@ updates:
     ignore:
       # Its version is also in dotnet-tools.json and customBoogie.patch.
       - dependency-name: "Boogie.*"
-      # Dafny uses the 2.0 beta, whose API the stable releases changed.
-      - dependency-name: "System.CommandLine"
       # Their major versions follow .NET releases.
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Serilog.Extensions.Logging"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Serilog.Settings.Configuration"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.CommandLine"
         update-types: ["version-update:semver-major"]

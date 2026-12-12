@@ -8,7 +8,6 @@ using DafnyTestGeneration;
 using Microsoft.Boogie;
 using Microsoft.Dafny;
 using Xunit;
-using Xunit.Abstractions;
 using BoogieProgram = Microsoft.Boogie.Program;
 
 namespace DafnyPipeline.Test {
@@ -119,7 +118,7 @@ type ImapSimulator<!A, B> =
       var regularProverLog = await GetProverLogForProgramAsync(options, await GetBoogie(options, originalProgram));
       regularProverLog = regularProverLog.Replace("\r", "");
       if (updateProverLog) {
-        var path = Path.GetFullPath(filePath).Replace("bin" + Path.DirectorySeparatorChar + "Debug" + Path.DirectorySeparatorChar + "net8.0" + Path.DirectorySeparatorChar, "");
+        var path = Path.GetFullPath(filePath).Replace("bin" + Path.DirectorySeparatorChar + "Debug" + Path.DirectorySeparatorChar + "net10.0" + Path.DirectorySeparatorChar, "");
         await File.WriteAllTextAsync(path, regularProverLog);
         await Console.Out.WriteLineAsync("Updated prover log file at " + path);
       } else {

@@ -15,8 +15,9 @@ using Tomlyn.Model;
 namespace Microsoft.Dafny;
 
 public class DafnyProject : IEquatable<DafnyProject> {
-  public static Option<bool> FindProjectOption = new("--find-project",
-    "Uses the first specified input file as a starting path, from which to search for a project file by traversing up the file tree.");
+  public static Option<bool> FindProjectOption = new("--find-project") {
+    Description = "Uses the first specified input file as a starting path, from which to search for a project file by traversing up the file tree."
+  };
 
   static DafnyProject() {
     OptionRegistry.RegisterOption(FindProjectOption, OptionScope.Cli);
@@ -229,7 +230,7 @@ public class DafnyProject : IEquatable<DafnyProject> {
 
   public async Task Validate(IDafnyOutputWriter outputWriter, IEnumerable<Option> possibleOptions) {
 
-    var possibleNames = possibleOptions.Select(o => o.Name).ToHashSet();
+    var possibleNames = possibleOptions.Select(o => o.NameWithoutDashes()).ToHashSet();
     foreach (var optionThatDoesNotExist in Options.Where(option => !possibleNames.Contains(option.Key))) {
       await outputWriter.Status(
         $"Warning: option '{optionThatDoesNotExist.Key}' that was specified in the project file, is not a valid Dafny option.");
@@ -237,21 +238,19 @@ public class DafnyProject : IEquatable<DafnyProject> {
   }
 
   public bool TryGetValue(Option option, out object? value) {
-    if (!Options.TryGetValue(option.Name, out var tomlValue)) {
+    if (!Options.TryGetValue(option.NameWithoutDashes(), out var tomlValue)) {
       value = null;
       return false;
     }
 
     var printTomlValue = PrintTomlOptionToCliValue(Uri, tomlValue, option);
-    var parseResult = option.Parse(printTomlValue.ToArray());
+    var parseResult = option.ParseAlone(printTomlValue.ToArray());
     if (parseResult.Errors.Any()) {
-      Errors.Error(MessageSource.Project, StartingToken, $"could not parse value '{tomlValue}' for option '{option.Name}' that has type '{option.ValueType.Name}'");
+      Errors.Error(MessageSource.Project, StartingToken, $"could not parse value '{tomlValue}' for option '{option.NameWithoutDashes()}' that has type '{option.ValueType.Name}'");
       value = null;
       return false;
     }
-    // By using the dynamic keyword, we can use the generic version of GetValueForOption which does type conversion,
-    // which is sadly not accessible without generics.
-    value = parseResult.GetValueForOption((dynamic)option);
+    value = parseResult.GetValue(option);
     return true;
   }
 
@@ -272,14 +271,14 @@ public class DafnyProject : IEquatable<DafnyProject> {
         elements = array.Select(o => o + "").ToList();
       }
 
-      return elements.SelectMany(e => new[] { valueType.Aliases.First(), e });
+      return elements.SelectMany(e => new[] { valueType.Name, e });
     }
 
     if (value is string stringValue && valueType.ValueType == typeof(FileInfo)) {
       value = Path.GetFullPath(stringValue, projectDirectory);
     }
 
-    return new[] { valueType.Aliases.First(), value + "" };
+    return new[] { valueType.Name, value + "" };
   }
 
   public bool Equals(DafnyProject? other) {

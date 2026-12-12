@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
-using System.CommandLine.Builder;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -12,11 +11,10 @@ using Microsoft.Dafny;
 using Scripts;
 using TestDafny;
 using Xunit;
-using Xunit.Abstractions;
 using XUnitExtensions;
 using XUnitExtensions.Lit;
 
-[assembly: TestCollectionOrderer("XUnitExtensions.TestCollectionShardFilter", "XUnitExtensions")]
+[assembly: TestCollectionOrderer(typeof(TestCollectionShardFilter))]
 
 namespace IntegrationTests {
 
@@ -28,7 +26,7 @@ namespace IntegrationTests {
     private static readonly Assembly TestDafnyAssembly = typeof(MultiBackendTest).Assembly;
     private static readonly Assembly DafnyServerAssembly = typeof(Server).Assembly;
 
-    private static readonly string RepositoryRoot = Path.GetFullPath("../../../../../"); // Up from Source/IntegrationTests/bin/Debug/net8.0/
+    private static readonly string RepositoryRoot = Path.GetFullPath("../../../../../"); // Up from Source/IntegrationTests/bin/Debug/net10.0/
 
     private static readonly string[] DefaultBoogieArguments = [
       "/infer:j",
@@ -139,7 +137,7 @@ namespace IntegrationTests {
           "%tobinary", (args, config) =>
             new MainWithWritersCommand("source-to-binary", args,
               async (output, error, input, finalArgs) =>
-                await SourceToBinary.GetCommand(output).InvokeAsync(finalArgs))
+                await SourceToBinary.GetCommand(output).Parse(finalArgs).InvokeAsync())
         },
         {
           "%baredafny", (args, config) =>
@@ -322,7 +320,7 @@ namespace IntegrationTests {
           }
           break;
         case "only-multi-backend":
-          Skip.IfNot(IsMultiBackend(LitTestCase.Read(path, Config)));
+          Assert.SkipUnless(IsMultiBackend(LitTestCase.Read(path, Config)), "Not a multi-backend test");
           LitTestCase.Run(path, Config, output);
           break;
         case null or "":

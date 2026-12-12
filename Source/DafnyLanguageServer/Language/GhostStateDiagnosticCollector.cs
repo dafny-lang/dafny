@@ -22,10 +22,11 @@ namespace Microsoft.Dafny.LanguageServer.Language {
   /// </remarks>
   public class GhostStateDiagnosticCollector : IGhostStateDiagnosticCollector {
 
-    public static readonly Option<bool> GhostIndicators = new("--notify-ghostness",
-      @"
+    public static readonly Option<bool> GhostIndicators = new("--notify-ghostness") {
+      Description = @"
 (experimental, API will change)
-Send notifications that indicate which lines are ghost.".TrimStart());
+Send notifications that indicate which lines are ghost.".TrimStart()
+    };
 
     private const string GhostStatementMessage = "Ghost statement";
 

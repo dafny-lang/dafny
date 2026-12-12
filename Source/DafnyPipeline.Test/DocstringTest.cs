@@ -10,7 +10,6 @@ using DafnyTestGeneration;
 using Microsoft.Dafny;
 using Nerdbank.Streams;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test {
 
