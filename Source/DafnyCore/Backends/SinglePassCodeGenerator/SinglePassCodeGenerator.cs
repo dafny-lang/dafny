@@ -5167,7 +5167,7 @@ namespace Microsoft.Dafny.Compilers {
           return EmitBetaRedex(bvars.ConvertAll(IdName), fexprs, bvars.ConvertAll(bv => bv.Type), expr.Type, expr.Origin, inLetExprBody, wr, ref wStmts);
         }
       }
-      su = Substituter.EMPTY;
+      su = new Substituter(null, new(), new());
       return wr;
     }
 
