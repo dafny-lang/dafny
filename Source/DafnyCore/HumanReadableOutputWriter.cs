@@ -53,7 +53,7 @@ public class HumanReadableOutputWriter(DafnyOptions options) : IDafnyOutputWrite
       errorLine += "\n";
     }
 
-    if (options.Get(Snippets.ShowSnippets) && diagnostic.Range.Uri != null) {
+    if (options.Get(Snippets.ShowSnippets)) {
       var tw = new StringWriter();
       Snippets.WriteSourceCodeSnippet(options, diagnostic.Range, tw);
       errorLine += tw.ToString();

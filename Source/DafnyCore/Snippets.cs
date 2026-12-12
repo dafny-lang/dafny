@@ -23,7 +23,7 @@ public class Snippets {
   public static void WriteSourceCodeSnippet(DafnyOptions options, TokenRange range, TextWriter tw) {
     var start = range.StartToken;
     var end = range.EndToken;
-    string line = GetFileLine(options, range.Uri, start.line - 1);
+    string line = range.Uri == null ? null : GetFileLine(options, range.Uri, start.line - 1);
     if (line == null) {
       return;
     }
