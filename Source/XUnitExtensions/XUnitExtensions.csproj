@@ -10,8 +10,8 @@
         <PackageReference Include="CommandLineParser" Version="2.9.1" />
         <PackageReference Include="DiffPlex" Version="1.9.0" />
         <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.15" />
-        <PackageReference Include="xunit" Version="2.9.3" />
-        <PackageReference Include="Xunit.SkippableFact" Version="1.5.85" />
+        <PackageReference Include="xunit.v3.assert" Version="4.0.4" />
+        <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.4" />
     </ItemGroup>
 
 </Project>

@@ -5,18 +5,13 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
-  public class SynchronizationTestBase : DafnyLanguageServerTestBase, IAsyncLifetime {
+  public class SynchronizationTestBase : DafnyLanguageServerTestBase {
     protected ILanguageClient Client { get; set; }
 
-    public virtual async Task InitializeAsync() {
+    protected override async Task InitializeAsync() {
       (Client, Server) = await Initialize(_ => { }, _ => { });
-    }
-
-    public Task DisposeAsync() {
-      return Task.CompletedTask;
     }
 
     protected Task ApplyChangeAndWaitCompletionAsync(ref TextDocumentItem documentItem, Range range,

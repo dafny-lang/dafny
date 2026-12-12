@@ -8,7 +8,6 @@ using DiffPlex.DiffBuilder;
 using DiffPlex.DiffBuilder.Model;
 using Microsoft.VisualStudio.TestPlatform.PlatformAbstractions;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test {
   // Main.Resolve has static shared state (TypeConstraint.ErrorsToBeReported for example)

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace XUnitExtensions.Lit {
   public class UnsupportedCommand : ILitCommand {

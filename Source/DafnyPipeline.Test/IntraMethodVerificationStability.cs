@@ -8,7 +8,6 @@ using DafnyTestGeneration;
 using Microsoft.Boogie;
 using Microsoft.Dafny;
 using Xunit;
-using Xunit.Abstractions;
 using BoogieProgram = Microsoft.Boogie.Program;
 using Token = Microsoft.Boogie.Token;
 

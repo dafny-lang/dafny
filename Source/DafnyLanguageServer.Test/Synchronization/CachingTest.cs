@@ -16,8 +16,6 @@ using OmniSharp.Extensions.LanguageServer.Server;
 using Serilog;
 using Serilog.Sinks.InMemory;
 using Xunit;
-using Xunit.Abstractions;
-using XunitAssertMessages;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization;

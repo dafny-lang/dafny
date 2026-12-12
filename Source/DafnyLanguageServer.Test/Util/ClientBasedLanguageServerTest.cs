@@ -19,15 +19,13 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Client;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Window;
-using Xunit.Abstractions;
 using Xunit;
 using Xunit.Sdk;
-using XunitAssertMessages;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 
-public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase, IAsyncLifetime {
+public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
 
   protected ILanguageClient client;
   protected TestNotificationReceiver<FileVerificationStatus> verificationStatusReceiver;
@@ -235,11 +233,11 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase, IAsync
     return paramsResult.Diagnostics.Where(d => d.Severity <= minimumSeverity).ToArray();
   }
 
-  public virtual Task InitializeAsync() {
+  protected override Task InitializeAsync() {
     return SetUp(null);
   }
 
-  public Task DisposeAsync() {
+  protected override Task DisposeAsync() {
     return client.Shutdown();
   }
 

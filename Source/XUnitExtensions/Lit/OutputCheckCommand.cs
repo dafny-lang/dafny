@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using CommandLine;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace XUnitExtensions.Lit {
   public class OutputCheckOptions {
