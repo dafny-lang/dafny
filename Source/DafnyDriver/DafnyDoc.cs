@@ -1042,6 +1042,6 @@ class DafnyDoc {
     }
   }
 
-  public static string DefaultOutputDir = "./docs";
+  public static readonly string DefaultOutputDir = "./docs";
   public static readonly string RootName = "_"; // Name of file for root module
 }

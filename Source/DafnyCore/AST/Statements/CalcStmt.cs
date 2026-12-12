@@ -205,7 +205,7 @@ public class CalcStmt : Statement, ICloneable<CalcStmt>, ICanFormat {
   [FilledInDuringResolution] public List<Expression> Steps;    // expressions li op l<i + 1> (last step is dummy)
   [FilledInDuringResolution] public Expression Result;                  // expression l0 ResultOp ln
 
-  public static CalcOp DefaultOp = new BinaryCalcOp(BinaryExpr.Opcode.Eq);
+  public static readonly CalcOp DefaultOp = new BinaryCalcOp(BinaryExpr.Opcode.Eq);
 
   public override IEnumerable<INode> Children => Steps.Concat(Result != null ? [Result] : new Node[] { }).Concat(Hints);
   public override IEnumerable<INode> PreResolveChildren => Lines.Take(Lines.Count > 0 ? Lines.Count - 1 : 0).Concat<Node>(Hints.Where(hintBatch => hintBatch.Body.Count() != 0));
