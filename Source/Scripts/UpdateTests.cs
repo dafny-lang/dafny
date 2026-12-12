@@ -27,8 +27,10 @@ public class UpdateTests {
       return match.Success;
     });
     var failedTestNames = integrationFiles.SelectMany(entry => {
-      var content = new StreamReader(entry.Open()).ReadToEnd();
-      var regex = new Regex(@"Failed (.*) \[");
+      // CI's logs keep dotnet test's colors.
+      var content = Regex.Replace(new StreamReader(entry.Open()).ReadToEnd(), @"\x1b\[[0-9;]*m", "");
+      // How dotnet test reports a failed test, after the log's timestamp: "failed comp/Hello.dfy (3s 104ms)"
+      var regex = new Regex(@"^(?:\S+ )?failed (.+?) \(\d", RegexOptions.Multiline);
       var matches = regex.Matches(content);
       return matches.Select(m => m.Groups[1].Value);
     }).ToList();
@@ -50,7 +52,7 @@ public class UpdateTests {
       var failedTestName = failedTestNames[index];
       Console.WriteLine($"Updating test {index + 1}/{failedTestNames.Count} '{failedTestName}'");
       var integrationTestsDir = $"{repoRoot}/Source/IntegrationTests";
-      var arguments = new List<string> { "test", integrationTestsDir, $"--filter=DisplayName~{failedTestName}" };
+      var arguments = new List<string> { "test", "--project", integrationTestsDir, $"--filter=DisplayName~{failedTestName}" };
       if (!needsBuilds) {
         arguments.Add("--no-build");
       }
