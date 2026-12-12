@@ -13,7 +13,7 @@ public static class DiagnosticUtil {
       Message = dafnyDiagnostic.Message,
       Range = dafnyDiagnostic.Range.ToLspRange(),
       Source = dafnyDiagnostic.Source.ToString(),
-      RelatedInformation = dafnyDiagnostic.RelatedInformation.Select(r =>
+      RelatedInformation = dafnyDiagnostic.RelatedInformation.Where(r => r.Range.Uri != null).Select(r =>
         new DiagnosticRelatedInformation {
           Location = CreateLocation(r.Range),
           Message = r.Message
