@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Threading;
 
 namespace Microsoft.Dafny {
   /// <summary>
@@ -65,12 +66,12 @@ namespace Microsoft.Dafny {
     }
 
     public VisibilityScope(string name) {
-      scopeTokens.Add(maxScopeId);
+      var token = Interlocked.Increment(ref maxScopeId) - 1;
+      scopeTokens.Add(token);
       scopeIds.Add(name);
-      if (maxScopeId == uint.MaxValue) {
+      if (token == uint.MaxValue) {
         Contract.Assert(false);
       }
-      maxScopeId++;
     }
 
     public VisibilityScope() {

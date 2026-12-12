@@ -9,36 +9,37 @@ namespace Microsoft.Dafny;
 public record VerificationTaskResult(IVerificationTask Task, VerificationRunResult Result);
 
 public class ProofDependencyWarnings {
-  private static DafnyOptions options;
-  private static ErrorReporter reporter;
-  private static ProofDependencyManager manager;
+  private readonly DafnyOptions options;
+  private readonly ErrorReporter reporter;
+  private readonly ProofDependencyManager manager;
 
+  private ProofDependencyWarnings(DafnyOptions options, ErrorReporter reporter, ProofDependencyManager manager) {
+    this.options = options;
+    this.reporter = reporter;
+    this.manager = manager;
+  }
 
   public static void ReportSuspiciousDependencies(DafnyOptions dafnyOptions, IEnumerable<VerificationTaskResult> parts,
     ErrorReporter reporter, ProofDependencyManager depManager) {
-    manager = depManager;
-    ProofDependencyWarnings.reporter = reporter;
-    options = dafnyOptions;
+    var warnings = new ProofDependencyWarnings(dafnyOptions, reporter, depManager);
     foreach (var resultsForScope in parts.GroupBy(p => p.Task.ScopeId)) {
-      WarnAboutSuspiciousDependenciesForImplementation(resultsForScope.Key,
+      warnings.WarnAboutSuspiciousDependenciesForImplementation(resultsForScope.Key,
         resultsForScope.Select(p => p.Result).ToList());
     }
   }
 
   public static void WarnAboutSuspiciousDependenciesUsingStoredPartialResults(DafnyOptions dafnyOptions, ErrorReporter reporter, ProofDependencyManager depManager) {
-    manager = depManager;
-    ProofDependencyWarnings.reporter = reporter;
-    options = dafnyOptions;
+    var warnings = new ProofDependencyWarnings(dafnyOptions, reporter, depManager);
     foreach (var (implementation, result) in (dafnyOptions.Printer as DafnyConsolePrinter).OrderedVerificationResults) {
       if (result.Outcome != VcOutcome.Correct) {
         continue;
       }
-      var unusedFunctions = GetUnusedFunctions(implementation.Name, result.VCResults.SelectMany(r => r.CoveredElements), result.VCResults.SelectMany(r => r.AvailableAxioms));
-      WarnAboutSuspiciousDependencies(implementation.Name, result.VCResults, unusedFunctions);
+      var unusedFunctions = warnings.GetUnusedFunctions(implementation.Name, result.VCResults.SelectMany(r => r.CoveredElements), result.VCResults.SelectMany(r => r.AvailableAxioms));
+      warnings.WarnAboutSuspiciousDependencies(implementation.Name, result.VCResults, unusedFunctions);
     }
   }
 
-  public static void WarnAboutSuspiciousDependenciesForImplementation(string name,
+  private void WarnAboutSuspiciousDependenciesForImplementation(string name,
     IReadOnlyList<VerificationRunResult> results) {
     if (results.Any(r => r.Outcome != SolverOutcome.Valid)) {
       return;
@@ -47,7 +48,7 @@ public class ProofDependencyWarnings {
     WarnAboutSuspiciousDependencies(name, results.Select(DafnyConsolePrinter.DistillVCResult).ToList(), unusedFunctions);
   }
 
-  private static IEnumerable<Function> GetUnusedFunctions(string implementationName, IEnumerable<TrackedNodeComponent> coveredElements,
+  private IEnumerable<Function> GetUnusedFunctions(string implementationName, IEnumerable<TrackedNodeComponent> coveredElements,
     IEnumerable<Axiom> axioms) {
     if (!((options.Get(CommonOptionBag.SuggestProofRefactoring) ||
            options.Get(CommonOptionBag.AnalyzeProofs)) && manager.idsByMemberName[implementationName].Decl is MethodOrConstructor)) {
@@ -80,7 +81,7 @@ public class ProofDependencyWarnings {
     }
   }
 
-  private static void WarnAboutSuspiciousDependencies(string scopeName,
+  private void WarnAboutSuspiciousDependencies(string scopeName,
     IReadOnlyList<VerificationRunResultPartialCopy> assertCoverage, IEnumerable<Function> unusedFunctions) {
     var potentialDependencies = manager.GetPotentialDependenciesForDefinition(scopeName);
     var coveredElements = assertCoverage.SelectMany(tp => tp.CoveredElements);
@@ -143,14 +144,14 @@ public class ProofDependencyWarnings {
     }
   }
 
-  private static void SuggestFunctionHiding(IEnumerable<Function> unusedFunctions, MethodOrConstructor method) {
+  private void SuggestFunctionHiding(IEnumerable<Function> unusedFunctions, MethodOrConstructor method) {
     if (unusedFunctions.Any()) {
       reporter.Info(MessageSource.Verifier, method.Body.StartToken,
         $"Consider hiding {(unusedFunctions.Count() > 1 ? "these functions, which are" : "this function, which is")} unused by the proof: {unusedFunctions.Comma()}");
     }
   }
 
-  private static void SuggestByProofRefactoring(string scopeName,
+  private void SuggestByProofRefactoring(string scopeName,
     IReadOnlyList<VerificationRunResultPartialCopy> verificationRunResults) {
     foreach (var (fact, asserts) in ComputeAssertionsProvenUsingFact(scopeName, verificationRunResults)) {
       var factIsOnlyUsedByOneAssertion = asserts.Count == 1;
@@ -210,7 +211,7 @@ public class ProofDependencyWarnings {
     }
   }
 
-  private static Dictionary<ProofDependency, HashSet<AssertCmdPartialCopy>>
+  private Dictionary<ProofDependency, HashSet<AssertCmdPartialCopy>>
     ComputeAssertionsProvenUsingFact(string scopeName, IReadOnlyList<VerificationRunResultPartialCopy> verificationRunResults) {
     var assertionsProvenUsingFact = manager.GetPotentialDependenciesForDefinition(scopeName)
       // Filter out noise
@@ -252,7 +253,7 @@ public class ProofDependencyWarnings {
   /// <param name="dep">the dependency to examine</param>
   /// <returns>false to skip warning about the absence of this
   /// dependency, true otherwise</returns>
-  private static bool ShouldWarnVacuous(string verboseName, ProofDependency dep) {
+  private bool ShouldWarnVacuous(string verboseName, ProofDependency dep) {
     if (dep is ProofObligationDependency poDep) {
       // Dafny generates some assertions about definite assignment whose
       // proofs are always vacuous. Since these aren't written by Dafny
