@@ -37,6 +37,9 @@
   we may be able to get away with only embedding these files inside this assembly.
   -->
   <ItemGroup>
+    <PackageReference Include="NJsonSchema" Version="11.6.2" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Tomlyn" Version="0.20.0" />
     <EmbeddedResource Include="..\DafnyStandardLibraries\binaries\DafnyStandardLibraries-notarget.doo">
       <LogicalName>DafnyStandardLibraries-notarget.doo</LogicalName>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
