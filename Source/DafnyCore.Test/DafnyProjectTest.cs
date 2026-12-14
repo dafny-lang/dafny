@@ -46,12 +46,31 @@ public class DafnyProjectTest {
   [InlineData("includes = [\"a.dfy\"]\n[base]\nx = 1", 2, 2)]
   // The same through a dotted key.
   [InlineData("includes = [\"a.dfy\"]\nbase.file = \"x\"", 2, 1)]
+  // An array of tables, which no property holds.
+  [InlineData("includes = [\"a.dfy\"]\n[[options]]\nx = 1", 2, 3)]
   public async Task MalformedProjectFileGivesAnErrorAtItsPosition(string text, int line, int column) {
-    var uri = new Uri(Path.Combine(Path.GetTempPath(), DafnyProject.FileName));
-    var fileSystem = new InMemoryFileSystem(new Dictionary<Uri, string> { [uri] = text });
-    var project = await DafnyProject.Open(fileSystem, uri, Token.Cli);
-    var error = Assert.Single(project.Errors.AllMessagesByLevel[ErrorLevel.Error]);
+    var error = Assert.Single(await ProjectFileErrors(text));
     Assert.Equal((line, column), (error.Range.StartToken.line, error.Range.StartToken.col));
+  }
+
+  [Fact]
+  public async Task ProjectFileGivesAnErrorForEachUnknownKey() {
+    var errors = await ProjectFileErrors("includess = [\"a.dfy\"]\nexcludess = [\"b.dfy\"]");
+    Assert.Equal(new[] { (1, 1), (2, 1) }, errors.Select(error => (error.Range.StartToken.line, error.Range.StartToken.col)));
+  }
+
+  [Fact]
+  public async Task ProjectFileGivesItsErrorsInOrder() {
+    // Tomlyn reports the missing `]` before the string that the newline cuts short.
+    var errors = (await ProjectFileErrors("includes = [\"a.dfy]\n")).Select(error => (error.Range.StartToken.line, error.Range.StartToken.col)).ToList();
+    Assert.True(errors.Count > 1);
+    Assert.Equal(errors.Order(), errors);
+  }
+
+  private static async Task<IEnumerable<DafnyDiagnostic>> ProjectFileErrors(string text) {
+    var uri = new Uri(Path.Combine(Path.GetTempPath(), DafnyProject.FileName));
+    var project = await DafnyProject.Open(new InMemoryFileSystem(new Dictionary<Uri, string> { [uri] = text }), uri, Token.Cli);
+    return project.Errors.AllMessagesByLevel[ErrorLevel.Error];
   }
 
   // Regression test for https://github.com/dafny-lang/dafny/issues/6476: an include like `file.dfy` must not

@@ -105,10 +105,15 @@ public class DafnyProject : IEquatable<DafnyProject> {
       } catch (TomlException tomlException) {
         result = new DafnyProject(fileSnapshot.Version, uri, null, new HashSet<string>(), new HashSet<string>(),
           new Dictionary<string, object>());
-        // Line and Column are those of the first diagnostic, whose message, unlike the exception's, has no position.
-        var message = tomlException.Diagnostics.FirstOrDefault()?.Message ?? tomlException.Message;
-        result.Errors.Error(MessageSource.Project,
-          new Token(tomlException.Line ?? 1, tomlException.Column ?? 1) { Uri = uri }, message);
+        // Tomlyn does not list the errors in the order of the file.
+        foreach (var diagnostic in tomlException.Diagnostics.OrderBy(diagnostic => diagnostic.Span.Start.Offset)) {
+          var start = diagnostic.Span.Start;
+          result.Errors.Error(MessageSource.Project, new Token(start.Line + 1, start.Column + 1) { Uri = uri }, diagnostic.Message);
+        }
+        if (tomlException.Diagnostics.Count == 0) {
+          // Some errors of TomlSerializer have no position.
+          result.Errors.Error(MessageSource.Project, new Token(1, 1) { Uri = uri }, tomlException.Message);
+        }
       }
     } catch (IOException e) {
       result = new DafnyProject(null, uri, null, new HashSet<string>(), new HashSet<string>(),

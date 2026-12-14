@@ -33,16 +33,21 @@ public static class TomlUtil {
     var propertyTypes = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
       .ToDictionary(property => SerializerOptions.PropertyNamingPolicy.ConvertName(property.Name), property => property.PropertyType);
     var errors = new DiagnosticsBag();
-    var keys = document.KeyValues.Select(keyValue => (keyValue.Key, OpensTable: keyValue.Key.DotKeys.ChildrenCount > 0))
-      .Concat(document.Tables.Select(table => (Key: table.Name, OpensTable: true)));
-    foreach (var (key, opensTable) in keys) {
+    // A header or a dotted key makes its first key a table, or with [[key]] an array of tables,
+    // and TomlSerializer gives no position for one that the property cannot hold.
+    var keys = document.KeyValues
+      .Select(keyValue => (keyValue.Key, Needs: keyValue.Key.DotKeys.ChildrenCount > 0 ? typeof(IDictionary) : null))
+      .Concat(document.Tables.Select(table => (Key: table.Name,
+        Needs: table is TableArraySyntax && table.Name.DotKeys.ChildrenCount == 0
+          ? typeof(IEnumerable<IDictionary>)
+          : typeof(IDictionary))));
+    foreach (var (key, needs) in keys) {
       var name = key.Key is BareKeySyntax bareKey ? bareKey.Key.Text : ((StringValueSyntax)key.Key).Value;
       if (!propertyTypes.TryGetValue(name, out var type)) {
         errors.Error(key.Key.Span, unknownKeyMessage?.Invoke(name) ??
                                    $"The property `{name}` was not found on object type {typeof(T).FullName}");
-      } else if (opensTable && !typeof(IDictionary).IsAssignableFrom(type)) {
-        // TomlSerializer gives no position for a table that a header or a dotted key opens.
-        errors.Error(key.Key.Span, $"`{name}` cannot be a table");
+      } else if (needs != null && !type.IsAssignableTo(needs)) {
+        errors.Error(key.Key.Span, $"`{name}` cannot be {(needs == typeof(IDictionary) ? "a table" : "an array of tables")}");
       }
     }
     if (errors.HasErrors) {
@@ -58,8 +63,8 @@ public static class TomlUtil {
 
   /// <summary>
   /// The options of a .doo manifest or a translation record, with each value in its TOML form.
-  /// An option without a value, null or an empty list, is left out, as earlier Dafny releases did:
-  /// Dafny reads a missing option as its default, and Tomlyn cannot write null.
+  /// An option without a value, null or an empty list, is left out, as earlier Dafny releases did: that is the
+  /// default of every option that can have it, and Tomlyn cannot write null.
   /// </summary>
   public static Dictionary<string, object> RecordedOptions(IEnumerable<KeyValuePair<string, object>> options) {
     return options
