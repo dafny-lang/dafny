@@ -81,6 +81,7 @@ namespace Microsoft.Dafny {
     public static async Task<(ExitValue ExitValue,
       List<DafnyFile> DafnyFiles,
       List<string> OtherFiles)> GetDafnyFiles(DafnyOptions options) {
+      ProjectFileLibraries.Ensure();
       if (options.Printer is NullPrinter) {
         options.Printer = new DafnyConsolePrinter(options);
       }
