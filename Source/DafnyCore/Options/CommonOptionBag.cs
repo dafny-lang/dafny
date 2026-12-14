@@ -215,7 +215,7 @@ The syntax for quantification domains is changing from Dafny version 3 to versio
 Note that quantifier variable domains (<- <Domain>) are available in both syntax versions.".TrimStart(),
     CustomParser = result => {
       if (result.Tokens.Any()) {
-        var value = result.Tokens[0].Value;
+        var value = result.Tokens[^1].Value;
         switch (value) {
           case "3": return QuantifierSyntaxOptions.Version3;
           case "4": return QuantifierSyntaxOptions.Version4;

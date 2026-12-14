@@ -173,12 +173,6 @@ public static class DafnyNewCli {
   }
 
   public static Task<int> Execute(TextReader input, TextWriter output, TextWriter error, IReadOnlyList<string> arguments) {
-    foreach (var option in AllOptions) {
-      if (!option.Arity.Equals(ArgumentArity.ZeroOrMore) && !option.Arity.Equals(ArgumentArity.OneOrMore)) {
-        option.AllowMultipleArgumentsPerToken = true;
-      }
-    }
-
     var configuration = new DafnyInvocationConfiguration(input) {
       Output = output,
       Error = error,
@@ -242,9 +236,11 @@ public static class DafnyNewCli {
     AllSymbols.OfType<Option>().Where(option => option is not (HelpOption or VersionOption));
 
   private static void AddDeveloperHelp(RootCommand rootCommand) {
+    // Not registered, so it allows repetition by itself, as every registered option does.
     var languageDeveloperHelp = new Option<bool>(ToolchainDebuggingHelpName) {
       Description = "Show help and usage information, including options designed for developing the Dafny language and toolchain.",
       Recursive = true,
+      AllowMultipleArgumentsPerToken = true,
       Action = new HelpIncludingHiddenSymbols(new HelpAction(), _ => true)
     };
     rootCommand.Add(languageDeveloperHelp);
