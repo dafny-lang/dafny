@@ -152,7 +152,7 @@ jobs:
         DAFNY_INTEGRATION_TESTS_ONLY_COMPILERS: ${{ inputs.compilers }}
       run: |
         cmd /c mklink ${{ env.DAFNY_RELEASE }}\z3\bin\z3-4.16.0 ${{ env.DAFNY_RELEASE }}\z3\bin\z3-4.16.0.exe
-        dotnet test --project Source/IntegrationTests/IntegrationTests.csproj --results-directory Source/IntegrationTests/TestResults --output Detailed --report-trx --report-trx-filename "IntegrationTests_{time}.trx" --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
+        dotnet test --project Source/IntegrationTests/IntegrationTests.csproj --results-directory Source/IntegrationTests/TestResults --report-trx --report-trx-filename "IntegrationTests_{time}.trx" --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     - name: Generate tests (non-Windows)
       ## This step creates lit tests from examples in documentation
       ## These are then picked up by the integration tests below
@@ -170,7 +170,7 @@ jobs:
         DAFNY_INTEGRATION_TESTS_ONLY_COMPILERS: ${{ inputs.compilers }}
       run: |
         ${{ inputs.all_platforms }} && export DAFNY_RELEASE="${{ github.workspace }}/unzippedRelease/dafny"
-        dotnet test --project Source/IntegrationTests --results-directory Source/IntegrationTests/TestResults --output Detailed --report-trx --report-trx-filename "IntegrationTests_{time}.trx" --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
+        dotnet test --project Source/IntegrationTests --results-directory Source/IntegrationTests/TestResults --report-trx --report-trx-filename "IntegrationTests_{time}.trx" --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     # Only test-coverage-analysis reads coverage, and only from ubuntu, so the other platforms
     # do not upload it at all. This one stays strict: that job runs with fail_below_min, so a
     # missing shard would resurface there as an unexplained coverage drop.
