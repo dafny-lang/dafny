@@ -31,6 +31,17 @@ public class DooFileTest {
     Assert.Throws<TomlException>(() => DooFile.ManifestData.Read(new StringReader(source)));
   }
 
+  [Fact]
+  public void ManifestLeavesOutAnEmptyList() {
+    var options = DafnyOptions.CreateUsingOldParser(TextWriter.Null);
+    options.Set(BoogieOptionBag.BoogieArguments, new List<string>());
+    Assert.DoesNotContain("boogie", new DooFile.ManifestData(options).Options.Keys);
+    options.Set(BoogieOptionBag.BoogieArguments, new List<string> { "/vcsCores:2" }.Where(_ => false));
+    Assert.DoesNotContain("boogie", new DooFile.ManifestData(options).Options.Keys);
+    options.Set(BoogieOptionBag.BoogieArguments, new List<string> { "/vcsCores:2" });
+    Assert.Contains("boogie", new DooFile.ManifestData(options).Options.Keys);
+  }
+
   private static async Task<Program> ParseProgram(string dafnyProgramText, DafnyOptions options) {
     const string fullFilePath = "untitled:foo";
     var rootUri = new Uri(fullFilePath);

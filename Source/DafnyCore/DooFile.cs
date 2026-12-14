@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
@@ -71,6 +72,11 @@ public class DooFile {
               optionValue = "3";
               break;
           }
+        }
+        // Leave out an empty list, the default of every list option, so that the manifest does not
+        // depend on whether Tomlyn writes empty lists.
+        if (optionValue is IEnumerable enumerable and not string && !enumerable.Cast<object>().Any()) {
+          continue;
         }
         Options.Add(option.NameWithoutDashes(), optionValue);
       }
@@ -201,8 +207,7 @@ public class DooFile {
         }
         libraryValue = parseResult.GetValue(option);
       } else {
-        // This else can occur because Tomlyn will drop aggregate properties with no values.
-        // When this happens, use the default value
+        // The manifest leaves out empty lists and options it predates; use the default.
         libraryValue = option.ParseAlone([]).GetValue(option);
       }
 
