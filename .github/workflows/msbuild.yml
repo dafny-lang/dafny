@@ -116,7 +116,6 @@ jobs:
           dotnet tool restore
           dotnet tool run coco "Source/DafnyCore/Dafny.atg" -namespace Microsoft.Dafny -frames "Source/DafnyCore/Coco"
 
-      # Not merged, so that the shards' identically-named coverage files stay separate.
       - name: Download integration test coverage
         uses: actions/download-artifact@v8
         with:
@@ -132,10 +131,13 @@ jobs:
         run: |
           # Convert the coverage data from the language server to Cobertura format
           dotnet coverage merge DafnyLanguageServer.Test.*.coverage -o DafnyLanguageServer.Test.Cobertura.xml -f cobertura
+          # reportgenerator would count the lines of nested classes in Microsoft's reports twice; see the script.
+          reports=(*/*/TestResults/*/*.cobertura.xml)
+          python3 dafny/.github/workflows/coverage-nested-classes.py rename DafnyLanguageServer.Test.Cobertura.xml "${reports[@]}"
           # Generate a combined report, including xUnit results but not
           # LSP results
           reportgenerator \
-            -reports:"./**/coverage.cobertura.xml" \
+            -reports:"$(IFS=';'; echo "${reports[*]}")" \
             -reporttypes:Cobertura -targetdir:coverage-cobertura \
             -assemblyfilters:"-DafnyLanguageServer" \
             -classfilters:"-Microsoft.Dafny.*PreType*;-Microsoft.Dafny.ResolverPass;-Microsoft.Dafny.*Underspecification*;-Microsoft.Dafny.DetectUnderspecificationVisitor;-Microsoft.Dafny.Microsoft.Dafny.UnderspecificationDetector;-Microsoft.Dafny.Compilers.DafnyCompiler;-DAST.*;-DCOMP.*"
@@ -155,6 +157,7 @@ jobs:
             -assemblyfilters:"+dafnylanguageserver" \
             -reporttypes:Cobertura -targetdir:.
           mv Cobertura.xml coverage-cobertura/LSP-Cobertura.xml
+          python3 dafny/.github/workflows/coverage-nested-classes.py check coverage-cobertura/Cobertura.xml coverage-cobertura/LSP-Cobertura.xml
 
       - name: Code coverage report (non-LSP)
         uses: irongut/CodeCoverageSummary@v1.3.0
