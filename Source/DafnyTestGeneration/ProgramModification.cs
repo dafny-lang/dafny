@@ -22,6 +22,11 @@ namespace DafnyTestGeneration {
     private int testMethodCount;
     internal int NextTestMethodId() => testMethodCount++;
 
+    /// <summary>
+    /// Whether the run of test generation that uses these modifications failed.
+    /// </summary>
+    public bool Failed { get; internal set; }
+
     public Modifications(DafnyOptions options) {
       this.options = options;
     }

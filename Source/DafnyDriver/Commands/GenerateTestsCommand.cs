@@ -92,19 +92,20 @@ Path - Generate tests targeting path-coverage."
     var uri = new Uri(dafnyFileNames[0]);
     var source = new StreamReader(dafnyFileNames[0]);
     var coverageReport = new CoverageReport(name: "Expected Test Coverage", units: "Lines", suffix: "_tests_expected", program: null);
+    var modifications = new Modifications(options);
     if (options.TestGenOptions.WarnDeadCode) {
-      await foreach (var line in TestGenerator.GetDeadCodeStatistics(source, uri, options, coverageReport)) {
+      await foreach (var line in TestGenerator.GetDeadCodeStatistics(source, uri, options, coverageReport, modifications)) {
         await options.OutputWriter.Status(line);
       }
     } else {
-      await foreach (var line in TestGenerator.GetTestClassForProgram(source, uri, options, coverageReport)) {
+      await foreach (var line in TestGenerator.GetTestClassForProgram(source, uri, options, coverageReport, modifications)) {
         await options.OutputWriter.Status(line);
       }
     }
     if (options.TestGenOptions.CoverageReport != null) {
       await new CoverageReporter(options).SerializeCoverageReports(coverageReport, options.TestGenOptions.CoverageReport);
     }
-    if (TestGenerator.SetNonZeroExitCode) {
+    if (modifications.Failed) {
       exitValue = ExitValue.DAFNY_ERROR;
     }
     return exitValue;
