@@ -11,7 +11,7 @@ public static class DafnyCliTests {
   public static readonly string[] ReferencedEnvironmentVariables = [
     "PATH",
     "HOME",
-    // .NET keeps user-scoped named mutexes, such as NuGet's, under these (dotnet/runtime#136802)
+    // .NET keeps user-scoped named mutexes, like the C# compiler server's in dotnet build, under these (dotnet/runtime#136802)
     "TMPDIR",
     "XDG_RUNTIME_DIR",
     "DOTNET_NOLOGO",
