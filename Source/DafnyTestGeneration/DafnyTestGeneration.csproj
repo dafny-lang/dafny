@@ -15,6 +15,9 @@
   </PropertyGroup>
   
   <ItemGroup>
+    <PackageReference Include="NJsonSchema" Version="11.6.2" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Tomlyn" Version="0.20.0" />
     <ProjectReference Include="..\DafnyPipeline\DafnyPipeline.csproj" />
   </ItemGroup>
 
