@@ -73,9 +73,9 @@ public class DooFile {
               break;
           }
         }
-        // Leave out an empty list: it reads back the same, and the manifest then does not depend on
-        // whether Tomlyn writes empty lists.
-        if (optionValue is IList { Count: 0 }) {
+        // Leave out an empty list, the default of every list option, so that the manifest does not
+        // depend on whether Tomlyn writes empty lists.
+        if (optionValue is IEnumerable enumerable and not string && !enumerable.Cast<object>().Any()) {
           continue;
         }
         Options.Add(option.NameWithoutDashes(), optionValue);

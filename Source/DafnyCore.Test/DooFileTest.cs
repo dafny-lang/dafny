@@ -36,6 +36,8 @@ public class DooFileTest {
     var options = DafnyOptions.CreateUsingOldParser(TextWriter.Null);
     options.Set(BoogieOptionBag.BoogieArguments, new List<string>());
     Assert.DoesNotContain("boogie", new DooFile.ManifestData(options).Options.Keys);
+    options.Set(BoogieOptionBag.BoogieArguments, new List<string> { "/vcsCores:2" }.Where(_ => false));
+    Assert.DoesNotContain("boogie", new DooFile.ManifestData(options).Options.Keys);
     options.Set(BoogieOptionBag.BoogieArguments, new List<string> { "/vcsCores:2" });
     Assert.Contains("boogie", new DooFile.ManifestData(options).Options.Keys);
   }
