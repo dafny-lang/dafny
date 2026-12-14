@@ -131,27 +131,9 @@ jobs:
         run: |
           # Convert the coverage data from the language server to Cobertura format
           dotnet coverage merge DafnyLanguageServer.Test.*.coverage -o DafnyLanguageServer.Test.Cobertura.xml -f cobertura
-          # Microsoft's reports name a nested class Outer.Inner, so reportgenerator counts its lines in Outer as well
-          # (danielpalme/ReportGenerator#663). Named Outer/Inner, as coverlet names it, each line counts once.
+          # reportgenerator would count the lines of nested classes in Microsoft's reports twice; see the script.
           reports=(*/*/TestResults/*/*.cobertura.xml)
-          python3 - DafnyLanguageServer.Test.Cobertura.xml "${reports[@]}" <<'EOF'
-          import re, sys
-          import xml.etree.ElementTree as ET
-          for path in sys.argv[1:]:
-              tree = ET.parse(path)
-              for package in tree.iter("package"):
-                  classes = list(package.iter("class"))
-                  # Without type parameters, which Microsoft's names put last: Outer.Inner<T> is nested in Outer<T>.
-                  # In one assembly, no namespace has the name of a class.
-                  outer = {re.sub(r"<[^.]*>$", "", c.get("name")): c.get("name") for c in classes}
-                  for c in classes:
-                      name = c.get("name")
-                      # A compiler-generated class, like Outer.<>c, may be nested in a class that has no lines itself.
-                      i = next((i for i, ch in enumerate(name) if ch == "." and (name[:i] in outer or name.startswith("<", i + 1))), None)
-                      if i is not None:
-                          c.set("name", outer.get(name[:i], name[:i]) + "/" + name[i + 1:])
-              tree.write(path, encoding="utf-8", xml_declaration=True)
-          EOF
+          python3 dafny/.github/workflows/coverage-nested-classes.py rename DafnyLanguageServer.Test.Cobertura.xml "${reports[@]}"
           # Generate a combined report, including xUnit results but not
           # LSP results
           reportgenerator \
@@ -175,6 +157,7 @@ jobs:
             -assemblyfilters:"+dafnylanguageserver" \
             -reporttypes:Cobertura -targetdir:.
           mv Cobertura.xml coverage-cobertura/LSP-Cobertura.xml
+          python3 dafny/.github/workflows/coverage-nested-classes.py check coverage-cobertura/Cobertura.xml coverage-cobertura/LSP-Cobertura.xml
 
       - name: Code coverage report (non-LSP)
         uses: irongut/CodeCoverageSummary@v1.3.0

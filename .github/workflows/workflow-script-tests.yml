@@ -1,4 +1,4 @@
-# Unit tests for the scripts in this directory that github-script steps require.
+# Unit tests for the scripts in this directory.
 
 name: Workflow script tests
 
@@ -26,3 +26,4 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - run: node --test .github/workflows/*.test.js
+      - run: python3 -m doctest .github/workflows/*.py
