@@ -34,7 +34,7 @@ public static class DafnyNewCli {
     AddCommand(FormatCommand.Create());
     AddCommand(DocCommand.Create());
     AddCommand(MeasureComplexityCommand.Create());
-    AddCommand(ServerCommand.Instance);
+    AddCommand(ServerCommand.Create());
     AddCommand(TestCommand.Create());
     AddCommand(GenerateTestsCommand.Create());
     AddCommand(DeadCodeCommand.Create());

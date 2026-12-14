@@ -3,12 +3,10 @@ using System.CommandLine;
 namespace Microsoft.Dafny.LanguageServer;
 
 public class ServerCommand {
-  public static readonly Command Instance = Create();
-
   private ServerCommand() {
   }
 
-  private static Command Create() {
+  internal static Command Create() {
     var result = new Command("server", "Start the Dafny language server");
     foreach (var option in LanguageServer.Options) {
       result.Add(option);
