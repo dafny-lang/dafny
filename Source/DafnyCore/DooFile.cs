@@ -207,6 +207,7 @@ public class DooFile {
         }
         libraryValue = parseResult.GetValue(option);
       } else {
+        // The manifest leaves out empty lists and options it predates; use the default.
         libraryValue = option.ParseAlone([]).GetValue(option);
       }
 
