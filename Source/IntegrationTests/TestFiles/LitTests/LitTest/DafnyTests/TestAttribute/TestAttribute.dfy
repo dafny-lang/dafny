@@ -1,6 +1,6 @@
 // RUN: %translate cs %trargs --include-runtime --allow-warnings "%s" > "%t"
-// RUN: dotnet build -v:q %S/TestAttribute.csproj
-// RUN: ! dotnet vstest %S/bin/Debug/net10.0/TestAttribute.dll 2>> %t
+// RUN: dotnet build -v:q -o %S/bin/vstest %S/TestAttribute.csproj
+// RUN: ! dotnet vstest %S/bin/vstest/TestAttribute.dll 2>> %t
 //
 // RUN: %OutputCheck --file-to-check "%t" "%s"
 // CHECK: .*Warning: Post-conditions on function Identity might be unsatisfied when synthesizing code for method mockUnsafe.*
