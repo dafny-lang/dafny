@@ -15,7 +15,7 @@ using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Performance;
 
 public class LargeFilesTest : ClientBasedLanguageServerTest {
-  protected override Task SetUp(Action<DafnyOptions> modifyOptions) {
+  protected override Task SetUp(Action<DafnyOptions>? modifyOptions) {
     return base.SetUp(options => {
       modifyOptions?.Invoke(options);
       // We're setting LineVerificationStatus to false already, with the expectation that this will become the default.
@@ -47,7 +47,7 @@ public class LargeFilesTest : ClientBasedLanguageServerTest {
     }
     var source = contentBuilder.ToString();
 
-    Exception lastException = null;
+    Exception? lastException = null;
     List<double> timeToScheduleHistory = [];
     List<double> divisionHistory = [];
     try {

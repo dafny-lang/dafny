@@ -35,7 +35,7 @@ public class ProjectFileDiagnosticsTest : ClientBasedLanguageServerTest {
     var errors = diagnostics.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
     Assert.Equal(DocumentUri.File(projectFilePath), diagnostics.Uri.GetFileSystemPath());
     Assert.Single(errors);
-    Assert.Contains(errors, d => d.Message.String.Contains("Unexpected token"));
+    Assert.Contains(errors, d => d.Message.ToString().Contains("Unexpected token"));
     Directory.Delete(directory, true);
   }
 
@@ -61,7 +61,7 @@ library = [""doesNotExist.dfy""]
     var project = CreateAndOpenTestDocument(projectFile, DafnyProject.FileName);
     var diagnostics = await GetLastDiagnostics(project, DiagnosticSeverity.Error);
     Assert.Equal(2, diagnostics.Length);
-    Assert.Contains(diagnostics, d => d.Message.String.Contains("not found"));
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("not found"));
   }
 
   public ProjectFileDiagnosticsTest(ITestOutputHelper output, LogLevel dafnyLogLevel = LogLevel.Information)

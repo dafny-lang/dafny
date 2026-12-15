@@ -19,6 +19,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.CodeActions {
         },
         CancellationToken
       ).AsTask();
+      Assert.NotNull(completionList);
       return completionList.ToList();
     }
 
@@ -568,7 +569,7 @@ function Foo(i: int): int
 
     private static readonly Regex NewlineRegex = new Regex("\r?\n");
 
-    private async Task TestNoCodeAction(string source, Func<string, bool> excepted = null) {
+    private async Task TestNoCodeAction(string source, Func<string, bool>? excepted = null) {
       await SetUp(o => o.Set(CommonOptionBag.RelaxDefiniteAssignment, true));
       MarkupTestFile.GetPositionsAndAnnotatedRanges(source.TrimStart(), out var output, out var positions,
         out var ranges);

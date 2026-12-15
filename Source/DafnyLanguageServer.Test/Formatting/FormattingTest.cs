@@ -153,14 +153,14 @@ module A {
       },
       CancellationToken
     );
-    if (editList != null) {
+    if (editList is not null) {
       return editList.ToList();
     } else {
       return [];
     }
   }
 
-  private async Task FormattingWorksFor(string source, string target = null, string filePath = "FormattingWorksFor.dfy") {
+  private async Task FormattingWorksFor(string source, string? target = null, string filePath = "FormattingWorksFor.dfy") {
     if (target == null) {
       target = source;
     }

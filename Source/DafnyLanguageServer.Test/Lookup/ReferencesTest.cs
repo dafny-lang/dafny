@@ -16,7 +16,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
       // We don't want resolution errors, but other diagnostics (like a cyclic-include warning) are okay
       await AssertNoResolutionErrors(documentItem);
 
-      return await client.RequestReferences(
+      var references = await client.RequestReferences(
         new ReferenceParams {
           TextDocument = documentItem.Uri,
           Position = position,
@@ -24,6 +24,8 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
             IncludeDeclaration = includeDeclaration
           }
         }, CancellationToken).AsTask();
+      Assert.NotNull(references);
+      return references;
     }
 
     /// <summary>
