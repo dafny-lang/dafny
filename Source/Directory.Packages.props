@@ -1,7 +1,5 @@
 <Project>
-  <!-- Dafny's own projects, the ones directly below this directory, take their package versions from here. The
-       projects that tests build further down specify their own. -->
-  <PropertyGroup Condition="'$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), ..))' == '$(MSBuildThisFileDirectory)'">
+  <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
