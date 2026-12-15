@@ -12,6 +12,7 @@
       <PackageLicenseExpression>MIT</PackageLicenseExpression>
 
       <IsPackable>true</IsPackable>
+      <Nullable>enable</Nullable>
   </PropertyGroup>
     
   <ItemGroup>

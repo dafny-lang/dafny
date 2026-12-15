@@ -27,13 +27,13 @@ public class DocumentationCommand {
   }
 
   private static int CreateDocumentation(ParseResult parseResult) {
-    var file = parseResult.GetValue(FileInfoArgument);
+    var file = parseResult.GetRequiredValue(FileInfoArgument);
 
     var outputPath = file.FullName.Replace("template", "tmp");
     using var reader = file.OpenRead();
     var textReader = new StreamReader(reader);
     using var textWriter = new StreamWriter(outputPath);
-    string errorId = null;
+    string? errorId = null;
     int lineNumber = 0;
     while (textReader.ReadLine() is { } line) {
       lineNumber++;

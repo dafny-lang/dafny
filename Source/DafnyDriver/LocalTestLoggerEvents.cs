@@ -73,42 +73,42 @@ namespace Microsoft.Dafny {
     /// <summary>
     /// Raised when a test message is received.
     /// </summary>
-    public override event EventHandler<TestRunMessageEventArgs> TestRunMessage;
+    public override event EventHandler<TestRunMessageEventArgs>? TestRunMessage;
 
     /// <summary>
     /// Raised when a test run starts.
     /// </summary>
-    public override event EventHandler<TestRunStartEventArgs> TestRunStart;
+    public override event EventHandler<TestRunStartEventArgs>? TestRunStart;
 
     /// <summary>
     /// Raised when a test result is received.
     /// </summary>
-    public override event EventHandler<TestResultEventArgs> TestResult;
+    public override event EventHandler<TestResultEventArgs>? TestResult;
 
     /// <summary>
     /// Raised when a test run is complete.
     /// </summary>
-    public override event EventHandler<TestRunCompleteEventArgs> TestRunComplete;
+    public override event EventHandler<TestRunCompleteEventArgs>? TestRunComplete;
 
     /// <summary>
     /// Raised when test discovery starts.
     /// </summary>
-    public override event EventHandler<DiscoveryStartEventArgs> DiscoveryStart;
+    public override event EventHandler<DiscoveryStartEventArgs>? DiscoveryStart;
 
     /// <summary>
     /// Raised when a discovery message is received.
     /// </summary>
-    public override event EventHandler<TestRunMessageEventArgs> DiscoveryMessage;
+    public override event EventHandler<TestRunMessageEventArgs>? DiscoveryMessage;
 
     /// <summary>
     /// Raised when discovered tests are received
     /// </summary>
-    public override event EventHandler<DiscoveredTestsEventArgs> DiscoveredTests;
+    public override event EventHandler<DiscoveredTestsEventArgs>? DiscoveredTests;
 
     /// <summary>
     /// Raised when test discovery is complete
     /// </summary>
-    public override event EventHandler<DiscoveryCompleteEventArgs> DiscoveryComplete;
+    public override event EventHandler<DiscoveryCompleteEventArgs>? DiscoveryComplete;
 
     #endregion
 
@@ -312,7 +312,7 @@ namespace Microsoft.Dafny {
     /// ensuring that each handler is invoked even if one throws.
     /// The actual calling of the subscribers is done on a background thread.
     /// </summary>
-    private void SafeInvoke(Func<MulticastDelegate> eventHandlersFactory, EventArgs args, int size,
+    private void SafeInvoke(Func<MulticastDelegate?> eventHandlersFactory, EventArgs args, int size,
       string traceDisplayName) {
       ValidateArg.NotNull(eventHandlersFactory, nameof(eventHandlersFactory));
       ValidateArg.NotNull(args, nameof(args));
@@ -328,8 +328,8 @@ namespace Microsoft.Dafny {
     /// <summary>
     /// Method called to process a job which is coming from the logger event queue.
     /// </summary>
-    private void ProcessQueuedJob(Action action) {
-      action();
+    private void ProcessQueuedJob(Action? action) {
+      action?.Invoke();
     }
 
     /// <summary>
@@ -368,7 +368,7 @@ namespace Microsoft.Dafny {
             string enableBoundsOnEventQueueIsDefined =
  ConfigurationManager.AppSettings[TestPlatformDefaults.EnableBoundsOnLoggerEventQueue];
 #else
-      string enableBoundsOnEventQueueIsDefined = null;
+      string? enableBoundsOnEventQueueIsDefined = null;
 #endif
       if (string.IsNullOrEmpty(enableBoundsOnEventQueueIsDefined)) {
         enableBounds = TestPlatformDefaults.DefaultEnableBoundsOnLoggerEventQueue;
@@ -409,7 +409,7 @@ namespace Microsoft.Dafny {
 #if NETFRAMEWORK
             string appSettingValue = ConfigurationManager.AppSettings[appSettingKey];
 #else
-      string appSettingValue = null;
+      string? appSettingValue = null;
 #endif
       if (string.IsNullOrEmpty(appSettingValue)) {
         value = defaultValue;

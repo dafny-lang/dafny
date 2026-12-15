@@ -64,7 +64,7 @@ public static class RunCommand {
     }
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, async (options, parseResult) => {
       await CheckForMistypedDafnyOption(parseResult, options);
-      options.MainArgs = parseResult.GetValue(UserProgramArguments).ToList();
+      options.MainArgs = parseResult.GetRequiredValue(UserProgramArguments).ToList();
       options.Compile = true;
       options.RunAfterCompile = true;
       options.ForceCompile = options.Get(BoogieOptionBag.NoVerify);
