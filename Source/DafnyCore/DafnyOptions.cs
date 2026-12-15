@@ -101,7 +101,10 @@ namespace Microsoft.Dafny {
     public string GetPrintPath(string path) => UseBaseNameForFileName ? Path.GetFileName(path) : path;
     public TextWriter ErrorWriter { get; set; }
     public TextReader Input { get; }
-    public static readonly DafnyOptions Default = new(TextReader.Null, TextWriter.Null, TextWriter.Null);
+    /// <summary>
+    /// Creates new options on each read, so that what one reader changes reaches no other.
+    /// </summary>
+    public static DafnyOptions Default => new(TextReader.Null, TextWriter.Null, TextWriter.Null);
 
     public IList<Uri> CliRootSourceUris = new List<Uri>();
 

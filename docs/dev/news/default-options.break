@@ -1,0 +1,1 @@
+In DafnyCore, `DafnyOptions.Default` is now a property that creates new options on each read, so a change to the options it returns no longer reaches other code. Code compiled against the former field must be recompiled.
