@@ -206,7 +206,7 @@ A translation record file for previously translated Dafny code. Can be specified
 Where to output the translation record file. Defaults to the output directory. See https://dafny.org/dafny/DafnyRef/DafnyRef#sec-dtr-files for details.".TrimStart()
   };
 
-  static IExecutableBackend() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(OuterModule, OptionScope.Cli);
     OptionRegistry.RegisterOption(TranslationRecords, OptionScope.Cli);
     OptionRegistry.RegisterOption(TranslationRecordOutput, OptionScope.Cli);

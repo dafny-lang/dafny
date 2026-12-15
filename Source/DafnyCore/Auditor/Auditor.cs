@@ -67,7 +67,9 @@ public class Auditor : IRewriter {
                                  "md", "markdown", "md-table", "markdown-table",
                                  "md-ietf", "markdown-ietf",
                                  "txt");
+  }
 
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(ReportFileOption, OptionScope.Cli);
     OptionRegistry.RegisterOption(ReportFormatOption, OptionScope.Cli);
     OptionRegistry.RegisterOption(CompareReportOption, OptionScope.Cli);

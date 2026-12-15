@@ -36,7 +36,7 @@ public class PythonBackend : ExecutableBackend {
   };
   public override IEnumerable<Option<string>> SupportedOptions => new List<Option<string>> { PythonModuleNameCliOption };
 
-  static PythonBackend() {
+  internal new static void RegisterOptions() {
     OptionRegistry.RegisterOption(PythonModuleNameCliOption, OptionScope.Translation);
   }
 

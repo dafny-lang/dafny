@@ -9,6 +9,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
@@ -17,14 +18,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Microsoft.Dafny {
 
   public class DafnyMain {
-    public static readonly Dictionary<string, Uri> StandardLibrariesDooUriTarget = new();
-    public static readonly Uri StandardLibrariesDooUri = DafnyFile.ExposeInternalUri("DafnyStandardLibraries.dfy",
-      new("dllresource://DafnyPipeline/DafnyStandardLibraries.doo"));
+    public static readonly Dictionary<string, Uri> StandardLibrariesDooUriTarget =
+      new[] { "cs", "java", "go", "py", "js", "notarget" }.ToDictionary(
+        target => target, target => DafnyFile.ExternalUri($"DafnyStandardLibraries-{target}.dfy"));
+    public static readonly Uri StandardLibrariesDooUri = DafnyFile.ExternalUri("DafnyStandardLibraries.dfy");
 
-    static DafnyMain() {
-      foreach (var target in new[] { "cs", "java", "go", "py", "js", "notarget" }) {
-        StandardLibrariesDooUriTarget[target] = DafnyFile.ExposeInternalUri($"DafnyStandardLibraries-{target}.dfy",
-          new($"dllresource://DafnyPipeline/DafnyStandardLibraries-{target}.doo"));
+    internal static void RegisterEmbeddedFiles() {
+      DafnyFile.ExposeInternalUri(StandardLibrariesDooUri, new("dllresource://DafnyPipeline/DafnyStandardLibraries.doo"));
+      foreach (var (target, uri) in StandardLibrariesDooUriTarget) {
+        DafnyFile.ExposeInternalUri(uri, new($"dllresource://DafnyPipeline/DafnyStandardLibraries-{target}.doo"));
       }
     }
 

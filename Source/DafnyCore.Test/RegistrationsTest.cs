@@ -1,5 +1,6 @@
 using System.Collections;
 using System.CommandLine;
+using System.CommandLine.Completions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
@@ -12,6 +13,14 @@ namespace DafnyCore.Test;
 /// class has been used yet.
 /// </summary>
 public class RegistrationsTest {
+
+  private static readonly Lazy<List<string>> RegisteredByRegistrationMethods = new(() => {
+    var core = FreshDafnyCore();
+    foreach (var register in RegistrationMethods(core)) {
+      register.Invoke(null, null);
+    }
+    return Registered(core).ToList();
+  });
 
   [Theory]
   [InlineData(nameof(OptionRegistry.CheckOptionsAreKnown))]
@@ -27,12 +36,32 @@ public class RegistrationsTest {
   public async Task ReadingARegistryRegistersEverythingFirst(string reader) {
     var core = FreshDafnyCore();
     await Read(core, reader);
-    var registered = Registered(core).ToList();
-    foreach (var type in core.GetTypes().Where(type => !type.ContainsGenericParameters)) {
+
+    Assert.Empty(RegisteredByRegistrationMethods.Value.Except(Registered(core)));
+  }
+
+  [Fact]
+  public void StaticConstructorsRegisterNothing() {
+    var core = FreshDafnyCore();
+    foreach (var type in core.GetTypes().Where(type => !type.ContainsGenericParameters && type.Name != nameof(Registrations))) {
       RuntimeHelpers.RunClassConstructor(type.TypeHandle);
     }
 
-    Assert.Empty(Registered(core).Except(registered));
+    Assert.Empty(Registered(core));
+  }
+
+  [Fact]
+  public void RegisteringAddsNoValidation() {
+    var core = FreshDafnyCore();
+    var options = core.GetTypes().Where(type => !type.ContainsGenericParameters)
+      .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
+      .Where(field => field.FieldType.IsAssignableTo(typeof(Option)))
+      .Select(field => field.GetValue(null)).OfType<Option>().ToList();
+    var validation = options.Select(Validation).ToList();
+
+    Copy(core, typeof(Registrations)).GetMethod(nameof(Registrations.Ensure))!.Invoke(null, null);
+
+    Assert.Equal(validation, options.Select(Validation));
   }
 
   private static async Task Read(Assembly core, string reader) {
@@ -78,6 +107,16 @@ public class RegistrationsTest {
     new AssemblyLoadContext("DafnyCore with fresh static state").LoadFromAssemblyPath(typeof(DafnyOptions).Assembly.Location);
 
   private static System.Type Copy(Assembly core, System.Type type) => core.GetType(type.FullName!)!;
+
+  /// <summary>
+  /// An option's validators, and its completions, which AcceptOnlyFromAmong restricts to the values it accepts.
+  /// </summary>
+  private static string Validation(Option option) =>
+    $"{option.Name}: {option.Validators.Count} validators, completions {string.Join(" ", option.GetCompletions(CompletionContext.Empty).Select(completion => completion.Label))}";
+
+  private static IEnumerable<MethodInfo> RegistrationMethods(Assembly core) =>
+    core.GetTypes().SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+      .Where(method => method.Name.StartsWith("Register"));
 
   private static IEnumerable<string> Registered(Assembly core) {
     (System.Type Type, string Field)[] registries = [

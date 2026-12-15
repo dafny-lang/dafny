@@ -11,11 +11,6 @@ namespace DafnyDriver.Commands;
 public class DocumentationCommand {
   private static readonly Argument<FileInfo> FileInfoArgument = new("file");
 
-  static DocumentationCommand() {
-    GeneratorErrors.RunStaticConstructor();
-    ResolutionErrors.RunStaticConstructor();
-    ParseErrors.RunStaticConstructor();
-  }
   public static Command Create() {
     var result = new Command("documentation", "Generates some Dafny documentation files for errors based on a template");
     result.Hidden = true;

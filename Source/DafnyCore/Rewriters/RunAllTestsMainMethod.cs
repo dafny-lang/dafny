@@ -10,7 +10,7 @@ namespace Microsoft.Dafny;
 
 public class RunAllTestsMainMethod : IRewriter {
 
-  static RunAllTestsMainMethod() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(IncludeTestRunner, OptionScope.Cli);
     DafnyOptions.RegisterLegacyUi(IncludeTestRunner, DafnyOptions.ParseBoolean, "Compilation options", "runAllTests", @"0 (default) - Annotates compiled methods with the {:test}
         attribute such that they can be tested using a testing framework
