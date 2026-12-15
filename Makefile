@@ -33,7 +33,7 @@ dfy-to-cs-noverify-exe: dfy-to-cs-noverify exe
 boogie: ${DIR}/boogie/Binaries/Boogie.exe
 
 tests:
-	(cd "${DIR}"; dotnet test Source/IntegrationTests)
+	(cd "${DIR}"; dotnet test --project Source/IntegrationTests)
 
 # make test name=<integration test filter>
 # make test name=<integration test filter> update=true                to update the test
@@ -47,7 +47,7 @@ test-dafny:
 	@name="$(name)" DIR="$(DIR)" action="$(action)" NO_BUILD=$$( [ "${build}" = "false" ] && echo "true" || echo "false" ) bash Scripts/test-dafny.sh
 
 tests-verbose:
-	(cd "${DIR}"; dotnet test --logger "console;verbosity=normal" Source/IntegrationTests )
+	(cd "${DIR}"; dotnet test --project Source/IntegrationTests --output Detailed )
 
 ${DIR}/boogie/Binaries/Boogie.exe:
 	(cd "${DIR}"/boogie ; dotnet build -c Release Source/Boogie.sln )
