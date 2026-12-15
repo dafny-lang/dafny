@@ -38,13 +38,12 @@ public class TranslationRecord {
         continue;
       }
 
-      Dictionary<string, object> recordedOptions = new();
-      OptionsByModule[module.FullDafnyName] = recordedOptions;
-
+      Dictionary<string, object> values = new();
       foreach (var option in OptionRegistry.TranslationOptions) {
         var optionValue = program.Options.Get((dynamic)option);
-        recordedOptions.Add(option.NameWithoutDashes(), optionValue);
+        values.Add(option.NameWithoutDashes(), optionValue);
       }
+      OptionsByModule[module.FullDafnyName] = TomlUtil.RecordedOptions(values);
     }
   }
 
@@ -81,11 +80,11 @@ public class TranslationRecord {
   }
 
   private static TranslationRecord Read(TextReader reader) {
-    return Toml.ToModel<TranslationRecord>(reader.ReadToEnd(), null, new TomlModelOptions());
+    return TomlUtil.Read<TranslationRecord>(reader.ReadToEnd());
   }
 
   public void Write(TextWriter writer) {
-    writer.Write(Toml.FromModel(this, new TomlModelOptions()).Replace("\r\n", "\n"));
+    writer.Write(TomlUtil.Write(this));
   }
 
   public void Write(ConcreteSyntaxTree writer) {
