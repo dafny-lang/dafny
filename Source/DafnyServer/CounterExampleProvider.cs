@@ -125,7 +125,7 @@ namespace DafnyServer {
       [DataMember]
       public List<CounterExampleVariable> Variables { get; set; }
       [DataMember]
-      public string Name { get; set; }
+      public required string Name { get; set; }
       [DataMember]
       public int Line { get; set; }
       [DataMember]
@@ -139,13 +139,13 @@ namespace DafnyServer {
     [DataContract]
     public class CounterExampleVariable {
       [DataMember]
-      public string Name { get; set; }
+      public required string Name { get; set; }
       [DataMember]
-      public string RealName { get; set; }
+      public string? RealName { get; set; }
       [DataMember]
-      public string Value { get; set; }
+      public string? Value { get; set; }
       [DataMember]
-      public string CanonicalName { get; set; }
+      public string? CanonicalName { get; set; }
     }
   }
 

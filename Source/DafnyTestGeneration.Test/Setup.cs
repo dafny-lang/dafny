@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -59,7 +58,7 @@ namespace DafnyTestGeneration.Test {
     /// <summary>
     /// Parse a string read (from a certain file) to a Dafny Program
     /// </summary>
-    public Task<Program> /*?*/ Parse(ErrorReporter reporter, string source, bool resolve = true, Uri uri = null) {
+    public Task<Program> Parse(ErrorReporter reporter, string source, bool resolve = true, Uri? uri = null) {
       return Utils.Parse(reporter, source, resolve, uri, cancellationToken: CancellationToken);
     }
 

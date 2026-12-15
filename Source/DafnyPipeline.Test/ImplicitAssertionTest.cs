@@ -139,7 +139,7 @@ method Test(m: map<int, int>, x: int) {
   /** Look at the line containing "// Here", and for every assertion there,
   look if they contain an implicit assertion that, if printed,
   would generate the string "expected" */
-  private async Task ShouldHaveImplicitCode(string program, string expected, DafnyOptions options = null) {
+  private async Task ShouldHaveImplicitCode(string program, string expected, DafnyOptions? options = null) {
     if (program.IndexOf("// Here", StringComparison.Ordinal) == -1) {
       Assert.Fail("Test is missing // Here");
     }
