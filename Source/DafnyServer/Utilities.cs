@@ -20,7 +20,7 @@ namespace Microsoft.Dafny {
     internal static readonly string SERVER_EOM_TAG = "[[DAFNY-SERVER: EOM]]";
     internal static readonly string CLIENT_EOM_TAG = "[[DAFNY-CLIENT: EOM]]";
 
-    internal static void Eom(TextWriter outputWriter, string header, string msg) {
+    internal static void Eom(TextWriter outputWriter, string header, string? msg) {
       var trailer = (msg == null) ? "" : "\n";
       outputWriter.Write("{0}{1}[{2}] {3}\n", msg ?? "", trailer, header, SERVER_EOM_TAG);
       outputWriter.Flush();
