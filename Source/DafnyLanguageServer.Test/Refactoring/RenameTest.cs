@@ -144,13 +144,14 @@ abstract module B { import [>><A<] }
     /// all markup ranges are renamed.
     /// </summary>
     private async Task AssertRangesRenamed(IEnumerable<string> sources, string tempDir, string newName) {
-      var items = sources.Select(async (source, sourceIndex) => {
+      var items = new List<DocPosRange>();
+      foreach (var (sourceIndex, source) in sources.Index()) {
         MarkupTestFile.GetPositionsAndRanges(source, out var cleanSource,
           out var positions, out var ranges);
         var documentItem = await CreateOpenAndWaitForResolve(cleanSource, Path.Combine(tempDir, $"tmp{sourceIndex}.dfy"));
         Assert.InRange(positions.Count, 0, 1);
-        return new DocPosRange(documentItem, positions.FirstOrDefault((Position)null), ranges);
-      }).Select(task => task.Result).ToImmutableList();
+        items.Add(new DocPosRange(documentItem, positions.FirstOrDefault((Position)null), ranges));
+      }
 
       var itemWithPos = items.Single(item => item.Position != null);
       var workspaceEdit = await RequestRename(itemWithPos.Document, itemWithPos.Position, newName);

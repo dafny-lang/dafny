@@ -215,6 +215,8 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
       }
 
       try {
+        // Blocking is safe: this runs on ideStateUpdateScheduler's own thread, not a thread-pool thread, and nothing
+        // that UpdateState awaits needs that thread. Waiting here also keeps the states in event order.
 #pragma warning disable VSTHRD002
         previousIdeState = previousIdeState.UpdateState(options, logger, telemetryPublisher, projectDatabase, ev).Result;
 #pragma warning restore VSTHRD002
