@@ -747,5 +747,24 @@ module M {
       Assert.Single(methods);
     }
 
+    [Fact]
+    public async Task AFailingRunDoesNotFailARunInProgress() {
+      const string passing = "module M { method {:testEntry} m(b: bool) {} }";
+      const string failing = "module M { method {:testEntry} m() requires false {} }";
+      var options = GetDafnyOptions([], output);
+      var first = new Modifications(options);
+      var firstRun = TestGenerator.GetTestClassForProgram(new StringReader(passing), null, options, cache: first)
+        .GetAsyncEnumerator();
+      Assert.True(await firstRun.MoveNextAsync());
+
+      var second = new Modifications(options);
+      await TestGenerator.GetTestClassForProgram(new StringReader(failing), null, options, cache: second).ToListAsync();
+      while (await firstRun.MoveNextAsync()) {
+      }
+
+      Assert.True(second.Failed);
+      Assert.False(first.Failed);
+    }
+
   }
 }

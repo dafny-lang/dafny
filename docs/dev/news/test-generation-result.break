@@ -1,0 +1,1 @@
+DafnyTestGeneration drops `TestGenerator.SetNonZeroExitCode`, which all runs of test generation in a process shared. To learn whether a run failed, pass a `Modifications` to the `TestGenerator` method that runs it and read its `Failed` afterwards. `FirstPass.NonZeroExitCode` is gone too; use the result of `FirstPass.IsOk` instead.
