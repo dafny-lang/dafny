@@ -23,14 +23,14 @@ index 0b85f5560..3e5377ebd 100644
    <Project Path="AutoExtern/AutoExtern.csproj" />
    <Project Path="Dafny/Dafny.csproj" />
 diff --git a/Source/DafnyCore/DafnyCore.csproj b/Source/DafnyCore/DafnyCore.csproj
-index 3d5d42405..ade29870c 100644
+index 7fa4b847b..97c1579c4 100644
 --- a/Source/DafnyCore/DafnyCore.csproj
 +++ b/Source/DafnyCore/DafnyCore.csproj
-@@ -27,7 +27,17 @@
+@@ -26,7 +26,17 @@
  
    <!-- Apart from and before the other package references, so that customBoogie.patch, which replaces it, doesn't depend on them. -->
    <ItemGroup>
--      <PackageReference Include="Boogie.ExecutionEngine" Version="3.5.8" />
+-      <PackageReference Include="Boogie.ExecutionEngine" />
 +      <ProjectReference Include="..\..\boogie\Source\ExecutionEngine\ExecutionEngine.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\BaseTypes\BaseTypes.csproj" />
 +      <ProjectReference Include="..\..\boogie\Source\Core\Core.csproj" />
