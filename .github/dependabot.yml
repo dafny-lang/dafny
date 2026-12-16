@@ -16,7 +16,7 @@ updates:
           - "minor"
           - "patch"
     ignore:
-      # Its version is also in dotnet-tools.json and customBoogie.patch.
+      # Its version is also in dotnet-tools.json.
       - dependency-name: "Boogie.*"
       # Their major versions follow .NET releases.
       - dependency-name: "Microsoft.Extensions.*"

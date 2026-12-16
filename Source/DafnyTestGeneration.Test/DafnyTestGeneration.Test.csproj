@@ -6,11 +6,11 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="xunit.v3" Version="4.0.4" />
-        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-        <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" Version="2.5.3" />
-        <PackageReference Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
-        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
+        <PackageReference Include="xunit.v3" />
+        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+        <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" />
+        <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     </ItemGroup>
 
     <ItemGroup>

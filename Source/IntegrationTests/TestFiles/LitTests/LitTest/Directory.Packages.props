@@ -1,0 +1,4 @@
+<Project>
+  <!-- Shadows Source/Directory.Packages.props: the projects that the lit tests build stand for users' projects, which
+       set their own package versions. -->
+</Project>
