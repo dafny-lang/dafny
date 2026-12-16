@@ -315,18 +315,22 @@ experimentalPredicateAlwaysGhost - Compiled functions are written `function`. Gh
     HelpName = "version",
   };
 
+  private static readonly Dictionary<string, FunctionSyntaxOptions> FunctionSyntaxOptionsMap = new() {
+    { "3", FunctionSyntaxOptions.Version3 },
+    { "4", FunctionSyntaxOptions.Version4 },
+    { "migration3to4", FunctionSyntaxOptions.Migration3To4 },
+    { "experimentalDefaultGhost", FunctionSyntaxOptions.ExperimentalTreatUnspecifiedAsGhost },
+    { "experimentalDefaultCompiled", FunctionSyntaxOptions.ExperimentalTreatUnspecifiedAsCompiled },
+    { "experimentalPredicateAlwaysGhost", FunctionSyntaxOptions.ExperimentalPredicateAlwaysGhost },
+  };
+
   static Function() {
-    var functionSyntaxOptionsMap = new Dictionary<string, FunctionSyntaxOptions> {
-      { "3", FunctionSyntaxOptions.Version3 },
-      { "4", FunctionSyntaxOptions.Version4 },
-      { "migration3to4", FunctionSyntaxOptions.Migration3To4 },
-      { "experimentalDefaultGhost", FunctionSyntaxOptions.ExperimentalTreatUnspecifiedAsGhost },
-      { "experimentalDefaultCompiled", FunctionSyntaxOptions.ExperimentalTreatUnspecifiedAsCompiled },
-      { "experimentalPredicateAlwaysGhost", FunctionSyntaxOptions.ExperimentalPredicateAlwaysGhost },
-    };
-    FunctionSyntaxOption = FunctionSyntaxOption.AcceptOnlyFromAmong(functionSyntaxOptionsMap.Keys.ToArray());
+    FunctionSyntaxOption = FunctionSyntaxOption.AcceptOnlyFromAmong(FunctionSyntaxOptionsMap.Keys.ToArray());
+  }
+
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(FunctionSyntaxOption, (options, value) => {
-      options.FunctionSyntax = functionSyntaxOptionsMap[value];
+      options.FunctionSyntax = FunctionSyntaxOptionsMap[value];
     });
     OptionRegistry.RegisterOption(FunctionSyntaxOption, OptionScope.Module);
   }

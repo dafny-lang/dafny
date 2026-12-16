@@ -50,7 +50,7 @@ public class GeneratorErrors {
 
   }
 
-  static GeneratorErrors() {
+  internal static void RegisterErrors() {
 
     Add(ErrorId.c_process_exit,
     @"
@@ -366,8 +366,5 @@ _Documentation of the Go compiler errors is in progress._
     @"
 _Documentation of the Go compiler errors is in progress._
 ".TrimStart());
-  }
-
-  public static void RunStaticConstructor() {
   }
 }

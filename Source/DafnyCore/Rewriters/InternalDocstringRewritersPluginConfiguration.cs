@@ -9,7 +9,7 @@ public class InternalDocstringRewritersPluginConfiguration : Plugins.PluginConfi
   public static readonly InternalDocstringRewritersPluginConfiguration Singleton = new();
   public static readonly Plugin Plugin = new ConfiguredPlugin(Singleton);
 
-  static InternalDocstringRewritersPluginConfiguration() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(UseJavadocLikeDocstringRewriterOption,
       (options, value) => { options.UseJavadocLikeDocstringRewriter = value; });
     OptionRegistry.RegisterOption(UseJavadocLikeDocstringRewriterOption, OptionScope.Cli);

@@ -72,7 +72,7 @@ public class OptionRegistry {
 
   /// <summary>
   /// For an option that takes one value, AllowMultipleArgumentsPerToken only lets it be given more than once.
-  /// Registration sets it so that this holds wherever the option is parsed.
+  /// Registration sets it, so whatever parses options calls Registrations.Ensure first.
   /// </summary>
   private static void AllowRepetition(Option option) {
     if (option.Arity.MaximumNumberOfValues == 1) {

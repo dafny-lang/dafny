@@ -19,7 +19,7 @@ public class DafnyProject : IEquatable<DafnyProject> {
     Description = "Uses the first specified input file as a starting path, from which to search for a project file by traversing up the file tree."
   };
 
-  static DafnyProject() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(FindProjectOption, OptionScope.Cli);
   }
 

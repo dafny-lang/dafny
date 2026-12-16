@@ -54,7 +54,7 @@ enabling necessary special handling.".TrimStart(),
     Hidden = true,
   };
 
-  static DeveloperOptionBag() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(ResolvedPrint, (options, value) => {
       options.DafnyPrintResolvedFile = value;
       options.ExpandFilename(options.DafnyPrintResolvedFile, x => options.DafnyPrintResolvedFile = x, options.LogPrefix,

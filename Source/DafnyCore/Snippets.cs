@@ -16,7 +16,7 @@ public class Snippets {
     DefaultValueFactory = _ => true
   };
 
-  static Snippets() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(ShowSnippets, OptionScope.Cli);
   }
 
