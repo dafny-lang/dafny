@@ -12,7 +12,7 @@ using Xunit;
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
 
 public abstract class PluginsTestBase : ClientBasedLanguageServerTest {
-  protected string LibraryPath;
+  protected string LibraryPath = null!;
 
   /// <summary>
   /// This method creates a library and returns the path to that library.
@@ -21,7 +21,7 @@ public abstract class PluginsTestBase : ClientBasedLanguageServerTest {
   private static string GetLibrary(string assemblyName) {
     var assembly = Assembly.GetExecutingAssembly();
     string[] names = assembly.GetManifestResourceNames();
-    Stream codeStream = assembly.GetManifestResourceStream($"Microsoft.Dafny.LanguageServer.IntegrationTest._plugins.{assemblyName}.cs");
+    Stream? codeStream = assembly.GetManifestResourceStream($"Microsoft.Dafny.LanguageServer.IntegrationTest._plugins.{assemblyName}.cs");
     Assert.NotNull(codeStream);
     string code = new StreamReader(codeStream).ReadToEnd();
 
@@ -68,7 +68,7 @@ public abstract class PluginsTestBase : ClientBasedLanguageServerTest {
 
   protected abstract string[] CommandLineArgument { get; }
 
-  protected override Task SetUp(Action<DafnyOptions> modifyOptions) {
+  protected override Task SetUp(Action<DafnyOptions>? modifyOptions) {
     LibraryPath = GetLibrary(LibraryName);
     void ModifyOptions(DafnyOptions options) {
       options.Set(CommonOptionBag.PluginOption, CommandLineArgument.ToList());

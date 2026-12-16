@@ -22,7 +22,7 @@ public class ConcurrentLinearVerificationGutterStatusTester : LinearVerification
     }
   }
 
-  protected override async Task SetUp(Action<DafnyOptions> modifyOptions) {
+  protected override async Task SetUp(Action<DafnyOptions>? modifyOptions) {
     for (var i = 0; i < verificationStatusGutterReceivers.Length; i++) {
       verificationStatusGutterReceivers[i] = new(logger);
     }

@@ -25,7 +25,7 @@ public class DiagnosticsReceiver : TestNotificationReceiver<PublishDiagnosticsPa
   }
 
   public async Task<Diagnostic[]> AwaitNextWarningOrErrorDiagnosticsAsync(CancellationToken cancellationToken,
-    TextDocumentItem textDocumentItem = null) {
+    TextDocumentItem? textDocumentItem = null) {
     var result = await AwaitNextDiagnosticsAsync(cancellationToken, textDocumentItem);
     return result.Where(d => d.Severity <= DiagnosticSeverity.Warning).ToArray();
   }
@@ -36,7 +36,7 @@ public class DiagnosticsReceiver : TestNotificationReceiver<PublishDiagnosticsPa
   }
 
   public async Task<Diagnostic[]> AwaitNextDiagnosticsAsync(CancellationToken cancellationToken,
-    TextDocumentItem textDocumentItem = null) {
+    TextDocumentItem? textDocumentItem = null) {
     var result = await AwaitNextNotificationAsync(cancellationToken);
     if (textDocumentItem != null) {
       // Before parsing finishes, the version can be null even for open files.
