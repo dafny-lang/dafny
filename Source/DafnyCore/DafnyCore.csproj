@@ -32,6 +32,7 @@
   <ItemGroup>
       <PackageReference Include="JetBrains.Annotations" />
       <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" />
+      <PackageReference Include="Microsoft.Extensions.Logging" />
       <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
       <PackageReference Include="NJsonSchema" />
       <PackageReference Include="NJsonSchema.Annotations" />
