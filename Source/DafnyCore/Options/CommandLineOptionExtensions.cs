@@ -21,6 +21,8 @@ public static class CommandLineOptionExtensions {
   /// Parses command line tokens, such as <c>--name value</c>, that mention only this option.
   /// </summary>
   public static ParseResult ParseAlone(this Option option, IReadOnlyList<string> tokens) {
+    // Registering lets the option be repeated.
+    Registrations.Ensure();
     return RootCommands.GetValue(option, o => new RootCommand { o }).Parse(tokens);
   }
 

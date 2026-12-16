@@ -75,6 +75,34 @@ public class RegistrationsTest {
       .Select(method => $"{method.DeclaringType!.Name}.{method.Name}"));
   }
 
+  /// <summary>
+  /// Registering an option is what lets it be repeated, and in this copy nothing has registered before the attribute
+  /// is parsed.
+  /// </summary>
+  [Fact]
+  public async Task ParsingAnOptionsAttributeRegistersFirst() {
+    var core = FreshDafnyCore();
+    var reporter = Activator.CreateInstance(Copy(core, typeof(BatchErrorReporter)), NewOptions(core))!;
+    await (Task)Copy(core, typeof(ProgramParser)).GetMethod(nameof(ProgramParser.Parse))!.Invoke(null,
+      ["module {:options \"--function-syntax:4\", \"--function-syntax:3\"} M { }", new Uri("untitled:options"), reporter])!;
+
+    var messages = (IEnumerable)reporter.GetType().GetField(nameof(BatchErrorReporter.AllMessages))!.GetValue(reporter)!;
+    Assert.Empty(messages.Cast<object>().Select(message => message.ToString()));
+  }
+
+  /// <summary>
+  /// Project files and .doo manifests parse their options this way, and in this copy nothing has registered before.
+  /// </summary>
+  [Fact]
+  public void ParsingAnOptionAloneRegistersFirst() {
+    var core = FreshDafnyCore();
+    var option = Copy(core, typeof(Function)).GetField(nameof(Function.FunctionSyntaxOption))!.GetValue(null);
+    var result = (ParseResult)Copy(core, typeof(CommandLineOptionExtensions)).GetMethod(nameof(CommandLineOptionExtensions.ParseAlone))!
+      .Invoke(null, [option, new[] { "--function-syntax:3", "--function-syntax:4" }])!;
+
+    Assert.Empty(result.Errors.Select(error => error.Message));
+  }
+
   private static async Task Read(Assembly core, string reader) {
     var unregistered = new Option<bool>("--unregistered");
     object? Call(System.Type type, object? instance, object?[] arguments) =>
