@@ -18,12 +18,15 @@ public class HelpTest {
 
   [Fact]
   public async Task HelpPrintsOneAtATime() {
-    var help = await Run("--help");
-    var internalHelp = await Run("--help-internal");
+    string[] helpOptions = ["--help", "--help-internal", "/help"];
+    var helps = new List<string>();
+    foreach (var helpOption in helpOptions) {
+      helps.Add(await Run(helpOption));
+    }
 
     // Many concurrent helps, so that without the lock at least one of them prints the wrong help.
-    var helps = await Task.WhenAll(Enumerable.Range(0, 256).Select(i => Run(i % 2 == 0 ? "--help" : "--help-internal")));
-    Assert.All(helps, (output, i) => Assert.Equal(i % 2 == 0 ? help : internalHelp, output));
+    var outputs = await Task.WhenAll(Enumerable.Range(0, 384).Select(i => Run(helpOptions[i % helpOptions.Length])));
+    Assert.All(outputs, (output, i) => Assert.Equal(helps[i % helpOptions.Length], output));
   }
 
   private static async Task<string> Run(params string[] arguments) {
