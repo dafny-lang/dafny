@@ -16,7 +16,7 @@ public class ThreadUsageTest : ClientBasedLanguageServerTest {
 
   [Fact]
   public async Task NoExtraThreadAfterEachChange() {
-    Exception lastException = null;
+    Exception? lastException = null;
     var history = new List<int>();
     for (var attempt = 0; attempt < 100; attempt++) {
       try {

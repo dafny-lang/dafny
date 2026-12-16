@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -88,7 +89,7 @@ namespace Microsoft.Dafny {
       SetupConsole();
     }
 
-    bool EndOfPayload(out string line) {
+    bool EndOfPayload([NotNullWhen(false)] out string? line) {
       line = input.ReadLine();
       return line == null || line == Interaction.CLIENT_EOM_TAG;
     }

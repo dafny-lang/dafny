@@ -412,6 +412,7 @@ method DoIt() returns (x: int) {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var definition = (await RequestDefinition(documentItem, (4, 13))).Single();
       var location = definition.Location;
+      Assert.NotNull(location);
       Assert.Equal(DocumentUri.FromFileSystemPath(Path.Combine(Directory.GetCurrentDirectory(), "Lookup/TestFiles/foreign.dfy")), location.Uri);
       Assert.Equal(new Range((5, 11), (5, 15)), location.Range);
     }
@@ -442,6 +443,7 @@ class Test {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var definition = (await RequestDefinition(documentItem, (5, 10))).Single();
       var location = definition.Location;
+      Assert.NotNull(location);
       Assert.Equal(documentItem.Uri, location.Uri);
       Assert.Equal(new Range((4, 8), (4, 9)), location.Range);
     }
@@ -461,6 +463,7 @@ class Test {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var definition = (await RequestDefinition(documentItem, (5, 15))).Single();
       var location = definition.Location;
+      Assert.NotNull(location);
       Assert.Equal(documentItem.Uri, location.Uri);
       Assert.Equal(new Range((1, 6), (1, 7)), location.Range);
     }
@@ -483,6 +486,7 @@ class Test {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var definition = (await RequestDefinition(documentItem, (7, 12))).Single();
       var location = definition.Location;
+      Assert.NotNull(location);
       Assert.Equal(documentItem.Uri, location.Uri);
       Assert.Equal(new Range((6, 10), (6, 11)), location.Range);
     }
@@ -505,6 +509,7 @@ class Test {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var definition = (await RequestDefinition(documentItem, (8, 10))).Single();
       var location = definition.Location;
+      Assert.NotNull(location);
       Assert.Equal(documentItem.Uri, location.Uri);
       Assert.Equal(new Range((4, 8), (4, 9)), location.Range);
     }
@@ -522,6 +527,7 @@ method DoIt() returns (x: int) {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var aInNewA = (await RequestDefinition(documentItem, (3, 15))).Single();
       var location = aInNewA.Location;
+      Assert.NotNull(location);
       Assert.Equal(DocumentUri.FromFileSystemPath(Path.Combine(Directory.GetCurrentDirectory(), "Lookup/TestFiles/foreign.dfy")), location.Uri);
       Assert.Equal(new Range((3, 2), (3, 13)), location.Range);
     }

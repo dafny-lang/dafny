@@ -8,6 +8,7 @@
       <RollForward>Major</RollForward>
       <OutputPath>..\..\Binaries\</OutputPath>
       <PackageLicenseExpression>MIT</PackageLicenseExpression>
+      <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>

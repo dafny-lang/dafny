@@ -826,6 +826,9 @@ public partial class Parser {
       .Where(opts => opts.options.Any());
 
     if (overrides.Any()) {
+      // Make sure the attribute's options are registered, so that they accept repeated values, whatever classes were
+      // initialized before.
+      Registrations.Ensure();
       var options = new DafnyAttributeOptions(theOptions, errors);
       foreach (var (token, opts) in overrides) {
 

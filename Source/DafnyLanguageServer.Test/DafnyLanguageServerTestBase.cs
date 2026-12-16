@@ -57,7 +57,7 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
     protected readonly TextWriter output;
     protected readonly ILogger logger;
 
-    public ILanguageServer Server { get; protected set; }
+    public ILanguageServer Server { get; protected set; } = null!;
 
     public IProjectDatabase Projects => Server.GetRequiredService<IProjectDatabase>();
 
@@ -89,7 +89,7 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
        */
       // Dispose the database of the server this call creates, not Server's: a test that sets up again replaces Server.
       // It stays null if this call fails.
-      ILanguageServer server = null;
+      ILanguageServer? server = null;
       Disposable.Add(new AnonymousDisposable(() => server?.Services.GetRequiredService<IProjectDatabase>().Dispose()));
       var result = await base.Initialize(clientOptionsAction, GetServerOptionsAction(serverOptionsAction));
       server = result.server;
@@ -130,7 +130,7 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
     }
 
     private sealed class AnonymousDisposable : IDisposable {
-      private Action action;
+      private Action? action;
 
       public AnonymousDisposable(Action action) {
         this.action = action;
@@ -179,7 +179,7 @@ lemma {:neverVerify} HasNeverVerifyAttribute(p: nat, q: nat)
       return Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
     }
 
-    protected static TextDocumentItem CreateTestDocument(string source, string filePath = null, int version = 1) {
+    protected static TextDocumentItem CreateTestDocument(string source, string? filePath = null, int version = 1) {
       DocumentUri uri;
       if (filePath == null) {
         var index = Interlocked.Increment(ref fileIndex);

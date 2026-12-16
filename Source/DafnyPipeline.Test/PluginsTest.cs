@@ -26,7 +26,7 @@ public class PluginsTest {
   /// </summary>
   private string GetLibrary(string name) {
     var assembly = Assembly.GetExecutingAssembly();
-    Stream codeStream = assembly.GetManifestResourceStream($"DafnyPipeline.Test._plugins.{name}.cs");
+    var codeStream = assembly.GetManifestResourceStream($"DafnyPipeline.Test._plugins.{name}.cs");
     Assert.NotNull(codeStream);
     string code = new StreamReader(codeStream).ReadToEnd();
 

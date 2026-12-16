@@ -8,7 +8,7 @@ using DafnyDriver.Commands;
 namespace Microsoft.Dafny;
 
 public class LegacyTextVerificationLogger : IDisposable, IAsyncDisposable {
-  private TextWriter tw;
+  private TextWriter tw = null!;
   private IDafnyOutputWriter outWriter;
   private ProofDependencyManager depManager;
 
@@ -17,8 +17,8 @@ public class LegacyTextVerificationLogger : IDisposable, IAsyncDisposable {
     this.outWriter = outWriter;
   }
 
-  public void Initialize(Dictionary<string, string> parameters) {
-    tw = parameters.TryGetValue("LogFileName", out string filename) ? new StreamWriter(filename) : outWriter.StatusWriter();
+  public void Initialize(Dictionary<string, string?> parameters) {
+    tw = parameters.GetValueOrDefault("LogFileName") is { } filename ? new StreamWriter(filename) : outWriter.StatusWriter();
   }
 
   public void LogResults(IEnumerable<DafnyConsolePrinter.ConsoleLogEntry> verificationResults) {
