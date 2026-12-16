@@ -12,21 +12,21 @@ using static Microsoft.Dafny.DafnyDocHtml;
 namespace Microsoft.Dafny;
 
 class Info {
-  public List<Info> Contents = null;
+  public List<Info>? Contents = null;
   public string Kind;
   public string Name;
   public string FullName;
   public string Id;
   public string Link;
-  public string HtmlSummary; // one-line summary of this declaration (for use in its parent)
-  public string HtmlDetail; // display of the summaries of the contents of this declaration
+  public string HtmlSummary = ""; // one-line summary of this declaration (for use in its parent)
+  public string? HtmlDetail; // display of the summaries of the contents of this declaration
 
-  public string Source; // information on where the entity is declared
+  public string? Source; // information on where the entity is declared
 
-  public Info(bool register, DafnyDoc dd, string kind, IOrigin tok, string name, string fullname) : this(register, dd, kind, tok, name, fullname, fullname) {
+  public Info(bool register, DafnyDoc dd, string kind, IOrigin? tok, string name, string fullname) : this(register, dd, kind, tok, name, fullname, fullname) {
   }
 
-  public Info(bool register, DafnyDoc dd, string kind, IOrigin tok, string name, string fullname, string id) {
+  public Info(bool register, DafnyDoc dd, string kind, IOrigin? tok, string name, string fullname, string id) {
     this.Contents = null;
     this.Kind = kind;
     this.Name = name;
@@ -68,8 +68,8 @@ class DafnyDoc {
     }
 
     // Do parsing and resolution, obtaining a dafnyProgram
-    string err = null;
-    Program dafnyProgram = null;
+    string? err = null;
+    Program? dafnyProgram = null;
     try {
       (dafnyProgram, err) = await DafnyMain.ParseCheck(options.Input, dafnyFiles, programName, options);
     } catch (Exception e) {
@@ -196,14 +196,14 @@ class DafnyDoc {
     return Size(Bold(kind + " " + q), LocalHeaderSize);
   }
 
-  public Info ModuleInfo(bool register, LiteralModuleDecl module, ModuleDefinition moduleDef, IReadOnlyList<DafnyFile> dafnyFiles) {
+  public Info ModuleInfo(bool register, LiteralModuleDecl? module, ModuleDefinition moduleDef, IReadOnlyList<DafnyFile>? dafnyFiles) {
     var fullName = moduleDef.FullDafnyName;
     var parent = moduleDef.EnclosingModule;
     if (moduleDef.IsDefaultModule) {
       fullName = RootName;
       parent = null;
     }
-    var defaultClass = moduleDef.TopLevelDecls.First(d => d is DefaultClassDecl cd) as DefaultClassDecl;
+    var defaultClass = moduleDef.TopLevelDecls.OfType<DefaultClassDecl>().First();
 
     var info = new Info(register, this, "module", module == null ? null : module.Origin, moduleDef.IsDefaultModule ? "_" : moduleDef.Name, fullName);
     info.Contents = [];
@@ -254,10 +254,10 @@ class DafnyDoc {
       details.Append(eol);
     }
 
-    AddExportSummaries(moduleDef, details, info, register);
-    AddImportSummaries(moduleDef, details, info, register);
-    AddSubModuleSummaries(moduleDef, details, info, register);
-    AddTypeSummaries(moduleDef, details, info, register);
+    AddExportSummaries(moduleDef, details, info.Contents, register);
+    AddImportSummaries(moduleDef, details, info.Contents, register);
+    AddSubModuleSummaries(moduleDef, details, info.Contents, register);
+    AddTypeSummaries(moduleDef, details, info.Contents, register);
     AddConstantSummaries(defaultClass, details, info.Contents, register);
     AddFunctionSummaries(defaultClass, details, info.Contents, register);
     AddMethodSummaries(defaultClass, details, info.Contents, register);
@@ -270,15 +270,15 @@ class DafnyDoc {
 
 
   /** Returns printable info about the file containing the given token and the last modification time of the file */
-  public string FileInfo(IOrigin tok) {
-    if (tok != null) {
-      return FileInfo(tok.ActualFilename);
+  public string FileInfo(IOrigin? tok) {
+    if (tok?.ActualFilename is { } filename) {
+      return FileInfo(filename);
     }
     return "";
   }
 
   public string FileInfo(string filename) {
-    string declFilename = GetFileReference(filename);
+    string? declFilename = GetFileReference(filename);
     if (declFilename != null) {
       var modifyTime = File.GetLastWriteTime(filename);
       var result = $"From file: {declFilename}{br}";
@@ -291,7 +291,7 @@ class DafnyDoc {
   }
 
   /** Massages a filename into the form requested by the --doc-file-name option */
-  public string GetFileReference(string absoluteFile) {
+  public string? GetFileReference(string absoluteFile) {
     var r = Options.Get(DocCommand.DocFilenameFormat);
     if (r == null || r == "name") {
       return Path.GetFileName(absoluteFile);
@@ -341,7 +341,7 @@ class DafnyDoc {
     foreach (var e in provided) {
       string id = Code(Bold(e.Id));
       var d = e.Decl;
-      var fn = d is MemberDecl ? (d as MemberDecl).FullDafnyName : (d as TopLevelDecl).FullDafnyName;
+      var fn = d is MemberDecl member ? member.FullDafnyName : ((TopLevelDecl)d).FullDafnyName;
       string link = Link(fn, id);
       details.Append(" ").Append(link);
     }
@@ -353,7 +353,7 @@ class DafnyDoc {
     foreach (var e in revealed) {
       string id = Code(Bold(e.Id));
       var d = e.Decl;
-      var fn = d is MemberDecl ? (d as MemberDecl).FullDafnyName : (d as TopLevelDecl).FullDafnyName;
+      var fn = d is MemberDecl member ? member.FullDafnyName : ((TopLevelDecl)d).FullDafnyName;
       string link = Link(fn, id);
       details.Append(" ").Append(link);
     }
@@ -369,15 +369,15 @@ class DafnyDoc {
     return info;
   }
 
-  public void AddExportSummaries(ModuleDefinition module, StringBuilder summaries, Info owner, bool register) {
+  public void AddExportSummaries(ModuleDefinition module, StringBuilder summaries, List<Info> ownerInfoList, bool register) {
 
-    var exports = module.TopLevelDecls.Where(d => d is ModuleExportDecl).Select(d => d as ModuleExportDecl);
+    var exports = module.TopLevelDecls.OfType<ModuleExportDecl>();
     if (exports.Count() > 0) {
       summaries.Append(Heading3("Export sets"));
       summaries.Append(TableStart());
       foreach (var ex in exports) {
         var info = ExportInfo(ex, register);
-        owner.Contents.Add(info);
+        ownerInfoList.Add(info);
         summaries.Append(info.HtmlSummary).Append(eol);
       }
       summaries.Append(TableEnd());
@@ -391,8 +391,8 @@ class DafnyDoc {
 
     var styledName = Code(Bold(name));
     var details = new StringBuilder();
-    List<MemberDecl> list = null;
-    List<TopLevelDecl> list2 = null;
+    List<MemberDecl> list = [];
+    List<TopLevelDecl> list2 = [];
     if (md is AliasModuleDecl imp) {
       var openText = imp.Opened ? "opened " : "";
       var target = imp.Dereference();
@@ -430,37 +430,37 @@ class DafnyDoc {
     return info;
   }
 
-  public void AddImportSummaries(ModuleDefinition module, StringBuilder summaries, Info owner, bool register) {
-    var imports = module.TopLevelDecls.Where(d => d is AliasModuleDecl).Select(d => d as AliasModuleDecl).ToList();
+  public void AddImportSummaries(ModuleDefinition module, StringBuilder summaries, List<Info> ownerInfoList, bool register) {
+    var imports = module.TopLevelDecls.OfType<AliasModuleDecl>().ToList();
     imports.Sort((f, ff) => f.Name.CompareTo(ff.Name));
-    var absimports = module.TopLevelDecls.Where(d => d is AbstractModuleDecl).Select(d => d as AbstractModuleDecl).ToList();
+    var absimports = module.TopLevelDecls.OfType<AbstractModuleDecl>().ToList();
     absimports.Sort((f, ff) => f.Name.CompareTo(ff.Name));
     if (imports.Count() + absimports.Count() > 0) {
       summaries.Append(Heading3("Imports"));
       summaries.Append(TableStart());
       foreach (var imp in imports) {
         var info = ImportInfo(imp, register);
-        owner.Contents.Add(info);
+        ownerInfoList.Add(info);
         summaries.Append(info.HtmlSummary).Append(eol);
       }
       foreach (var imp in absimports) {
         var info = ImportInfo(imp, register);
-        owner.Contents.Add(info);
+        ownerInfoList.Add(info);
         summaries.Append(info.HtmlSummary).Append(eol);
       }
       summaries.Append(TableEnd());
     }
   }
 
-  public void AddSubModuleSummaries(ModuleDefinition module, StringBuilder summaries, Info owner, bool register) {
-    var submods = module.TopLevelDecls.Where(d => d is LiteralModuleDecl).Select(d => d as LiteralModuleDecl).ToList();
+  public void AddSubModuleSummaries(ModuleDefinition module, StringBuilder summaries, List<Info> ownerInfoList, bool register) {
+    var submods = module.TopLevelDecls.OfType<LiteralModuleDecl>().ToList();
     submods.Sort((f, ff) => f.Name.CompareTo(ff.Name));
     if (submods.Count() > 0) {
       summaries.Append(Heading3("Submodules"));
       summaries.Append(TableStart());
       foreach (var submod in submods) {
         var info = ModuleInfo(register, submod, submod.ModuleDef, null);
-        owner.Contents.Add(info);
+        ownerInfoList.Add(info);
         summaries.Append(Row(info.HtmlSummary)).Append(eol);
       }
       summaries.Append(TableEnd());
@@ -471,7 +471,7 @@ class DafnyDoc {
     return (t is RevealableTypeDecl || t is SubsetTypeDecl);
   }
 
-  public void AddTypeSummaries(ModuleDefinition module, StringBuilder summaries, Info owner, bool register) {
+  public void AddTypeSummaries(ModuleDefinition module, StringBuilder summaries, List<Info> ownerInfoList, bool register) {
     var types = module.TopLevelDecls.Where(c => IsType(c) && !IsGeneratedName(c.Name)).ToList();
     types.Sort((f, ff) => f.Name.CompareTo(ff.Name));
     if (types.Count() > 1 || (types.Count() == 1 && (types[0] is DefaultClassDecl))) {
@@ -481,9 +481,9 @@ class DafnyDoc {
         if (t is DefaultClassDecl) {
           continue;
         }
-        var info = TypeInfo(register, t, module, owner);
+        var info = TypeInfo(register, t);
         var styledName = Code(Bold(t.Name));
-        owner.Contents.Add(info);
+        ownerInfoList.Add(info);
         summaries.Append(Row(info.HtmlSummary)).Append(eol);
       }
       summaries.Append(TableEnd());
@@ -560,7 +560,7 @@ class DafnyDoc {
     details.Append(Code(decl)).Append(br).Append(eol);
     AppendSpecs(details, m);
     if (m is Function f) {
-      Expression body = f.Body;
+      Expression? body = f.Body;
       if (body != null) {
         if (f.IsOpaque) {
           details.Append(br).Append(space4).Append("Function body is opaque").Append(br).Append(eol);
@@ -582,7 +582,7 @@ class DafnyDoc {
     return e.EntireRange.PrintOriginal();
   }
 
-  public Info TypeInfo(bool register, TopLevelDecl t, ModuleDefinition module, Info owner) {
+  public Info TypeInfo(bool register, TopLevelDecl t) {
     var link = Link(t.FullDafnyName, Code(Bold(t.Name)));
 
     var docstring = t is IHasDocstring ? Docstring(t as IHasDocstring) : "";
@@ -671,8 +671,8 @@ class DafnyDoc {
       details.Append(br).Append(eol);
     }
 
-    if (t is TopLevelDeclWithMembers tm) {
-      info.Contents = tm.Members.Count == 0 ? null : [];
+    if (t is TopLevelDeclWithMembers tm && tm.Members.Count > 0) {
+      info.Contents = [];
 
       if (tm is ClassDecl) {
         AddConstructorSummaries(tm, details, info.Contents, register);
@@ -691,7 +691,7 @@ class DafnyDoc {
 
   /** Append the summary and detail information about const declarations to the string builders */
   public void AddConstantSummaries(TopLevelDeclWithMembers decl, StringBuilder summaries, List<Info> ownerInfoList, bool register) {
-    var constants = decl.Members.Where(c => c is ConstantField && !IsGeneratedName(c.Name)).Select(c => c as ConstantField).ToList();
+    var constants = decl.Members.OfType<ConstantField>().Where(c => !IsGeneratedName(c.Name)).ToList();
     constants.Sort((f, ff) => f.Name.CompareTo(ff.Name));
     if (constants.Count() > 0) {
       summaries.Append(Heading3("Constants"));
@@ -706,7 +706,7 @@ class DafnyDoc {
   }
 
   public void AddFieldSummaries(TopLevelDeclWithMembers decl, StringBuilder summaries, List<Info> ownerInfoList, bool register) {
-    var fields = decl.Members.Where(c => c is Field && c is not ConstantField && !IsGeneratedName(c.Name)).Select(c => c as Field).ToList();
+    var fields = decl.Members.OfType<Field>().Where(c => c is not ConstantField && !IsGeneratedName(c.Name)).ToList();
     fields.Sort((f, ff) => f.Name.CompareTo(ff.Name));
     if (fields.Count() > 0) {
       summaries.Append(Heading3("Mutable Fields"));
@@ -733,7 +733,7 @@ class DafnyDoc {
   }
 
   public void AddLemmaSummaries(TopLevelDeclWithMembers decl, StringBuilder summaries, List<Info> ownerInfoList, bool register) {
-    var methods = decl.Members.Where(m => m is Method && (m as Method).IsLemmaLike && !IsGeneratedName(m.Name)).ToList();
+    var methods = decl.Members.Where(m => m is Method { IsLemmaLike: true } && !IsGeneratedName(m.Name)).ToList();
     methods.Sort((f, ff) => f.Name.CompareTo(ff.Name));
     AddExecutableSummaries("Lemmas", methods, decl, summaries, ownerInfoList, register);
   }
@@ -751,8 +751,7 @@ class DafnyDoc {
       var outformals = methodOrConstructor.Outs.Count == 0 ? "" :
         " " + Keyword("returns") + " (" + String.Join(", ", methodOrConstructor.Outs.Select(f => (FormalAsString(f, false)))) + ")";
       return (Bold(methodOrConstructor.Name) + typeparams) + "(" + formals + ")" + outformals;
-    } else if (m is Function) {
-      var f = m as Function;
+    } else if (m is Function f) {
       var typeparams = TypeFormals(f.TypeArgs);
       var allowNew = m is TwoStateFunction;
       var formals = String.Join(", ", f.Ins.Select(ff => FormalAsString(ff, allowNew)));
@@ -795,7 +794,7 @@ class DafnyDoc {
     }
   }
 
-  public static string AttrString(Attributes attr) {
+  public static string AttrString(Attributes? attr) {
     if (attr != null) {
       return Code(attr.ToString()) + br + eol;
     } else {
@@ -808,7 +807,7 @@ class DafnyDoc {
     return (name.Length > 1 && name[0] == '_') || name.StartsWith(HideRevealStmt.RevealLemmaPrefix);
   }
 
-  public string IndentedHtml(string docstring, bool nothingIfNull = false) {
+  public string IndentedHtml(string? docstring, bool nothingIfNull = false) {
     if (!String.IsNullOrEmpty(docstring)) {
       return Indent(ToHtml(docstring)) + eol;
     } else if (!nothingIfNull) {
@@ -826,12 +825,12 @@ class DafnyDoc {
         details.Append(space4).Append(Keyword("requires")).Append(" ").Append(Code(req.E.ToString())).Append(br).Append(eol);
         some = true;
       }
-      if (method.Reads.Expressions.Count > 0) {
+      if (method.Reads.Expressions?.Count > 0) {
         var list = String.Join(", ", method.Reads.Expressions.Select(e => Code(e.OriginalExpression.ToString() + (e.FieldName != null ? "`" + e.FieldName : ""))));
         details.Append(space4).Append(Keyword("reads")).Append(" ").Append(list).Append(br).Append(eol);
         some = true;
       }
-      if (method.Mod != null && method.Mod.Expressions.Count > 0) {
+      if (method.Mod != null && method.Mod.Expressions?.Count > 0) {
         var list = String.Join(", ", method.Mod.Expressions.Select(e => Code(e.OriginalExpression.ToString() + (e.FieldName != null ? "`" + e.FieldName : ""))));
         details.Append(space4).Append(Keyword("modifies")).Append(" ").Append(list).Append(br).Append(eol);
         some = true;
@@ -840,14 +839,13 @@ class DafnyDoc {
         details.Append(space4).Append(Keyword("ensures")).Append(" ").Append(Code(en.E.ToString())).Append(br).Append(eol);
         some = true;
       }
-      if (method.Decreases != null && method.Decreases.Expressions.Count > 0) {
+      if (method.Decreases != null && method.Decreases.Expressions?.Count > 0) {
         var dec = String.Join(", ", method.Decreases.Expressions.Select(e => Code(e.ToString())));
         details.Append(space4).Append(Keyword("decreases")).Append(" ").Append(dec).Append(br).Append(eol);
         some = true;
       }
-    } else if (d is Function) {
-      var m = d as Function;
-      if (m.Reads != null && m.Reads.Expressions.Count > 0) {
+    } else if (d is Function m) {
+      if (m.Reads != null && m.Reads.Expressions?.Count > 0) {
         var list = String.Join(", ", m.Reads.Expressions.Select(e => Code(e.OriginalExpression.ToString() + (e.FieldName != null ? "`" + e.FieldName : ""))));
         details.Append(space4).Append(Keyword("reads")).Append(" ").Append(list).Append(br).Append(eol);
         some = true;
@@ -860,7 +858,7 @@ class DafnyDoc {
         details.Append(space4).Append(Keyword("ensures")).Append(" ").Append(Code(en.E.ToString())).Append(br).Append(eol);
         some = true;
       }
-      if (m.Decreases != null && m.Decreases.Expressions.Count > 0) {
+      if (m.Decreases != null && m.Decreases.Expressions?.Count > 0) {
         var dec = String.Join(", ", m.Decreases.Expressions.Select(e => Code(e.ToString())));
         details.Append(space4).Append(Keyword("decreases")).Append(" ").Append(dec).Append(br).Append(eol);
         some = true;
@@ -897,12 +895,12 @@ class DafnyDoc {
   }
 
   public string TypeLink(Type tin) {
-    Type t = tin is TypeProxy ? (tin as TypeProxy).T : tin;
+    Type t = tin is TypeProxy proxy ? proxy.T : tin;
 
     if (t is BasicType) {
       return Code(t.ToString());
     } else if (t is CollectionType ct) {
-      return Code(ct.CollectionTypeName + TypeActualParameters(ct.TypeArgs));
+      return Code(ct.CollectionTypeName + TypeActualParameters(ct.TypeArgs!));
     } else if (t.IsArrowType) {
       var arrow = t.AsArrowType;
       if (t is UserDefinedType udt) {
@@ -915,7 +913,7 @@ class DafnyDoc {
       }
     } else if (t is UserDefinedType udt) {
       var tt = udt.ResolvedClass;
-      String s = null;
+      String? s = null;
       if (tt is ClassLikeDecl) {
         s = Link(tt.FullDafnyName, tt.Name) + TypeActualParameters(t.TypeArgs);
       } else if (tt is NonNullTypeDecl) {
@@ -960,7 +958,7 @@ class DafnyDoc {
   }
 
   /** Fetches the docstring for the given declaration */
-  public string Docstring(IHasDocstring d) {
+  public string? Docstring(IHasDocstring? d) {
     if (d == null) {
       return null;
     }
@@ -978,7 +976,7 @@ class DafnyDoc {
   }
 
   /** If there is a docstring, returns a dash + the abbreviated docstring */
-  public string DashShortDocstring(IHasDocstring d) {
+  public string DashShortDocstring(IHasDocstring? d) {
     var docstring = Docstring(d);
     if (!String.IsNullOrEmpty(docstring)) {
       return mdash + ToHtml(Shorten(docstring));
@@ -988,7 +986,7 @@ class DafnyDoc {
 
   /** Abbreviates the docstring */
   // Stop at end of sentence (.) but not at periods in numbers or qualified names
-  public string Shorten(string docstring) {
+  public string Shorten(string? docstring) {
     if (docstring != null) {
       var match = Regex.Match(docstring, "\\.[ \r\n]");
       if (!match.Success) {

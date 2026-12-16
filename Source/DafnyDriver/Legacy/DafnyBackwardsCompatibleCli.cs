@@ -53,7 +53,7 @@ public static class DafnyBackwardsCompatibleCli {
     }
   }
 
-  private static async Task<ILegacyParseArguments> TryLegacyArgumentParser(
+  private static async Task<ILegacyParseArguments?> TryLegacyArgumentParser(
     TextReader inputReader,
     TextWriter outputWriter,
     TextWriter errorWriter,

@@ -9,7 +9,7 @@ using VC;
 namespace Microsoft.Dafny;
 
 public class TextVerificationLogger : IVerificationResultFormatLogger {
-  private TextWriter output;
+  private TextWriter output = null!;
   private IDafnyOutputWriter fallbackWriter;
   private ProofDependencyManager depManager;
 
@@ -18,8 +18,8 @@ public class TextVerificationLogger : IVerificationResultFormatLogger {
     this.fallbackWriter = fallbackWriter;
   }
 
-  public void Initialize(Dictionary<string, string> parameters) {
-    output = parameters.TryGetValue("LogFileName", out string filename) ? new StreamWriter(filename) : fallbackWriter.StatusWriter();
+  public void Initialize(Dictionary<string, string?> parameters) {
+    output = parameters.GetValueOrDefault("LogFileName") is { } filename ? new StreamWriter(filename) : fallbackWriter.StatusWriter();
   }
 
   public void LogScopeResults(VerificationScopeResult scopeResult) {

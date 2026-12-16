@@ -70,8 +70,8 @@ public class JsonVerificationLoggerTest {
     }
   }
 
-  private static Dictionary<string, string> LogTo(string logFile) {
-    return new Dictionary<string, string> { ["LogFileName"] = logFile };
+  private static Dictionary<string, string?> LogTo(string logFile) {
+    return new Dictionary<string, string?> { ["LogFileName"] = logFile };
   }
 
   private static Token Origin(int line, int col) {

@@ -169,7 +169,7 @@ public abstract class IExecutableBackend {
   /// the instance's <c>RunTargetProgram</c> method.
   /// </summary>
   public abstract Task<(bool Success, object CompilationResult)> CompileTargetProgram(string dafnyProgramName,
-    string targetProgramText, string callToMain,
+    string targetProgramText, string? callToMain,
     string targetFilename,
     ReadOnlyCollection<string> otherFileNames, bool runAfterCompile, IDafnyOutputWriter outputWriter);
 
