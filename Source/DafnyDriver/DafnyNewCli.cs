@@ -246,6 +246,11 @@ public static class DafnyNewCli {
     help.Action = new HelpIncludingHiddenSymbols((HelpAction)help.Action!, parseResult => parseResult.CommandResult.Command.Hidden);
   }
 
+  // System.CommandLine's help can show a hidden symbol only by unhiding it, and every command line this process
+  // parses shares the symbols. So help unhides them only while it prints, under this lock, which the legacy /help
+  // takes too. System.CommandLine's typo suggestions and completions don't, so they can see them unhidden.
+  internal static readonly object HelpLock = new();
+
   /// <summary>
   /// Shows help, and includes the hidden commands and options when <c>showHidden</c> holds.
   /// </summary>
@@ -253,12 +258,20 @@ public static class DafnyNewCli {
     public override bool ClearsParseErrors => true;
 
     public override int Invoke(ParseResult parseResult) {
-      if (showHidden(parseResult)) {
-        foreach (var symbol in AllSymbols) {
+      lock (HelpLock) {
+        var unhidden = showHidden(parseResult) ? AllSymbols.Where(symbol => symbol.Hidden).ToList() : [];
+        foreach (var symbol in unhidden) {
           symbol.Hidden = false;
         }
+        try {
+          return help.Invoke(parseResult);
+        }
+        finally {
+          foreach (var symbol in unhidden) {
+            symbol.Hidden = true;
+          }
+        }
       }
-      return help.Invoke(parseResult);
     }
   }
 }
