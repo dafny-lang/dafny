@@ -33,7 +33,7 @@ public class Auditor : IRewriter {
                "With no filename or format given, the report will consist of standard Dafny warnings.",
       CustomParser = arg => {
         if (arg.Tokens.Any()) {
-          switch (arg.Tokens[0].Value) {
+          switch (arg.Tokens[^1].Value) {
             case "md":
             case "md-table":
             case "markdown":
