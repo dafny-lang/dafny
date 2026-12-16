@@ -2,11 +2,8 @@ using System.CommandLine;
 
 namespace Microsoft.Dafny.LanguageServer;
 
-public class ServerCommand {
-  private ServerCommand() {
-  }
-
-  internal static Command Create() {
+static class ServerCommand {
+  public static Command Create() {
     var result = new Command("server", "Start the Dafny language server");
     foreach (var option in LanguageServer.Options) {
       result.Add(option);
