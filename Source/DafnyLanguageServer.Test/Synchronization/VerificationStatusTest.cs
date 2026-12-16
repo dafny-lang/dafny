@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
+using Microsoft.Extensions.DependencyInjection;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
@@ -537,6 +538,7 @@ method Bar() { assert true; }";
       options.Set(BoogieOptionBag.Cores, 1U);
       options.Set(LanguageServer.VerifySnapshots, 1U);
     });
+    Assert.Equal(1, Server.GetRequiredService<DafnyOptions>().VerifySnapshots);
 
     var documentItem = CreateTestDocument(source, "CachingDoesNotWork.dfy");
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);

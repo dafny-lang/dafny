@@ -9,10 +9,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using DafnyCore;
 using DafnyDriver.Commands;
 using Microsoft.Boogie;
-using Microsoft.Dafny.Compilers;
 using Microsoft.Dafny.LanguageServer;
 
 namespace Microsoft.Dafny;
@@ -27,7 +25,7 @@ public static class DafnyNewCli {
   }
 
   static DafnyNewCli() {
-    DafnyFile.RegisterExtensionHandler(DafnyProject.Extension, (options, fileSystem, reporter, uri, uriOrigin, asLibrary) => HandleDafnyProject(fileSystem, options, reporter, uri, uriOrigin, asLibrary));
+    ProjectFileLibraries.Ensure();
     AddCommand(ResolveCommand.Create());
     AddCommand(VerifyCommand.Create());
     AddCommand(BuildCommand.Create());
@@ -36,7 +34,7 @@ public static class DafnyNewCli {
     AddCommand(FormatCommand.Create());
     AddCommand(DocCommand.Create());
     AddCommand(MeasureComplexityCommand.Create());
-    AddCommand(ServerCommand.Instance);
+    AddCommand(ServerCommand.Create());
     AddCommand(TestCommand.Create());
     AddCommand(GenerateTestsCommand.Create());
     AddCommand(DeadCodeCommand.Create());
@@ -275,58 +273,5 @@ public static class DafnyNewCli {
         }
       }
     }
-  }
-
-  private static async IAsyncEnumerable<DafnyFile> HandleDafnyProject(IFileSystem fileSystem, DafnyOptions options,
-    ErrorReporter reporter,
-    Uri uri,
-    IOrigin uriOrigin,
-    bool asLibrary) {
-    if (!asLibrary) {
-      reporter.Error(MessageSource.Project, uriOrigin, "Using a Dafny project file as a source file is not supported.");
-      yield break;
-    }
-
-    var dependencyProject = await DafnyProject.Open(fileSystem, uri, uriOrigin);
-    var dependencyOptions =
-      DooFile.CheckAndGetLibraryOptions(reporter, uri, options, uriOrigin, dependencyProject.Options);
-    if (dependencyOptions == null) {
-      yield break;
-    }
-
-    if (options.Get(DafnyFile.DoNotVerifyDependencies) || !options.Verify) {
-      foreach (var libraryRootSetFile in dependencyProject.GetRootSourceUris(fileSystem)) {
-        var file = DafnyFile.HandleDafnyFile(fileSystem, reporter, dependencyOptions, libraryRootSetFile,
-          dependencyProject.StartingToken, true, false);
-        if (file != null) {
-          yield return file;
-        }
-      }
-    } else {
-      if (options.Verbose) {
-        await options.OutputWriter.Status($"Building dependency {options.GetPrintPath(uri.LocalPath)}");
-      }
-
-      dependencyOptions.Compile = true;
-      dependencyOptions.RunAfterCompile = false;
-      var libraryBackend = new LibraryBackend(dependencyOptions);
-      dependencyOptions.Backend = libraryBackend;
-      dependencyOptions.CompilerName = dependencyOptions.Backend.TargetId;
-
-      dependencyOptions.DafnyProject = dependencyProject;
-      dependencyOptions.CliRootSourceUris.Clear();
-      dependencyOptions.Compile = true;
-      dependencyOptions.RunAfterCompile = false;
-      var exitCode = await SynchronousCliCompilation.Run(dependencyOptions);
-      if (exitCode == 0 && libraryBackend.DooPath != null) {
-        var dooUri = new Uri(libraryBackend.DooPath);
-        await foreach (var dooResult in DafnyFile.HandleDooFile(fileSystem, reporter, options, dooUri, uriOrigin, true)) {
-          yield return dooResult;
-        }
-      } else {
-        reporter.Error(MessageSource.Project, uriOrigin, $"Failed to build dependency {options.GetPrintPath(uri.LocalPath)}");
-      }
-    }
-
   }
 }

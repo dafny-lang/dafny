@@ -19,6 +19,19 @@ using OmniSharpLanguageServer = OmniSharp.Extensions.LanguageServer.Server.Langu
 namespace Microsoft.Dafny.LanguageServer {
   public class LanguageServer {
 
+    static LanguageServer() {
+      DafnyOptions.RegisterLegacyBinding(VerifySnapshots, (options, u) => options.VerifySnapshots = (int)u);
+
+      OptionRegistry.RegisterOption(ProjectManager.Verification, OptionScope.Cli);
+      OptionRegistry.RegisterOption(GhostStateDiagnosticCollector.GhostIndicators, OptionScope.Cli);
+      OptionRegistry.RegisterOption(GutterIconAndHoverVerificationDetailsManager.LineVerificationStatus, OptionScope.Cli);
+      OptionRegistry.RegisterOption(VerifySnapshots, OptionScope.Cli);
+      OptionRegistry.RegisterOption(DafnyLangSymbolResolver.UseCaching, OptionScope.Cli);
+      OptionRegistry.RegisterOption(ProjectManager.UpdateThrottling, OptionScope.Cli);
+      OptionRegistry.RegisterOption(ProjectManager.ReuseSolvers, OptionScope.Cli);
+      OptionRegistry.RegisterOption(LegacySignatureAndCompletionTable.MigrateSignatureAndCompletionTable, OptionScope.Cli);
+    }
+
     public static IEnumerable<Option> Options => new Option[] {
         BoogieOptionBag.NoVerify,
         ProjectManager.Verification,
