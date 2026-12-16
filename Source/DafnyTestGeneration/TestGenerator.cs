@@ -14,8 +14,6 @@ namespace DafnyTestGeneration {
 
   public static class TestGenerator {
 
-    public static bool SetNonZeroExitCode = false;
-
     /// <summary>
     /// This method returns each capturedState that is unreachable, one by one,
     /// and then a line with the summary of how many such states there are, etc.
@@ -62,20 +60,20 @@ namespace DafnyTestGeneration {
       yield return $"Out of {allStates.Count} basic blocks, {allStates.Count - allDeadStates.Count} are reachable.";
     }
 
-    public static async IAsyncEnumerable<string> GetDeadCodeStatistics(TextReader source, Uri uri, DafnyOptions options, CoverageReport report = null) {
+    public static async IAsyncEnumerable<string> GetDeadCodeStatistics(TextReader source, Uri uri, DafnyOptions options,
+      CoverageReport report = null, Modifications cache = null) {
+      cache ??= new Modifications(options);
       options.PrintMode = PrintModes.Everything;
       var code = await source.ReadToEndAsync();
       var firstPass = new FirstPass(options);
       if (!(await firstPass.IsOk(code, uri))) {
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
         yield break;
       }
-      SetNonZeroExitCode = firstPass.NonZeroExitCode;
       var program = await Utils.Parse(new BatchErrorReporter(options), code, false, uri);
       if (report != null) {
         report.RegisterFiles(program); // do this here prior to modifying the program
       }
-      var cache = new Modifications(program.Options);
       await foreach (var line in GetDeadCodeStatistics(program, cache)) {
         yield return line;
       }
@@ -107,7 +105,7 @@ namespace DafnyTestGeneration {
       if (!success) {
         options.ErrorWriter.WriteLine(
           $"*** Error: Failed at resolving or translating the inlined Dafny code.");
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
         return new List<ProgramModification>();
       }
       dafnyInfo = new DafnyInfo(program);
@@ -215,15 +213,16 @@ namespace DafnyTestGeneration {
     /// <summary>
     /// Return a Dafny class (list of lines) with tests for the given Dafny file
     /// </summary>
-    public static async IAsyncEnumerable<string> GetTestClassForProgram(TextReader source, Uri uri, DafnyOptions options, CoverageReport report = null) {
+    public static async IAsyncEnumerable<string> GetTestClassForProgram(TextReader source, Uri uri, DafnyOptions options,
+      CoverageReport report = null, Modifications cache = null) {
+      cache ??= new Modifications(options);
       options.PrintMode = PrintModes.Everything;
       var code = await source.ReadToEndAsync();
       var firstPass = new FirstPass(options);
       if (!(await firstPass.IsOk(code, uri))) {
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
         yield break;
       }
-      SetNonZeroExitCode = firstPass.NonZeroExitCode;
       var program = await Utils.Parse(new BatchErrorReporter(options), code, false, uri);
       var rawName = Regex.Replace(uri?.AbsolutePath ?? "", "[^a-zA-Z0-9_]", "");
 
@@ -237,7 +236,6 @@ namespace DafnyTestGeneration {
 
       yield return $"module {rawName}UnitTests {{";
 
-      var cache = new Modifications(options);
       var methodsGenerated = 0;
       DafnyInfo dafnyInfo = null;
       if (report != null) {
@@ -267,7 +265,7 @@ namespace DafnyTestGeneration {
         await options.ErrorWriter.WriteLineAsync(
           "*** Error: No tests were generated, because no code points could be " +
           "proven reachable (do you have a false assumption in the program?)");
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
       }
     }
   }

@@ -23,6 +23,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
       foreach (var symbol in symbols) {
         CheckValidRange(symbol.SelectionRange);
         CheckValidRange(symbol.Range);
+        Assert.NotNull(symbol.Children);
         CheckValidSymbols(symbol.Children);
       }
     }
@@ -182,6 +183,7 @@ class Y {
       var documentItem = CreateAndOpenTestDocument(source, "LoadCorrectDocumentCreatesSymbols.dfy");
 
       var classSymbol = (await RequestDocumentSymbol(documentItem)).Single();
+      Assert.NotNull(classSymbol.Children);
       var classChildren = classSymbol.Children.ToArray();
       Assert.Equal("Y", classSymbol.Name);
       Assert.Equal(new Range((0, 6), (0, 7)), classSymbol.SelectionRange);
@@ -193,9 +195,11 @@ class Y {
       Assert.Equal("z", fieldSymbol.Name);
       Assert.Equal(new Range((1, 6), (1, 7)), fieldSymbol.SelectionRange);
       Assert.Equal(SymbolKind.Field, fieldSymbol.Kind);
+      Assert.NotNull(fieldSymbol.Children);
       Assert.Empty(fieldSymbol.Children);
 
       var methodDoItSymbol = classChildren[1];
+      Assert.NotNull(methodDoItSymbol.Children);
       var methodDoItChildren = methodDoItSymbol.Children.ToArray();
       Assert.Equal("DoIt", methodDoItSymbol.Name);
       Assert.Equal(new Range((3, 9), (3, 13)), methodDoItSymbol.SelectionRange);
@@ -207,9 +211,11 @@ class Y {
       Assert.Equal("x", outParameterSymbol.Name);
       Assert.Equal(new Range((3, 25), (3, 26)), outParameterSymbol.SelectionRange);
       Assert.Equal(SymbolKind.Variable, outParameterSymbol.Kind);
+      Assert.NotNull(outParameterSymbol.Children);
       Assert.Empty(outParameterSymbol.Children);
 
       var methodCallItSymbol = classChildren[2];
+      Assert.NotNull(methodCallItSymbol.Children);
       var methodCallItChildren = methodCallItSymbol.Children.ToArray();
       Assert.Equal("CallIt", methodCallItSymbol.Name);
       Assert.Equal(new Range((6, 9), (6, 15)), methodCallItSymbol.SelectionRange);
@@ -221,6 +227,7 @@ class Y {
       Assert.Equal("x", localVariableSymbol.Name);
       Assert.Equal(new Range((7, 8), (7, 9)), localVariableSymbol.SelectionRange);
       Assert.Equal(SymbolKind.Variable, localVariableSymbol.Kind);
+      Assert.NotNull(localVariableSymbol.Children);
       Assert.Empty(localVariableSymbol.Children);
     }
 
