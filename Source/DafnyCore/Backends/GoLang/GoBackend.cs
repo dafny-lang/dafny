@@ -39,7 +39,7 @@ public class GoBackend : ExecutableBackend {
   };
   public override IEnumerable<Option<string>> SupportedOptions => new List<Option<string>> { GoModuleNameCliOption };
 
-  internal new static void RegisterOptions() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(GoModuleNameCliOption, OptionScope.Translation);
   }
 

@@ -9,8 +9,8 @@ using Microsoft.Dafny;
 namespace DafnyCore.Test;
 
 /// <summary>
-/// Other tests may already have registered everything, so each case loads its own copy of DafnyCore, in which no
-/// class has been used yet.
+/// Other tests may already have registered everything, so each case that uses static state loads its own copy of
+/// DafnyCore, in which no class has been used yet.
 /// </summary>
 public class RegistrationsTest {
 
@@ -64,6 +64,17 @@ public class RegistrationsTest {
     Assert.Equal(validation, options.Select(Validation));
   }
 
+  /// <summary>
+  /// Once a hiding method is deleted, Registrations would call the hidden one instead, without an error.
+  /// </summary>
+  [Fact]
+  public void NoRegistrationMethodHidesAnother() {
+    var methods = RegistrationMethods(typeof(Registrations).Assembly).ToList();
+    Assert.Empty(methods
+      .Where(method => methods.Any(other => other.Name == method.Name && method.DeclaringType!.IsSubclassOf(other.DeclaringType!)))
+      .Select(method => $"{method.DeclaringType!.Name}.{method.Name}"));
+  }
+
   private static async Task Read(Assembly core, string reader) {
     var unregistered = new Option<bool>("--unregistered");
     object? Call(System.Type type, object? instance, object?[] arguments) =>
@@ -114,9 +125,13 @@ public class RegistrationsTest {
   private static string Validation(Option option) =>
     $"{option.Name}: {option.Validators.Count} validators, completions {string.Join(" ", option.GetCompletions(CompletionContext.Empty).Select(completion => completion.Label))}";
 
+  /// <summary>
+  /// Found by prefix, not taken from Registrations or a list of names, so that the theory catches a registration method
+  /// of any kind that Registrations does not call.
+  /// </summary>
   private static IEnumerable<MethodInfo> RegistrationMethods(Assembly core) =>
     core.GetTypes().SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-      .Where(method => method.Name.StartsWith("Register"));
+      .Where(method => method.Name.StartsWith("Register") && method.GetParameters().Length == 0 && method.ReturnType == typeof(void));
 
   private static IEnumerable<string> Registered(Assembly core) {
     (System.Type Type, string Field)[] registries = [

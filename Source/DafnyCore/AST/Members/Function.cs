@@ -328,7 +328,7 @@ experimentalPredicateAlwaysGhost - Compiled functions are written `function`. Gh
     FunctionSyntaxOption = FunctionSyntaxOption.AcceptOnlyFromAmong(FunctionSyntaxOptionsMap.Keys.ToArray());
   }
 
-  internal new static void RegisterOptions() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(FunctionSyntaxOption, (options, value) => {
       options.FunctionSyntax = FunctionSyntaxOptionsMap[value];
     });

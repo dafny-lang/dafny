@@ -25,11 +25,11 @@ public static class Registrations {
     GeneratorErrors.RegisterErrors();
     GenericErrors.RegisterErrors();
     GoBackend.RegisterOptions();
-    IExecutableBackend.RegisterOptions();
+    IExecutableBackend.RegisterSharedOptions();
     InternalDocstringRewritersPluginConfiguration.RegisterOptions();
     JavaBackend.RegisterOptions();
     MethodOrConstructor.RegisterOptions();
-    MethodOrFunction.RegisterOptions();
+    MethodOrFunction.RegisterSharedOptions();
     ModuleDefinition.RegisterOptions();
     ParseErrors.RegisterErrors();
     Printer.RegisterOptions();

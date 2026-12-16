@@ -33,7 +33,7 @@ public class RustBackend : DafnyExecutableBackend {
   };
   public override IEnumerable<Option> SupportedOptions => new List<Option> { RustModuleNameOption, RustSyncOption };
 
-  internal new static void RegisterOptions() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(RustModuleNameOption, OptionScope.Translation);
     OptionRegistry.RegisterOption(RustSyncOption, OptionScope.Translation);
   }

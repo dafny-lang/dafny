@@ -18,7 +18,7 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
     Description = "Allows reads clauses on methods (with a default of 'reads *') as well as functions."
   };
 
-  internal new static void RegisterOptions() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyUi(ReadsClausesOnMethods, DafnyOptions.ParseBoolean, "Language feature selection", "readsClausesOnMethods", @"
 0 (default) - Reads clauses on methods are forbidden.
 1 - Reads clauses on methods are permitted (with a default of 'reads *').".TrimStart(), defaultValue: false);

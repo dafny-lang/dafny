@@ -12,7 +12,7 @@ public abstract class MethodOrFunction : MemberDecl, ICodeContainer {
     Description = "Allow exporting callables with preconditions, and importing callables with postconditions"
   };
 
-  internal static void RegisterOptions() {
+  internal static void RegisterSharedOptions() {
     OptionRegistry.RegisterGlobalOption(AllowExternalContracts, OptionCompatibility.OptionLibraryImpliesLocalError);
   }
 
