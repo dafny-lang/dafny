@@ -7,7 +7,8 @@ namespace Microsoft.Dafny;
 
 /// <summary>
 /// Lets Dafny read a project file given as a library. Calling Ensure runs the static constructor, which registers the
-/// handler. Building the command line calls Ensure, and so must anything that reads files without it.
+/// handler. Building the command line calls Ensure, and so must DafnyDriver code that reads files without it.
+/// A process without DafnyDriver, such as one that embeds the language server, cannot read such a library.
 /// </summary>
 static class ProjectFileLibraries {
 
