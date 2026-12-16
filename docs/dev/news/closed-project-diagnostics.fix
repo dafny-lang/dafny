@@ -1,0 +1,1 @@
+The IDE no longer keeps showing a project's diagnostics after all of its files are closed if one of them was closed while the language server was still answering a request about it.
