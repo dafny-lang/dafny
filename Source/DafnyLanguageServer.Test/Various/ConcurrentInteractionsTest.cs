@@ -3,6 +3,8 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
+using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -29,6 +31,20 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
 #pragma warning disable VSTHRD003
       await Assert.ThrowsAsync<ContentModifiedException>(() => hoverTask);
 #pragma warning restore VSTHRD003
+    }
+
+    [Fact]
+    public async Task UnloadingTheProjectDuringARequestEndsTheRequest() {
+      var programThatParsesSlowlyEnough = RepeatStrBuilder(@"method Foo() {}", 1000);
+      var documentItem = CreateTestDocument(programThatParsesSlowlyEnough, "UnloadingTheProjectDuringARequestEndsTheRequest.dfy");
+      client.OpenDocument(documentItem);
+      var hoverTask = client.RequestHover(new HoverParams { Position = (0, 0), TextDocument = documentItem }, CancellationToken);
+      var codeActionsTask = client.RequestCodeAction(new CodeActionParams { TextDocument = documentItem, Range = new Range(0, 0, 0, 0) }, CancellationToken).AsTask();
+      var symbolsTask = client.RequestWorkspaceSymbols(new WorkspaceSymbolParams { Query = "Foo" }, CancellationToken).AsTask();
+      client.CloseDocument(documentItem);
+      await hoverTask.WaitAsync(TimeSpan.FromSeconds(30));
+      await codeActionsTask.WaitAsync(TimeSpan.FromSeconds(30));
+      await symbolsTask.WaitAsync(TimeSpan.FromSeconds(30));
     }
 
     private static string RepeatStrBuilder(string text, uint n) {

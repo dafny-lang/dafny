@@ -287,12 +287,14 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     Dispose();
   }
 
-  public Task<IdeState> GetStateAfterParsingAsync() {
-    return States.Where(s => s.Status > CompilationStatus.Parsing).FirstAsync().ToTask();
+  /// <returns>null if the project unloads first</returns>
+  public Task<IdeState?> GetStateAfterParsingAsync() {
+    return States.Where(s => s.Status > CompilationStatus.Parsing).FirstOrDefaultAsync().ToTask();
   }
 
-  public Task<IdeState> GetStateAfterResolutionAsync() {
-    return States.Where(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted).FirstAsync().ToTask();
+  /// <returns>null if the project unloads first</returns>
+  public Task<IdeState?> GetStateAfterResolutionAsync() {
+    return States.Where(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted).FirstOrDefaultAsync().ToTask();
   }
 
   /// <summary>
@@ -394,5 +396,6 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     observerSubscription.Dispose();
     // Dispose the update scheduler after the observer subscription, to prevent accessing a disposed object.
     ideStateUpdateScheduler.Dispose();
+    states.OnCompleted();
   }
 }
