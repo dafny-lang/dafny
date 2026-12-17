@@ -1,6 +1,7 @@
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
+using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
@@ -49,19 +50,19 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
     }
 
     [Fact]
-    public async Task MovingAFileIntoTheProjectDuringARequestAnswersTheRequest() {
+    public async Task MovingAFileIntoTheProjectDuringAWaitAnswersTheWait() {
       var directory = GetFreshTempPath();
       Directory.CreateDirectory(directory);
       var programThatResolvesSlowlyEnough = RepeatStrBuilder(@"method Foo() {}", 1000);
       var first = await CreateOpenAndWaitForResolve(programThatResolvesSlowlyEnough, Path.Combine(directory, "first.dfy"));
       var second = await CreateOpenAndWaitForResolve("", Path.Combine(directory, "second.dfy"));
       await File.WriteAllTextAsync(Path.Combine(directory, DafnyProject.FileName), "includes = [\"*.dfy\"]");
-      // Each hover moves its file into the new project. After the delay, the first hover waits, and the second move restarts
-      // the compilation it waits for.
-      var firstHover = client.RequestHover(new HoverParams { Position = (0, 8), TextDocument = first }, CancellationToken);
-      await Task.Delay(100);
-      await client.RequestHover(new HoverParams { Position = (0, 0), TextDocument = second }, CancellationToken);
-      Assert.NotNull(await firstHover.WaitAsync(TimeSpan.FromSeconds(30)));
+      // Each lookup moves its file into the new project; moving second.dfy restarts the compilation the wait started on.
+      // The URIs are the ones the server received, which on Windows have a lowercase drive letter.
+      var manager = await Projects.GetProjectManager(DocumentUri.From(first.Uri.ToString()));
+      var resolution = manager!.GetStateAfterResolutionAsync(CancellationToken);
+      await Projects.GetProjectManager(DocumentUri.From(second.Uri.ToString()));
+      Assert.NotNull(await resolution.WaitAsync(TimeSpan.FromSeconds(30)));
     }
 
     private static string RepeatStrBuilder(string text, uint n) {
