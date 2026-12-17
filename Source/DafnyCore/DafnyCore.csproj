@@ -22,6 +22,7 @@
     <NoWarn>$(NoWarn);CS8981</NoWarn>
     <!-- CS8981 required because Dafny code can use lowercase type names -->
     <IsPackable>true</IsPackable>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <!-- Apart from and before the other package references, so that customBoogie.patch, which replaces it, doesn't depend on them. -->

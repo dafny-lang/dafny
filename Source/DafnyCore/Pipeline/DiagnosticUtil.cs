@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Linq;
 using OmniSharp.Extensions.LanguageServer.Protocol;
