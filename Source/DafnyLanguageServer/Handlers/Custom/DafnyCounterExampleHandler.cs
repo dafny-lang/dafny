@@ -35,7 +35,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
           await projectManager.VerifyEverythingAsync(uri);
 
           var state = await projectManager.States.
-            Where(s => FinishedVerifyingUri(s, uri)).FirstOrDefaultAsync();
+            Where(s => s.Status == CompilationStatus.InternalException || FinishedVerifyingUri(s, uri)).FirstOrDefaultAsync();
           if (state != null) {
             logger.LogDebug($"counter-example handler retrieved IDE state, " +
                             $"canVerify count: {state.CanVerifyStates[uri].Count}, " +
