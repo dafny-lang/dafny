@@ -26,7 +26,7 @@
     <PackageVersion Include="NJsonSchema.Annotations" Version="11.1.0" />
     <PackageVersion Include="OmniSharp.Extensions.JsonRpc" Version="0.19.11" />
     <PackageVersion Include="OmniSharp.Extensions.LanguageProtocol" Version="0.19.11" />
-    <PackageVersion Include="OmniSharp.Extensions.LanguageProtocol.Testing" Version="0.19.11" />
+    <PackageVersion Include="OmniSharp.Extensions.LanguageProtocol.Testing" Version="1.0.0" />
     <PackageVersion Include="OmniSharp.Extensions.LanguageServer" Version="0.19.11" />
     <PackageVersion Include="RangeTree" Version="3.0.1" />
     <PackageVersion Include="Serilog" Version="4.4.1" />
