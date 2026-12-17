@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
@@ -11,51 +10,18 @@ using Microsoft.Boogie;
 using Microsoft.Dafny;
 
 namespace DafnyServer {
-  public sealed class CounterExampleProvider {
-    public readonly string ModelBvd;
-
-    public CounterExampleProvider() {
-      ModelBvd = $"./model{GetHashCode()}.bvd";
-    }
-
-    public CounterExample LoadCounterModel(DafnyOptions options) {
+  public static class CounterExampleProvider {
+    public static CounterExample LoadCounterModel(DafnyOptions options, IEnumerable<Model> models) {
       try {
-        var models = LoadModelFromFile(options);
-        return ConvertModels(models);
+        return ConvertModels(models.Select(model => new DafnyModel(model, options)));
       } catch (Exception) {
         return new CounterExample();
       }
     }
 
-    private List<DafnyModel> LoadModelFromFile(DafnyOptions options) {
-      using var wr = new StreamReader(ModelBvd);
-      var output = wr.ReadToEnd();
-      var models = ExtractModels(output);
-      var dafnyModels = BuildModels(options, models).ToList();
-      return dafnyModels;
-    }
-
-    private static IEnumerable<DafnyModel> BuildModels(DafnyOptions options, IEnumerable<Model> modelList) {
-      return modelList.Select(model => new DafnyModel(model, options));
-    }
-
-    private static List<Model> ExtractModels(string output) {
-      const string begin = "*** MODEL";
-      const string end = "*** END_MODEL";
-      var beginIndex = output.IndexOf(begin, StringComparison.Ordinal);
-      var endIndex = output.IndexOf(end, StringComparison.Ordinal);
-      if (beginIndex == -1 || endIndex == -1) {
-        return [];
-      }
-
-      var modelString = output.Substring(beginIndex, endIndex + end.Length - beginIndex);
-      var models = Model.ParseModels(new StringReader(modelString));
-
-      return models;
-    }
-
-    private CounterExample ConvertModels(List<DafnyModel> specificModels) {
+    private static CounterExample ConvertModels(IEnumerable<DafnyModel> specificModels) {
       foreach (var dafnyModel in specificModels) {
+        dafnyModel.AssignConcretePrimitiveValues();
         var counterExample = new CounterExample();
         foreach (var state in dafnyModel.States) {
           if (state == null) {
@@ -67,14 +33,12 @@ namespace DafnyServer {
           };
           AddLineInformation(counterExampleState, state.FullStateName);
 
-          var vars = state.ExpandedVariableSet();
-
-          foreach (var variableNode in vars) {
+          foreach (var (name, value) in VariableValues(state)) {
             counterExampleState.Variables.Add(new CounterExampleVariable {
-              Name = "",
-              Value = variableNode.ToString(),
-              // DatatypeConstructorName is same as Value now but keeping this for legacy
-              CanonicalName = variableNode.ToString()
+              Name = name,
+              Value = value,
+              // Kept for compatibility
+              CanonicalName = value
             });
           }
           var index = counterExample.States.FindIndex(c => c.Column == counterExampleState.Column && c.Line == counterExampleState.Line);
@@ -88,6 +52,19 @@ namespace DafnyServer {
       }
 
       return new CounterExample();
+    }
+
+    /// <summary>
+    /// The state's variables, each with its value as a Dafny expression that refers to no variable, or "?" if the
+    /// state's constraints define none.
+    /// </summary>
+    private static IEnumerable<(string Name, string Value)> VariableValues(PartialState state) {
+      var constraints = state.ExpandedVariableSet().SelectMany(value => value.Constraints).Distinct().ToList();
+      var definitions = new Dictionary<PartialValue, Expression>();
+      Constraint.ResolveAndOrder(definitions, constraints, allowNewIdentifiers: false, prune: true);
+      return state.KnownVariableNames
+        .SelectMany(entry => entry.Value.Select(name => (name, definitions.GetValueOrDefault(entry.Key)?.ToString() ?? "?")))
+        .OrderBy(variable => variable.name, StringComparer.Ordinal);
     }
 
     private static void AddLineInformation(CounterExampleState state, string stateCapturedStateName) {
@@ -143,9 +120,9 @@ namespace DafnyServer {
       [DataMember]
       public string? RealName { get; set; }
       [DataMember]
-      public string? Value { get; set; }
+      public required string Value { get; set; }
       [DataMember]
-      public string? CanonicalName { get; set; }
+      public required string CanonicalName { get; set; }
     }
   }
 
