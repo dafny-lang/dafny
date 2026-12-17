@@ -1,4 +1,3 @@
-#nullable enable
 namespace Microsoft.Dafny;
 
 public abstract class NodeWithoutOrigin : Node {

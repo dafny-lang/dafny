@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 namespace Microsoft.Dafny.Compilers;
 

@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using Microsoft.Extensions.FileSystemGlobbing.Internal.PathSegments;

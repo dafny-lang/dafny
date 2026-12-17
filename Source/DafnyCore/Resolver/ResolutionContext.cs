@@ -1,3 +1,4 @@
+#nullable disable
 namespace Microsoft.Dafny;
 
 public record ResolutionContext(ICodeContext CodeContext, bool IsTwoState, bool InOld, bool InReveal,

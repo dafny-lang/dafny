@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using Microsoft.Dafny.Auditor;
 using System.Diagnostics.Contracts;

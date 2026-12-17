@@ -1,3 +1,4 @@
+#nullable disable
 using System.Diagnostics;
 using Microsoft.Dafny.Compilers;
 using Microsoft.Dafny.Plugins;

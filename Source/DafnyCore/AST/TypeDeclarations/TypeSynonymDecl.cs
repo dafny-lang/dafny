@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
