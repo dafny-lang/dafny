@@ -302,9 +302,10 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
 
   private async Task<IdeState?> GetStateAsync(Func<IdeState, bool> predicate, CancellationToken cancellationToken) {
     while (true) {
-      var state = await states.Where(predicate).FirstOrDefaultAsync().ToTask(cancellationToken);
-      // Without a match, the states completed because the project unloaded or its compilation was replaced.
-      if (state != null || IsDisposed) {
+      var waitedOn = states;
+      var state = await waitedOn.Where(predicate).FirstOrDefaultAsync().ToTask(cancellationToken);
+      // Without a match, wait again only if a new compilation replaced the states waited on.
+      if (state != null || IsDisposed || ReferenceEquals(waitedOn, states)) {
         return state;
       }
     }
