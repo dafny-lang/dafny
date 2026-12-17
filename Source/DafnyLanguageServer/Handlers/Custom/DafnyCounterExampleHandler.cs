@@ -42,6 +42,10 @@ namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
                             $"counterExample count: {state.Counterexamples.Count}");
             return new CounterExampleLoader(options, logger, state, request.CounterExampleDepth, cancellationToken).GetCounterExamples();
           }
+          if (!projectManager.IsDisposed) {
+            // A new compilation replaced the one waited for.
+            return new CounterExampleList();
+          }
         }
 
         logger.LogWarning("counter-examples requested for unloaded document {DocumentUri}",
