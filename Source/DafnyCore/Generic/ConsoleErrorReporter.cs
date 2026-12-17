@@ -1,3 +1,4 @@
+#nullable disable
 namespace Microsoft.Dafny;
 
 public class ConsoleErrorReporter(DafnyOptions options) : BatchErrorReporter(options) {
