@@ -167,6 +167,12 @@ namespace Microsoft.Dafny.LanguageServer.Workspace {
             triggerCompilation = true;
           }
         } else {
+          // A document that is not open, such as one closed during GetProject, gets no project manager: marking it as open
+          // would keep the project loaded, and without the mark, the project could unload while a request waits for it.
+          if (fileSystem.GetBuffer(uri) == null) {
+            return null;
+          }
+
           var managerForProject = managersByProject.GetValueOrDefault(project.Uri);
           if (managerForProject is { IsDisposed: true }) {
             // Defensive coding
