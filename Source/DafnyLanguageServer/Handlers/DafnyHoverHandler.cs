@@ -36,7 +36,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
     public override async Task<Hover?> Handle(HoverParams request, CancellationToken cancellationToken) {
       logger.LogDebug("received hover request for {Document}", request.TextDocument);
-      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument);
+      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument, cancellationToken);
       if (state == null) {
         logger.LogWarning("the document {Document} is not loaded", request.TextDocument);
         return null;

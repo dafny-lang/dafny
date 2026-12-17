@@ -147,6 +147,7 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     Compilation.Dispose();
     Compilation = createCompilation(GetBoogie(), input);
     var migratedUpdates = GetStates(Compilation);
+    var replacedStates = states;
     states = new ReplaySubject<IdeState>(1);
     var statesSubscription = observerSubscription =
       migratedUpdates.Do(s => latestIdeState = s).Subscribe(states);
@@ -156,6 +157,8 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
 
     var throttledSubscription = throttledUpdates.Subscribe(observer);
     observerSubscription = new CompositeDisposable(statesSubscription, throttledSubscription);
+    // Only after replacing states: the waits this ends resume inline and wait on states again (GetStateAsync).
+    replacedStates.OnCompleted();
 
     Compilation.Start();
 
@@ -288,13 +291,23 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
   }
 
   /// <returns>null if the project unloads first</returns>
-  public Task<IdeState?> GetStateAfterParsingAsync() {
-    return States.Where(s => s.Status > CompilationStatus.Parsing).FirstOrDefaultAsync().ToTask();
+  public Task<IdeState?> GetStateAfterParsingAsync(CancellationToken cancellationToken) {
+    return GetStateAsync(s => s.Status > CompilationStatus.Parsing, cancellationToken);
   }
 
   /// <returns>null if the project unloads first</returns>
-  public Task<IdeState?> GetStateAfterResolutionAsync() {
-    return States.Where(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted).FirstOrDefaultAsync().ToTask();
+  public Task<IdeState?> GetStateAfterResolutionAsync(CancellationToken cancellationToken) {
+    return GetStateAsync(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted, cancellationToken);
+  }
+
+  private async Task<IdeState?> GetStateAsync(Func<IdeState, bool> predicate, CancellationToken cancellationToken) {
+    while (true) {
+      var state = await states.Where(predicate).FirstOrDefaultAsync().ToTask(cancellationToken);
+      // Without a match, the states completed because the project unloaded or its compilation was replaced.
+      if (state != null || IsDisposed) {
+        return state;
+      }
+    }
   }
 
   /// <summary>

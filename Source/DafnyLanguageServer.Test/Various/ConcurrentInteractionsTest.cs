@@ -6,6 +6,7 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -45,6 +46,22 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
       await hoverTask.WaitAsync(TimeSpan.FromSeconds(30));
       await codeActionsTask.WaitAsync(TimeSpan.FromSeconds(30));
       await symbolsTask.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
+    public async Task MovingAFileIntoTheProjectDuringARequestAnswersTheRequest() {
+      var directory = GetFreshTempPath();
+      Directory.CreateDirectory(directory);
+      var programThatResolvesSlowlyEnough = RepeatStrBuilder(@"method Foo() {}", 1000);
+      var first = await CreateOpenAndWaitForResolve(programThatResolvesSlowlyEnough, Path.Combine(directory, "first.dfy"));
+      var second = await CreateOpenAndWaitForResolve("", Path.Combine(directory, "second.dfy"));
+      await File.WriteAllTextAsync(Path.Combine(directory, DafnyProject.FileName), "includes = [\"*.dfy\"]");
+      // Each hover moves its file into the new project. After the delay, the first hover waits, and the second move restarts
+      // the compilation it waits for.
+      var firstHover = client.RequestHover(new HoverParams { Position = (0, 8), TextDocument = first }, CancellationToken);
+      await Task.Delay(100);
+      await client.RequestHover(new HoverParams { Position = (0, 0), TextDocument = second }, CancellationToken);
+      Assert.NotNull(await firstHover.WaitAsync(TimeSpan.FromSeconds(30)));
     }
 
     private static string RepeatStrBuilder(string text, uint n) {

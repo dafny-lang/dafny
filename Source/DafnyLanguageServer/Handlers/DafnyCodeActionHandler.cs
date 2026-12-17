@@ -60,7 +60,7 @@ public class DafnyCodeActionHandler : CodeActionHandlerBase {
   private readonly ConcurrentDictionary<string, IReadOnlyList<DafnyCodeActionWithId>> documentUriToDafnyCodeActions = new();
 
   public override async Task<CommandOrCodeActionContainer?> Handle(CodeActionParams request, CancellationToken cancellationToken) {
-    var ideState = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument);
+    var ideState = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument, cancellationToken);
     if (ideState == null) {
       logger.LogWarning("dafny code actions requested for unloaded document {DocumentUri}", request.TextDocument.Uri);
       return new CommandOrCodeActionContainer();

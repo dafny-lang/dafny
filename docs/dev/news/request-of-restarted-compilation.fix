@@ -1,0 +1,1 @@
+A request such as a hover no longer hangs when another open file joins its project, for example after a project file is created.

@@ -34,7 +34,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
       var result = new Dictionary<WorkspaceSymbol, int>();
       foreach (var projectManager in projects.Managers) {
         cancellationToken.ThrowIfCancellationRequested();
-        var state = await projectManager.GetStateAfterParsingAsync();
+        var state = await projectManager.GetStateAfterParsingAsync(cancellationToken);
         if (state == null) {
           continue;
         }
