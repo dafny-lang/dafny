@@ -2955,8 +2955,11 @@ module {:extern "DCOMP"} DafnyToRustCompiler {
           return;
         }
         assert !IsNewtype(fromTpe);
-        if fromTpe.IsPrimitiveInt() {
-          if exprOwnership == OwnershipBorrowed {
+        if fromTpe.IsPrimitiveInt() || fromTpe == Primitive(Real) {
+          if fromTpe == Primitive(Real) {
+            r, resultingOwnership := FromOwnership(r, exprOwnership, OwnershipBorrowed);
+            r := R.dafny_runtime.AsExpr().FSel("dafny_rational_to_int").Apply1(r);
+          } else if exprOwnership == OwnershipBorrowed {
             r := r.Clone();
           }
           r := R.dafny_runtime.MSel("truncate!").AsExpr().Apply([r, R.ExprFromType(boundedToType)]);
@@ -2988,9 +2991,12 @@ module {:extern "DCOMP"} DafnyToRustCompiler {
             ), exprOwnership, expectedOwnership);
           return;
         }
-        if toTpe.IsPrimitiveInt() {
+        if toTpe.IsPrimitiveInt() || toTpe == Primitive(Real) {
           r, resultingOwnership := FromOwnership(r, exprOwnership, OwnershipOwned);
           r := R.dafny_runtime.MSel("int!").AsExpr().Apply1(r);
+          if toTpe == Primitive(Real) {
+            r := R.dafny_runtime.AsExpr().FSel("dafny_int_to_rational").Apply1(R.Borrow(r));
+          }
           r, resultingOwnership := FromOwned(r, expectedOwnership);
           return;
         }
@@ -3002,10 +3008,12 @@ module {:extern "DCOMP"} DafnyToRustCompiler {
       assert !IsNewtype(fromTpe);
       match (fromTpe, toTpe) {
         case (Primitive(Int), Primitive(Real)) => {
-          r := rcNew(R.dafny_runtime.MSel("BigRational").AsExpr().FSel("from_integer").Apply1(r));
+          r, resultingOwnership := FromOwnership(r, exprOwnership, OwnershipBorrowed);
+          r := R.dafny_runtime.AsExpr().FSel("dafny_int_to_rational").Apply1(r);
           r, resultingOwnership := FromOwned(r, expectedOwnership);
         }
         case (Primitive(Real), Primitive(Int)) => {
+          r, resultingOwnership := FromOwnership(r, exprOwnership, OwnershipBorrowed);
           r := R.dafny_runtime.AsExpr().FSel("dafny_rational_to_int").Apply1(r);
           r, resultingOwnership := FromOwned(r, expectedOwnership);
         }
@@ -3900,6 +3908,14 @@ module {:extern "DCOMP"} DafnyToRustCompiler {
           var recursiveGen, recOwned, recIdents := GenExpr(e, selfIdent, env, OwnershipAutoBorrowed);
 
           r := recursiveGen.Sel("cardinality").Apply0();
+          r, resultingOwnership := FromOwned(r, expectedOwnership);
+          readIdents := recIdents;
+          return;
+        }
+        case UnOp(Floor, e, format) => {
+          var recursiveGen, _, recIdents := GenExpr(e, selfIdent, env, OwnershipBorrowed);
+
+          r := R.dafny_runtime.AsExpr().FSel("dafny_rational_to_int").Apply1(recursiveGen);
           r, resultingOwnership := FromOwned(r, expectedOwnership);
           readIdents := recIdents;
           return;
