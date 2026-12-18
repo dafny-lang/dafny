@@ -1,38 +1,9 @@
-#nullable disable
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Microsoft.Dafny;
-
-class LinkedListEnumerator<T> : IEnumerator<T> {
-  private Cons<T> list;
-
-  public LinkedListEnumerator(Cons<T> list) {
-    this.list = new Cons<T>(default, list);
-  }
-
-  public bool MoveNext() {
-    if (list.Tail is Cons<T> tailCons) {
-      list = tailCons;
-      return true;
-    }
-
-    return false;
-  }
-
-  public void Reset() {
-    throw new System.NotSupportedException();
-  }
-
-  public T Current => list.Head;
-
-  object IEnumerator.Current => Current;
-
-  public void Dispose() {
-  }
-}
 
 public abstract record SinglyLinkedList<T> : IEnumerable<T> {
   public abstract IEnumerator<T> GetEnumerator();
@@ -55,7 +26,7 @@ public static class LinkedLists {
   }
 
 
-  public static SinglyLinkedList<T> FromList<T>(IReadOnlyList<T> values, SinglyLinkedList<T> tail = null) {
+  public static SinglyLinkedList<T> FromList<T>(IReadOnlyList<T> values, SinglyLinkedList<T>? tail = null) {
     SinglyLinkedList<T> result = tail ?? new Nil<T>();
     for (int i = values.Count - 1; i >= 0; i--) {
       result = new Cons<T>(values[i], result);
@@ -70,7 +41,9 @@ public static class LinkedLists {
 
 public record Cons<T>(T Head, SinglyLinkedList<T> Tail) : SinglyLinkedList<T> {
   public override IEnumerator<T> GetEnumerator() {
-    return new LinkedListEnumerator<T>(this);
+    for (SinglyLinkedList<T> list = this; list is Cons<T> cons; list = cons.Tail) {
+      yield return cons.Head;
+    }
   }
 }
 

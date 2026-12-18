@@ -1,11 +1,10 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Microsoft.Dafny;
 
-public class OrderedDictionary<TKey, TValue> {
+public class OrderedDictionary<TKey, TValue> where TKey : notnull {
   private readonly Dictionary<TKey, TValue> keyToValue = new();
   private readonly List<TKey> keyOrder = [];
   private readonly Func<TValue, TKey> getKey;
@@ -43,7 +42,7 @@ public class OrderedDictionary<TKey, TValue> {
     keyToValue[key] = value;
   }
 
-  public TValue GetValueOrDefault(TKey key) {
+  public TValue? GetValueOrDefault(TKey key) {
     return keyToValue.GetValueOrDefault(key);
   }
 

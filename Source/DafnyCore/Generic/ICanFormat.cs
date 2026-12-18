@@ -1,4 +1,3 @@
-#nullable disable
 namespace Microsoft.Dafny;
 
 public interface ICanFormat : INode {

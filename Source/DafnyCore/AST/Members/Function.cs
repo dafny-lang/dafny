@@ -143,7 +143,7 @@ public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, I
     AccumulateRight_Concat,
   }
 
-  public override IEnumerable<INode> Children => Util.IgnoreNulls(ByMethodBody!).
+  public override IEnumerable<INode> Children => Util.IgnoreNulls(ByMethodBody).
     Concat<Node>(TypeArgs).
     Concat<Node>(Reads.Expressions!).
     Concat<Node>(Req).

@@ -9,7 +9,7 @@ using Microsoft.Boogie;
 
 namespace Microsoft.Dafny;
 
-public record DafnyDiagnostic(MessageSource Source, string ErrorId, TokenRange Range, IReadOnlyList<string> MessageParts, ErrorLevel Level,
+public record DafnyDiagnostic(MessageSource Source, string? ErrorId, TokenRange Range, IReadOnlyList<string> MessageParts, ErrorLevel Level,
   IReadOnlyList<DafnyRelatedInformation> RelatedInformation) : IComparable<DafnyDiagnostic> {
 
   public string Message => MessageFromParts(ErrorId, MessageParts);
@@ -34,7 +34,7 @@ public record DafnyDiagnostic(MessageSource Source, string ErrorId, TokenRange R
     }
   }
 
-  public static string MessageFromParts(string errorId, IReadOnlyList<object> messageParts) {
+  public static string MessageFromParts(string? errorId, IReadOnlyList<object> messageParts) {
     var formatMsg = GetFormatMsgAndRemainingParts(errorId, ref messageParts);
     if (messageParts.Count > 0) {
       return string.Format(formatMsg, messageParts.ToArray());
@@ -43,7 +43,7 @@ public record DafnyDiagnostic(MessageSource Source, string ErrorId, TokenRange R
     }
   }
 
-  public static string GetFormatMsgAndRemainingParts(string errorId, ref IReadOnlyList<object> messageParts) {
+  public static string GetFormatMsgAndRemainingParts(string? errorId, ref IReadOnlyList<object> messageParts) {
     if (string.IsNullOrEmpty(errorId) || !MessageIdToMessage.TryGetValue(errorId, out var formatMsg)) {
       formatMsg = (string)messageParts.First();
       messageParts = messageParts.Skip(1).ToList();

@@ -60,7 +60,7 @@ class JsonOutputWriter(DafnyOptions options) : IDafnyOutputWriter {
   }
 }
 
-record DiagnosticMessageData(MessageSource Source, ErrorLevel Level, TokenRange Range, string? Category, string ErrorId, IReadOnlyList<object> MessageParts,
+record DiagnosticMessageData(MessageSource Source, ErrorLevel Level, TokenRange Range, string? Category, string? ErrorId, IReadOnlyList<object> MessageParts,
   IReadOnlyList<DafnyRelatedInformation> Related) {
 
   private static JsonObject SerializePosition(Boogie.IToken tok, bool includeLength) {
