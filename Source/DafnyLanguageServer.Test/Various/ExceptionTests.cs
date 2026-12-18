@@ -4,12 +4,15 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
+using Microsoft.Dafny.LanguageServer.Handlers.Custom;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Language;
 using Microsoft.Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OmniSharp.Extensions.LanguageServer.Protocol.Document;
+using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Server;
 using Xunit;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
@@ -80,6 +83,28 @@ public class ExceptionTests : ClientBasedLanguageServerTest {
     var recoveredDiagnostics = await GetLastDiagnostics(documentItem);
     Assert.Single(recoveredDiagnostics);
     Assert.Contains("not be proved", recoveredDiagnostics[0].Message.String);
+  }
+
+  [Fact]
+  public async Task HoverAfterLoadCrashOnChangeIsAnsweredFromThePreviousVersion() {
+    var documentItem = await CreateOpenAndWaitForResolve("method Foo() { assert true; }", "HoverAfterLoadCrashOnChangeIsAnsweredFromThePreviousVersion.dfy");
+    CrashOnLoad = true;
+    ApplyChange(ref documentItem, new Range(0, 7, 0, 10), "Fuu");
+    var hover = client.RequestHover(new HoverParams { Position = (0, 8), TextDocument = documentItem }, CancellationToken);
+    Assert.Contains("method Foo", (await hover.WaitAsync(TimeSpan.FromSeconds(30)))?.Contents.MarkupContent?.Value);
+  }
+
+  [Fact]
+  public async Task RequestsAfterPrepareVerificationCrashAreAnswered() {
+    CrashOnPrepareVerification = true;
+    var documentItem = CreateTestDocument("method Foo() { assert false; }", "RequestsAfterPrepareVerificationCrashAreAnswered.dfy");
+    client.OpenDocument(documentItem);
+    var crashDiagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
+    Assert.Contains("internal error", Assert.Single(crashDiagnostics).Message.String);
+    var hover = client.RequestHover(new HoverParams { Position = (0, 8), TextDocument = documentItem }, CancellationToken);
+    var counterExamples = client.SendRequest(new CounterExampleParams { TextDocument = documentItem.Uri.GetFileSystemPath() }, CancellationToken);
+    Assert.Contains("method Foo", (await hover.WaitAsync(TimeSpan.FromSeconds(30)))?.Contents.MarkupContent?.Value);
+    Assert.Empty(await counterExamples.WaitAsync(TimeSpan.FromSeconds(30)));
   }
 
   class CrashingVerifier : IProgramVerifier {

@@ -297,7 +297,7 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
 
   /// <returns>null if the project unloads first</returns>
   public Task<IdeState?> GetStateAfterResolutionAsync(CancellationToken cancellationToken) {
-    return GetStateAsync(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted, cancellationToken);
+    return GetStateAsync(s => s.Status is not (CompilationStatus.Parsing or CompilationStatus.ResolutionStarted), cancellationToken);
   }
 
   private async Task<IdeState?> GetStateAsync(Func<IdeState, bool> predicate, CancellationToken cancellationToken) {
