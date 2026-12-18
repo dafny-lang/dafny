@@ -123,21 +123,18 @@ function trxStartedAt(xml) {
 // console output is not.
 function failedTestsFor({ core }, shortJobName, attemptWindow) {
   const dirs = artifactDirsFor(shortJobName, core);
-  let results = dirs
-    .flatMap(dir => trxFilesUnder(path.join(RESULTS_DIR, dir)))
-    .map(file => fs.readFileSync(file, "utf8"));
+  const files = dirs.flatMap(dir => trxFilesUnder(path.join(RESULTS_DIR, dir)));
 
   // A re-run uploads a second artifact under the same name, so one shard's directory can
-  // hold a .trx per attempt. Only then is the window needed to drop the later attempt's.
-  if (results.length > 1) {
-    const ofAttempt = results.filter(xml => {
+  // hold a later attempt's .trx, beside attempt 1's or alone.
+  const results = files
+    .map(file => fs.readFileSync(file, "utf8"))
+    .filter(xml => {
       const started = trxStartedAt(xml);
       return !(started > attemptWindow.until) && !(started < attemptWindow.from);
     });
-    if (ofAttempt.length > 0) {
-      core.info(`${shortJobName}: ${results.length} .trx file(s), ${ofAttempt.length} from attempt 1`);
-      results = ofAttempt;
-    }
+  if (results.length < files.length) {
+    core.info(`${shortJobName}: ${files.length} .trx file(s), ${results.length} from attempt 1`);
   }
 
   const failed = new Set();

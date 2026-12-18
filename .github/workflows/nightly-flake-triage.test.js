@@ -42,8 +42,8 @@ function trx(results, start = TRX_START) {
 
 // download-artifact unpacks each artifact under <path>/<artifact name>/, keeping the uploaded
 // tree: IntegrationTests/TestResults/*.trx next to a coverage report in a GUID directory.
-// A value may instead be `{ trxFiles: [...] }` to put more than one .trx in the directory,
-// as a re-run does by uploading a second artifact under the same name.
+// A value may instead be `{ trxFiles: [...] }` to write the given .trx files, such as a re-run's:
+// it reuses the artifact name, so it lands in the same directory.
 function workspace(artifacts) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "flake-triage-"));
   for (const [name, spec] of Object.entries(artifacts)) {
@@ -205,6 +205,20 @@ test("a re-run's .trx in the same directory does not count as attempt 1", async 
   assert.deepStrictEqual(
     wrote.created.map(c => c.title),
     ["nightly flake: logger/JsonLogger.dfy"]
+  );
+});
+
+test("a lost runner's re-run results are not taken for attempt 1's", async () => {
+  const jobs = [job("test (macos-15, 9)", "failure", [], RUNNER_LOST_ANNOTATIONS)];
+  const artifacts = {
+    "integration-test-results-macos-15-9": {
+      trxFiles: [trx([["comp/OnlyFailedOnTheRerun.dfy", "Failed"]], ATTEMPT_2_TRX_START)],
+    },
+  };
+  const wrote = await run({ jobs, artifacts });
+  assert.deepStrictEqual(
+    wrote.created.map(c => c.title),
+    ["nightly flake: test (macos-15) - runner lost"]
   );
 });
 
