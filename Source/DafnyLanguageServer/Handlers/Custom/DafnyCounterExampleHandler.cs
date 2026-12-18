@@ -35,11 +35,17 @@ namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
           await projectManager.VerifyEverythingAsync(uri);
 
           var state = await projectManager.States.
-            Where(s => FinishedVerifyingUri(s, uri)).FirstAsync();
-          logger.LogDebug($"counter-example handler retrieved IDE state, " +
-                          $"canVerify count: {state.CanVerifyStates[uri].Count}, " +
-                          $"counterExample count: {state.Counterexamples.Count}");
-          return new CounterExampleLoader(options, logger, state, request.CounterExampleDepth, cancellationToken).GetCounterExamples();
+            Where(s => FinishedVerifyingUri(s, uri)).FirstOrDefaultAsync();
+          if (state != null) {
+            logger.LogDebug($"counter-example handler retrieved IDE state, " +
+                            $"canVerify count: {state.CanVerifyStates[uri].Count}, " +
+                            $"counterExample count: {state.Counterexamples.Count}");
+            return new CounterExampleLoader(options, logger, state, request.CounterExampleDepth, cancellationToken).GetCounterExamples();
+          }
+          if (!projectManager.IsDisposed) {
+            // A new compilation replaced the one waited for.
+            return new CounterExampleList();
+          }
         }
 
         logger.LogWarning("counter-examples requested for unloaded document {DocumentUri}",

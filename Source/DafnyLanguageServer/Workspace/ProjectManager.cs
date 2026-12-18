@@ -147,6 +147,7 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     Compilation.Dispose();
     Compilation = createCompilation(GetBoogie(), input);
     var migratedUpdates = GetStates(Compilation);
+    var replacedStates = states;
     states = new ReplaySubject<IdeState>(1);
     var statesSubscription = observerSubscription =
       migratedUpdates.Do(s => latestIdeState = s).Subscribe(states);
@@ -156,6 +157,8 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
 
     var throttledSubscription = throttledUpdates.Subscribe(observer);
     observerSubscription = new CompositeDisposable(statesSubscription, throttledSubscription);
+    // Only after replacing states: the waits this ends resume inline and wait on states again (GetStateAsync).
+    replacedStates.OnCompleted();
 
     Compilation.Start();
 
@@ -287,12 +290,25 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     Dispose();
   }
 
-  public Task<IdeState> GetStateAfterParsingAsync() {
-    return States.Where(s => s.Status > CompilationStatus.Parsing).FirstAsync().ToTask();
+  /// <returns>null if the project unloads first</returns>
+  public Task<IdeState?> GetStateAfterParsingAsync(CancellationToken cancellationToken) {
+    return GetStateAsync(s => s.Status > CompilationStatus.Parsing, cancellationToken);
   }
 
-  public Task<IdeState> GetStateAfterResolutionAsync() {
-    return States.Where(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted).FirstAsync().ToTask();
+  /// <returns>null if the project unloads first</returns>
+  public Task<IdeState?> GetStateAfterResolutionAsync(CancellationToken cancellationToken) {
+    return GetStateAsync(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted, cancellationToken);
+  }
+
+  private async Task<IdeState?> GetStateAsync(Func<IdeState, bool> predicate, CancellationToken cancellationToken) {
+    while (true) {
+      var waitedOn = states;
+      var state = await waitedOn.Where(predicate).FirstOrDefaultAsync().ToTask(cancellationToken);
+      // Without a match, wait again only if a new compilation replaced the states waited on.
+      if (state != null || IsDisposed || ReferenceEquals(waitedOn, states)) {
+        return state;
+      }
+    }
   }
 
   /// <summary>
@@ -394,5 +410,6 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     observerSubscription.Dispose();
     // Dispose the update scheduler after the observer subscription, to prevent accessing a disposed object.
     ideStateUpdateScheduler.Dispose();
+    states.OnCompleted();
   }
 }

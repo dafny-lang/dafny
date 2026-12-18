@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.Caching;
+using System.Threading;
 using System.Threading.Tasks;
 using DafnyCore;
 using Microsoft.Boogie;
@@ -88,7 +89,7 @@ namespace Microsoft.Dafny.LanguageServer.Workspace {
       }
     }
 
-    public async Task<IdeState?> GetParsedDocumentNormalizeUri(TextDocumentIdentifier documentId) {
+    public async Task<IdeState?> GetParsedDocumentNormalizeUri(TextDocumentIdentifier documentId, CancellationToken cancellationToken = default) {
       // Resolves drive letter capitalisation issues in Windows that occur when this method is called
       // from an in-process client without serializing documentId
       var normalizedUri = DocumentUri.From(documentId.Uri.ToString());
@@ -97,27 +98,27 @@ namespace Microsoft.Dafny.LanguageServer.Workspace {
       };
       var manager = await GetProjectManager(documentId, false);
       if (manager != null) {
-        return await manager.GetStateAfterParsingAsync();
+        return await manager.GetStateAfterParsingAsync(cancellationToken);
       }
 
       return null;
     }
 
-    public Task<IdeState?> GetResolvedDocumentAsyncNormalizeUri(TextDocumentIdentifier documentId) {
+    public Task<IdeState?> GetResolvedDocumentAsyncNormalizeUri(TextDocumentIdentifier documentId, CancellationToken cancellationToken = default) {
       // Resolves drive letter capitalisation issues in Windows that occur when this method is called
       // from an in-process client without serializing documentId
       var normalizedUri = DocumentUri.From(documentId.Uri.ToString());
       documentId = documentId with {
         Uri = normalizedUri
       };
-      return GetResolvedDocumentAsyncInternal(documentId);
+      return GetResolvedDocumentAsyncInternal(documentId, cancellationToken);
     }
 
-    public async Task<IdeState?> GetResolvedDocumentAsyncInternal(TextDocumentIdentifier documentId) {
+    public async Task<IdeState?> GetResolvedDocumentAsyncInternal(TextDocumentIdentifier documentId, CancellationToken cancellationToken = default) {
       var manager = await GetProjectManager(documentId, false);
       logger.LogDebug($"project manager found for {documentId.Uri}");
       if (manager != null) {
-        return await manager.GetStateAfterResolutionAsync();
+        return await manager.GetStateAfterResolutionAsync(cancellationToken);
       }
 
       return null;
