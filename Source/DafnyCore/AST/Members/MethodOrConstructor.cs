@@ -24,7 +24,7 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
     OptionRegistry.RegisterGlobalOption(ReadsClausesOnMethods, OptionCompatibility.CheckOptionLocalImpliesLibrary);
   }
 
-  public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body!, Decreases).
+  public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body, Decreases).
     Concat(Ins).Concat(Outs).Concat<Node>(TypeArgs).
     Concat(Req).Concat(Ens).Concat(Reads.Expressions!).Concat(Mod.Expressions!);
 

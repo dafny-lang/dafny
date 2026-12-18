@@ -23,7 +23,7 @@ namespace Microsoft.Dafny {
       return false;
     }
 
-    public override void Error(MessageSource source, string errorId, IOrigin tok, params object[] messageParts) {
+    public override void Error(MessageSource source, string? errorId, IOrigin tok, params object[] messageParts) {
     }
 
     public override int Count(ErrorLevel level) {
