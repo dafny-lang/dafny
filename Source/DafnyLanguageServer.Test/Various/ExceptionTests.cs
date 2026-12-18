@@ -86,6 +86,15 @@ public class ExceptionTests : ClientBasedLanguageServerTest {
   }
 
   [Fact]
+  public async Task HoverAfterLoadCrashOnChangeIsAnsweredFromThePreviousVersion() {
+    var documentItem = await CreateOpenAndWaitForResolve("method Foo() { assert true; }", "HoverAfterLoadCrashOnChangeIsAnsweredFromThePreviousVersion.dfy");
+    CrashOnLoad = true;
+    ApplyChange(ref documentItem, new Range(0, 7, 0, 10), "Fuu");
+    var hover = client.RequestHover(new HoverParams { Position = (0, 8), TextDocument = documentItem }, CancellationToken);
+    Assert.Contains("method Foo", (await hover.WaitAsync(TimeSpan.FromSeconds(30)))?.Contents.MarkupContent?.Value);
+  }
+
+  [Fact]
   public async Task RequestsAfterPrepareVerificationCrashAreAnswered() {
     CrashOnPrepareVerification = true;
     var documentItem = CreateTestDocument("method Foo() { assert false; }", "RequestsAfterPrepareVerificationCrashAreAnswered.dfy");
