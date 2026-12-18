@@ -11,7 +11,7 @@ const runUrl = id => `https://github.com/dafny-lang/dafny/actions/runs/${id}`;
 const RUN_URL = runUrl(RUN);
 // An occurrence as the script records it: the prose a reader sees, plus the marker it matches.
 const occurrence = id =>
-  `Failed in \`test (macos-15, 6)\` during ${runUrl(id)} (attempt 1).\n\n` +
+  `Failed in \`test (windows-2022, 6)\` during ${runUrl(id)} (attempt 1).\n\n` +
   `<!-- nightly-flake-run: ${id} -->`;
 const WINDOWS_STEP = "Run integration tests (Windows)";
 const MACOS_STEP = "Run integration tests (non-Windows)";
@@ -56,13 +56,38 @@ function workspace(artifacts) {
   return dir;
 }
 
-function job(name, conclusion, steps = []) {
+let nextJobId = 1;
+
+// `annotations` are what the stub serves as the job's check run annotations; the jobs listing
+// leaves them out.
+function job(name, conclusion, steps = [], annotations = []) {
   return {
+    id: nextJobId++,
     name: `nightly-build-for-master / deep-integration-tests / ${name}`,
     conclusion,
     steps: steps.map(([n, c, status = "completed"]) => ({ name: n, conclusion: c, status })),
+    annotations,
   };
 }
+
+// As GitHub annotated the job that lost its runner in the 2026-12-17 nightly. Every macOS job
+// of that night carried the notice.
+const CAPACITY_NOTICE = {
+  annotation_level: "notice",
+  message:
+    "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer " +
+    "queue times.",
+};
+const RUNNER_LOST_ANNOTATIONS = [
+  {
+    annotation_level: "failure",
+    message:
+      "The hosted runner lost communication with the server. Anything in your workflow that " +
+      "terminates the runner process, starves it for CPU/Memory, or blocks its network access " +
+      "can cause this error.",
+  },
+  CAPACITY_NOTICE,
+];
 
 // Records what the script asked GitHub to write, and serves the reads from fixtures.
 function run({ jobs = [], issues = [], comments = {}, artifacts = {}, run_id = RUN, runConclusion = "failure" } = {}) {
@@ -89,11 +114,20 @@ function run({ jobs = [], issues = [], comments = {}, artifacts = {}, run_id = R
         createComment: async a => void wrote.commented.push(a),
         update: async a => void wrote.updated.push(a),
       },
+      checks: { listAnnotations: "annotations" },
     },
     paginate: async (route, params) => {
       if (route === "jobs") {
         assert.strictEqual(params.attempt_number, 1);
-        return jobs;
+        return jobs.map(({ annotations, ...listed }) => listed);
+      }
+      if (route === "annotations") {
+        const read = jobs.find(j => j.id === params.check_run_id);
+        assert.ok(
+          !read.steps.some(s => s.conclusion === "failure" || s.conclusion === "timed_out"),
+          "annotations are only needed when no step failed"
+        );
+        return read.annotations;
       }
       if (route === "issues") {
         assert.strictEqual(params.state, "all");
@@ -254,8 +288,7 @@ test("in a cancelled run, a cancelled job is just the cancellation", async () =>
   assert.deepStrictEqual(wrote, { created: [], commented: [], updated: [], warnings: [] });
 });
 
-// The 2026-11-05 nightly failed `Create release` on seven shards across two platforms, and
-// the 2026-11-03 one lost its runner during the same step.
+// The 2026-11-05 nightly failed `Create release` on seven shards across two platforms.
 test("shards failing a step before the tests are keyed by platform, so they accumulate", async () => {
   const wrote = await run({
     jobs: [
@@ -270,19 +303,44 @@ test("shards failing a step before the tests are keyed by platform, so they accu
   assert.doesNotMatch(wrote.created[0].body, /left no results behind/);
 });
 
-test("a job whose runner was lost names the step it was on", async () => {
+// Both shapes the jobs API has shown for such a job: the step it was on still in progress, or
+// no steps at all.
+test("lost runners share a key per platform, and say so instead of blaming the tests", async () => {
   const jobs = [
-    job("test (macos-15, 6)", "failure", [
-      ["Rust-related System information", "success"],
-      ["Create release", null, "in_progress"],
-      [MACOS_STEP, null, "pending"],
-    ]),
+    job(
+      "test (macos-15, 9)",
+      "failure",
+      [
+        ["Generate tests (non-Windows)", "success"],
+        [MACOS_STEP, null, "in_progress"],
+        ["Upload coverage", null, "pending"],
+      ],
+      RUNNER_LOST_ANNOTATIONS
+    ),
+    job("test (macos-15, 6)", "failure", [], RUNNER_LOST_ANNOTATIONS),
   ];
   const wrote = await run({ jobs });
   assert.deepStrictEqual(
     wrote.created.map(c => c.title),
-    ["nightly flake: test (macos-15) - Create release"]
+    ["nightly flake: test (macos-15) - runner lost"]
   );
+  assert.match(wrote.created[0].body, /`test \(macos-15, 9\)`, `test \(macos-15, 6\)`/);
+  assert.match(wrote.created[0].body, /annotation: "The hosted runner lost communication with the server\./);
+  assert.doesNotMatch(wrote.created[0].body, /left no results behind|capacity constraints/);
+});
+
+// The first job stopped in a step, and no annotation says why. The second is as the jobs API
+// lists a failed job some months on: without its steps, but still annotated.
+test("a job with no failed step is a failure of its platform unless GitHub says it lost the runner", async () => {
+  const jobs = [
+    job("test (macos-15, 9)", "failure", [[MACOS_STEP, null, "in_progress"]], [CAPACITY_NOTICE]),
+    job("test (macos-15, 4)", "failure", [], [
+      { annotation_level: "failure", message: "Process completed with exit code 1." },
+    ]),
+  ];
+  const wrote = await run({ jobs });
+  assert.deepStrictEqual(wrote.created.map(c => c.title), ["nightly flake: test (macos-15) - failure"]);
+  assert.doesNotMatch(wrote.created[0].body, /left no results behind/);
 });
 
 test("a failing test step keeps its shard, since that is where its log is", async () => {
@@ -325,7 +383,7 @@ test("a second run comments on the open issue and counts the occurrence", async 
     comments: { 10: [] },
   });
   assert.strictEqual(wrote.created.length, 0);
-  assert.strictEqual(wrote.commented.length, 1);
+  assert.deepStrictEqual(wrote.commented.map(c => c.body), [occurrence(RUN)]);
   assert.strictEqual(wrote.updated[0].title, "nightly flake: logger/JsonLogger.dfy (2x)");
 });
 
