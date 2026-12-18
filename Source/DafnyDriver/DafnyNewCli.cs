@@ -249,7 +249,7 @@ public static class DafnyNewCli {
   // System.CommandLine's help can show a hidden symbol only by unhiding it, and every command line this process
   // parses shares the symbols. So help unhides them only while it prints, under this lock, which the legacy /help
   // takes too. System.CommandLine's typo suggestions and completions don't, so they can see them unhidden.
-  internal static readonly object HelpLock = new();
+  internal static readonly Lock HelpLock = new();
 
   /// <summary>
   /// Shows help, and includes the hidden commands and options when <c>showHidden</c> holds.
