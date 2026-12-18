@@ -12,6 +12,7 @@ using Microsoft.Boogie;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
 using Xunit;
+using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
 
@@ -1480,6 +1481,22 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
       var documentItem = CreateTestDocument(source, "GetDafnyTypeInfiniteRecursion.dfy");
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       (await RequestCounterExamples(documentItem.Uri)).ToList();
+    }
+
+    [Fact]
+    public async Task CounterExamplesOfAFileWithAResolutionErrorAreEmpty() {
+      var documentItem = CreateTestDocument("method Foo() { x := 1; }", "CounterExamplesOfAFileWithAResolutionErrorAreEmpty.dfy");
+      await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
+      Assert.Empty(await RequestCounterExamples(documentItem.Uri).WaitAsync(TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
+    public async Task CounterExamplesAfterAParseErrorAreEmpty() {
+      var documentItem = CreateTestDocument("method Foo(x: int) { assert x == 1; }", "CounterExamplesAfterAParseErrorAreEmpty.dfy");
+      await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
+      Assert.NotEmpty(await RequestCounterExamples(documentItem.Uri));
+      ApplyChange(ref documentItem, new Range(0, 0, 0, 0), "{");
+      Assert.Empty(await RequestCounterExamples(documentItem.Uri).WaitAsync(TimeSpan.FromSeconds(30)));
     }
 
     public CounterExampleTest(ITestOutputHelper output) : base(output) {
