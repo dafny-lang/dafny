@@ -1,0 +1,1 @@
+Rust backend: zero-arity function values such as `print () => 1;` no longer fail to compile when printed.
