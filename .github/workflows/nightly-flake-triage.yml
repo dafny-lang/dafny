@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       actions: read     # read the run and its jobs, and download its artifacts
-      checks: read      # read the annotation that says a job's runner was lost
+      checks: read      # read the annotations that say why GitHub ended a job
       issues: write
       contents: read
     env:
