@@ -6,6 +6,7 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
@@ -34,11 +35,13 @@ namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
           var uri = request.TextDocument.Uri.ToUri();
           await projectManager.VerifyEverythingAsync(uri);
 
+          // After an internal error, some verifiables may never finish, so the counterexamples found so far are returned.
           var state = await projectManager.States.
-            Where(s => s.Status == CompilationStatus.InternalException || FinishedVerifyingUri(s, uri)).FirstOrDefaultAsync();
+            Where(s => s.Status == CompilationStatus.InternalException || FinishedVerifyingUri(s, uri)).FirstOrDefaultAsync().
+            ToTask(cancellationToken);
           if (state != null) {
             logger.LogDebug($"counter-example handler retrieved IDE state, " +
-                            $"canVerify count: {state.CanVerifyStates[uri].Count}, " +
+                            $"canVerify count: {state.GetVerificationResults(uri).Count}, " +
                             $"counterExample count: {state.Counterexamples.Count}");
             return new CounterExampleLoader(options, logger, state, request.CounterExampleDepth, cancellationToken).GetCounterExamples();
           }
