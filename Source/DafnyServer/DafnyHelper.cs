@@ -23,7 +23,6 @@ namespace Microsoft.Dafny {
     private readonly DafnyOptions options;
     private readonly ExecutionEngine engine;
     private string[] args;
-    private readonly CounterExampleProvider counterExampleProvider = new();
 
     public DafnyHelper(DafnyOptions options, ExecutionEngine engine, string[] args, string? fname, string source) {
       this.options = options;
@@ -105,27 +104,31 @@ namespace Microsoft.Dafny {
     }
 
     public async Task CounterExample() {
-      var listArgs = args.ToList();
-      listArgs.Add("/mv:" + counterExampleProvider.ModelBvd);
-      ServerUtils.ApplyArgs(listArgs.ToArray(), options);
+      ServerUtils.ApplyArgs(args, options);
+      var printer = (DafnyConsolePrinter)options.Printer;
+      var enhancedErrorMessages = options.EnhancedErrorMessages;
+      // Makes Boogie produce models, as /extractCounterexample does
+      options.EnhancedErrorMessages = 1;
       try {
         var dafnyProgram = await Parse();
         if (dafnyProgram != null && Resolve(dafnyProgram)) {
           foreach (var boogieProgram in Translate(dafnyProgram)) {
-            RemoveExistingModel();
+            printer.VerificationResults.Clear();
             BoogieOnce(boogieProgram.Item1, boogieProgram.Item2);
-            var model = counterExampleProvider.LoadCounterModel(options);
+            var models = printer.OrderedVerificationResults
+              .Where(entry => entry.Result.Outcome == VC.VcOutcome.Errors)
+              .SelectMany(entry => entry.Result.Counterexamples.Order(new CounterexampleComparer()))
+              .Select(counterexample => counterexample.Model)
+              .OfType<Model>();
+            var model = CounterExampleProvider.LoadCounterModel(options, models);
             await options.BaseOutputWriter.WriteLineAsync("COUNTEREXAMPLE_START " + ConvertToJson(model) + " COUNTEREXAMPLE_END");
           }
         }
       } catch (Exception e) {
         await options.BaseOutputWriter.WriteLineAsync("Error collection models: " + e.Message);
       }
-    }
-
-    private void RemoveExistingModel() {
-      if (File.Exists(counterExampleProvider.ModelBvd)) {
-        File.Delete(counterExampleProvider.ModelBvd);
+      finally {
+        options.EnhancedErrorMessages = enhancedErrorMessages;
       }
     }
 

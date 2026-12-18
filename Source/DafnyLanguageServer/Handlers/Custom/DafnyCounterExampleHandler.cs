@@ -33,7 +33,9 @@ namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
         var projectManager = await projects.GetProjectManager(request.TextDocument);
         if (projectManager != null) {
           var uri = request.TextDocument.Uri.ToUri();
-          await projectManager.VerifyEverythingAsync(uri);
+          if (!await projectManager.VerifyEverythingAsync(uri)) {
+            return new CounterExampleList();
+          }
 
           // After an internal error, some verifiables may never finish, so the counterexamples found so far are returned.
           var state = await projectManager.States.
