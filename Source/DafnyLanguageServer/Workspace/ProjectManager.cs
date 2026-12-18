@@ -316,12 +316,13 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
   /// </summary>
   public static bool GutterIconTesting = false;
 
-  public async Task VerifyEverythingAsync(Uri? uri) {
+  /// <returns>false if the program has errors, so nothing is verified</returns>
+  public async Task<bool> VerifyEverythingAsync(Uri? uri) {
     var compilation = Compilation;
     var resolution = await compilation.Resolution;
 
     if (resolution?.CanVerifies == null) {
-      return;
+      return false;
     }
 
     IReadOnlyList<ICanVerify> canVerifies;
@@ -368,6 +369,7 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
       // Wait for each task to try and run, so the order is respected.
       await compilation.VerifyLocation(canVerify);
     }
+    return true;
   }
 
   private static IEnumerable<FilePosition> GetChangedVerifiablesFromRanges(IReadOnlyList<ICanVerify> verifiables, IEnumerable<Location> changedRanges) {

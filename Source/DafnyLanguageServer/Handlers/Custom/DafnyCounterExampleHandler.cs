@@ -32,7 +32,9 @@ namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
         var projectManager = await projects.GetProjectManager(request.TextDocument);
         if (projectManager != null) {
           var uri = request.TextDocument.Uri.ToUri();
-          await projectManager.VerifyEverythingAsync(uri);
+          if (!await projectManager.VerifyEverythingAsync(uri)) {
+            return new CounterExampleList();
+          }
 
           var state = await projectManager.States.
             Where(s => FinishedVerifyingUri(s, uri)).FirstOrDefaultAsync();
