@@ -16,6 +16,12 @@ const TEST_STEP = /^Run integration tests/;
 // job was on as still in progress, or no steps at all.
 const RUNNER_LOST = /lost communication with the server/;
 
+// How GitHub annotates a job that a person cancelled, `forcefully` if the cancel was forced.
+const CANCELLED_BY_PERSON = /^The run was canceled (forcefully )?by @/;
+
+// Some annotations come in quotes already.
+const quoted = message => (/^".*"$/s.test(message) ? message : `"${message}"`);
+
 const marker = key => `<!-- nightly-flake-key: ${key} -->`;
 
 const runMarker = run_id => `<!-- nightly-flake-run: ${run_id} -->`;
@@ -45,12 +51,11 @@ function failingStepsOf(job) {
     .map(s => s.name);
 }
 
-async function runnerLostMessage({ github, context }, job) {
+async function failureAnnotations({ github, context }, job) {
   const annotations = await github.paginate(github.rest.checks.listAnnotations, {
     owner: context.repo.owner, repo: context.repo.repo, check_run_id: job.id, per_page: 100,
   });
-  const lost = annotations.find(a => RUNNER_LOST.test(a.message));
-  return lost && lost.message;
+  return annotations.filter(a => a.annotation_level === "failure").map(a => a.message);
 }
 
 // `test (macos-15, 6)` -> os and shard.
@@ -161,12 +166,9 @@ async function keysForRun({ github, context, core }, run_id) {
     owner, repo, run_id, attempt_number: 1, per_page: 100,
   });
 
-  // A job-level timeout reports as `cancelled` with no failed step, so in a run that failed
-  // anyway a cancelled job is the cause. In a run that was itself cancelled it is just that.
-  const triaged = ["failure", "timed_out"];
-  if (attempt.conclusion === "failure") {
-    triaged.push("cancelled");
-  }
+  // Not only people cancel: GitHub cancels a job no runner picked up, one past its timeout and
+  // one on a runner image in a brownout, and the last two leave the run cancelled too.
+  const triaged = ["failure", "timed_out", "cancelled"];
 
   const attemptWindow = {
     from: Date.parse(attempt.run_started_at),
@@ -183,10 +185,14 @@ async function keysForRun({ github, context, core }, run_id) {
     const shortName = job.name.split(" / ").pop();
     const tests = failedTestsFor({ core }, shortName, attemptWindow);
 
-    // One test can fail in several jobs, so collect jobs per key rather than overwriting.
+    // One test can fail in several jobs, so collect jobs, and their distinct notes, per key
+    // rather than overwriting.
     const add = (key, note = null) => {
-      const entry = keys.get(key) || { jobs: [], note };
+      const entry = keys.get(key) || { jobs: [], notes: new Set() };
       entry.jobs.push(`\`${shortName}\``);
+      if (note) {
+        entry.notes.add(note);
+      }
       keys.set(key, entry);
     };
 
@@ -196,16 +202,27 @@ async function keysForRun({ github, context, core }, run_id) {
         add(test);
       }
     } else if (job.conclusion === "cancelled") {
-      // Runner capacity, not this shard: the shard is dropped so the arbitrary set of shards
-      // that went unacquired on one night shares a key and accumulates.
-      add(`${platformOf(shortName)} - cancelled`);
+      // Filed only for a reason of GitHub's own: a job that a person cancelled says so, and one
+      // cancelled while it waited on another job says nothing.
+      const reasons = await failureAnnotations({ github, context }, job);
+      if (reasons.length === 0 || reasons.some(reason => CANCELLED_BY_PERSON.test(reason))) {
+        continue;
+      }
+      // Keyed by platform, as the shard is not known to be the cause: a job cancelled before its
+      // first step never got a runner. One cut off mid-step, as at its timeout, names the step.
+      const cutOff = (job.steps || []).find(s => s.conclusion === "cancelled");
+      add(
+        `${platformOf(shortName)} - cancelled` + (cutOff ? ` in ${cutOff.name}` : ""),
+        `GitHub's annotation: ${quoted(reasons[0])}`
+      );
     } else if (steps.length === 0) {
       // Keyed by platform to accumulate: with no step failed, neither the shard nor the step
       // the job was on is known to be the cause.
-      const lost = await runnerLostMessage({ github, context }, job);
+      const reasons = await failureAnnotations({ github, context }, job);
+      const lost = reasons.find(reason => RUNNER_LOST.test(reason));
       add(
         `${platformOf(shortName)} - ${lost ? "runner lost" : job.conclusion}`,
-        lost ? `A lost runner leaves no log. GitHub's annotation: "${lost}"` : null
+        lost ? `A lost runner leaves no log. GitHub's annotation: ${quoted(lost)}` : null
       );
     } else {
       // A step before the tests fails the same way on every shard it hits, so it is keyed by
@@ -283,10 +300,11 @@ module.exports = async ({ github, context, core }, run_id) => {
 
   const existing = await existingIssues({ github, context });
 
-  for (const [key, { jobs, note }] of keys) {
+  for (const [key, { jobs, notes }] of keys) {
     const body =
-      `Failed in ${jobs.join(", ")} during ${runUrl} (attempt 1).${note ? `\n\n${note}` : ""}\n\n` +
-      runMarker(run_id);
+      `Failed in ${jobs.join(", ")} during ${runUrl} (attempt 1).` +
+      [...notes].map(note => `\n\n${note}`).join("") +
+      `\n\n${runMarker(run_id)}`;
     const issue = existing.get(key);
 
     if (!issue) {

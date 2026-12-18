@@ -89,6 +89,25 @@ const RUNNER_LOST_ANNOTATIONS = [
   CAPACITY_NOTICE,
 ];
 
+// As GitHub annotated the cancelled jobs of the nightlies named below.
+const failure = message => ({ annotation_level: "failure", message });
+const NOT_ACQUIRED = failure(
+  "The job was not acquired by Runner of type hosted even after multiple attempts"
+);
+const BROWNOUT = failure(
+  '"This job failed because of a scheduled macOS 14 runner image brownout. macOS 14 runner ' +
+    "images will be retired on November 2, 2026. For migration options and the brownout " +
+    'schedule, see https://github.com/actions/runner-images/issues/13518"'
+);
+const TIMED_OUT = failure("The job has exceeded the maximum execution time of 2h0m0s");
+const OPERATION_CANCELED = failure("The operation was canceled.");
+// GitHub can list a warning before the reason, as it listed this one first on failed jobs in
+// spring 2026.
+const NODE_20_WARNING = {
+  annotation_level: "warning",
+  message: "Node.js 20 actions are deprecated. The following actions are running on Node.js 20 ...",
+};
+
 // Records what the script asked GitHub to write, and serves the reads from fixtures.
 function run({ jobs = [], issues = [], comments = {}, artifacts = {}, run_id = RUN, runConclusion = "failure" } = {}) {
   const wrote = { created: [], commented: [], updated: [], warnings: [] };
@@ -272,21 +291,22 @@ test("the fallback key names the earliest failing step, not a later consequence"
   );
 });
 
-// A job-level timeout is reported as `cancelled` with every step success or skipped, which is
-// how the 2026-11-04 nightly failed with no job marked failure at all.
+// The 2026-11-04 nightly failed with no job marked failure at all: no runner picked up four of
+// its macOS jobs, which GitHub cancelled without running a step.
 test("in a failed run, a cancelled job is recorded as the cause", async () => {
-  const jobs = [job("test (macos-15, 1)", "cancelled", [[MACOS_STEP, "success"]])];
+  const jobs = [job("test (macos-15, 1)", "cancelled", [], [NOT_ACQUIRED, CAPACITY_NOTICE])];
   const wrote = await run({ jobs, runConclusion: "failure" });
   assert.deepStrictEqual(
     wrote.created.map(c => c.title),
     ["nightly flake: test (macos-15) - cancelled"]
   );
+  assert.match(wrote.created[0].body, /annotation: "The job was not acquired by Runner/);
   assert.doesNotMatch(wrote.created[0].body, /left no results behind/);
 });
 
 test("cancelled shards of one platform share a key, since the cause is not the shard", async () => {
   const wrote = await run({
-    jobs: [1, 4, 8, 9].map(s => job(`test (macos-15, ${s})`, "cancelled", [[MACOS_STEP, "success"]])),
+    jobs: [1, 4, 8, 9].map(s => job(`test (macos-15, ${s})`, "cancelled", [], [NOT_ACQUIRED])),
     runConclusion: "failure",
   });
   assert.deepStrictEqual(
@@ -294,12 +314,71 @@ test("cancelled shards of one platform share a key, since the cause is not the s
     ["nightly flake: test (macos-15) - cancelled"]
   );
   assert.match(wrote.created[0].body, /macos-15, 1.*macos-15, 4.*macos-15, 8.*macos-15, 9/);
+  assert.strictEqual(wrote.created[0].body.match(/not acquired/g).length, 1);
 });
 
-test("in a cancelled run, a cancelled job is just the cancellation", async () => {
-  const jobs = [job("test (macos-15, 1)", "cancelled", [[MACOS_STEP, "success"]])];
+test("jobs on one key cancelled for different reasons have each reason quoted", async () => {
+  const wrote = await run({
+    jobs: [
+      job("test (macos-14, 1)", "cancelled", [], [NOT_ACQUIRED]),
+      job("test (macos-14, 4)", "cancelled", [], [BROWNOUT]),
+    ],
+  });
+  assert.match(wrote.created[0].body, /not acquired[^]*brownout/);
+});
+
+// On 2026-10-31 and 2026-11-01 a scheduled brownout of the macOS 14 image cancelled every
+// macOS 14 job before its first step, which left the run cancelled.
+test("in a cancelled run, a job cancelled before its first step is still recorded", async () => {
+  const jobs = [job("test (macos-14, 9)", "cancelled", [], [BROWNOUT])];
   const wrote = await run({ jobs, runConclusion: "cancelled" });
-  assert.deepStrictEqual(wrote, { created: [], commented: [], updated: [], warnings: [] });
+  assert.deepStrictEqual(
+    wrote.created.map(c => c.title),
+    ["nightly flake: test (macos-14) - cancelled"]
+  );
+  // GitHub's message comes in quotes already.
+  assert.match(wrote.created[0].body, /annotation: "This job failed because of a scheduled/);
+});
+
+// No job of the 2026-10-17 nightly failed: `test (macos-14, 1)` was still in `Create release` at
+// its two-hour timeout, so GitHub cancelled that step and the job, leaving the run cancelled.
+test("in a cancelled run, a job cut off mid-step is still recorded, naming the step", async () => {
+  const jobs = [
+    job("test (macos-14, 1)", "cancelled", [
+      ["Manually sync certs", "skipped"],
+      ["Create release", "cancelled"],
+      [MACOS_STEP, "skipped"],
+    ], [NODE_20_WARNING, TIMED_OUT, OPERATION_CANCELED]),
+  ];
+  const wrote = await run({ jobs, runConclusion: "cancelled" });
+  assert.deepStrictEqual(
+    wrote.created.map(c => c.title),
+    ["nightly flake: test (macos-14) - cancelled in Create release"]
+  );
+  assert.match(wrote.created[0].body, /annotation: "The job has exceeded the maximum execution/);
+  assert.doesNotMatch(wrote.created[0].body, /operation was canceled|Node\.js 20/);
+});
+
+// A person's cancel annotates the jobs it stops, running as on boogie-org/boogie's run
+// 45821117916, or queued as in a dafny fork's forced cancel, run 46504299183. A job still waiting
+// on another gets no annotation, like boogie's `Publish release` in that run.
+test("jobs a person cancelled, and jobs still waiting on another, are not filed", async () => {
+  const jobs = [
+    job("test (ubuntu-24.04, 3)", "cancelled", [["Create release", "cancelled"]], [
+      failure("The run was canceled by @someone."),
+      OPERATION_CANCELED,
+    ]),
+    job("test (windows-2022, 7)", "cancelled", [], [
+      failure("The run was canceled forcefully by @someone."),
+    ]),
+    job("test-coverage-analysis", "cancelled"),
+    job("test (windows-2022, 6)", "failure", [["Create release", "failure"]]),
+  ];
+  const wrote = await run({ jobs, runConclusion: "cancelled" });
+  assert.deepStrictEqual(
+    wrote.created.map(c => c.title),
+    ["nightly flake: test (windows-2022) - Create release"]
+  );
 });
 
 // The 2026-11-05 nightly failed `Create release` on seven shards across two platforms.
@@ -362,7 +441,7 @@ test("a failing test step keeps its shard, since that is where its log is", asyn
   assert.match(wrote.created[0].title, /test \(windows-2022, 6\) - Run integration tests/);
 });
 
-test("a job that timed out is triaged like one that failed", async () => {
+test("a job concluded `timed_out` is triaged like one that failed", async () => {
   const jobs = [job("test (windows-2022, 6)", "timed_out", [[WINDOWS_STEP, "timed_out"]])];
   const wrote = await run({ jobs, artifacts: jsonLoggerFailed });
   assert.deepStrictEqual(
