@@ -40,7 +40,6 @@ public record DafnyCodeActionEdit(DafnyRange Range, string Replacement = "") {
 
 
 public delegate List<DafnyAction> ActionSignature(TokenRange range);
-public delegate bool TokenPredicate(IOrigin token);
 
 public record DafnyAction(string Title, IReadOnlyList<DafnyCodeActionEdit> Edits);
 
@@ -85,32 +84,6 @@ public static class ErrorRegistry {
       return new TokenRange(range.StartToken.Prev, range.EndToken);
     }
     return range;
-  }
-
-  public static TokenRange ExpandStart(TokenRange range, TokenPredicate pred, bool include) {
-    var t = range.StartToken;
-    Token? p = null;
-    while (!pred(t)) {
-      p = t;
-      t = t.Prev;
-      if (t == null) {
-        return range;
-      }
-    }
-    return new TokenRange(include ? t : p ?? t, range.EndToken);
-  }
-
-  public static TokenRange ExpandEnd(TokenRange range, TokenPredicate pred, bool include) {
-    var t = range.EndToken;
-    Token? p = null;
-    while (!pred(t)) {
-      p = t;
-      t = t.Prev;
-      if (t == null) {
-        return range;
-      }
-    }
-    return new TokenRange(range.StartToken, include ? t : p);
   }
 
   public static ActionSignature Replacements(IEnumerable<(string NewContent, string Title)> replacements) {
