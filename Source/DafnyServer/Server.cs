@@ -229,6 +229,10 @@ namespace Microsoft.Dafny {
         Interaction.Eom(outputWriter, Interaction.FAILURE, ex, "[FATAL]");
         running = false;
       }
+      finally {
+        // The printer records every verification result, which the session would otherwise keep
+        ((DafnyConsolePrinter)options.Printer).VerificationResults.Clear();
+      }
     }
 
     VerificationTask ReadVerificationTask(bool inputIsPlaintext) {
