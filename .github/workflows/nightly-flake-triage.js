@@ -12,6 +12,10 @@ const RESULTS_DIR = "test-results";
 // Distinguishes a job that failed before testing from one whose tests failed silently.
 const TEST_STEP = /^Run integration tests/;
 
+// GitHub says it lost a job's runner only in an annotation. The jobs API may show the step the
+// job was on as still in progress, or no steps at all.
+const RUNNER_LOST = /lost communication with the server/;
+
 const marker = key => `<!-- nightly-flake-key: ${key} -->`;
 
 const runMarker = run_id => `<!-- nightly-flake-run: ${run_id} -->`;
@@ -36,14 +40,17 @@ function keyFromTitle(title) {
 }
 
 function failingStepsOf(job) {
-  const steps = job.steps || [];
-  const failed = steps.filter(s => s.conclusion === "failure" || s.conclusion === "timed_out");
-  if (failed.length > 0) {
-    return failed.map(s => s.name);
-  }
-  // A job whose runner is lost leaves its current step in_progress and the rest pending, so
-  // nothing is marked failed and the step it was on is the only name available.
-  return steps.filter(s => s.status === "in_progress").map(s => s.name);
+  return (job.steps || [])
+    .filter(s => s.conclusion === "failure" || s.conclusion === "timed_out")
+    .map(s => s.name);
+}
+
+async function runnerLostMessage({ github, context }, job) {
+  const annotations = await github.paginate(github.rest.checks.listAnnotations, {
+    owner: context.repo.owner, repo: context.repo.repo, check_run_id: job.id, per_page: 100,
+  });
+  const lost = annotations.find(a => RUNNER_LOST.test(a.message));
+  return lost && lost.message;
 }
 
 // `test (macos-15, 6)` -> os and shard.
@@ -116,21 +123,18 @@ function trxStartedAt(xml) {
 // console output is not.
 function failedTestsFor({ core }, shortJobName, attemptWindow) {
   const dirs = artifactDirsFor(shortJobName, core);
-  let results = dirs
-    .flatMap(dir => trxFilesUnder(path.join(RESULTS_DIR, dir)))
-    .map(file => fs.readFileSync(file, "utf8"));
+  const files = dirs.flatMap(dir => trxFilesUnder(path.join(RESULTS_DIR, dir)));
 
   // A re-run uploads a second artifact under the same name, so one shard's directory can
-  // hold a .trx per attempt. Only then is the window needed to drop the later attempt's.
-  if (results.length > 1) {
-    const ofAttempt = results.filter(xml => {
+  // hold a later attempt's .trx, beside attempt 1's or alone.
+  const results = files
+    .map(file => fs.readFileSync(file, "utf8"))
+    .filter(xml => {
       const started = trxStartedAt(xml);
       return !(started > attemptWindow.until) && !(started < attemptWindow.from);
     });
-    if (ofAttempt.length > 0) {
-      core.info(`${shortJobName}: ${results.length} .trx file(s), ${ofAttempt.length} from attempt 1`);
-      results = ofAttempt;
-    }
+  if (results.length < files.length) {
+    core.info(`${shortJobName}: ${files.length} .trx file(s), ${results.length} from attempt 1`);
   }
 
   const failed = new Set();
@@ -180,29 +184,42 @@ async function keysForRun({ github, context, core }, run_id) {
     const tests = failedTestsFor({ core }, shortName, attemptWindow);
 
     // One test can fail in several jobs, so collect jobs per key rather than overwriting.
-    const add = (key, unexplained) => {
-      const entry = keys.get(key) || { jobs: [], unexplained: false };
+    const add = (key, note = null) => {
+      const entry = keys.get(key) || { jobs: [], note };
       entry.jobs.push(`\`${shortName}\``);
-      entry.unexplained = entry.unexplained || unexplained;
       keys.set(key, entry);
     };
 
     if (tests.length > 0) {
       // No step: the failing step may be a later one that did not cause the test failure.
       for (const test of tests) {
-        add(test, false);
+        add(test);
       }
     } else if (job.conclusion === "cancelled") {
       // Runner capacity, not this shard: the shard is dropped so the arbitrary set of shards
       // that went unacquired on one night shares a key and accumulates.
-      add(`${platformOf(shortName)} - cancelled`, false);
+      add(`${platformOf(shortName)} - cancelled`);
+    } else if (steps.length === 0) {
+      // Keyed by platform to accumulate: with no step failed, neither the shard nor the step
+      // the job was on is known to be the cause.
+      const lost = await runnerLostMessage({ github, context }, job);
+      add(
+        `${platformOf(shortName)} - ${lost ? "runner lost" : job.conclusion}`,
+        lost ? `A lost runner leaves no log. GitHub's annotation: "${lost}"` : null
+      );
     } else {
       // A step before the tests fails the same way on every shard it hits, so it is keyed by
       // platform to accumulate; a failing test step keeps its shard, which is where its log
       // is, and is flagged so the issue says the tests named no failure.
       const duringTests = steps.some(s => TEST_STEP.test(s));
       const scope = duringTests ? shortName : platformOf(shortName);
-      add(`${scope} - ${steps[0] || job.conclusion}`, duringTests);
+      add(
+        `${scope} - ${steps[0]}`,
+        duringTests
+          ? "The tests failed but left no results behind, so the failing test is not named " +
+            "here; see the job log for that run."
+          : null
+      );
     }
   }
 
@@ -266,13 +283,10 @@ module.exports = async ({ github, context, core }, run_id) => {
 
   const existing = await existingIssues({ github, context });
 
-  for (const [key, { jobs, unexplained }] of keys) {
-    const note = unexplained
-      ? "\n\nThe tests failed but left no results behind, so the failing test is not named " +
-        "here; see the job log for that run."
-      : "";
+  for (const [key, { jobs, note }] of keys) {
     const body =
-      `Failed in ${jobs.join(", ")} during ${runUrl} (attempt 1).${note}\n\n` + runMarker(run_id);
+      `Failed in ${jobs.join(", ")} during ${runUrl} (attempt 1).${note ? `\n\n${note}` : ""}\n\n` +
+      runMarker(run_id);
     const issue = existing.get(key);
 
     if (!issue) {
@@ -281,8 +295,8 @@ module.exports = async ({ github, context, core }, run_id) => {
         title: titleFor(key, 1),
         body:
           `${body}\n\n` +
-          `Filed automatically: the name above comes from the run's test results, which are ` +
-          `deleted after 90 days.\n\n` +
+          `Filed automatically from the run, whose logs and test results are deleted after ` +
+          `90 days.\n\n` +
           `Further occurrences are added as comments and counted in the title. Closing this as ` +
           `"not planned" stops it being reopened; closing it as completed does not, so a ` +
           `recurrence after a fix still surfaces.\n\n` +
