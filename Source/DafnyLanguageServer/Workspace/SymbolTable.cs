@@ -26,7 +26,7 @@ public class SymbolTable {
           logger.LogError($"Value of type {r.GetType()} returned a null for ${nameof(IHasReferences.GetReferences)}");
           usages = Array.Empty<Reference>();
         }
-        return usages.Where(d => d.Referred != null);
+        return usages;
       }).ToList();
 
     var definitions = visited.OfType<IHasNavigationToken>();
@@ -46,7 +46,12 @@ public class SymbolTable {
   }
 
   private SymbolTable(IReadOnlyList<Reference> references, IReadOnlyList<IHasNavigationToken> hasNavigationTokens) {
-    var safeReferences = references.Where(k => k.Referer.Uri != null).ToImmutableList();
+    var safeReferences = new List<(TokenRange Referer, IHasNavigationToken Referred)>();
+    foreach (var (referer, referred) in references) {
+      if (referred != null && referer.Uri != null) {
+        safeReferences.Add((referer, referred));
+      }
+    }
 
     var referencesAsKeyValuePairs = safeReferences.Select(k => KeyValuePair.Create(k.Referer, k.Referred));
     ReferenceToNode = referencesAsKeyValuePairs.DistinctBy(pair => pair.Key).ToImmutableDictionary();

@@ -15,8 +15,8 @@ public class LeastLemma : ExtremeLemma {
     [Captured] Specification<FrameExpression> mod,
     List<AttributedExpression> ens,
     Specification<Expression> decreases,
-    BlockStmt body,
-    Attributes attributes, IOrigin signatureEllipsis)
+    BlockStmt? body,
+    Attributes? attributes, IOrigin? signatureEllipsis)
     : base(origin, nameNode, hasStaticKeyword, typeOfK, typeArgs, ins, outs, req, reads, mod, ens, decreases, body, attributes, signatureEllipsis) {
     Contract.Requires(origin != null);
     Contract.Requires(nameNode != null);
