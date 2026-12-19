@@ -16,7 +16,7 @@ public class GreatestLemma : ExtremeLemma {
     [Captured] Specification<FrameExpression> mod,
     List<AttributedExpression> ens,
     Specification<Expression> decreases,
-    BlockStmt body,
+    BlockStmt? body,
     Attributes? attributes, IOrigin? signatureEllipsis)
     : base(origin, nameNode, hasStaticKeyword, typeOfK, typeArgs, ins, outs, req, reads, mod, ens, decreases, body, attributes, signatureEllipsis) {
     Contract.Requires(origin != null);

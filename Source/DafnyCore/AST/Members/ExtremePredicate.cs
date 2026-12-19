@@ -23,7 +23,7 @@ public abstract class ExtremePredicate : Function {
   protected ExtremePredicate(IOrigin origin, Name nameNode, bool hasStaticKeyword, bool isOpaque, KType typeOfK,
     List<TypeParameter> typeArgs, List<Formal> ins, Formal? result,
     List<AttributedExpression> req, Specification<FrameExpression> reads, List<AttributedExpression> ens,
-    Expression body, Attributes? attributes, IOrigin? signatureEllipsis)
+    Expression? body, Attributes? attributes, IOrigin? signatureEllipsis)
     : base(origin, nameNode, hasStaticKeyword, true, isOpaque, typeArgs, ins, result, Type.Bool,
       req, reads, ens, new Specification<Expression>([], null), body, null,
       null, attributes, signatureEllipsis) {

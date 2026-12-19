@@ -1,0 +1,3 @@
+inputFormatOptionalParts.dfy(6,2): Warning: this loop has no body
+
+Dafny program verifier did not attempt verification
