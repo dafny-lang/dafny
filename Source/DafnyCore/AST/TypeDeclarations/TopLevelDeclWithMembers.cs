@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using Microsoft.Dafny.Auditor;
@@ -11,7 +12,7 @@ public abstract class TopLevelDeclWithMembers : TopLevelDecl, IHasSymbolChildren
   public List<MemberDecl> Members;
 
   // TODO remove this and instead clone the AST after parsing.
-  public ImmutableList<MemberDecl>? MembersBeforeResolution;
+  public ImmutableList<MemberDecl> MembersBeforeResolution;
 
   // The following fields keep track of parent traits
   public List<MemberDecl> InheritedMembers = [];  // these are instance members declared in parent traits
@@ -91,6 +92,7 @@ public abstract class TopLevelDeclWithMembers : TopLevelDecl, IHasSymbolChildren
     SetMembersBeforeResolution();
   }
 
+  [MemberNotNull(nameof(MembersBeforeResolution))]
   public void SetMembersBeforeResolution() {
     MembersBeforeResolution = Members.ToImmutableList();
   }
