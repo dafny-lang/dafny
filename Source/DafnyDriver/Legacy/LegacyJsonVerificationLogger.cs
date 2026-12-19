@@ -70,7 +70,7 @@ public class LegacyJsonVerificationLogger : IDisposable, IAsyncDisposable {
       ["name"] = impl.Name,
       ["outcome"] = SerializeOutcome(verificationResult.Outcome),
       ["runTime"] = SerializeTimeSpan(verificationResult.RunTime),
-      ["resourceCount"] = verificationResult.VCResults.Sum(r => (long)r.ResourceCount),
+      ["resourceCount"] = verificationResult.ResourceCount,
       ["vcResults"] = new JsonArray(verificationResult.VCResults.OrderBy(r => r.VCNum).Select(r => SerializeVcResult(potentialDependencies, r)).ToArray())
     };
     if (potentialDependencies is not null) {
