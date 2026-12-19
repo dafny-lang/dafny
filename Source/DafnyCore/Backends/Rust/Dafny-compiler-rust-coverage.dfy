@@ -309,6 +309,7 @@ Back to normal
     AssertCoverage(BinaryOp(">>=", x, y, bnf).printingInfo == PrecedenceAssociativity(110, RightToLeft));
     AssertCoverage(BinaryOp("?!?", x, y, bnf).printingInfo == PrecedenceAssociativity(0, RequiresParentheses));
     AssertCoverage(Break(None).printingInfo == UnknownPrecedence());
+    AssertEq(BinaryOp("<", TypeAscription(x, USIZE), y, bnf).ToString(""), "(x as usize) < y");
   }
 
   method TestNoExtraSemicolonAfter() {

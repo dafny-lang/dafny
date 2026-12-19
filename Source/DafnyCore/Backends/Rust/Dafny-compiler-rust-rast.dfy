@@ -858,7 +858,7 @@ module RAST
       if TMetaData? then display.Expand() else this
     }
     predicate EndsWithNameThatCanAcceptGenerics() {
-      || U8? || U16? || U32? || U64? || U128? || I8? || I16? || I32? || I64? || I128?
+      || U8? || U16? || U32? || U64? || U128? || I8? || I16? || I32? || I64? || I128? || USIZE?
       || TIdentifier? || TypeFromPath?
       || (Borrowed? && underlying.EndsWithNameThatCanAcceptGenerics())
       || (BorrowedMut? && underlying.EndsWithNameThatCanAcceptGenerics())
@@ -1716,28 +1716,16 @@ module RAST
           match op2 {
             case "*" | "/" | "%" => PrecedenceAssociativity(20, LeftToRight)
             case "+" | "-" => PrecedenceAssociativity(30, LeftToRight)
-            case "<<" | ">>" =>
-              // x as u16 << 6 is parsed as x as u16<... and expect a generic argument
-              if op2 == "<<" && left.EndsWithTypeThatCanAcceptGenericsWhenPrinting() then
-                PrecedenceAssociativity(9, LeftToRight)
-              else
-                PrecedenceAssociativity(40, LeftToRight)
+            case "<<" | ">>" => PrecedenceAssociativity(40, LeftToRight)
             case "&" => PrecedenceAssociativity(50, LeftToRight)
             case "^" => PrecedenceAssociativity(60, LeftToRight)
             case "|" => PrecedenceAssociativity(70, LeftToRight)
-            case "==" | "!=" | "<" | ">" | "<=" | ">=" =>
-              if (op2 == "<" || op2 == "<=") && left.EndsWithTypeThatCanAcceptGenericsWhenPrinting() then
-                PrecedenceAssociativity(9, LeftToRight)
-              else
-                PrecedenceAssociativity(80, RequiresParentheses)
+            case "==" | "!=" | "<" | ">" | "<=" | ">=" => PrecedenceAssociativity(80, RequiresParentheses)
             case "&&" => PrecedenceAssociativity(90, LeftToRight)
             case "||" => PrecedenceAssociativity(100, LeftToRight)
             case ".." | "..=" => PrecedenceAssociativity(110, RequiresParentheses)
             case "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" =>
-              if op2 == "<<=" && left.TypeAscription? && left.tpe.EndsWithNameThatCanAcceptGenerics() then
-                PrecedenceAssociativity(9, LeftToRight)
-              else
-                PrecedenceAssociativity(110, RightToLeft)
+              PrecedenceAssociativity(110, RightToLeft)
             case "=>" => // Not a Rust operation, used in the map macro syntax
               PrecedenceAssociativity(120, RightToLeft)
             case _ => PrecedenceAssociativity(0, RequiresParentheses)
@@ -1748,6 +1736,8 @@ module RAST
 
     predicate LeftRequiresParentheses(left: Expr) {
       printingInfo.NeedParenthesesForLeft(left.printingInfo)
+      // rustc reads `x as u16 < y` and `x as u16 << y` as generic arguments of u16; `x as u16 <= y` is fine
+      || (BinaryOp? && (op2 == "<" || op2 == "<<") && left.EndsWithTypeThatCanAcceptGenericsWhenPrinting())
     }
     function LeftParentheses(left: Expr): (string, string) {
       if LeftRequiresParentheses(left) then

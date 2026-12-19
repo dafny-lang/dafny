@@ -108,6 +108,9 @@ method TestU32() {
   expect x32 * 3 == m32;
   expect x32 as bv32 >> s32 as bv32 == s32 as bv32;
   expect x32 as bv32 << o32 as bv32 == t32 as bv32;
+  // The Rust printer keeps the parentheses of << and < inside % and != when their left operand ends in a cast (`x32 as u32 | 1 as u32`)
+  expect ((x32 as bv32 | 1) << 18) % (y32 as bv32 | 1) == 4;
+  expect ((x32 as bv32 | 1) < y32 as bv32) != (s32 < o32);
   print "operators(u32) ";
 }
 
