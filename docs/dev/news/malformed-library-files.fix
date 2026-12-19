@@ -1,0 +1,1 @@
+Dafny reports a malformed .doo manifest, such as one with an unknown key or without its options, and a translation record without `options_by_module`, instead of crashing. A manifest or record without one of its versions is malformed too.

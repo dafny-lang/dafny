@@ -1,5 +1,6 @@
 using DafnyCore.Generic;
 using DafnyCore.Options;
+using Tomlyn;
 
 namespace DafnyCore.Test;
 
@@ -33,5 +34,13 @@ public class TranslationRecordTest {
       python-module-name = "SomeNestedModule"
 
       """.ReplaceLineEndings("\n"), writer.ToString());
+  }
+
+  [Theory]
+  [InlineData("dafny_version = \"4.11.1.0\"\n[options_by_module]\n")]
+  [InlineData("file_format_version = \"1.0\"\n[options_by_module]\n")]
+  [InlineData("file_format_version = \"1.0\"\ndafny_version = \"4.11.1.0\"\n")]
+  public void MissingEntries(string record) {
+    Assert.Throws<TomlException>(() => TomlUtil.Read<TranslationRecord>(record));
   }
 }

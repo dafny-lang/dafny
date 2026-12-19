@@ -32,6 +32,14 @@ public class DooFileTest {
     Assert.Throws<TomlException>(() => DooFile.ManifestData.Read(new StringReader(source)));
   }
 
+  [Theory]
+  [InlineData("dafny_version = \"4.11.1.0\"\n[options]\n")]
+  [InlineData("doo_file_version = \"1.0\"\n[options]\n")]
+  [InlineData("doo_file_version = \"1.0\"\ndafny_version = \"4.11.1.0\"\n")]
+  public void MissingManifestEntries(string manifest) {
+    Assert.Throws<TomlException>(() => DooFile.ManifestData.Read(new StringReader(manifest)));
+  }
+
   [Fact]
   public void ManifestLeavesOutAnEmptyList() {
     var options = DafnyOptions.CreateUsingOldParser(TextWriter.Null);
