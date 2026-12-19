@@ -1,8 +1,8 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using Microsoft.Boogie;
 using Microsoft.Dafny;
@@ -20,7 +20,8 @@ public static class InliningTranslator {
   /// Take an unresolved <param name="dafnyProgram"></param> and translate it to Boogie while enabling inlining.
   /// Return false if encountered any errors along the way
   /// </summary>
-  public static bool TranslateForFutureInlining(Program dafnyProgram, DafnyOptions options, out Microsoft.Boogie.Program boogieProgram) {
+  public static bool TranslateForFutureInlining(Program dafnyProgram, DafnyOptions options,
+    [NotNullWhen(true)] out Microsoft.Boogie.Program? boogieProgram) {
     boogieProgram = null;
     // Substitute all :testInline-annotated functions with function-by-methods and remove all opaque attributes
     new AddByMethodRewriter(new ConsoleErrorReporter(options), ShouldProcessForInlining).PreResolve(dafnyProgram);
@@ -61,7 +62,7 @@ public static class InliningTranslator {
       program.AddTopLevelDeclarations(p.TopLevelDeclarations);
     }
     // Remove duplicates:
-    var declarations = new Dictionary<string, HashSet<string/*?*/>>();
+    var declarations = new Dictionary<string, HashSet<string?>>();
     var toRemove = new List<Microsoft.Boogie.Declaration>();
     foreach (var declaration in program.TopLevelDeclarations) {
       var typeName = declaration.GetType().Name;
@@ -88,7 +89,7 @@ public static class InliningTranslator {
       return base.Visit(node);
     }
 
-    private QKeyValue RemoveIdAttribute(QKeyValue attributes, string attributeName) {
+    private QKeyValue? RemoveIdAttribute(QKeyValue? attributes, string attributeName) {
       if (attributes == null) {
         return null;
       }

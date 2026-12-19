@@ -785,5 +785,54 @@ module M {
       Assert.False(first.Failed);
     }
 
+    [Fact]
+    public async Task ModuleWithoutDefaultExportSet() {
+      // The testing module can import neither N nor N.C, although M imports N`E, and P's default export set hides p
+      var source = @"
+module N {
+  export E provides f, h, C
+  method {:testEntry} f(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  function h(): int { 0 }
+  module C {
+    method {:testEntry} g(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+}
+module P {
+  export provides q
+  method {:testEntry} p(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  method q() {}
+}
+module M {
+  import N`E
+  method {:testEntry} m(b: bool) returns (r: int) ensures r != N.h() { r := if b then 1 else 2; }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var modifications = new Modifications(options);
+      var lines = await TestGenerator.GetTestClassForProgram(new StringReader(source), null, options,
+        cache: modifications).ToListAsync();
+      Assert.False(modifications.Failed);
+      Assert.Equal(["import P", "import M"], lines.Where(line => line.StartsWith("import")));
+      Assert.Contains(lines, line => line.Contains("M.m("));
+      Assert.DoesNotContain(lines, line => line.Contains("N.") || line.Contains("P.p("));
+    }
+
+    [Fact]
+    public async Task NewtypeWithoutConstraint() {
+      var source = @"
+module M {
+  newtype T = seq<int>
+  method {:testEntry} m(t: T) returns (r: int) {
+    if |t| > 0 { r := 1; } else { r := 0; }
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.NotEmpty(methods);
+      Assert.All(methods, method => Assert.DoesNotContain("expect", method.ToString()));
+    }
+
   }
 }

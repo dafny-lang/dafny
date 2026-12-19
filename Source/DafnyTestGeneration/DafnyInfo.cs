@@ -1,8 +1,8 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Dafny;
@@ -31,6 +31,8 @@ namespace DafnyTestGeneration {
     private readonly Dictionary<string, (IVariable variable, Expression expr)> conditionForType = new();
     // list of top level scopes accessible from the testing module
     private readonly List<VisibilityScope> scopes;
+    // the top-level modules without a default export set, which the testing module can't import
+    private readonly HashSet<ModuleDefinition> unimportableModules;
     public bool SetNonZeroExitCode = false;
 
     public DafnyInfo(Program program) {
@@ -50,10 +52,11 @@ namespace DafnyTestGeneration {
       subsetToSuperset["_System.object"] = new(
         [],
         new UserDefinedType(new Token(), "object", []));
-      scopes = program.DefaultModuleDef.TopLevelDecls?
-        .OfType<LiteralModuleDecl>()
-        .Select(declaration =>
-          declaration.DefaultExport.VisibilityScope).ToList() ?? [];
+      var topLevelModules = program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>().ToList();
+      scopes = topLevelModules.Select(module => module.DefaultExport).OfType<ModuleSignature>()
+        .Select(signature => signature.VisibilityScope).ToList();
+      unimportableModules = topLevelModules.Where(module => module.DefaultExport == null)
+        .Select(module => module.ModuleDef).ToHashSet();
       var visitor = new DafnyInfoExtractor(this);
       visitor.Visit(program);
     }
@@ -90,7 +93,7 @@ namespace DafnyTestGeneration {
 
     public List<TypeParameter> GetTypeArgsWithParents(string callable) {
       List<TypeParameter> result = [];
-      TopLevelDecl/*?*/ clazz;
+      TopLevelDecl clazz;
       if (methods.ContainsKey(callable)) {
         result.AddRange(methods[callable].TypeArgs);
         clazz = methods[callable].EnclosingClass;
@@ -149,15 +152,23 @@ namespace DafnyTestGeneration {
 
     public bool IsAccessible(string callable) {
       if (methods.ContainsKey(callable)) {
-        return scopes.Any(scope => methods[callable].IsVisibleInScope(scope));
+        return IsAccessible(methods[callable]);
       }
       if (functions.ContainsKey(callable)) {
-        return scopes.Any(scope => functions[callable].IsVisibleInScope(scope));
+        return IsAccessible(functions[callable]);
       }
       return false;
     }
 
-    public string/*?*/ GetWitnessForType(Type type) {
+    private bool IsAccessible(MemberDecl member) {
+      var module = member.EnclosingClass.EnclosingModuleDefinition;
+      while (module.EnclosingModule is { IsDefaultModule: false } enclosingModule) {
+        module = enclosingModule;
+      }
+      return !unimportableModules.Contains(module) && scopes.Any(member.IsVisibleInScope);
+    }
+
+    public string? GetWitnessForType(Type type) {
       if (type is not UserDefinedType userDefinedType ||
           !witnessForType.ContainsKey(userDefinedType.Name)) {
         return null;
@@ -167,7 +178,7 @@ namespace DafnyTestGeneration {
         "").CloneExpr(witnessForType[userDefinedType.Name]));
     }
 
-    public Type/*?*/ GetSupersetType(Type type) {
+    public Type? GetSupersetType(Type? type) {
       if (type is not UserDefinedType userDefinedType ||
           !subsetToSuperset.ContainsKey(userDefinedType.Name)) {
         return null;
@@ -195,20 +206,20 @@ namespace DafnyTestGeneration {
         }
         return methods[callableName].Ens.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
       if (functions.ContainsKey(callableName)) {
         for (int i = 0; i < functions[callableName].Ins.Count; i++) {
           subst[functions[callableName].Ins[i]] = ins[i];
         }
 
-        if (functions[callableName].Result != null) {
-          subst[functions[callableName].Result] = outs[0];
+        if (functions[callableName].Result is { } result) {
+          subst[result] = outs[0];
         }
 
         return functions[callableName].Ens.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
 
       Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callableName}");
@@ -225,7 +236,7 @@ namespace DafnyTestGeneration {
         }
         return methods[callableName].Req.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
       if (functions.ContainsKey(callableName)) {
         for (int i = 0; i < functions[callableName].Ins.Count; i++) {
@@ -233,7 +244,7 @@ namespace DafnyTestGeneration {
         }
         return functions[callableName].Req.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
 
       Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callableName}");
@@ -242,7 +253,7 @@ namespace DafnyTestGeneration {
       return new List<Expression>();
     }
 
-    public Expression/*?*/ GetTypeCondition(Type type, string name) {
+    public Expression? GetTypeCondition(Type type, string name) {
       if (type is not UserDefinedType userDefinedType ||
           !conditionForType.ContainsKey(userDefinedType.Name)) {
         return null;
@@ -253,7 +264,7 @@ namespace DafnyTestGeneration {
       return new ClonerWithSubstitution(this, subst, name).CloneValidOrNull(condition);
     }
 
-    public List<(string name, Type type, bool mutable, string/*?*/ defValue)> GetNonGhostFields(UserDefinedType/*?*/ type) {
+    public List<(string name, Type type, bool mutable, string? defValue)> GetNonGhostFields(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
         Options.ErrorWriter.WriteLine(
             $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
@@ -264,9 +275,9 @@ namespace DafnyTestGeneration {
 
       var relevantFields = classes[type.Name].Members.Union(classes[type.Name].InheritedMembers).OfType<Field>()
         .Where(field => !field.IsGhost);
-      var result = new List<(string name, Type type, bool mutable, string defValue)>();
+      var result = new List<(string name, Type type, bool mutable, string? defValue)>();
       foreach (var field in relevantFields) {
-        string/*?*/ defValue = null;
+        string? defValue = null;
         if (field is ConstantField constantField && constantField.Rhs != null) {
           var defExpression = new ClonerWithSubstitution(
             this,
@@ -285,7 +296,7 @@ namespace DafnyTestGeneration {
       return result;
     }
 
-    public bool IsTrait(UserDefinedType/*?*/ type) {
+    public bool IsTrait(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
         Options.ErrorWriter.WriteLine(
             $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
@@ -296,14 +307,14 @@ namespace DafnyTestGeneration {
       return classes[type.Name] is TraitDecl;
     }
 
-    public bool IsClassType(UserDefinedType/*?*/ type) {
+    public bool IsClassType([NotNullWhen(true)] UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
         return false;
       }
       return true;
     }
 
-    public bool IsExtern(UserDefinedType/*?*/ type) {
+    public bool IsExtern(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
         Options.ErrorWriter.WriteLine(
             $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
@@ -314,7 +325,7 @@ namespace DafnyTestGeneration {
       return classes[type.Name].IsExtern(Options, out _, out _);
     }
 
-    public Constructor/*?*/ GetConstructor(UserDefinedType/*?*/ type) {
+    public Constructor? GetConstructor(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
         Options.ErrorWriter.WriteLine(
             $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
@@ -324,7 +335,7 @@ namespace DafnyTestGeneration {
       }
       return classes[type.Name].Members.OfType<Constructor>()
         .OrderBy(constructor => constructor.Ins.Count)
-        .FirstOrDefault((Constructor/*?*/)null);
+        .FirstOrDefault((Constructor?)null);
     }
 
     /// <summary>
@@ -359,7 +370,7 @@ namespace DafnyTestGeneration {
       }
 
       private void VisitUserDefinedTypeDeclaration(string newTypeName,
-        Type baseType, Expression/*?*/ witness, List<TypeParameter> typeArgs) {
+        Type baseType, Expression? witness, List<TypeParameter> typeArgs) {
         if (witness != null) {
           info.witnessForType[newTypeName] = witness;
           if (info.Options.Verbose) {
@@ -389,7 +400,9 @@ namespace DafnyTestGeneration {
         while (type is InferredTypeProxy inferred) {
           type = inferred.T;
         }
-        info.conditionForType[name] = new(newType.Var, newType.Constraint);
+        if (newType.Var != null) {
+          info.conditionForType[name] = new(newType.Var, newType.Constraint);
+        }
         VisitUserDefinedTypeDeclaration(name, type, newType.Witness,
           newType.TypeArgs);
       }
@@ -407,10 +420,8 @@ namespace DafnyTestGeneration {
         if (d.ModuleDef.ModuleKind != ModuleKindEnum.Concrete) {
           return;
         }
-        if (info.ToImportAs.ContainsValue(d.Name)) {
-          var id = info.ToImportAs.Values.Count(v => v.StartsWith(d.Name));
-          info.ToImportAs[d.FullDafnyName] = d.Name + id;
-        } else if (d.FullDafnyName != "") {
+        // The tests spell out the path to a nested module, so importing the top-level module suffices
+        if (d.DefaultExport != null && d.EnclosingModuleDefinition is { IsDefaultModule: true }) {
           info.ToImportAs[d.FullDafnyName] = d.Name;
         }
 
@@ -465,7 +476,7 @@ namespace DafnyTestGeneration {
         if (type is not UserDefinedType userDefinedType) {
           return base.CloneType(type);
         }
-        var name = userDefinedType?.ResolvedClass?.FullName ??
+        var name = userDefinedType.ResolvedClass?.FullName ??
                    userDefinedType.Name;
         if (name.StartsWith("_System.")) {
           name = name[8..];
@@ -474,7 +485,7 @@ namespace DafnyTestGeneration {
           type.TypeArgs.ConvertAll(CloneType));
       }
 
-      public override Expression CloneExpr(Expression expr) {
+      public override Expression? CloneExpr(Expression? expr) {
         if (expr == null) {
           return null;
         }
@@ -527,14 +538,13 @@ namespace DafnyTestGeneration {
               return base.CloneExpr(expr);
             }
           case MemberSelectExpr memberSelectExpr: {
-              if (memberSelectExpr.Member.IsGhost ||
-                  dafnyInfo.scopes.All(scope => !memberSelectExpr.Member.IsVisibleInScope(scope))) {
+              if (memberSelectExpr.Member.IsGhost || !dafnyInfo.IsAccessible(memberSelectExpr.Member)) {
                 isValidExpression = false;
                 return base.CloneExpr(expr);
               }
               if (memberSelectExpr.Obj is StaticReceiverExpr staticReceiverExpr) {
                 return new IdentifierExpr(expr.Origin,
-                  ((staticReceiverExpr.Type) as UserDefinedType).ResolvedClass
+                  ((UserDefinedType)staticReceiverExpr.Type).ResolvedClass
                   .FullDafnyName + "." + memberSelectExpr.MemberName);
               }
               return base.CloneExpr(expr);
@@ -547,7 +557,7 @@ namespace DafnyTestGeneration {
             return base.CloneExpr(expr);
         }
       }
-      public Expression/*?*/ CloneValidOrNull(Expression expr) {
+      public Expression? CloneValidOrNull(Expression expr) {
         var result = CloneExpr(expr);
         return isValidExpression ? result : null;
       }
