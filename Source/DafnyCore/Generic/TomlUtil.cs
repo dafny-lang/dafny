@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -17,8 +16,9 @@ namespace DafnyCore.Generic;
 
 public static class TomlUtil {
 
+  private static readonly JsonNamingPolicy NamingPolicy = JsonNamingPolicy.SnakeCaseLower;
   private static readonly TomlSerializerOptions SerializerOptions = new() {
-    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+    PropertyNamingPolicy = NamingPolicy
   };
 
   /// <summary>
@@ -26,24 +26,28 @@ public static class TomlUtil {
   /// Throws a TomlException if the text is not valid TOML, has a key that T does not have,
   /// or has a value of the wrong type.
   /// </summary>
-  public static T Read<T>(string text, Func<string, string> unknownKeyMessage = null) {
+  public static T Read<T>(string text, Func<string, string>? unknownKeyMessage = null) {
     // TomlSerializer by itself skips keys that T does not have, and does not check every rule of TOML:
     // it merges a table that is defined twice, for example.
     var document = SyntaxParser.ParseStrict(text);
 
     var propertyTypes = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-      .ToDictionary(property => SerializerOptions.PropertyNamingPolicy.ConvertName(property.Name), property => property.PropertyType);
+      .ToDictionary(property => NamingPolicy.ConvertName(property.Name), property => property.PropertyType);
     var errors = new DiagnosticsBag();
     // A header or a dotted key makes its first key a table, or with [[key]] an array of tables,
     // and TomlSerializer gives no position for one that the property cannot hold.
     var keys = document.KeyValues
-      .Select(keyValue => (keyValue.Key, Needs: keyValue.Key.DotKeys.ChildrenCount > 0 ? typeof(IDictionary) : null))
+      .Select(keyValue => (keyValue.Key, Needs: keyValue.Key?.DotKeys.ChildrenCount > 0 ? typeof(IDictionary) : null))
       .Concat(document.Tables.Select(table => (Key: table.Name,
-        Needs: table is TableArraySyntax && table.Name.DotKeys.ChildrenCount == 0
+        Needs: table is TableArraySyntax && table.Name?.DotKeys.ChildrenCount == 0
           ? typeof(IEnumerable<IDictionary>)
-          : typeof(IDictionary))));
+          : (Type?)typeof(IDictionary))));
     foreach (var (key, needs) in keys) {
-      var name = key.Key is BareKeySyntax bareKey ? bareKey.Key.Text : ((StringValueSyntax)key.Key).Value;
+      var name = key?.Key switch {
+        BareKeySyntax { Key.Text: { } bareName } => bareName,
+        StringValueSyntax { Value: { } quotedName } => quotedName,
+        _ => throw new InvalidOperationException("ParseStrict returned a key without a name")
+      };
       if (!propertyTypes.TryGetValue(name, out var type)) {
         errors.Error(key.Key.Span, unknownKeyMessage?.Invoke(name) ??
                                    $"The property `{name}` was not found on object type {typeof(T).FullName}");
@@ -55,7 +59,7 @@ public static class TomlUtil {
       throw new TomlException(errors);
     }
 
-    return TomlSerializer.Deserialize<T>(text, SerializerOptions);
+    return TomlSerializer.Deserialize<T>(text, SerializerOptions)!;
   }
 
   public static string Write<T>(T model) {
@@ -67,15 +71,18 @@ public static class TomlUtil {
   /// An option without a value, null or an empty list, is left out, as earlier Dafny releases did: that is the
   /// default of every option that can have it, and Tomlyn cannot write null.
   /// </summary>
-  public static Dictionary<string, object> RecordedOptions(IEnumerable<KeyValuePair<string, object>> options) {
-    return options
-      .Select(option => KeyValuePair.Create(option.Key, TomlValue(option.Value)))
-      .Where(option => option.Value is not (null or TomlArray { Count: 0 }))
-      .ToDictionary();
+  public static Dictionary<string, object> RecordedOptions(IEnumerable<KeyValuePair<string, object?>> options) {
+    var recorded = new Dictionary<string, object>();
+    foreach (var option in options) {
+      if (TomlValue(option.Value) is { } value and not TomlArray { Count: 0 }) {
+        recorded.Add(option.Key, value);
+      }
+    }
+    return recorded;
   }
 
   // Tomlyn writes an enum as a number, and cannot write a list that is held as an object.
-  private static object TomlValue(object value) {
+  private static object? TomlValue(object? value) {
     switch (value) {
       case Enum:
         return value.ToString();
@@ -90,8 +97,8 @@ public static class TomlUtil {
     }
   }
 
-  public static bool TryGetValueFromToml(ErrorReporter reporter, IOrigin origin, string sourceDir, string tomlPath,
-    Type type, object tomlValue, out object value) {
+  public static bool TryGetValueFromToml(ErrorReporter reporter, IOrigin origin, string? sourceDir, string tomlPath,
+    Type type, object? tomlValue, out object? value) {
     if (tomlValue == null) {
       value = null;
       return false;
@@ -138,11 +145,11 @@ public static class TomlUtil {
     return true;
   }
 
-  private static bool TryGetListValueFromToml<T>(ErrorReporter reporter, IOrigin origin, string sourceDir, string tomlPath, TomlArray tomlValue, out object value) {
+  private static bool TryGetListValueFromToml<T>(ErrorReporter reporter, IOrigin origin, string? sourceDir, string tomlPath, TomlArray tomlValue, out object value) {
     var success = true;
     value = tomlValue.Select((e, i) => {
       if (TryGetValueFromToml(reporter, origin, sourceDir, $"{tomlPath}[{i}]", typeof(T), e, out var elementValue)) {
-        return (T)elementValue;
+        return (T?)elementValue;
       }
       success = false;
       return default(T);
