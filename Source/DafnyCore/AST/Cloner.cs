@@ -26,7 +26,7 @@ namespace Microsoft.Dafny {
     }
 
     public TopLevelDecl GetCloneIfAvailable(TopLevelDecl topLevelDecl) {
-      return typeParameterClones.GetOrDefault(topLevelDecl, () => topLevelDecl);
+      return topLevelDecl == null ? null : typeParameterClones.GetOrDefault(topLevelDecl, () => topLevelDecl);
     }
 
     public Cloner(bool cloneLiteralModuleDefinition = false, bool cloneResolvedFields = false) {

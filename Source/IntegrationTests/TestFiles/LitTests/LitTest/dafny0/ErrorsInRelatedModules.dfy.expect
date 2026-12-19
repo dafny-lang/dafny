@@ -10,4 +10,7 @@ ErrorsInRelatedModules.dfy(138,20): Error: boolean literal used as if it had typ
 ErrorsInRelatedModules.dfy(151,8): Error: duplicate name of top-level declaration: EverythingHasTheSameName
 ErrorsInRelatedModules.dfy(150,8): Related location
 ErrorsInRelatedModules.dfy(152,11): Error: duplicate name of top-level declaration: EverythingHasTheSameName
-11 resolution/type errors detected in ErrorsInRelatedModules.dfy
+ErrorsInRelatedModules.dfy(164,29): Error: Type or type parameter is not declared in this scope: UndeclaredType (did you forget to qualify a name or declare a module import 'opened'?) (note that names in outer modules are not visible in contained modules)
+ErrorsInRelatedModules.dfy(164,29): Error: Type or type parameter is not declared in this scope: UndeclaredType (did you forget to qualify a name or declare a module import 'opened'?) (note that names in outer modules are not visible in contained modules)
+ErrorsInRelatedModules.dfy(181,29): Error: Type or type parameter is not declared in this scope: UndeclaredType (did you forget to qualify a name or declare a module import 'opened'?) (note that names in outer modules are not visible in contained modules)
+14 resolution/type errors detected in ErrorsInRelatedModules.dfy

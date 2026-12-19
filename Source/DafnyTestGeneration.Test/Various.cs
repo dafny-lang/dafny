@@ -747,6 +747,25 @@ module M {
       Assert.Single(methods);
     }
 
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
+    public async Task NamedConstructorCall(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  class C {
+    constructor Init() { }
+  }
+  method {:testEntry} m() {
+    var c := new C.Init();
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Single(methods);
+    }
+
     [Fact]
     public async Task AFailingRunDoesNotFailARunInProgress() {
       const string passing = "module M { method {:testEntry} m(b: bool) {} }";
