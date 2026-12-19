@@ -1,0 +1,8 @@
+git-issue-6368.dfy(6,45): Error: result of operation could not be proved to satisfy newtype constraint for 'NonEmpty'
+git-issue-6368.dfy(16,3): Error: result of operation could not be proved to satisfy newtype constraint for 'Sorted'
+git-issue-6368.dfy(20,53): Error: result of operation could not be proved to satisfy newtype constraint for 'SmallMap'
+git-issue-6368.dfy(24,60): Error: result of operation could not be proved to satisfy newtype constraint for 'SmallMultiset'
+git-issue-6368.dfy(28,43): Error: result of operation could not be proved to satisfy newtype constraint for 'TrueBool'
+git-issue-6368.dfy(34,57): Error: result of operation could not be proved to satisfy newtype constraint for 'TrueBool'
+
+Dafny program verifier finished with 8 verified, 6 errors
