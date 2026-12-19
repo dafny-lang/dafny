@@ -36,7 +36,6 @@ public class DafnyConsolePrinter : ConsolePrinter {
   public record VerificationResultLogEntry(
     VcOutcome Outcome,
     TimeSpan RunTime,
-    int ResourceCount,
     List<VerificationRunResultPartialCopy> VCResults,
     List<Counterexample> Counterexamples);
   public record ConsoleLogEntry(ImplementationLogEntry Implementation, VerificationResultLogEntry Result);
@@ -44,7 +43,7 @@ public class DafnyConsolePrinter : ConsolePrinter {
   public static VerificationResultLogEntry DistillVerificationResult(ImplementationRunResult verificationResult) {
     return new VerificationResultLogEntry(
       verificationResult.VcOutcome, verificationResult.End - verificationResult.Start,
-      verificationResult.ResourceCount, verificationResult.RunResults.Select(DistillVCResult).ToList(), verificationResult.Errors);
+      verificationResult.RunResults.Select(DistillVCResult).ToList(), verificationResult.Errors);
   }
 
   public static VerificationRunResultPartialCopy DistillVCResult(VerificationRunResult r) {
