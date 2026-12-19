@@ -1,5 +1,6 @@
 // RUN: %build -t:lib "%s" --output "%t.doo" > "%t"
 // RUN: %verify "%t.doo" >> "%t"
+// RUN: %resolve --print:- "%s" >> "%t"
 // RUN: %diff "%s.expect" "%t"
 
 // In each case below, a comprehension is followed by something that reloading the .doo file would read as part
@@ -46,9 +47,9 @@ method OrReturn(x: set<nat>, n: nat) returns (r: Result<nat>) {
 
 method DefaultValue(a: set<nat> := (set i <- {1}), b: nat := 0) { }
 
-function SetRange(s: set<nat>): set<bool> { set x | x in s && x in (set i <- s) :: x > 0 }
+function SetRange(s: set<nat>): set<nat> { set x | x in s && x in (set i <- s) :: x + 1 }
 
-predicate ForallRange(s: set<nat>) { forall x | x in s && x in (set i <- s) :: x >= 0 }
+method ForallRange(s: set<nat>) { assert forall x | x in s && x in (set i <- s) :: x >= 0; }
 
 function MapRange(s: set<nat>): map<nat, nat> { map x | x in s && x in (set i <- s) :: x }
 
