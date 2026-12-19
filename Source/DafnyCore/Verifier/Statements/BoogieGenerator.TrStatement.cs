@@ -285,7 +285,6 @@ public partial class BoogieGenerator {
           var localSurrogates = fields.ConvertAll(f =>
             new Bpl.LocalVariable(f.Origin, new TypedIdent(f.Origin, SurrogateName(f), TrType(f.Type))));
           locals.AddRange(localSurrogates);
-          var beforeTrackers = DefiniteAssignmentTrackers;
           fields.ForEach(f =>
             AddDefiniteAssignmentTrackerSurrogate(f, cl, locals, codeContext is Constructor && codeContext.IsGhost));
 
@@ -298,7 +297,7 @@ public partial class BoogieGenerator {
           // The "new;" translates into an allocation of "this"
           AddComment(builder, blockStmt1, "new;");
           fields.ForEach(f => CheckDefiniteAssignmentSurrogate(s.SeparatorTok ?? s.EndToken, f, true, builder));
-          DefiniteAssignmentTrackers = beforeTrackers;
+          DefiniteAssignmentTrackers = DefiniteAssignmentTrackers.RemoveRange(fields.ConvertAll(SurrogateName));
           var th = new ThisExpr(cl);
           var bplThis = (Bpl.IdentifierExpr)etran.TrExpr(th);
           SelectAllocateObject(tok, bplThis, th.Type, false, builder, etran);
