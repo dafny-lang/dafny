@@ -1,0 +1,1 @@
+The verifier no longer accepts false or ill-formed postconditions, such as `ensures false`, in functions whose postconditions call the function itself with the same arguments, for example inside a `match`, `var` or `:|`
