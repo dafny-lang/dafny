@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 
 namespace Microsoft.Dafny;
@@ -12,7 +11,7 @@ public interface INewOrOldResolver {
   Scope<LabeledStatement> EnclosingStatementLabels { get; set; }
   List<LabeledStatement> LoopStack { get; set; }
   void ResolveAttributes(IAttributeBearingDeclaration attributedToken, ResolutionContext resolutionContext, bool solveConstraints = false);
-  MethodCallInformation ResolveApplySuffix(ApplySuffix applySuffix, ResolutionContext resolutionContext, bool allowMethodCall);
+  MethodCallInformation? ResolveApplySuffix(ApplySuffix applySuffix, ResolutionContext resolutionContext, bool allowMethodCall);
   void ResolveExpression(Expression expression, ResolutionContext resolutionContext);
   void CheckIsLvalue(Expression expression, ResolutionContext resolutionContext);
   void ConstrainTypeExprBool(Expression expression, string message);
@@ -33,9 +32,9 @@ public interface INewOrOldResolver {
     FrameExpressionUse frameExpressionUse,
     ResolutionContext context);
 
-  public Expression ResolveNameSegment(NameSegment expr, bool isLastNameSegment, List<ActualBinding> args,
+  public Expression? ResolveNameSegment(NameSegment expr, bool isLastNameSegment, List<ActualBinding>? args,
     ResolutionContext resolutionContext, bool allowMethodCall, bool complain = true);
 
-  public Expression ResolveDotSuffix(ExprDotName expr, bool allowStaticReferenceToInstance, bool isLastNameSegment, List<ActualBinding> args,
+  public Expression? ResolveDotSuffix(ExprDotName expr, bool allowStaticReferenceToInstance, bool isLastNameSegment, List<ActualBinding>? args,
     ResolutionContext resolutionContext, bool allowMethodCall);
 }

@@ -175,7 +175,7 @@ public class TypeParameter : TopLevelDecl {
 
   public override SymbolKind? Kind => SymbolKind.TypeParameter;
   public override string GetDescription(DafnyOptions options) {
-    return null!; // TODO test the effect of this
+    return "";
   }
 
   public static TypeParameterCharacteristics GetExplicitCharacteristics(TopLevelDecl d) {
