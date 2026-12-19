@@ -361,7 +361,7 @@ namespace Microsoft.Dafny {
       if (range != null) {
         wr.Write(" | ");
         // A set comprehension without a term would take a quantifier's ":: t" as its term.
-        PrintExpression(range, false, false);
+        PrintExpression(range, isRightmost: false, false);
       }
     }
 
@@ -444,7 +444,7 @@ namespace Microsoft.Dafny {
         wr.Write(sep);
         sep = ", ";
         // A map comprehension would take a following ":= v" as its value.
-        PrintExpression(p.A, false, false);
+        PrintExpression(p.A, isRightmost: false, false);
         wr.Write(" := ");
         PrintExpression(p.B, i == exprs.Count - 1, false);
       }
@@ -728,7 +728,7 @@ namespace Microsoft.Dafny {
 
         PrintExpr(e.Seq, opBindingStrength, false, false, !parensNeeded && isFollowedBySemicolon, indent, keyword);
         wr.Write("[");
-        PrintExpression(e.Index, false, false);
+        PrintExpression(e.Index, isRightmost: false, false);
         wr.Write(" := ");
         PrintExpression(e.Value, false);
         wr.Write("]");
@@ -1233,7 +1233,7 @@ namespace Microsoft.Dafny {
 
         PrintAttributes(e.Attributes, false);
         wr.Write(" | ");
-        PrintExpression(e.Range, e.TermIsImplicit, !parensNeeded && isFollowedBySemicolon);
+        PrintExpression(e.Range, isRightmost: e.TermIsImplicit, !parensNeeded && isFollowedBySemicolon);
         if (!e.TermIsImplicit) {
           wr.Write(" :: ");
           PrintExpression(e.Term, !parensNeeded && isFollowedBySemicolon);
@@ -1261,10 +1261,10 @@ namespace Microsoft.Dafny {
 
         PrintAttributes(e.Attributes, false);
         wr.Write(" | ");
-        PrintExpression(e.Range, false, false);
+        PrintExpression(e.Range, isRightmost: false, false);
         wr.Write(" :: ");
         if (e.TermLeft != null) {
-          PrintExpression(e.TermLeft, false, false);
+          PrintExpression(e.TermLeft, isRightmost: false, false);
           wr.Write(" := ");
         }
 
