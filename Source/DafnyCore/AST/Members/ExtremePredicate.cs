@@ -23,7 +23,7 @@ public abstract class ExtremePredicate : Function {
   protected ExtremePredicate(IOrigin origin, Name nameNode, bool hasStaticKeyword, bool isOpaque, KType typeOfK,
     List<TypeParameter> typeArgs, List<Formal> ins, Formal? result,
     List<AttributedExpression> req, Specification<FrameExpression> reads, List<AttributedExpression> ens,
-    Expression body, Attributes? attributes, IOrigin? signatureEllipsis)
+    Expression? body, Attributes? attributes, IOrigin? signatureEllipsis)
     : base(origin, nameNode, hasStaticKeyword, true, isOpaque, typeArgs, ins, result, Type.Bool,
       req, reads, ens, new Specification<Expression>([], null), body, null,
       null, attributes, signatureEllipsis) {
@@ -50,9 +50,9 @@ public abstract class ExtremePredicate : Function {
 public class LeastPredicate : ExtremePredicate {
   public override string WhatKind => "least predicate";
   public LeastPredicate(IOrigin rangeOrigin, Name nameNode, bool hasStaticKeyword, bool isOpaque, KType typeOfK,
-    List<TypeParameter> typeArgs, List<Formal> ins, Formal result,
+    List<TypeParameter> typeArgs, List<Formal> ins, Formal? result,
     List<AttributedExpression> req, Specification<FrameExpression> reads, List<AttributedExpression> ens,
-    Expression body, Attributes attributes, IOrigin signatureEllipsis)
+    Expression? body, Attributes? attributes, IOrigin? signatureEllipsis)
     : base(rangeOrigin, nameNode, hasStaticKeyword, isOpaque, typeOfK, typeArgs, ins, result,
       req, reads, ens, body, attributes, signatureEllipsis) {
   }
