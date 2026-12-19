@@ -71,7 +71,7 @@ public class UserDefinedType : NonProxyType, IHasReferences {
   public UserDefinedType(Cloner cloner, UserDefinedType original)
     : this(cloner.Origin(original.Origin), cloner.CloneExpr(original.NamePath)) {
     if (cloner.CloneResolvedFields) {
-      ResolvedClass = cloner.GetCloneIfAvailable(original.ResolvedClass);
+      ResolvedClass = original.ResolvedClass == null ? null : cloner.GetCloneIfAvailable(original.ResolvedClass);
       TypeArgs = original.TypeArgs.Select(cloner.CloneType).ToList();
     }
   }
