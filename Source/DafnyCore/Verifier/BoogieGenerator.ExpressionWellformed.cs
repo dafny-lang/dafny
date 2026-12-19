@@ -292,7 +292,7 @@ namespace Microsoft.Dafny {
       }
 
       var readFrames = GetContextReadsFrames();
-      // Cleared by the cases whose result is checked elsewhere or cannot violate the constraint of its type
+      // Cleared by the cases that do not construct their result, or that check it themselves
       var checkResultType = true;
 
       switch (expr) {
