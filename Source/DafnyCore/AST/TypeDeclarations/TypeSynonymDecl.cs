@@ -13,7 +13,7 @@ class ConcreteTypeSynonymDecl : TypeSynonymDecl {
   }
 
   public override Type Rhs { get; }
-  public override ModuleDefinition ContainingModule => null;
+  public override ModuleDefinition ContainingModule => EnclosingModuleDefinition;
   public override bool ShouldVerify => false;
 }
 
@@ -49,6 +49,6 @@ public class InternalTypeSynonymDecl : TypeSynonymDeclBase {
     return "type synonym";
   }
 
-  public override ModuleDefinition ContainingModule => null;
+  public override ModuleDefinition ContainingModule => EnclosingModuleDefinition;
   public override bool ShouldVerify => false;
 }
