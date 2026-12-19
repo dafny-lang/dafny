@@ -27,7 +27,7 @@ namespace Microsoft.Dafny.LanguageServer.Workspace {
     private readonly Dictionary<Uri, ProjectManager> managersBySourceFile = new();
     private readonly LanguageServerFilesystem fileSystem;
     private readonly VerificationResultCache verificationCache = new();
-    private readonly TaskScheduler scheduler;
+    private readonly CustomStackSizePoolTaskScheduler scheduler;
     private readonly DafnyOptions serverOptions;
     private CachingProjectFileOpener projectFileOpener;
 
@@ -220,6 +220,7 @@ namespace Microsoft.Dafny.LanguageServer.Workspace {
       foreach (var manager in Managers) {
         manager.Dispose();
       }
+      scheduler.Dispose();
     }
   }
 }
