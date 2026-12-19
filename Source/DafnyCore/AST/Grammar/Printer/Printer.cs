@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.IO;
@@ -31,7 +32,7 @@ namespace Microsoft.Dafny {
   public partial class Printer {
     private DafnyOptions options;
     private const int AtAttributesOnSameLineIndent = -1;
-    static Printer() {
+    internal static void RegisterOptions() {
       DafnyOptions.RegisterLegacyBinding(PrintMode, (options, value) => {
         options.PrintMode = value;
       });
@@ -39,7 +40,8 @@ namespace Microsoft.Dafny {
       OptionRegistry.RegisterOption(PrintMode, OptionScope.Cli);
     }
 
-    public static readonly Option<PrintModes> PrintMode = new("--print-mode", () => PrintModes.Everything, @"
+    public static readonly Option<PrintModes> PrintMode = new("--print-mode") {
+      Description = @"
 Everything - Print everything listed below.
 Serialization - print the source that will be included in a compiled dll.
 NoIncludes - disable printing of {:verify false} methods
@@ -47,8 +49,9 @@ NoIncludes - disable printing of {:verify false} methods
     fields included from other files.
 NoGhost - disable printing of functions, ghost methods, and proof
     statements in implementation methods. It also disables anything
-    NoIncludes disables.".TrimStart()) {
-      IsHidden = true
+    NoIncludes disables.".TrimStart(),
+      DefaultValueFactory = _ => PrintModes.Everything,
+      Hidden = true
     };
 
     TextWriter wr;

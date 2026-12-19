@@ -28,22 +28,25 @@ public static class FormatCommand {
     FormatPrint,
   }.Concat(DafnyCommands.ParserOptions);
 
-  public static readonly Option<bool> CheckOption = new("--check", () => false, @"
+  public static readonly Option<bool> CheckOption = new("--check") {
+    Description = @"
 Instead of formatting files, verify that all files are already
-formatted through and return a non-zero exit code if it is not the case".TrimStart());
+formatted through and return a non-zero exit code if it is not the case".TrimStart(),
+    DefaultValueFactory = _ => false
+  };
 
-  public static readonly Option<bool> FormatPrint = new("--print",
-    @"Print Dafny program to stdout after formatting it instead of altering the files.") {
+  public static readonly Option<bool> FormatPrint = new("--print") {
+    Description = @"Print Dafny program to stdout after formatting it instead of altering the files."
   };
 
   public static Command Create() {
     var result = new Command("format", @"Format the dafny file in-place.
 If no dafny file is provided, will look for every available Dafny file.
 Use '--print' to output the content of the formatted files instead of overwriting them.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
 
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
 
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, async (options, _) => {
@@ -88,14 +91,14 @@ Use '--print' to output the content of the formatted files instead of overwritin
         continue;
       }
 
-      string tempFileName = null;
+      string? tempFileName = null;
       if (dafnyFile.Uri.Scheme == "stdin") {
         tempFileName = Path.GetTempFileName() + ".dfy";
         SynchronousCliCompilation.WriteFile(tempFileName, await Console.In.ReadToEndAsync());
         dafnyFile = DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance, new ConsoleErrorReporter(options), options, new Uri(tempFileName), Token.NoToken);
       }
 
-      var content = dafnyFile.GetContent();
+      var content = dafnyFile!.GetContent();
       var originalText = await content.Reader.ReadToEndAsync();
       content.Reader.Close(); // Manual closing because we want to overwrite
       dafnyFile.GetContent = () => content with { Reader = new StringReader(originalText) };
@@ -177,6 +180,6 @@ Use '--print' to output the content of the formatted files instead of overwritin
   public static IEnumerable<DafnyFile> GetFilesForFolder(DafnyOptions options, string folderPath) {
     return Directory.GetFiles(folderPath, "*.dfy", SearchOption.AllDirectories)
       .Select(name => DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance,
-        new ConsoleErrorReporter(options), options, new Uri(name), Token.Cli));
+        new ConsoleErrorReporter(options), options, new Uri(name), Token.Cli)!);
   }
 }

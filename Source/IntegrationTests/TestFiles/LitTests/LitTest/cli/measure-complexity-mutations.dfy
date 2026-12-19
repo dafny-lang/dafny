@@ -1,24 +1,19 @@
-// RUN: %baredafny measure-complexity --show-snippets false --use-basename-for-filename --mutations 3 --worst-amount 2 "%s" > %t
-// RUN: %exits-with 4 %baredafny measure-complexity --show-snippets false --use-basename-for-filename --mutations 3 --worst-amount 2 --max-resource-deviation 0 "%s" >> %t
+// RUN: %exits-with 4 %baredafny measure-complexity --show-snippets false --use-basename-for-filename --mutations 10 --resource-limit 300e3 "%s" > %t
+// RUN: %exits-with 4 %baredafny measure-complexity --show-snippets false --use-basename-for-filename --mutations 10 --worst-amount 2 --max-resource-deviation 20 "%s" >> %t
+// RUN: %exits-with 1 %baredafny measure-complexity --show-snippets false --use-basename-for-filename --max-resource-deviation 20 "%s" >> %t
 // RUN: %OutputCheck --file-to-check "%t" "%s"
-// CHECK: 0 of 2 symbols verified with some of the 3 mutations but not with others
-// CHECK: The 2 symbols with the highest relative standard deviation of their resource count:
-// CHECK: measure-complexity-mutations.dfy\(\d+,\d+\): .*: mean \d+, relative standard deviation \d+\.\d%
-// CHECK: measure-complexity-mutations.dfy\(\d+,\d+\): .*: mean \d+, relative standard deviation \d+\.\d%
-// CHECK: 0 of 2 symbols verified with some of the 3 mutations but not with others
-// CHECK: Error: the resource count of .* varies too much between mutations: its relative standard deviation is \d+\.\d%, above the limit of 0% set by --max-resource-deviation
+// CHECK: 1 of 2 assertion batches verified with some of the 10 mutations but not with others
+// CHECK: measure-complexity-mutations.dfy\(\d+,\d+\): M \(correctness\) failed with 7 of 10 mutations
+// CHECK: 0 of 2 assertion batches verified with some of the 10 mutations but not with others
+// CHECK: The 2 assertion batches with the highest relative standard deviation of their resource count:
+// CHECK: measure-complexity-mutations.dfy\(\d+,\d+\): M \(correctness\): mean \d+, relative standard deviation \d+\.\d%
+// CHECK: measure-complexity-mutations.dfy\(\d+,\d+\): .*uint32.*: mean \d+, relative standard deviation 0\.0%
+// CHECK: measure-complexity-mutations.dfy\(\d+,\d+\): Error: the resource count of M \(correctness\) varies too much between mutations: its relative standard deviation is \d+\.\d%, above the limit of 20% set by --max-resource-deviation
+// CHECK-NOT: the resource count of .*uint32
+// CHECK: --max-resource-deviation requires --mutations to be at least 2
 
-function Sum(s: seq<int>): int {
-  if |s| == 0 then 0 else s[0] + Sum(s[1..])
-}
+newtype uint32 = x: int | 0 <= x < 0x1_0000_0000
 
-lemma SumAppend(a: seq<int>, b: seq<int>)
-  ensures Sum(a + b) == Sum(a) + Sum(b)
-{
-  if |a| == 0 {
-    assert a + b == b;
-  } else {
-    assert (a + b)[1..] == a[1..] + b;
-    SumAppend(a[1..], b);
-  }
+method M(x: uint32) {
+  assert (x as bv32) as uint32 <= x;
 }

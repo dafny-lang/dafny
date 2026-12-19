@@ -81,6 +81,7 @@ namespace Microsoft.Dafny {
     public static async Task<(ExitValue ExitValue,
       List<DafnyFile> DafnyFiles,
       List<string> OtherFiles)> GetDafnyFiles(DafnyOptions options) {
+      ProjectFileLibraries.Ensure();
       if (options.Printer is NullPrinter) {
         options.Printer = new DafnyConsolePrinter(options);
       }
@@ -127,8 +128,7 @@ namespace Microsoft.Dafny {
       foreach (var file in options.CliRootSourceUris.Where(u => u.IsFile).Select(u => u.LocalPath).
                  Concat(libraryFiles).Distinct()) {
         Contract.Assert(file != null);
-        var extension = Path.GetExtension(file);
-        if (extension != null) { extension = extension.ToLower(); }
+        var extension = Path.GetExtension(file).ToLower();
 
         var relative = Path.GetFileName(file);
         bool useRelative = options.UseBaseNameForFileName || relative.StartsWith("-");
@@ -231,7 +231,7 @@ namespace Microsoft.Dafny {
       return (ExitValue.SUCCESS, dafnyFiles, otherFiles);
     }
 
-    private static IExecutableBackend GetBackend(DafnyOptions options) {
+    private static IExecutableBackend? GetBackend(DafnyOptions options) {
       if (options.Backend?.TargetId == options.CompilerName) {
         return options.Backend;
       }
@@ -251,10 +251,10 @@ namespace Microsoft.Dafny {
       return backend;
     }
 
-    public async Task<ExitValue> ProcessFilesAsync(IReadOnlyList<DafnyFile/*!*/>/*!*/ dafnyFiles,
+    public async Task<ExitValue> ProcessFilesAsync(IReadOnlyList<DafnyFile> dafnyFiles,
       ReadOnlyCollection<string> otherFileNames,
       DafnyOptions options, ProofDependencyManager depManager,
-      bool lookForSnapshots = true, string programId = null) {
+      bool lookForSnapshots = true, string? programId = null) {
       Contract.Requires(Cce.NonNullElements(dafnyFiles));
       var dafnyFileNames = DafnyFile.FileNames(dafnyFiles);
 
@@ -277,7 +277,7 @@ namespace Microsoft.Dafny {
           var snapshots = new List<DafnyFile>();
           foreach (var f in s) {
             var uri = new Uri(Path.GetFullPath(f));
-            snapshots.Add(DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance, new ConsoleErrorReporter(options), options, uri, Token.Cli));
+            snapshots.Add(DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance, new ConsoleErrorReporter(options), options, uri, Token.Cli)!);
             options.CliRootSourceUris.Add(uri);
           }
           var ev = await ProcessFilesAsync(snapshots, new List<string>().AsReadOnly(), options, depManager, false, programId);
@@ -386,13 +386,6 @@ namespace Microsoft.Dafny {
       await options.OutputWriter.Status($"The following counterexample refers to the following failing assertion:\n{model.ToString()}");
     }
 
-    private static string BoogieProgramSuffix(string printFile, string suffix) {
-      var baseName = Path.GetFileNameWithoutExtension(printFile);
-      var dirName = Path.GetDirectoryName(printFile);
-
-      return Path.Combine(dirName, baseName + "_" + suffix + Path.GetExtension(printFile));
-    }
-
     public static IEnumerable<Tuple<string, Bpl.Program>> Translate(ExecutionEngineOptions options, Program dafnyProgram) {
       var modulesCount = BoogieGenerator.VerifiableModules(dafnyProgram).Count();
 
@@ -416,7 +409,7 @@ namespace Microsoft.Dafny {
         ErrorReporter errorReporter,
         DafnyOptions options,
         string baseName,
-        IEnumerable<Tuple<string, Bpl.Program>> boogiePrograms, string programId) {
+        IEnumerable<Tuple<string, Bpl.Program>> boogiePrograms, string? programId) {
       var concurrentModuleStats = new ConcurrentDictionary<string, PipelineStatistics>();
       await using var sw = options.OutputWriter.StatusWriter();
       var writerManager = new ConcurrentToSequentialWriteManager(sw);
@@ -451,7 +444,7 @@ namespace Microsoft.Dafny {
       ErrorReporter errorReporter,
       TextWriter output,
       DafnyOptions options,
-      string baseName, string programId,
+      string baseName, string? programId,
       string moduleName,
       Bpl.Program program) {
       Stopwatch watch = new Stopwatch();
@@ -566,15 +559,15 @@ namespace Microsoft.Dafny {
 
     #region Compilation
 
-    private record TargetPaths(string Directory, string Filename) {
-      private static Func<string, string> DeleteDot = p => p == "." ? "" : p;
-      private static Func<string, string> AddDot = p => p == "" ? "." : p;
+    private record TargetPaths(string? Directory, string Filename) {
+      private static readonly Func<string, string> DeleteDot = p => p == "." ? "" : p;
+      private static readonly Func<string?, string> AddDot = p => string.IsNullOrEmpty(p) ? "." : p;
       private Func<string, string> RelativeToDirectory =
         path => DeleteDot(Path.GetRelativePath(AddDot(Directory), path));
 
       public string RelativeDirectory => RelativeToDirectory(AddDot(Path.GetDirectoryName(Filename)));
       public string RelativeFilename => RelativeToDirectory(Filename);
-      public string SourceDirectory => Path.GetDirectoryName(Filename);
+      public string SourceDirectory => Path.GetDirectoryName(Filename) ?? "";
     }
 
     private static TargetPaths GenerateTargetPaths(DafnyOptions options, string dafnyProgramName) {
@@ -583,7 +576,7 @@ namespace Microsoft.Dafny {
 
       // Note that using Path.ChangeExtension here does the wrong thing when dafnyProgramName has multiple periods (e.g., a.b.dfy)
       string targetBaseName = options.Backend.TargetBasename(dafnyProgramName) + "." + targetExtension;
-      string targetDir = Path.Combine(Path.GetDirectoryName(dafnyProgramName), targetBaseDir);
+      string targetDir = Path.Combine(Path.GetDirectoryName(dafnyProgramName)!, targetBaseDir);
 
       string targetFilename = Path.Combine(targetDir, targetBaseName);
 
@@ -591,7 +584,7 @@ namespace Microsoft.Dafny {
     }
 
     static async Task WriteDafnyProgramToFiles(DafnyOptions options, TargetPaths paths, bool targetProgramHasErrors, string targetProgramText,
-      string/*?*/ callToMain, Dictionary<string, string> otherFiles, IDafnyOutputWriter outputWriter) {
+      string? callToMain, Dictionary<string, string> otherFiles, IDafnyOutputWriter outputWriter) {
       if (targetProgramText.Length != 0) {
         WriteFile(paths.Filename, targetProgramText, callToMain);
       }
@@ -621,9 +614,9 @@ namespace Microsoft.Dafny {
       }
     }
 
-    public static void WriteFile(string filename, string text, string moreText = null) {
+    public static void WriteFile(string filename, string text, string? moreText = null) {
       var dir = Path.GetDirectoryName(filename);
-      if (dir != "") {
+      if (!string.IsNullOrEmpty(dir)) {
         Directory.CreateDirectory(dir);
       }
 
@@ -664,7 +657,6 @@ namespace Microsoft.Dafny {
         rewriter.PostVerification(dafnyProgram);
       }
 
-      Contract.Requires(dafnyProgram != null);
       Contract.Assert(dafnyProgramName != null);
 
       var outputWriter = dafnyProgram.Options.OutputWriter;
@@ -713,7 +705,7 @@ namespace Microsoft.Dafny {
           otherFiles.Add(file.Filename, otherFileWriter.ToString());
         }
       }
-      string callToMain = null;
+      string? callToMain = null;
       if (hasMain) {
         var callToMainTree = new ConcreteSyntaxTree();
         string baseName = Path.GetFileNameWithoutExtension(dafnyProgramName);
@@ -750,7 +742,7 @@ namespace Microsoft.Dafny {
         targetProgramText, callToMain, targetPaths.Filename, otherFileNames,
         hasMain && options.RunAfterCompile, outputWriter);
       if (compiledCorrectly && options.RunAfterCompile) {
-        if (hasMain) {
+        if (callToMain != null) {
           if (options.Verbose) {
             await outputWriter.Status("Running...\n");
           }

@@ -20,9 +20,10 @@ public class CachingProjectFileOpener : ProjectFileOpener {
     this.serverOptions = serverOptions;
   }
 
-  public static readonly Option<int> ProjectFileCacheExpiry = new("--project-file-cache-expiry", () => DefaultProjectFileCacheExpiryTime,
-    @"How many milliseconds the server will cache project file contents".TrimStart()) {
-    IsHidden = true
+  public static readonly Option<int> ProjectFileCacheExpiry = new("--project-file-cache-expiry") {
+    Description = @"How many milliseconds the server will cache project file contents".TrimStart(),
+    DefaultValueFactory = _ => DefaultProjectFileCacheExpiryTime,
+    Hidden = true
   };
 
   protected override async Task<DafnyProject?> OpenProjectInFolder(string folderPath) {

@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.Linq;
 using DafnyCore;
@@ -36,7 +35,7 @@ public static class ErrorReporterExtensions {
 
     var dafnyToken = BoogieGenerator.ToDafnyToken(error.Tok);
 
-    var diagnostic = new DafnyDiagnostic(MessageSource.Verifier, null!, dafnyToken.ReportingRange, [error.Msg],
+    var diagnostic = new DafnyDiagnostic(MessageSource.Verifier, null, dafnyToken.ReportingRange, [error.Msg],
       ErrorLevel.Error, relatedInformation);
     reporter.MessageCore(diagnostic);
   }

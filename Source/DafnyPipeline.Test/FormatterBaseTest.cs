@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -13,7 +12,6 @@ using Microsoft.Dafny;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test {
   // Simple test cases (FormatterWorksFor with only one argument)
@@ -37,9 +35,9 @@ namespace DafnyPipeline.Test {
       CRLF
     };
 
-    private static Regex indentRegex = new Regex(@"(?<=\n|\r(?!\n))[ \t]*");
+    private static readonly Regex indentRegex = new Regex(@"(?<=\n|\r(?!\n))[ \t]*");
 
-    private static Regex removeTrailingNewlineRegex = new Regex(@"(?<=\S|\r|\n)[ \t]+(?=\r?\n|\r(?!\n)|$)");
+    private static readonly Regex removeTrailingNewlineRegex = new Regex(@"(?<=\S|\r|\n)[ \t]+(?=\r?\n|\r(?!\n)|$)");
 
     private Newlines currentNewlines;
 

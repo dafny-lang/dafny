@@ -20,15 +20,15 @@ static class TestCommand {
       Concat(DafnyCommands.ConsoleOutputOptions).
       Concat(DafnyCommands.ResolverOptions);
 
-  private static readonly Option<string> MethodsToTest = new("--methods-to-test",
-    "A regex (over fully qualified names) selecting which methods or functions to test") {
+  private static readonly Option<string> MethodsToTest = new("--methods-to-test") {
+    Description = "A regex (over fully qualified names) selecting which methods or functions to test"
   };
 
   public static Command Create() {
     var result = new Command("test", "(Experimental) Execute every method in the program that's annotated with the {:test} attribute.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
 
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => {

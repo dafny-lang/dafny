@@ -35,29 +35,34 @@ static class MeasureComplexityCommand {
     OptionRegistry.RegisterOption(MaxResourceDeviation, OptionScope.Cli);
   }
 
-  private static readonly Option<uint> TopX = new("--worst-amount", () => 10U,
-    $"Configures the amount of worst performing verification tasks that are reported.");
-
-  private static readonly Option<uint?> MaxResourceDeviation = new("--max-resource-deviation", () => null,
-    "Report an error for each symbol whose resource count varies too much between mutations, " +
-    "meaning that its relative standard deviation (the standard deviation divided by the mean) is above this percentage. " +
-    "Only applies when --mutations is at least 2.") {
-    ArgumentHelpName = "percentage"
+  private static readonly Option<uint> TopX = new("--worst-amount") {
+    Description = $"Configures the amount of worst performing verification tasks that are reported.",
+    DefaultValueFactory = _ => 10U
   };
 
-  private static readonly Option<uint> RandomSeed = new("--random-seed", () => 0U,
-    $"Turn on randomization of the input that Dafny passes to the SMT solver and turn on randomization in the SMT solver itself. Certain Dafny proofs are complex in the sense that changes to the proof that preserve its meaning may cause its verification result to change. This option simulates meaning-preserving changes to the proofs without requiring the user to actually make those changes. The proof changes are renaming variables and reordering declarations in the SMT input passed to the solver, and setting solver options that have similar effects.");
+  private static readonly Option<uint?> MaxResourceDeviation = new("--max-resource-deviation") {
+    Description = "Report an error for each assertion batch whose resource count varies too much between mutations, " +
+                  "meaning that its relative standard deviation (the standard deviation divided by the mean) is above this percentage. " +
+                  "Requires --mutations to be at least 2.",
+    HelpName = "percentage"
+  };
 
-  private static readonly Option<uint> Mutations = new("--mutations", () => 1U,
-    $"Attempt to verify each proof n times with n random seeds, each seed derived from the previous one. {RandomSeed.Name} can be used to specify the first seed, which will otherwise be 0.") {
-    ArgumentHelpName = "n"
+  private static readonly Option<uint> RandomSeed = new("--random-seed") {
+    Description = $"Turn on randomization of the input that Dafny passes to the SMT solver and turn on randomization in the SMT solver itself. Certain Dafny proofs are complex in the sense that changes to the proof that preserve its meaning may cause its verification result to change. This option simulates meaning-preserving changes to the proofs without requiring the user to actually make those changes. The proof changes are renaming variables and reordering declarations in the SMT input passed to the solver, and setting solver options that have similar effects.",
+    DefaultValueFactory = _ => 0U
+  };
+
+  private static readonly Option<uint> Mutations = new("--mutations") {
+    Description = $"Attempt to verify each proof n times with n random seeds, each seed derived from the previous one. {RandomSeed.NameWithoutDashes()} can be used to specify the first seed, which will otherwise be 0.",
+    DefaultValueFactory = _ => 1U,
+    HelpName = "n"
   };
 
   public static Command Create() {
     var result = new Command("measure-complexity", "(Experimental) Measure the complexity of verifying the program.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
     foreach (var option in Options) {
-      result.AddOption(option);
+      result.Add(option);
     }
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => Execute(options));
     return result;
@@ -70,6 +75,12 @@ static class MeasureComplexityCommand {
 
     var compilation = CliCompilation.Create(options);
     compilation.Start();
+
+    if (options.Get(MaxResourceDeviation) != null && options.Get(Mutations) < 2) {
+      compilation.Compilation.Reporter.Error(MessageSource.Project, Token.Cli,
+        $"{MaxResourceDeviation.Name} requires {Mutations.Name} to be at least 2");
+      return await compilation.GetAndReportExitCode();
+    }
 
     var resolution = await compilation.Resolution;
     if (resolution != null) {
@@ -129,14 +140,24 @@ static class MeasureComplexityCommand {
     }
   }
 
-  private class SymbolStatistics {
-    public readonly List<long> ResourceCounts = new();
-    public int FailedMutations;
+  private class BatchStatistics(string scopeId, int vcNum, IOrigin origin) {
+    public string ScopeId { get; } = scopeId;
+    public int VcNum { get; } = vcNum;
+    public IOrigin Origin { get; } = origin;
+    public int BatchesInScope { get; set; } = 1;
+    public List<long> ResourceCounts { get; } = new();
+    public int FailedMutations { get; set; }
+
+    /// <summary>
+    /// The name that the CSV logger also uses, such as "M (correctness) (assertion batch 4)".
+    /// </summary>
+    public string Name => BatchesInScope > 1 ? $"{ScopeId} (assertion batch {VcNum})" : ScopeId;
 
     public double Mean => ResourceCounts.Count == 0 ? 0 : ResourceCounts.Average();
 
     /// <summary>
-    /// The population standard deviation of the resource count divided by its mean, as a percentage.
+    /// The population standard deviation of the resource count divided by its mean, as a percentage
+    /// rounded to the one decimal that is printed.
     /// </summary>
     public double RelativeStandardDeviation {
       get {
@@ -145,29 +166,37 @@ static class MeasureComplexityCommand {
           return 0;
         }
         var variance = ResourceCounts.Average(count => (count - mean) * (count - mean));
-        return 100 * Math.Sqrt(variance) / mean;
+        return Math.Round(100 * Math.Sqrt(variance) / mean, 1);
       }
     }
   }
 
   /// <summary>
-  /// When there is more than one mutation, reports which symbols verified with some mutations but not with others,
-  /// and which symbols have the largest relative standard deviation in their resource count.
+  /// When there is more than one mutation, reports which assertion batches verified with some mutations but not with others,
+  /// and which assertion batches have the largest relative standard deviation in their resource count.
   /// </summary>
   public static async Task ReportBrittleness(
     CliCompilation cliCompilation,
     IObservable<CanVerifyResult> verificationResults) {
 
     var options = cliCompilation.Options;
-    var statistics = new Dictionary<ICanVerify, SymbolStatistics>();
+    var statistics = new Dictionary<(string ScopeId, int VcNum), BatchStatistics>();
     verificationResults.Subscribe(result => {
-      if (!statistics.TryGetValue(result.CanVerify, out var symbol)) {
-        symbol = new SymbolStatistics();
-        statistics[result.CanVerify] = symbol;
-      }
-      symbol.ResourceCounts.Add(result.Results.Sum(taskResult => (long)taskResult.Result.ResourceCount));
-      if (result.Results.Any(taskResult => taskResult.Result.Outcome != SolverOutcome.Valid)) {
-        symbol.FailedMutations++;
+      foreach (var scope in result.Results.GroupBy(taskResult => taskResult.Task.ScopeId)) {
+        var batchesInScope = scope.Count();
+        foreach (var taskResult in scope) {
+          var key = (scope.Key, taskResult.Result.VcNum);
+          if (!statistics.TryGetValue(key, out var batch)) {
+            var origin = new SourceOrigin(BoogieGenerator.ToDafnyToken(taskResult.Task.Token).ReportingRange);
+            batch = new BatchStatistics(key.Key, key.VcNum, origin);
+            statistics[key] = batch;
+          }
+          batch.BatchesInScope = Math.Max(batch.BatchesInScope, batchesInScope);
+          batch.ResourceCounts.Add(taskResult.Result.ResourceCount);
+          if (taskResult.Result.Outcome != SolverOutcome.Valid) {
+            batch.FailedMutations++;
+          }
+        }
       }
     }, e => { }, () => { });
     await verificationResults.WaitForComplete();
@@ -177,30 +206,32 @@ static class MeasureComplexityCommand {
       return;
     }
 
-    string Location(ICanVerify canVerify) => canVerify.Origin.OriginToString(options);
-
-    var brittle = statistics.
-      Where(entry => entry.Value.FailedMutations > 0 && entry.Value.FailedMutations < entry.Value.ResourceCounts.Count).
-      OrderBy(entry => Location(entry.Key)).ToList();
-    var mostVariable = statistics.
-      Where(entry => entry.Value.ResourceCounts.Count > 1).
-      OrderByDescending(entry => entry.Value.RelativeStandardDeviation).
-      ThenBy(entry => Location(entry.Key)).
+    // Several batches can share a location, and results arrive in completion order,
+    // so ties are broken by scope and batch number to keep the output deterministic.
+    var batches = statistics.Values.
+      OrderBy(batch => batch.Origin.OriginToString(options)).
+      ThenBy(batch => batch.ScopeId, StringComparer.Ordinal).
+      ThenBy(batch => batch.VcNum).ToList();
+    var brittle = batches.
+      Where(batch => batch.FailedMutations > 0 && batch.FailedMutations < batch.ResourceCounts.Count).ToList();
+    var mostVariable = batches.
+      Where(batch => batch.ResourceCounts.Count > 1).
+      OrderByDescending(batch => batch.RelativeStandardDeviation).
       Take((int)options.Get(TopX)).ToList();
 
     await using (var sw = options.OutputWriter.StatusWriter()) {
       await sw.WriteLineAsync(
-        $"{brittle.Count} of {statistics.Count} symbols verified with some of the {mutations} mutations but not with others");
-      foreach (var (canVerify, symbol) in brittle) {
+        $"{brittle.Count} of {batches.Count} assertion batches verified with some of the {mutations} mutations but not with others");
+      foreach (var batch in brittle) {
         await sw.WriteLineAsync(
-          $"{Location(canVerify)}: {canVerify.FullDafnyName} failed with {symbol.FailedMutations} of {symbol.ResourceCounts.Count} mutations");
+          $"{batch.Origin.OriginToString(options)}: {batch.Name} failed with {batch.FailedMutations} of {batch.ResourceCounts.Count} mutations");
       }
 
       await sw.WriteLineAsync(
-        $"The {mostVariable.Count} symbols with the highest relative standard deviation of their resource count:");
-      foreach (var (canVerify, symbol) in mostVariable) {
+        $"The {mostVariable.Count} assertion batches with the highest relative standard deviation of their resource count:");
+      foreach (var batch in mostVariable) {
         await sw.WriteLineAsync(
-          $"{Location(canVerify)}: {canVerify.FullDafnyName}: mean {symbol.Mean:F0}, relative standard deviation {symbol.RelativeStandardDeviation:F1}%");
+          $"{batch.Origin.OriginToString(options)}: {batch.Name}: mean {batch.Mean:F0}, relative standard deviation {batch.RelativeStandardDeviation:F1}%");
       }
     }
 
@@ -208,12 +239,12 @@ static class MeasureComplexityCommand {
     if (maxDeviation == null) {
       return;
     }
-    foreach (var (canVerify, symbol) in statistics.OrderBy(entry => Location(entry.Key))) {
-      if (symbol.ResourceCounts.Count > 1 && symbol.RelativeStandardDeviation > maxDeviation.Value) {
-        cliCompilation.Compilation.Reporter.Error(MessageSource.Verifier, ResolutionErrors.ErrorId.none, canVerify.Origin,
-          $"the resource count of {canVerify.FullDafnyName} varies too much between mutations: " +
-          $"its relative standard deviation is {symbol.RelativeStandardDeviation:F1}%, above the limit of {maxDeviation.Value}% " +
-          $"set by --{MaxResourceDeviation.Name}");
+    foreach (var batch in batches) {
+      if (batch.ResourceCounts.Count > 1 && batch.RelativeStandardDeviation > maxDeviation.Value) {
+        cliCompilation.Compilation.Reporter.Error(MessageSource.Verifier, ResolutionErrors.ErrorId.none, batch.Origin,
+          $"the resource count of {batch.Name} varies too much between mutations: " +
+          $"its relative standard deviation is {batch.RelativeStandardDeviation:F1}%, above the limit of {maxDeviation.Value}% " +
+          $"set by {MaxResourceDeviation.Name}");
       }
     }
   }

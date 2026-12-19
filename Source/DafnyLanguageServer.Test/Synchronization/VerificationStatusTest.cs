@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
+using Microsoft.Extensions.DependencyInjection;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization;
@@ -31,6 +31,7 @@ public class VerificationStatusTest : ClientBasedLanguageServerTest {
     verificationStatusReceiver.GetLatestAndClearQueue(_ => true);
     await client.RunSymbolVerification(new TextDocumentIdentifier(b.Uri), methodHeader, CancellationToken);
     var result = await WaitUntilAllStatusAreCompleted(b);
+    Assert.NotNull(result);
     Assert.Equal(PublishedVerificationStatus.Correct, result.NamedVerifiables[0].Status);
   }
 
@@ -44,9 +45,11 @@ public class VerificationStatusTest : ClientBasedLanguageServerTest {
 
     var documentA = await CreateOpenAndWaitForResolve(source);
     var status = await WaitUntilAllStatusAreCompleted(documentA);
+    Assert.NotNull(status);
     Assert.Single(status.NamedVerifiables);
     ApplyChange(ref documentA, new Range(0, 0, 0, 12), "");
     var status2 = await WaitUntilAllStatusAreCompleted(documentA);
+    Assert.NotNull(status2);
     Assert.Empty(status2.NamedVerifiables);
   }
 
@@ -353,6 +356,7 @@ function fib(n: nat): nat {
     }
 
     var finalStatus = await WaitUntilAllStatusAreCompleted(documentItem);
+    Assert.NotNull(finalStatus);
     Assert.True(finalStatus.NamedVerifiables.All(s => s.Status >= PublishedVerificationStatus.Error));
   }
 
@@ -534,6 +538,7 @@ method Bar() { assert true; }";
       options.Set(BoogieOptionBag.Cores, 1U);
       options.Set(LanguageServer.VerifySnapshots, 1U);
     });
+    Assert.Equal(1, Server.GetRequiredService<DafnyOptions>().VerifySnapshots);
 
     var documentItem = CreateTestDocument(source, "CachingDoesNotWork.dfy");
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);

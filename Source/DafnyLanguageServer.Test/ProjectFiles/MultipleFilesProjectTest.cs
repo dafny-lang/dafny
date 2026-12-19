@@ -9,7 +9,6 @@ using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.ProjectFiles;
@@ -42,8 +41,8 @@ method Bar() {
     var diagnostics = new[] { diagnostics1, diagnostics2, diagnostics3 };
     Assert.Single(diagnostics1.Diagnostics);
     Assert.Single(diagnostics2.Diagnostics);
-    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.String.Contains("char"));
-    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.String.Contains("int"));
+    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.ToString().Contains("char"));
+    Assert.Contains(diagnostics, d => d.Diagnostics.First().Message.ToString().Contains("int"));
     Directory.Delete(directory, true);
   }
 
@@ -255,7 +254,7 @@ warn-shadowing = true
 
     var diagnostics1 = await GetLastDiagnostics(sourceFile);
     Assert.Equal(2, diagnostics1.Count(d => d.Severity <= DiagnosticSeverity.Warning));
-    Assert.Contains(diagnostics1, s => s.Message.String.Contains("Shadowed"));
+    Assert.Contains(diagnostics1, s => s.Message.ToString().Contains("Shadowed"));
 
     ApplyChange(ref projectFile, new Range(3, 17, 3, 21), "false");
 

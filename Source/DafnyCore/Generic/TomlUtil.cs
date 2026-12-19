@@ -1,14 +1,94 @@
+#nullable disable
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Text.Json;
 using Microsoft.Dafny;
+using Tomlyn;
 using Tomlyn.Model;
+using Tomlyn.Parsing;
+using Tomlyn.Syntax;
 using Type = System.Type;
 
 namespace DafnyCore.Generic;
 
 public static class TomlUtil {
+
+  private static readonly TomlSerializerOptions SerializerOptions = new() {
+    PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+  };
+
+  /// <summary>
+  /// Reads a TOML document into a T, whose properties, in snake_case, are the document's top-level keys.
+  /// Throws a TomlException if the text is not valid TOML, has a key that T does not have,
+  /// or has a value of the wrong type.
+  /// </summary>
+  public static T Read<T>(string text, Func<string, string> unknownKeyMessage = null) {
+    // TomlSerializer by itself skips keys that T does not have, and does not check every rule of TOML:
+    // it merges a table that is defined twice, for example.
+    var document = SyntaxParser.ParseStrict(text);
+
+    var propertyTypes = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+      .ToDictionary(property => SerializerOptions.PropertyNamingPolicy.ConvertName(property.Name), property => property.PropertyType);
+    var errors = new DiagnosticsBag();
+    // A header or a dotted key makes its first key a table, or with [[key]] an array of tables,
+    // and TomlSerializer gives no position for one that the property cannot hold.
+    var keys = document.KeyValues
+      .Select(keyValue => (keyValue.Key, Needs: keyValue.Key.DotKeys.ChildrenCount > 0 ? typeof(IDictionary) : null))
+      .Concat(document.Tables.Select(table => (Key: table.Name,
+        Needs: table is TableArraySyntax && table.Name.DotKeys.ChildrenCount == 0
+          ? typeof(IEnumerable<IDictionary>)
+          : typeof(IDictionary))));
+    foreach (var (key, needs) in keys) {
+      var name = key.Key is BareKeySyntax bareKey ? bareKey.Key.Text : ((StringValueSyntax)key.Key).Value;
+      if (!propertyTypes.TryGetValue(name, out var type)) {
+        errors.Error(key.Key.Span, unknownKeyMessage?.Invoke(name) ??
+                                   $"The property `{name}` was not found on object type {typeof(T).FullName}");
+      } else if (needs != null && !type.IsAssignableTo(needs)) {
+        errors.Error(key.Key.Span, $"`{name}` cannot be {(needs == typeof(IDictionary) ? "a table" : "an array of tables")}");
+      }
+    }
+    if (errors.HasErrors) {
+      throw new TomlException(errors);
+    }
+
+    return TomlSerializer.Deserialize<T>(text, SerializerOptions);
+  }
+
+  public static string Write<T>(T model) {
+    return TomlSerializer.Serialize(model, SerializerOptions);
+  }
+
+  /// <summary>
+  /// The options of a .doo manifest or a translation record, with each value in its TOML form.
+  /// An option without a value, null or an empty list, is left out, as earlier Dafny releases did: that is the
+  /// default of every option that can have it, and Tomlyn cannot write null.
+  /// </summary>
+  public static Dictionary<string, object> RecordedOptions(IEnumerable<KeyValuePair<string, object>> options) {
+    return options
+      .Select(option => KeyValuePair.Create(option.Key, TomlValue(option.Value)))
+      .Where(option => option.Value is not (null or TomlArray { Count: 0 }))
+      .ToDictionary();
+  }
+
+  // Tomlyn writes an enum as a number, and cannot write a list that is held as an object.
+  private static object TomlValue(object value) {
+    switch (value) {
+      case Enum:
+        return value.ToString();
+      case IEnumerable list and not string:
+        var array = new TomlArray();
+        foreach (var element in list) {
+          array.Add(TomlValue(element));
+        }
+        return array;
+      default:
+        return value;
+    }
+  }
 
   public static bool TryGetValueFromToml(ErrorReporter reporter, IOrigin origin, string sourceDir, string tomlPath,
     Type type, object tomlValue, out object value) {

@@ -196,13 +196,13 @@ Errors occurred: see above for details.
 
 Here we can see that the assertion identified as the most expensive in the previous section also has the highest variability. The exit code from `dafny-reportgenerator` will be `1` in this case, since `0.47` is higher than `0.20`, so it can be used to fail a build or CI job.
 
-The `measure-complexity` command can also do a similar check by itself. When `--mutations` is at least 2, it lists the definitions that verified with some random seeds but not with others, and the definitions whose resource count has the highest relative standard deviation (the coefficient of variation, as a percentage). The `--max-resource-deviation` option turns that second list into errors.
+The `measure-complexity` command can also do a similar check by itself. When `--mutations` is at least 2, it lists the assertion batches that verified with some random seeds but not with others, and the assertion batches whose resource count has the highest relative standard deviation (the coefficient of variation, as a percentage). The `--max-resource-deviation` option turns that second list into errors.
 
 ```sh
 $ dafny measure-complexity ProveSomeArithmetic.dfy --mutations 10 --max-resource-deviation 20
 ```
 
-This reports an error, and so returns a non-zero exit code, for each definition whose relative standard deviation is above 20%. Note that a definition can fail on a few seeds while its relative standard deviation stays low, so the list of definitions that verified with only some seeds is worth checking too. Those failures are reported as verification errors in any case.
+This reports an error, and so returns a non-zero exit code, for each assertion batch whose relative standard deviation is above 20%. Note that a batch can fail on a few seeds while its relative standard deviation stays low, so the list of batches that verified with only some seeds is worth checking too. Those failures are reported as verification errors in any case.
 
 # Types of assertion that can be difficult to verify
 

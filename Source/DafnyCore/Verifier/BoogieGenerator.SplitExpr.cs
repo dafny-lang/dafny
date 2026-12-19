@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -429,6 +430,10 @@ namespace Microsoft.Dafny {
         etran = etran.LayerOffset(1);
         translatedExpression = etran.TrExpr(expr);
         splitHappened = etran.Statistics_CustomLayerFunctionCount != 0;  // return true if the LayerOffset(1) came into play
+      }
+      if (IsSharedLiteral(translatedExpression)) {
+        // e.g., the translation of "x in {}"
+        translatedExpression = new Bpl.LiteralExpr(GetToken(expr), ((Bpl.LiteralExpr)translatedExpression).asBool);
       }
       if (TrSplitNeedsTokenAdjustment(expr)) {
         translatedExpression.tok = new ForceCheckOrigin(expr.Origin);

@@ -1,3 +1,4 @@
+using DafnyCore.Generic;
 using Microsoft.Dafny;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,6 +30,49 @@ public class DooFileTest {
     var filePath = Path.Combine(Directory.GetCurrentDirectory(), "TestFiles/DooFileTest/badManifest.toml");
     var source = File.ReadAllText(filePath);
     Assert.Throws<TomlException>(() => DooFile.ManifestData.Read(new StringReader(source)));
+  }
+
+  [Fact]
+  public void ManifestLeavesOutAnEmptyList() {
+    var options = DafnyOptions.CreateUsingOldParser(TextWriter.Null);
+    options.Set(BoogieOptionBag.BoogieArguments, new List<string>());
+    Assert.DoesNotContain("boogie", new DooFile.ManifestData(options).Options.Keys);
+    options.Set(BoogieOptionBag.BoogieArguments, new List<string> { "/vcsCores:2" }.Where(_ => false));
+    Assert.DoesNotContain("boogie", new DooFile.ManifestData(options).Options.Keys);
+    options.Set(BoogieOptionBag.BoogieArguments, new List<string> { "/vcsCores:2" });
+    Assert.Contains("boogie", new DooFile.ManifestData(options).Options.Keys);
+  }
+
+  // Other Dafny releases read this text, Scripts/bump_version_number.js edits it,
+  // and `make check-binary` compares it byte for byte.
+  [Fact]
+  public void ManifestFormat() {
+    var manifest = new DooFile.ManifestData {
+      DooFileVersion = "1.0",
+      DafnyVersion = "4.11.1.0",
+      SolverIdentifier = "Z3",
+      SolverVersion = "4.16.0",
+      Options = TomlUtil.RecordedOptions(new Dictionary<string, object?> {
+        { "allow-warnings", false },
+        { "boogie", new[] { "/vcsCores:2", "\"quoted\" \\ é" } },
+        { "default-function-opacity", CommonOptionBag.DefaultFunctionOpacityOptions.Opaque },
+        { "function-syntax", "4" },
+      })
+    };
+    var writer = new StringWriter();
+    manifest.Write(writer);
+    Assert.Equal("""
+      doo_file_version = "1.0"
+      dafny_version = "4.11.1.0"
+      solver_identifier = "Z3"
+      solver_version = "4.16.0"
+      [options]
+      allow-warnings = false
+      boogie = ["/vcsCores:2", "\"quoted\" \\ é"]
+      default-function-opacity = "Opaque"
+      function-syntax = "4"
+
+      """.ReplaceLineEndings("\n"), writer.ToString());
   }
 
   private static async Task<Program> ParseProgram(string dafnyProgramText, DafnyOptions options) {

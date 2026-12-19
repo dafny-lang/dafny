@@ -1,0 +1,1 @@
+A counterexample request to the language server no longer hangs when the program has a parse or resolution error.

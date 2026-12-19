@@ -14,12 +14,12 @@ public abstract class SyntaxAstVisitor {
   /// <summary>
   /// Sometimes the parser sets fields that do not relate to the parsed source file
   /// </summary>
-  protected static HashSet<Type> ExcludedTypes = [typeof(DafnyOptions)];
+  protected static readonly HashSet<Type> ExcludedTypes = [typeof(DafnyOptions)];
 
   /// <summary>
   /// When serializing, we may map some types to other types
   /// </summary>
-  protected static Dictionary<Type, Type> MappedTypes = new() {
+  protected static readonly Dictionary<Type, Type> MappedTypes = new() {
     { typeof(Guid), typeof(string) },
     { typeof(Uri), typeof(string) }
   };

@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -24,8 +23,10 @@ public record BuiltInAtAttributeArgSyntax(
   Expression? DefaultValue) {
   public Formal ToFormal() {
     Contract.Assert(ArgType != null);
+    // A copy per use: an omitted argument puts the default value into the program, whose resolution writes to it.
+    // It keeps the Type that the Default helpers set: A reads it through Expression.Resolved, which requires a type.
     return new Formal(Token.NoToken, ArgName, ArgType, true, false,
-      DefaultValue);
+      new Cloner(cloneResolvedFields: true).CloneExpr(DefaultValue));
   }
 }
 
@@ -483,7 +484,7 @@ public class Attributes : NodeWithOrigin, ICanFormat {
   // List of built-in @-attributes with their definitions.
   // This list could be obtained from parsing and resolving a .Dfy file
   // but for now it's good enough.
-  public static List<BuiltInAtAttributeSyntax> BuiltinAtAttributes = [
+  public static readonly List<BuiltInAtAttributeSyntax> BuiltinAtAttributes = [
     BuiltIn("AssumeCrossModuleTermination")
       .Filter(attributeHost => attributeHost is ClassDecl or TraitDecl),
 
@@ -675,7 +676,7 @@ public class Attributes : NodeWithOrigin, ICanFormat {
   }
 
   // Builtin @-attributes dictionary based on the sequence of definitions of @-attributes
-  public static Dictionary<string, BuiltInAtAttributeSyntax> BuiltInAtAttributeDictionary =
+  public static readonly Dictionary<string, BuiltInAtAttributeSyntax> BuiltInAtAttributeDictionary =
     BuiltinAtAttributes.ToDictionary(b => {
       if (b.Name.Contains("_") || b.Name.Contains("-") || Char.IsLower(b.Name[0])) {
         throw new Exception("Builtin @-attributes are PascalCase for consistency");
@@ -744,7 +745,7 @@ public class UserSuppliedAttributes : Attributes {
 
 // @-Attributes parsed are built using this class
 public class UserSuppliedAtAttribute : Attributes {
-  public static string AtName = "@";
+  public static readonly string AtName = "@";
   public IOrigin AtSign;
   public bool Builtin;  // set to true to indicate it was recognized as a builtin attribute
   // Otherwise it's a user-defined one and Arg needs to be fully resolved

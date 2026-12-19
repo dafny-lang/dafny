@@ -33,7 +33,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
     public override async Task<SignatureHelp?> Handle(SignatureHelpParams request, CancellationToken cancellationToken) {
       logger.LogDebug("received signature request for document {DocumentUri}", request.TextDocument.Uri);
-      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument);
+      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument, cancellationToken);
       if (state == null) {
         logger.LogWarning("location requested for unloaded document {DocumentUri}", request.TextDocument.Uri);
         return null;

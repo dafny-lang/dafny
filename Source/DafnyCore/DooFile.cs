@@ -1,5 +1,3 @@
-#nullable enable
-
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
@@ -8,11 +6,9 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using DafnyCore.Generic;
 using DafnyCore.Options;
 using Microsoft.Dafny;
-using Tomlyn;
-using Tomlyn.Helpers;
-using Tomlyn.Model;
 
 namespace DafnyCore;
 
@@ -51,7 +47,7 @@ public class DooFile {
       // options.SolverVersion may be null (if --no-verify is used for example)
       SolverVersion = options.SolverVersion?.ToString();
 
-      Options = new Dictionary<string, object>();
+      var values = new Dictionary<string, object>();
       foreach (var option in OptionRegistry.GlobalOptions.Concat(OptionRegistry.ModuleOptions)) {
         if (option == CommonOptionBag.Libraries) {
           // We don't want to serialize the FileInfo objects of this option
@@ -72,26 +68,17 @@ public class DooFile {
               break;
           }
         }
-        Options.Add(option.Name, optionValue);
+        values.Add(option.NameWithoutDashes(), optionValue);
       }
+      Options = TomlUtil.RecordedOptions(values);
     }
 
     public static ManifestData Read(TextReader reader) {
-      return Toml.ToModel<ManifestData>(reader.ReadToEnd(), null, new TomlModelOptions());
+      return TomlUtil.Read<ManifestData>(reader.ReadToEnd());
     }
 
     public void Write(TextWriter writer) {
-      var content = Toml.FromModel(this, new TomlModelOptions() {
-        ConvertToToml = obj => {
-          if (obj is Enum) {
-            TomlFormatHelper.ToString(obj.ToString()!, TomlPropertyDisplayKind.Default);
-            return obj.ToString();
-          }
-
-          return obj;
-        }
-      }).Replace("\r\n", "\n");
-      writer.Write(content);
+      writer.Write(TomlUtil.Write(this));
     }
   }
 
@@ -192,20 +179,17 @@ public class DooFile {
       var localValue = options.Get(option);
 
       object? libraryValue;
-      if (libraryOptions.TryGetValue(option.Name, out var manifestValue)) {
+      if (libraryOptions.TryGetValue(option.NameWithoutDashes(), out var manifestValue)) {
         var printTomlValue = DafnyProject.PrintTomlOptionToCliValue(libraryFile, manifestValue, option);
-        var parseResult = option.Parse(printTomlValue.ToArray());
+        var parseResult = option.ParseAlone(printTomlValue.ToArray());
         if (parseResult.Errors.Any()) {
-          reporter.Error(MessageSource.Project, origin, $"could not parse value '{manifestValue}' for option '{option.Name}' that has type '{option.ValueType.Name}'");
+          reporter.Error(MessageSource.Project, origin, $"could not parse value '{manifestValue}' for option '{option.NameWithoutDashes()}' that has type '{option.ValueType.Name}'");
           return null;
         }
-        // By using the dynamic keyword, we can use the generic version of GetValueForOption which does type conversion,
-        // which is sadly not accessible without generics.
-        libraryValue = parseResult.GetValueForOption((dynamic)option);
+        libraryValue = parseResult.GetValue(option);
       } else {
-        // This else can occur because Tomlyn will drop aggregate properties with no values.
-        // When this happens, use the default value
-        libraryValue = option.Parse("").GetValueForOption(option)!;
+        // The manifest leaves out empty lists and options it predates; use the default.
+        libraryValue = option.ParseAlone([]).GetValue(option);
       }
 
       result.Options.OptionArguments[option] = libraryValue;
@@ -226,7 +210,7 @@ public class DooFile {
     var manifestWr = wr.NewFile(ManifestFileEntry);
     using var manifestWriter = new StringWriter();
     Manifest.Write(manifestWriter);
-    manifestWr.Write(manifestWriter.ToString().Replace("\r\n", "\n"));
+    manifestWr.Write(manifestWriter.ToString());
 
     var programTextWr = wr.NewFile(ProgramFileEntry);
     programTextWr.Write(ProgramText);

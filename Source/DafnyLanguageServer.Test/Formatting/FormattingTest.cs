@@ -10,12 +10,11 @@ using Microsoft.Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.Formatting;
 
 public class FormattingTest : ClientBasedLanguageServerTest {
-  public override async Task InitializeAsync() {
+  protected override async Task InitializeAsync() {
     await SetUp(o => o.ProverOptions.Add("SOLVER=noop"));
   }
 
@@ -154,14 +153,14 @@ module A {
       },
       CancellationToken
     );
-    if (editList != null) {
+    if (editList is not null) {
       return editList.ToList();
     } else {
       return [];
     }
   }
 
-  private async Task FormattingWorksFor(string source, string target = null, string filePath = "FormattingWorksFor.dfy") {
+  private async Task FormattingWorksFor(string source, string? target = null, string filePath = "FormattingWorksFor.dfy") {
     if (target == null) {
       target = source;
     }

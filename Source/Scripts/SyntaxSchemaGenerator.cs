@@ -21,9 +21,9 @@ public class SyntaxSchemaGenerator : SyntaxAstVisitor {
 
   public static Command GetCommand() {
     var result = new Command("generate-syntax-schema", "");
-    var fileArgument = new Argument<FileInfo>();
-    result.AddArgument(fileArgument);
-    result.SetHandler((file1) => Handle(file1.FullName), fileArgument);
+    var fileArgument = new Argument<FileInfo>("output");
+    result.Add(fileArgument);
+    result.SetAction(parseResult => Handle(parseResult.GetValue(fileArgument)!.FullName));
     return result;
   }
 

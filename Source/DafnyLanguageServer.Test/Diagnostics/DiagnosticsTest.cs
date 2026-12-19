@@ -8,10 +8,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Xunit.Abstractions;
 using Xunit;
 using Xunit.Sdk;
-using XunitAssertMessages;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
@@ -87,8 +85,10 @@ module B refines A {
       Assert.Equal("this is the postcondition that could not be proved", startOrdered[0].RelatedInformation!.ElementAt(0).Message);
       Assert.Equal(new Range(12, 7, 12, 8), startOrdered[1].Range);
       Assert.Equal("decreases clause could not be proved to decrease", startOrdered[1].Message);
-      Assert.Equal(new Range(17, 7, 17, 8), startOrdered[1].RelatedInformation!.ElementAt(0).Location.Range);
-      Assert.Equal("refining module", startOrdered[1].RelatedInformation.ElementAt(0).Message);
+      var relatedInformation = startOrdered[1].RelatedInformation;
+      Assert.NotNull(relatedInformation);
+      Assert.Equal(new Range(17, 7, 17, 8), relatedInformation.ElementAt(0).Location.Range);
+      Assert.Equal("refining module", relatedInformation.ElementAt(0).Message);
     }
 
     [Fact]
@@ -406,9 +406,9 @@ method Test(i: int) returns (j: int)
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var diagnostics = await GetLastDiagnostics(documentItem);
       Assert.Single(diagnostics);
-      Assert.NotNull(diagnostics[0].RelatedInformation);
       var relatedInformation =
-        diagnostics[0].RelatedInformation.ToArray();
+        diagnostics[0].RelatedInformation?.ToArray();
+      Assert.NotNull(relatedInformation);
       Assert.Equal(2, relatedInformation.Length);
       Assert.Equal("this proposition could not be proved", relatedInformation[0].Message);
     }
@@ -454,7 +454,7 @@ module N refines M
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       var diagnostics = await GetLastDiagnostics(documentItem);
       Assert.Equal(2, diagnostics.Length);
-      Assert.Contains(diagnostics, d => d.Message.String.Contains(
+      Assert.Contains(diagnostics, d => d.Message.ToString().Contains(
         "static non-ghost const field 't' of type 'T' (which does not have a default compiled value) must give a defining value"));
       await AssertNoDiagnosticsAreComing(CancellationToken);
     }
@@ -650,8 +650,9 @@ method Multiply(x: int, y: int) returns (product: int)
       Assert.Equal(DiagnosticSeverity.Error, diagnostics[0].Severity);
       Assert.Equal(MessageSource.Verifier.ToString(), diagnostics[1].Source);
       Assert.Equal(DiagnosticSeverity.Error, diagnostics[1].Severity);
-      Assert.Single(diagnostics[0].RelatedInformation);
-      var relatedInformation = diagnostics[0].RelatedInformation.First();
+      var relatedInformationList = diagnostics[0].RelatedInformation;
+      Assert.NotNull(relatedInformationList);
+      var relatedInformation = Assert.Single(relatedInformationList);
       Assert.Equal("this is the postcondition that could not be proved", relatedInformation.Message);
       Assert.Equal(new Range(new Position(2, 38), new Position(2, 40)), relatedInformation.Location.Range);
       await AssertNoDiagnosticsAreComing(CancellationToken);
@@ -972,7 +973,8 @@ class Test {
       Assert.Single(diagnostics);
       Assert.Equal(MessageSource.Verifier.ToString(), diagnostics[0].Source);
       Assert.Equal(DiagnosticSeverity.Error, diagnostics[0].Severity);
-      var relatedInformation = diagnostics[0].RelatedInformation.ToArray();
+      var relatedInformation = diagnostics[0].RelatedInformation?.ToArray();
+      Assert.NotNull(relatedInformation);
       Assert.Equal(2, relatedInformation.Length);
       Assert.Equal("this is the postcondition that could not be proved", relatedInformation[0].Message);
       Assert.Equal(new Range((14, 21), (14, 22)), relatedInformation[0].Location.Range);
@@ -1087,7 +1089,7 @@ method test() {
       var diagnostics = await GetLastDiagnostics(documentItem);
       Assert.True(diagnostics.Length is 1 or 2); // Ack and Test sometimes time out at the same time
       for (var i = 0; i < diagnostics.Length; i++) {
-        Assert.True(diagnostics[i].Message.String.Contains("timed out") || diagnostics[i].Message.String.Contains("Prover died"));
+        Assert.True(diagnostics[i].Message.ToString().Contains("timed out") || diagnostics[i].Message.ToString().Contains("Prover died"));
       }
     }
 

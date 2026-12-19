@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -11,17 +12,19 @@ using Microsoft.Dafny;
 namespace DafnyCore;
 
 public class Snippets {
-  public static readonly Option<bool> ShowSnippets = new("--show-snippets", () => true,
-    "Show a source code snippet for each Dafny message.");
+  public static readonly Option<bool> ShowSnippets = new("--show-snippets") {
+    Description = "Show a source code snippet for each Dafny message.",
+    DefaultValueFactory = _ => true
+  };
 
-  static Snippets() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(ShowSnippets, OptionScope.Cli);
   }
 
   public static void WriteSourceCodeSnippet(DafnyOptions options, TokenRange range, TextWriter tw) {
     var start = range.StartToken;
     var end = range.EndToken;
-    string line = GetFileLine(options, range.Uri, start.line - 1);
+    string line = range.Uri == null ? null : GetFileLine(options, range.Uri, start.line - 1);
     if (line == null) {
       return;
     }

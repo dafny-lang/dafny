@@ -12,10 +12,12 @@ namespace Microsoft.Dafny.LanguageServer.Workspace;
 
 public class GutterIconAndHoverVerificationDetailsManager {
 
-  public static readonly Option<bool> LineVerificationStatus = new("--notify-line-verification-status", @"
+  public static readonly Option<bool> LineVerificationStatus = new("--notify-line-verification-status") {
+    Description = @"
 (experimental, API will change)
 Send notifications about the verification status of each line in the program.
-".TrimStart());
+".TrimStart()
+  };
 
   private readonly ILogger logger;
 

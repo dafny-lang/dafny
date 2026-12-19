@@ -26,13 +26,13 @@ public class SyntaxDeserializerGenerator : SyntaxAstVisitor {
   private ClassDeclarationSyntax deserializeClass = (ClassDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration(@"
 partial class SyntaxDeserializer {}")!;
   private readonly List<StatementSyntax> deserializeObjectCases = new();
-  protected static Dictionary<Type, IDictionary<string, int>> ParameterToSchemaPositions = new();
+  protected static readonly Dictionary<Type, IDictionary<string, int>> ParameterToSchemaPositions = new();
 
   public static Command GetCommand() {
     var result = new Command("generate-syntax-deserializer", "");
-    var fileArgument = new Argument<FileInfo>();
-    result.AddArgument(fileArgument);
-    result.SetHandler((outputFile) => Handle(outputFile.FullName), fileArgument);
+    var fileArgument = new Argument<FileInfo>("output");
+    result.Add(fileArgument);
+    result.SetAction(parseResult => Handle(parseResult.GetValue(fileArgument)!.FullName));
     return result;
   }
 

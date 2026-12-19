@@ -12,7 +12,10 @@ public class LambdaEqualityComparer<T> : IEqualityComparer<T> {
     this.hashCode = hashCode;
   }
 
-  public bool Equals(T x, T y) {
+  public bool Equals(T? x, T? y) {
+    if (x is null || y is null) {
+      return x is null && y is null;
+    }
     return equals(x, y);
   }
 

@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -34,12 +35,12 @@ public class GoBackend : ExecutableBackend {
   public bool GoModuleMode { get; set; } = true;
   public string GoModuleName;
 
-  public static readonly Option<string> GoModuleNameCliOption = new("--go-module-name",
-    @"This Option is used to specify the Go Module Name for the translated code".TrimStart()) {
+  public static readonly Option<string> GoModuleNameCliOption = new("--go-module-name") {
+    Description = @"This Option is used to specify the Go Module Name for the translated code".TrimStart()
   };
   public override IEnumerable<Option<string>> SupportedOptions => new List<Option<string>> { GoModuleNameCliOption };
 
-  static GoBackend() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(GoModuleNameCliOption, OptionScope.Translation);
   }
 

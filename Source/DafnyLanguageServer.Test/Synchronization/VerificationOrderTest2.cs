@@ -11,7 +11,6 @@ using Microsoft.Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.GutterStatus;
@@ -115,7 +114,7 @@ method m5() { assert false; } //Remove4:
   }
 
   // Requires changes to not change the position of symbols for now, as we are not applying the changes to the local code for now.
-  private async Task TestPriorities(string codeAndChanges, string symbolsString, string filePath = null) {
+  private async Task TestPriorities(string codeAndChanges, string symbolsString, string? filePath = null) {
     var semaphoreSlim = new SemaphoreSlim(0);
     await SetUp(options => {
       options.CreateSolver = (_, _) =>
@@ -147,7 +146,9 @@ method m5() { assert false; } //Remove4:
       index++;
     }
 
-    await CompareWithExpectation(symbols.First());
+    var initialSymbols = symbols.First();
+    Assert.NotNull(initialSymbols);
+    await CompareWithExpectation(initialSymbols);
     foreach (var (changes, expectedSymbols) in changesList.Zip(symbols.Skip(1))) {
       index++;
       ApplyChanges(ref documentItem, changes);
@@ -173,7 +174,7 @@ method m5() { assert false; } //Remove4:
     });
   }
 
-  private static List<List<string>> ExtractSymbols(string symbolsString) {
+  private static List<List<string>?> ExtractSymbols(string symbolsString) {
     return symbolsString.Split("\n")
       .Select(array => array switch {
         "null" => null,
@@ -192,7 +193,7 @@ method m5() { assert false; } //Remove4:
 
   public async IAsyncEnumerable<List<Range>> GetRunningOrder(SemaphoreSlim semaphore, [EnumeratorCancellation] CancellationToken cancellationToken) {
     var alreadyReported = new HashSet<Range>();
-    FileVerificationStatus foundStatus = null;
+    FileVerificationStatus? foundStatus = null;
     int count = 0;
     bool started = false;
     do {

@@ -1,16 +1,18 @@
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
+using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
+using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using OmniSharp.Extensions.JsonRpc.Server;
 using Xunit;
-using Xunit.Abstractions;
-using XunitAssertMessages;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
@@ -31,6 +33,36 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
 #pragma warning disable VSTHRD003
       await Assert.ThrowsAsync<ContentModifiedException>(() => hoverTask);
 #pragma warning restore VSTHRD003
+    }
+
+    [Fact]
+    public async Task UnloadingTheProjectDuringARequestEndsTheRequest() {
+      var programThatParsesSlowlyEnough = RepeatStrBuilder(@"method Foo() {}", 1000);
+      var documentItem = CreateTestDocument(programThatParsesSlowlyEnough, "UnloadingTheProjectDuringARequestEndsTheRequest.dfy");
+      client.OpenDocument(documentItem);
+      var hoverTask = client.RequestHover(new HoverParams { Position = (0, 0), TextDocument = documentItem }, CancellationToken);
+      var codeActionsTask = client.RequestCodeAction(new CodeActionParams { TextDocument = documentItem, Range = new Range(0, 0, 0, 0) }, CancellationToken).AsTask();
+      var symbolsTask = client.RequestWorkspaceSymbols(new WorkspaceSymbolParams { Query = "Foo" }, CancellationToken).AsTask();
+      client.CloseDocument(documentItem);
+      await hoverTask.WaitAsync(TimeSpan.FromSeconds(30));
+      await codeActionsTask.WaitAsync(TimeSpan.FromSeconds(30));
+      await symbolsTask.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
+    public async Task MovingAFileIntoTheProjectDuringAWaitAnswersTheWait() {
+      var directory = GetFreshTempPath();
+      Directory.CreateDirectory(directory);
+      var programThatResolvesSlowlyEnough = RepeatStrBuilder(@"method Foo() {}", 1000);
+      var first = await CreateOpenAndWaitForResolve(programThatResolvesSlowlyEnough, Path.Combine(directory, "first.dfy"));
+      var second = await CreateOpenAndWaitForResolve("", Path.Combine(directory, "second.dfy"));
+      await File.WriteAllTextAsync(Path.Combine(directory, DafnyProject.FileName), "includes = [\"*.dfy\"]");
+      // Each lookup moves its file into the new project; moving second.dfy restarts the compilation the wait started on.
+      // The URIs are the ones the server received, which on Windows have a lowercase drive letter.
+      var manager = await Projects.GetProjectManager(DocumentUri.From(first.Uri.ToString()));
+      var resolution = manager!.GetStateAfterResolutionAsync(CancellationToken);
+      await Projects.GetProjectManager(DocumentUri.From(second.Uri.ToString()));
+      Assert.NotNull(await resolution.WaitAsync(TimeSpan.FromSeconds(30)));
     }
 
     private static string RepeatStrBuilder(string text, uint n) {

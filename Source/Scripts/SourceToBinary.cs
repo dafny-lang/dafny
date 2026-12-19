@@ -17,15 +17,19 @@ public class SourceToBinary {
 
   public static Command GetCommand(TextWriter outputWriter) {
     var result = new Command("source-to-binary", "");
-    var inputArgument = new Argument<FileInfo>("input", "Dafny source file");
-    result.AddArgument(inputArgument);
+    var inputArgument = new Argument<FileInfo>("input") {
+      Description = "Dafny source file"
+    };
+    result.Add(inputArgument);
 
-    var deleteSourcesOption = new Option<bool>("--delete-source-locations", "Useful for checking whether source-locations are used by certain Dafny commands");
-    result.AddOption(deleteSourcesOption);
+    var deleteSourcesOption = new Option<bool>("--delete-source-locations") {
+      Description = "Useful for checking whether source-locations are used by certain Dafny commands"
+    };
+    result.Add(deleteSourcesOption);
     var libraryOption = new Option<bool>("--library");
-    result.AddOption(libraryOption);
-    result.SetHandler((file1, deleteSources, isLibrary) => Handle(file1.FullName, deleteSources, isLibrary, outputWriter),
-      inputArgument, deleteSourcesOption, libraryOption);
+    result.Add(libraryOption);
+    result.SetAction(parseResult => Handle(parseResult.GetValue(inputArgument)!.FullName,
+      parseResult.GetValue(deleteSourcesOption), parseResult.GetValue(libraryOption), outputWriter));
     return result;
   }
 

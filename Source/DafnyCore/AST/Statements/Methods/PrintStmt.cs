@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Collections.Generic;
 using System.CommandLine;
 using System.Diagnostics.Contracts;
@@ -12,9 +10,10 @@ namespace Microsoft.Dafny;
 public class PrintStmt : Statement, ICloneable<PrintStmt>, ICanFormat {
   public List<Expression> Args;
 
-  public static Option<bool> TrackPrintEffectsOption = new("--track-print-effects",
-    "A compiled method, constructor, or iterator is allowed to have print effects only if it is marked with {{:print}}.");
-  static PrintStmt() {
+  public static readonly Option<bool> TrackPrintEffectsOption = new("--track-print-effects") {
+    Description = "A compiled method, constructor, or iterator is allowed to have print effects only if it is marked with {{:print}}."
+  };
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(TrackPrintEffectsOption, (options, value) => {
       options.EnforcePrintEffects = value;
     });

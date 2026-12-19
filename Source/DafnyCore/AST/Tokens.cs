@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Diagnostics.Contracts;
 using System.IO;
