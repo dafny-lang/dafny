@@ -82,7 +82,7 @@ public abstract class ExecutableBackend : IExecutableBackend {
         continue;
       }
 
-      var recordedOuterModuleName = (string)dafnyProgram.Compilation.AlreadyTranslatedRecord.Get(null, module.FullDafnyName, OuterModule);
+      var recordedOuterModuleName = (string)dafnyProgram.Compilation.AlreadyTranslatedRecord.Get(dafnyProgram.Reporter, module.FullDafnyName, OuterModule);
       if (recordedOuterModuleName == null) {
         continue;
       }
