@@ -1,4 +1,3 @@
-#nullable disable
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
@@ -14,7 +13,7 @@ public interface IVariable : ISymbol {
   string DisplayName { // what the user thinks he wrote but with special treatment for wilcards
     get;
   }
-  string UniqueName {
+  string? UniqueName {
     get;
   }
   bool HasBeenAssignedUniqueName {  // unique names are not assigned until the Translator; if you don't already know if that stage has run, this boolean method will tell you
@@ -29,7 +28,7 @@ public interface IVariable : ISymbol {
   string CompileNameShadowable { get; }
   string GetOrCreateCompileName(CodeGenIdGenerator generator);
 
-  PreType PreType {
+  PreType? PreType {
     get;
     set;
   }

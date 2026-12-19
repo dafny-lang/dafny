@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -155,14 +154,14 @@ public interface RedirectingTypeDecl : ICallable, ICanVerify {
   string Name { get; }
   IOrigin Tok { get; }
 
-  Attributes Attributes { get; }
+  Attributes? Attributes { get; }
   ModuleDefinition Module { get; }
-  BoundVar/*?*/ Var { get; }
-  PreType BasePreType { get; }
-  Type BaseType { get; }
-  Expression/*?*/ Constraint { get; }
+  BoundVar? Var { get; }
+  PreType? BasePreType { get; }
+  Type? BaseType { get; }
+  Expression? Constraint { get; }
   SubsetTypeDecl.WKind WitnessKind { get; }
-  Expression/*?*/ Witness { get; }  // non-null iff WitnessKind is Compiled or Ghost
+  Expression? Witness { get; }  // non-null iff WitnessKind is Compiled or Ghost
   VerificationIdGenerator IdGenerator { get; }
 
   [FilledInDuringResolution] bool ConstraintIsCompilable { get; set; }
