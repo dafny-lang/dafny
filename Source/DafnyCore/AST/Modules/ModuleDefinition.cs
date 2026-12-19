@@ -486,7 +486,7 @@ Generate module names in the older A_mB_mC style instead of the current A.B.C sc
 
     resolver.scope.PushMarker();
     resolver.scope.AllowInstance = false;
-    resolver.ResolveAttributes(this, new ResolutionContext(new NoContext(EnclosingModule), false), true); // Must follow ResolveTopLevelDecls_Signatures, in case attributes refer to members
+    resolver.ResolveAttributes(this, new ResolutionContext(new NoContext(EnclosingModule ?? this), false), true); // Must follow ResolveTopLevelDecls_Signatures, in case attributes refer to members
     resolver.scope.PopMarker();
 
     if (resolver.reporter.Count(ErrorLevel.Error) == prevErrorCount) {

@@ -37,7 +37,7 @@ public class TextVerificationLogger : IVerificationResultFormatLogger {
     textWriter.WriteLine($"Results for {verificationScope.Name}");
     textWriter.WriteLine($"  Overall outcome: {outcome}");
     textWriter.WriteLine($"  Overall time: {runtime}");
-    textWriter.WriteLine($"  Overall resource count: {results.Sum(r => r.ResourceCount)}");
+    textWriter.WriteLine($"  Overall resource count: {results.Sum(r => (long)r.ResourceCount)}");
     var maximumTime = results.MaxBy(r => r.RunTime)?.RunTime.ToString() ?? "N/A";
     var maximumResourceCount = results.MaxBy(r => r.ResourceCount)?.ResourceCount.ToString() ?? "N/A";
     textWriter.WriteLine($"  Maximum assertion batch time: {maximumTime}");

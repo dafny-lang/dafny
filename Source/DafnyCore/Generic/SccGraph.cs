@@ -1,6 +1,5 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
-#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -14,14 +13,14 @@ namespace Microsoft.Dafny {
     public class Vertex {
       public readonly Node N;
       public readonly List<Vertex/*!*/>/*!*/ Successors = [];
-      public List<Vertex/*!*/> SccMembers;  // non-null only for the representative of the SCC
+      public List<Vertex/*!*/>? SccMembers;  // non-null only for the representative of the SCC
       [ContractInvariantMethod]
       void ObjectInvariant() {
         Contract.Invariant(Cce.NonNullElements(Successors));
         Contract.Invariant(SccMembers == null || Cce.NonNullElements(SccMembers));
       }
 
-      public Vertex SccRepresentative;  // null if not computed
+      public Vertex? SccRepresentative;  // null if not computed
 
       public int SccPredecessorCount; // valid only for SCC representatives; indicates how many SCCs are [indirect] predecessors of this one
       public int SccId;  // valid only for SCC representatives; indicates position of this representative vertex in the graph's topological sort
@@ -37,7 +36,6 @@ namespace Microsoft.Dafny {
         N = n;
       }
       public void AddSuccessor(Vertex v) {
-        Contract.Requires(v != null);
         Successors.Add(v);
       }
     }
@@ -48,7 +46,7 @@ namespace Microsoft.Dafny {
       }
 
       foreach (var vertex in topologicallySortedRepresentatives) {
-        var successorSccs = vertex.SccMembers.SelectMany(v => v.Successors.Select(s => s.SccRepresentative)).Distinct();
+        var successorSccs = vertex.SccMembers!.SelectMany(v => v.Successors.Select(s => s.SccRepresentative!)).Distinct();
         foreach (var successor in successorSccs) {
           if (successor != vertex) {
             vertex.SccPredecessorCount = Math.Max(vertex.SccPredecessorCount, successor.SccPredecessorCount + 1);
@@ -60,20 +58,17 @@ namespace Microsoft.Dafny {
 
     [ContractInvariantMethod]
     void ObjectInvariant() {
-      Contract.Invariant(vertices != null);
       Contract.Invariant(Cce.NonNullElements(vertices.Values));
-      Contract.Invariant(topologicallySortedRepresentatives == null || Cce.NonNullElements(topologicallySortedRepresentatives));
-      Contract.Invariant(!sccComputed || topologicallySortedRepresentatives != null);
+      Contract.Invariant(Cce.NonNullElements(topologicallySortedRepresentatives));
     }
 
     Dictionary<Node, Vertex/*!*/>/*!*/ vertices = new Dictionary<Node, Vertex/*!*/>();
     bool sccComputed = false;
-    List<Vertex/*!*/> topologicallySortedRepresentatives;  // computed by the SCC computation
+    List<Vertex/*!*/> topologicallySortedRepresentatives = [];  // computed by the SCC computation
 
     public int SccCount {
       get {
         ComputeSCCs();
-        Contract.Assert(topologicallySortedRepresentatives != null);  // follows from postcondition of ComputeSCCs and the object invariant
         return topologicallySortedRepresentatives.Count;
       }
     }
@@ -98,14 +93,11 @@ namespace Microsoft.Dafny {
     /// Idempotently adds a vertex 'n' to the graph and then returns the Vertex for it.
     /// </summary>
     Vertex GetVertex(Node n) {
-      Contract.Ensures(Contract.Result<Vertex>() != null);
-
-      Vertex v = FindVertex(n);
+      Vertex? v = FindVertex(n);
       if (v == null) {
         v = new Vertex(n);
         vertices.Add(n, v);
         if (sccComputed) {
-          Contract.Assert(topologicallySortedRepresentatives != null);  // follows from object invariant
           v.SccRepresentative = v;
           v.SccMembers = [
             v
@@ -121,9 +113,8 @@ namespace Microsoft.Dafny {
     /// <summary>
     /// Returns the vertex for 'n' if 'n' is in the graph.  Otherwise, returns null.
     /// </summary>
-    public Vertex FindVertex(Node n) {
+    public Vertex? FindVertex(Node n) {
       if (vertices.TryGetValue(n, out var v)) {
-        Contract.Assert(v != null);  // follows from postcondition of TryGetValue (since 'vertices' maps to the type Vertex!)
         return v;
       } else {
         return null;
@@ -165,8 +156,6 @@ namespace Microsoft.Dafny {
     }
 
     Vertex GetSCCRepr(Node n) {
-      Contract.Ensures(Contract.Result<Vertex>() != null);
-
       Vertex v = GetVertex(n);
       ComputeSCCs();
       Contract.Assert(v.SccRepresentative != null);  // follows from what ComputeSCCs does
@@ -179,7 +168,6 @@ namespace Microsoft.Dafny {
     public List<Node> TopologicallySortedComponents() {
       Contract.Ensures(Cce.NonNullElements(Contract.Result<List<Node>>()));
       ComputeSCCs();
-      Contract.Assert(topologicallySortedRepresentatives != null);  // follows from object invariant
       return topologicallySortedRepresentatives.ConvertAll(v => v.N);
     }
 
@@ -191,7 +179,7 @@ namespace Microsoft.Dafny {
       Contract.Ensures(Cce.NonNullElements(Contract.Result<List<Node>>()));
       Vertex v = GetVertex(n);
       ComputeSCCs();
-      Vertex repr = v.SccRepresentative;
+      Vertex? repr = v.SccRepresentative;
       Contract.Assert(repr != null && repr.SccMembers != null);  // follows from postcondition of ComputeSCCs
       List<Node> nn = [];
       foreach (Vertex w in repr.SccMembers) {
@@ -209,7 +197,7 @@ namespace Microsoft.Dafny {
 
       Vertex v = GetVertex(n);
       ComputeSCCs();
-      Vertex repr = v.SccRepresentative;
+      Vertex? repr = v.SccRepresentative;
       Contract.Assert(repr != null && repr.SccMembers != null);  // follows from postcondition of ComputeSCCs
       return repr.SccMembers.Count;
     }
@@ -250,10 +238,8 @@ namespace Microsoft.Dafny {
     /// This is the 'SearchC' procedure from the Aho, Hopcroft, and Ullman book 'The Design and Analysis of Computer Algorithms'.
     /// </summary>
     void SearchC(Vertex/*!*/ v, Stack<Vertex/*!*/>/*!*/ stack, ref int cnt) {
-      Contract.Requires(v != null);
       Contract.Requires(Cce.NonNullElements(stack));
       Contract.Requires(v.Visited == VisitedStatus.Unvisited);
-      Contract.Requires(topologicallySortedRepresentatives != null);
       Contract.Ensures(v.Visited != VisitedStatus.Unvisited);
 
       v.DfNumber = cnt;
@@ -308,8 +294,6 @@ namespace Microsoft.Dafny {
     }
 
     private void AllCycles_aux(Vertex vertex, List<Vertex> stack, List<List<Node>> cycles) {
-      Contract.Requires(vertex != null);
-      Contract.Requires(cycles != null);
       Contract.Requires(vertex.Visited == VisitedStatus.Unvisited);
       // requires: everything on "stack" is either Unvisited or OnStack
       Contract.Ensures(vertex.Visited == VisitedStatus.Visited);
@@ -360,7 +344,7 @@ namespace Microsoft.Dafny {
     /// Returns null if the graph has no cycles.  If the graph does contain some cycle, returns the list of
     /// vertices on one such cycle.
     /// </summary>
-    public List<Node> TryFindCycle() {
+    public List<Node>? TryFindCycle() {
       // reset all visited information
       foreach (Vertex v in vertices.Values) {
         v.Visited = VisitedStatus.Unvisited;
@@ -369,7 +353,7 @@ namespace Microsoft.Dafny {
       foreach (Vertex v in vertices.Values) {
         Contract.Assert(v.Visited != VisitedStatus.OnStack);
         if (v.Visited == VisitedStatus.Unvisited) {
-          List<Vertex> cycle = CycleSearch(v);
+          List<Vertex>? cycle = CycleSearch(v);
           if (cycle != null) {
             List<Node> nodes = [];
             foreach (Vertex v_ in cycle) {
@@ -390,8 +374,7 @@ namespace Microsoft.Dafny {
     /// w on the stack followed by the vertices (in reverse order) in the returned list, where
     /// w is the first vertex in the list returned.
     /// </summary>
-    List<Vertex/*!*/> CycleSearch(Vertex v) {
-      Contract.Requires(v != null);
+    List<Vertex/*!*/>? CycleSearch(Vertex v) {
       Contract.Requires(v.Visited == VisitedStatus.Unvisited);
       Contract.Ensures(v.Visited != VisitedStatus.Unvisited);
       Contract.Ensures(Contract.Result<List<Vertex>>() != null || v.Visited == VisitedStatus.Visited);
@@ -414,7 +397,7 @@ namespace Microsoft.Dafny {
           return cycle;
         } else {
           Contract.Assert(succ.Visited == VisitedStatus.Unvisited);
-          List<Vertex> cycle = CycleSearch(succ);
+          List<Vertex>? cycle = CycleSearch(succ);
           if (cycle != null) {
             if (succ.Visited == VisitedStatus.Visited) {
               // the entire cycle has been collected
@@ -441,8 +424,8 @@ namespace Microsoft.Dafny {
     /// is source==sink.
     /// </summary>
     public bool Reaches(Node source, Node sink) {
-      Vertex a = FindVertex(source);
-      Vertex b = FindVertex(sink);
+      Vertex? a = FindVertex(source);
+      Vertex? b = FindVertex(sink);
       if (a == null || b == null) {
         return source.Equals(sink);
       }
@@ -451,8 +434,6 @@ namespace Microsoft.Dafny {
     }
 
     bool ReachSearch(Vertex source, Vertex sink) {
-      Contract.Requires(source != null);
-      Contract.Requires(sink != null);
       if (source == sink) {
         return true;
       } else if (source.Gen == generation) {

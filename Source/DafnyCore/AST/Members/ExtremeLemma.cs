@@ -29,7 +29,7 @@ public abstract class ExtremeLemma : Method {
     [Captured] Specification<FrameExpression> mod,
     List<AttributedExpression> ens,
     Specification<Expression> decreases,
-    BlockStmt body,
+    BlockStmt? body,
     Attributes? attributes, IOrigin? signatureEllipsis)
     : base(origin, nameNode, attributes, hasStaticKeyword, true,
       typeArgs, ins, req, ens, reads, decreases, outs, mod, body, signatureEllipsis) {
