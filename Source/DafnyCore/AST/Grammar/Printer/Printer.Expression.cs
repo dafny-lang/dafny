@@ -360,7 +360,8 @@ namespace Microsoft.Dafny {
       PrintAttributes(attrs, AtAttributesOnSameLineIndent, () => { });
       if (range != null) {
         wr.Write(" | ");
-        PrintExpression(range, false);
+        // A set comprehension without a term would take a quantifier's ":: t" as its term.
+        PrintExpression(range, false, false);
       }
     }
 
@@ -391,7 +392,7 @@ namespace Microsoft.Dafny {
           if (binding.FormalParameterName != null) {
             wr.Write($"{binding.FormalParameterName.val} := ");
           }
-          PrintExpression(binding.Actual, false);
+          PrintExpression(binding.Actual, i == bindings.ArgumentBindings.Count - 1, false);
         }
       } else {
         // print arguments after incorporating default parameters
@@ -403,7 +404,7 @@ namespace Microsoft.Dafny {
           }
           wr.Write(sep);
           sep = ", ";
-          PrintExpression(arg, false);
+          PrintExpression(arg, i == bindings.Arguments.Count - 1, false);
         }
       }
       wr.Write(")");
@@ -412,50 +413,55 @@ namespace Microsoft.Dafny {
     void PrintBindings(ActualBindings bindings, bool isFollowedBySemicolon) {
       Contract.Requires(bindings != null);
       string sep = "";
-      foreach (var binding in bindings.ArgumentBindings) {
+      for (var i = 0; i < bindings.ArgumentBindings.Count; i++) {
+        var binding = bindings.ArgumentBindings[i];
         wr.Write(sep);
         sep = ", ";
         if (binding.FormalParameterName != null) {
           wr.Write($"{binding.FormalParameterName.val} := ");
         }
-        PrintExpression(binding.Actual, isFollowedBySemicolon);
+        PrintExpression(binding.Actual, i == bindings.ArgumentBindings.Count - 1, isFollowedBySemicolon);
       }
     }
 
     void PrintExpressionList(List<Expression> exprs, bool isFollowedBySemicolon) {
       Contract.Requires(exprs != null);
       string sep = "";
-      foreach (Expression e in exprs) {
-        Contract.Assert(e != null);
+      for (var i = 0; i < exprs.Count; i++) {
+        Contract.Assert(exprs[i] != null);
         wr.Write(sep);
         sep = ", ";
-        PrintExpression(e, isFollowedBySemicolon);
+        // A set comprehension without a term would take a following ", x" as another bound variable.
+        PrintExpression(exprs[i], i == exprs.Count - 1, isFollowedBySemicolon);
       }
     }
     void PrintExpressionPairList(List<MapDisplayEntry> exprs) {
       Contract.Requires(exprs != null);
       string sep = "";
-      foreach (MapDisplayEntry p in exprs) {
+      for (var i = 0; i < exprs.Count; i++) {
+        var p = exprs[i];
         Contract.Assert(p != null);
         wr.Write(sep);
         sep = ", ";
-        PrintExpression(p.A, false);
+        // A map comprehension would take a following ":= v" as its value.
+        PrintExpression(p.A, false, false);
         wr.Write(" := ");
-        PrintExpression(p.B, false);
+        PrintExpression(p.B, i == exprs.Count - 1, false);
       }
     }
 
     void PrintFrameExpressionList(List<FrameExpression/*!*/>/*!*/ fexprs) {
       Contract.Requires(fexprs != null);
       string sep = "";
-      foreach (FrameExpression fe in fexprs) {
+      for (var i = 0; i < fexprs.Count; i++) {
+        var fe = fexprs[i];
         Contract.Assert(fe != null);
         wr.Write(sep);
         sep = ", ";
         if (fe.E is ImplicitThisExpr) {
           Contract.Assert(fe.FieldName != null);
         } else {
-          PrintExpression(fe.E, true);
+          PrintExpression(fe.E, i == fexprs.Count - 1, true);
         }
         if (fe.FieldName != null) {
           wr.Write("`{0}", fe.FieldName);
@@ -722,7 +728,7 @@ namespace Microsoft.Dafny {
 
         PrintExpr(e.Seq, opBindingStrength, false, false, !parensNeeded && isFollowedBySemicolon, indent, keyword);
         wr.Write("[");
-        PrintExpression(e.Index, false);
+        PrintExpression(e.Index, false, false);
         wr.Write(" := ");
         PrintExpression(e.Value, false);
         wr.Write("]");
@@ -742,9 +748,10 @@ namespace Microsoft.Dafny {
         PrintExpr(e.Root, opBindingStrength, false, false, !parensNeeded && isFollowedBySemicolon, indent, keyword);
         wr.Write(".(");
         var sep = "";
-        foreach (var update in e.Updates) {
+        for (var i = 0; i < e.Updates.Count; i++) {
+          var update = e.Updates[i];
           wr.Write("{0}{1} := ", sep, update.Item2);
-          PrintExpression(update.Item3, false);
+          PrintExpression(update.Item3, i == e.Updates.Count - 1, false);
           sep = ", ";
         }
 
@@ -1226,7 +1233,7 @@ namespace Microsoft.Dafny {
 
         PrintAttributes(e.Attributes, false);
         wr.Write(" | ");
-        PrintExpression(e.Range, !parensNeeded && isFollowedBySemicolon);
+        PrintExpression(e.Range, e.TermIsImplicit, !parensNeeded && isFollowedBySemicolon);
         if (!e.TermIsImplicit) {
           wr.Write(" :: ");
           PrintExpression(e.Term, !parensNeeded && isFollowedBySemicolon);
@@ -1254,10 +1261,10 @@ namespace Microsoft.Dafny {
 
         PrintAttributes(e.Attributes, false);
         wr.Write(" | ");
-        PrintExpression(e.Range, false);
+        PrintExpression(e.Range, false, false);
         wr.Write(" :: ");
         if (e.TermLeft != null) {
-          PrintExpression(e.TermLeft, false);
+          PrintExpression(e.TermLeft, false, false);
           wr.Write(" := ");
         }
 
@@ -1288,16 +1295,14 @@ namespace Microsoft.Dafny {
           PrintExpression(e.Range, false);
         }
 
-        var firstReadsExpression = true;
-        foreach (var read in e.Reads.Expressions) {
-          if (firstReadsExpression) {
+        for (var i = 0; i < e.Reads.Expressions.Count; i++) {
+          if (i == 0) {
             PrintAttributes(e.Reads.Attributes, indent, () => { wr.Write(" reads "); });
-            firstReadsExpression = false;
           } else {
             wr.Write(", ");
           }
 
-          PrintExpression(read.E, false);
+          PrintExpression(e.Reads.Expressions[i].E, i == e.Reads.Expressions.Count - 1, false);
         }
 
         wr.Write(" => ");
