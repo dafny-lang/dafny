@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.CommandLine;
 using System.Linq;
+using System.Threading;
 using Microsoft.Boogie;
 using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
 using Microsoft.Extensions.Logging;
@@ -110,7 +111,7 @@ Send notifications about the verification status of each line in the program.
                 member.NavigationRange.StartToken.GetLspPosition(),
                 Attributes.Contains(member.Attributes, "only"));
               AddAndPossiblyMigrateVerificationTree(verificationTree);
-              if (member is Function { ByMethodBody: { } } function) {
+              if (member is Function { ByMethodBody: { }, ByMethodTok: { } byMethodTok } function) {
                 var verificationTreeRangeByMethod = function.ByMethodBody.EntireRange.ToLspRange();
                 var verificationTreeByMethod = new TopLevelDeclMemberVerificationTree(
                   "by method part of function",
@@ -119,7 +120,7 @@ Send notifications about the verification status of each line in the program.
                   member.Origin.Filepath,
                   member.Origin.Uri,
                   verificationTreeRangeByMethod,
-                  function.ByMethodTok.GetLspPosition(),
+                  byMethodTok.GetLspPosition(),
                   Attributes.Contains(member.Attributes, "only"));
                 AddAndPossiblyMigrateVerificationTree(verificationTreeByMethod);
               }
@@ -429,7 +430,7 @@ Send notifications about the verification status of each line in the program.
   /// <summary>
   /// An object to lock so that the updating of the verification trees is always not concurrent
   /// </summary>
-  private readonly object LockProcessing = new();
+  private readonly Lock LockProcessing = new();
 
   /// <summary>
   /// Converts a ProverInterface.Outcome to a VerificationStatus
