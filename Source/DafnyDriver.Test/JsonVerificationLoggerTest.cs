@@ -83,7 +83,7 @@ public class JsonVerificationLoggerTest {
     return new DafnyConsolePrinter.ConsoleLogEntry(
       new DafnyConsolePrinter.ImplementationLogEntry(name, origin),
       new DafnyConsolePrinter.VerificationResultLogEntry(
-        VcOutcome.Correct, TimeSpan.Zero, 0, runResults.ToList(), new List<Counterexample>()));
+        VcOutcome.Correct, TimeSpan.Zero, runResults.ToList(), new List<Counterexample>()));
   }
 
   private static VerificationRunResultPartialCopy RunResult(int vcNum) {
