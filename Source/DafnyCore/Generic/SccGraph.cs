@@ -69,7 +69,6 @@ namespace Microsoft.Dafny {
     public int SccCount {
       get {
         ComputeSCCs();
-        Contract.Assert(topologicallySortedRepresentatives != null);  // follows from postcondition of ComputeSCCs and the object invariant
         return topologicallySortedRepresentatives.Count;
       }
     }
@@ -94,14 +93,11 @@ namespace Microsoft.Dafny {
     /// Idempotently adds a vertex 'n' to the graph and then returns the Vertex for it.
     /// </summary>
     Vertex GetVertex(Node n) {
-      Contract.Ensures(Contract.Result<Vertex>() != null);
-
       Vertex? v = FindVertex(n);
       if (v == null) {
         v = new Vertex(n);
         vertices.Add(n, v);
         if (sccComputed) {
-          Contract.Assert(topologicallySortedRepresentatives != null);  // follows from object invariant
           v.SccRepresentative = v;
           v.SccMembers = [
             v
@@ -119,7 +115,6 @@ namespace Microsoft.Dafny {
     /// </summary>
     public Vertex? FindVertex(Node n) {
       if (vertices.TryGetValue(n, out var v)) {
-        Contract.Assert(v != null);  // follows from postcondition of TryGetValue (since 'vertices' maps to the type Vertex!)
         return v;
       } else {
         return null;
@@ -161,8 +156,6 @@ namespace Microsoft.Dafny {
     }
 
     Vertex GetSCCRepr(Node n) {
-      Contract.Ensures(Contract.Result<Vertex>() != null);
-
       Vertex v = GetVertex(n);
       ComputeSCCs();
       Contract.Assert(v.SccRepresentative != null);  // follows from what ComputeSCCs does
@@ -175,7 +168,6 @@ namespace Microsoft.Dafny {
     public List<Node> TopologicallySortedComponents() {
       Contract.Ensures(Cce.NonNullElements(Contract.Result<List<Node>>()));
       ComputeSCCs();
-      Contract.Assert(topologicallySortedRepresentatives != null);  // follows from object invariant
       return topologicallySortedRepresentatives.ConvertAll(v => v.N);
     }
 
