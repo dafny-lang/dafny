@@ -135,7 +135,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
               var whereToAdd = assertionNode.StatusVerification == GutterVerificationStatus.Error ?
                 errors : other;
-              var content = GetAssertionInformation(state, position, assertionNode, assertionBatch,
+              var content = GetAssertionInformation(position, assertionNode, assertionBatch,
                                             assertionIndex, assertionBatchCount, node);
               var resources = assertionBatch.ResourceCount;
               whereToAdd.Add((content, resources));
@@ -230,7 +230,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
       return information;
     }
 
-    private string GetAssertionInformation(IdeState ideState, Position position, AssertionVerificationTree assertionNode,
+    private string GetAssertionInformation(Position position, AssertionVerificationTree assertionNode,
       AssertionBatchVerificationTree assertionBatch, int assertionIndex, int assertionBatchCount,
       TopLevelDeclMemberVerificationTree node) {
       var assertCmd = assertionNode.GetAssertion();
@@ -299,13 +299,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
           // however, nested postconditions should be displayed
 
           if (dafnyToken.IncludesRange && !hoveringPostcondition) {
-            string originalText;
-            if (dafnyToken.EntireRange != null) {
-              originalText = dafnyToken.EntireRange.PrintOriginal();
-            } else {
-              var tokenNode = ideState.Program.FindNode<Node>(dafnyToken.Uri, dafnyToken.ToDafnyPosition());
-              originalText = tokenNode.EntireRange.PrintOriginal();
-            }
+            var originalText = dafnyToken.EntireRangeWithFallback.PrintOriginal();
             deltaInformation += "  \n" + (token == null ? couldProveOrNotPrefix : "Inside ") + "`" + originalText + "`";
           }
 

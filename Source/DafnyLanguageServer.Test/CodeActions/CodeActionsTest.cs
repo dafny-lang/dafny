@@ -325,6 +325,22 @@ const x := 1
     }
 
     [Fact]
+    public async Task NoPostconditionCodeActionWhenTheParserDropsTheMethod() {
+      var documentItem = await CreateOpenAndWaitForResolve(@"
+method f() returns (i: int)
+  ensures i > 10 {
+  i := 3;
+}".TrimStart());
+      var postconditionError = Assert.Single(await GetLastDiagnostics(documentItem));
+      // The parse error drops the method, but its outdated verification error stays.
+      ApplyChange(ref documentItem, new Range(0, 0, 0, 6), "metho");
+      Assert.Contains(await GetLastDiagnostics(documentItem), d => d.Message == postconditionError.Message);
+      var start = postconditionError.Range.Start;
+      var codeActions = await RequestCodeActionAsync(documentItem, new Range(start, start));
+      Assert.Empty(codeActions);
+    }
+
+    [Fact]
     public async Task RemoveAbstractFromClass() {
       await TestCodeAction(@"
 (>remove 'abstract'->:::abstract <)class Foo {
