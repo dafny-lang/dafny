@@ -20,6 +20,11 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
   // invariant Bounds == null || Bounds.Count == Lhss.Count;
   [FilledInDuringResolution] public List<IVariable> MissingBounds;  // remains "null" if bounds can be found
   // invariant Bounds == null || MissingBounds == null;
+  /// <summary>
+  /// Attributes and the triggers that the trigger generator selected, with their arguments in resolved form.
+  /// A refining module copies Attributes and resolves them again, which it could not do with these.
+  /// </summary>
+  [FilledInDuringResolution] public Attributes TriggerAttributes;
   public class WiggleWaggleBound : BoundedPool {
     public override PoolVirtues Virtues => PoolVirtues.Enumerable | PoolVirtues.IndependentOfAlloc | PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc;
     public override int Preference() => 1;
@@ -45,6 +50,7 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
     if (cloner.CloneResolvedFields) {
       Bounds = original.Bounds?.Select(bp => bp?.Clone(cloner)).ToList();
       MissingBounds = original.MissingBounds?.Select(v => cloner.CloneIVariable(v, true)).ToList();
+      TriggerAttributes = cloner.CloneAttributes(original.TriggerAttributes);
     }
   }
 
