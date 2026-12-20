@@ -6,6 +6,7 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
@@ -32,14 +33,24 @@ namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
         var projectManager = await projects.GetProjectManager(request.TextDocument);
         if (projectManager != null) {
           var uri = request.TextDocument.Uri.ToUri();
-          await projectManager.VerifyEverythingAsync(uri);
+          if (!await projectManager.VerifyEverythingAsync(uri)) {
+            return new CounterExampleList();
+          }
 
+          // After an internal error, some verifiables may never finish, so the counterexamples found so far are returned.
           var state = await projectManager.States.
-            Where(s => FinishedVerifyingUri(s, uri)).FirstAsync();
-          logger.LogDebug($"counter-example handler retrieved IDE state, " +
-                          $"canVerify count: {state.CanVerifyStates[uri].Count}, " +
-                          $"counterExample count: {state.Counterexamples.Count}");
-          return new CounterExampleLoader(options, logger, state, request.CounterExampleDepth, cancellationToken).GetCounterExamples();
+            Where(s => s.Status == CompilationStatus.InternalException || FinishedVerifyingUri(s, uri)).FirstOrDefaultAsync().
+            ToTask(cancellationToken);
+          if (state != null) {
+            logger.LogDebug($"counter-example handler retrieved IDE state, " +
+                            $"canVerify count: {state.GetVerificationResults(uri).Count}, " +
+                            $"counterExample count: {state.Counterexamples.Count}");
+            return new CounterExampleLoader(options, logger, state, request.CounterExampleDepth, cancellationToken).GetCounterExamples();
+          }
+          if (!projectManager.IsDisposed) {
+            // A new compilation replaced the one waited for.
+            return new CounterExampleList();
+          }
         }
 
         logger.LogWarning("counter-examples requested for unloaded document {DocumentUri}",

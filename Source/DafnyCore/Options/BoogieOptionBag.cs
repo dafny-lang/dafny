@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
@@ -109,7 +110,15 @@ public static class BoogieOptionBag {
 
 
   static BoogieOptionBag() {
+    SolverPlugin.Validators.Add(r => {
+      var fi = r.GetValueOrDefault<string>();
+      if (!File.Exists(fi)) {
+        r.AddError($"--solver-plugin: File {fi} does not exist");
+      }
+    });
+  }
 
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(BoogieArguments, (o, boogieOptions) => {
       var splitOptions = boogieOptions.SelectMany(SplitArguments).ToArray();
       if (splitOptions.Any()) {
@@ -133,12 +142,6 @@ public static class BoogieOptionBag {
       if (value != null) {
         options.ProverOptions.RemoveAll(s => s.StartsWith("PROVER_PATH="));
         options.ProverOptions.Add($"PROVER_PATH={value?.FullName}");
-      }
-    });
-    SolverPlugin.Validators.Add(r => {
-      var fi = r.GetValueOrDefault<string>();
-      if (!File.Exists(fi)) {
-        r.AddError($"--solver-plugin: File {fi} does not exist");
       }
     });
     DafnyOptions.RegisterLegacyBinding(SolverPlugin, (o, v) => {

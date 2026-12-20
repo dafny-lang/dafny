@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -33,7 +34,7 @@ public class RustBackend : DafnyExecutableBackend {
   };
   public override IEnumerable<Option> SupportedOptions => new List<Option> { RustModuleNameOption, RustSyncOption };
 
-  static RustBackend() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(RustModuleNameOption, OptionScope.Translation);
     OptionRegistry.RegisterOption(RustSyncOption, OptionScope.Translation);
   }

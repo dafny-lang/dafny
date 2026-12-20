@@ -1,0 +1,1 @@
+No longer crash when an abstract import such as `import A : M` imports a module that has a `match` outside method bodies and fails to resolve

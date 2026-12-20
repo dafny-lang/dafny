@@ -91,14 +91,14 @@ Use '--print' to output the content of the formatted files instead of overwritin
         continue;
       }
 
-      string tempFileName = null;
+      string? tempFileName = null;
       if (dafnyFile.Uri.Scheme == "stdin") {
         tempFileName = Path.GetTempFileName() + ".dfy";
         SynchronousCliCompilation.WriteFile(tempFileName, await Console.In.ReadToEndAsync());
         dafnyFile = DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance, new ConsoleErrorReporter(options), options, new Uri(tempFileName), Token.NoToken);
       }
 
-      var content = dafnyFile.GetContent();
+      var content = dafnyFile!.GetContent();
       var originalText = await content.Reader.ReadToEndAsync();
       content.Reader.Close(); // Manual closing because we want to overwrite
       dafnyFile.GetContent = () => content with { Reader = new StringReader(originalText) };
@@ -180,6 +180,6 @@ Use '--print' to output the content of the formatted files instead of overwritin
   public static IEnumerable<DafnyFile> GetFilesForFolder(DafnyOptions options, string folderPath) {
     return Directory.GetFiles(folderPath, "*.dfy", SearchOption.AllDirectories)
       .Select(name => DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance,
-        new ConsoleErrorReporter(options), options, new Uri(name), Token.Cli));
+        new ConsoleErrorReporter(options), options, new Uri(name), Token.Cli)!);
   }
 }

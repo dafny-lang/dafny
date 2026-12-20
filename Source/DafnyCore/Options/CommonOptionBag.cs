@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
@@ -215,7 +216,7 @@ The syntax for quantification domains is changing from Dafny version 3 to versio
 Note that quantifier variable domains (<- <Domain>) are available in both syntax versions.".TrimStart(),
     CustomParser = result => {
       if (result.Tokens.Any()) {
-        var value = result.Tokens[0].Value;
+        var value = result.Tokens[^1].Value;
         switch (value) {
           case "3": return QuantifierSyntaxOptions.Version3;
           case "4": return QuantifierSyntaxOptions.Version4;
@@ -490,6 +491,20 @@ If verification fails, report a detailed counterexample for the first failing as
   };
 
   static CommonOptionBag() {
+    QuantifierSyntax = QuantifierSyntax.AcceptOnlyFromAmong("3", "4");
+    RelaxDefiniteAssignment.Validators.Add(optionResult => {
+      // Validators also run when the option is not given, since a bool option always has a default value.
+      if (optionResult.Implicit) {
+        return;
+      }
+      var enforceDeterminismResult = optionResult.GetResult(EnforceDeterminism);
+      if (enforceDeterminismResult is not null && enforceDeterminismResult.GetValueOrDefault<bool>()) {
+        optionResult.AddError($"The option {RelaxDefiniteAssignment.NameWithoutDashes()} can not be used in conjunction with {EnforceDeterminism.NameWithoutDashes()}.");
+      }
+    });
+  }
+
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(WarnAsErrors, (options, value) => {
       if (!options.Get(AllowWarnings) && !options.Get(WarnAsErrors)) {
         // If allow warnings is at the default value, and warn-as-errors is not, use the warn-as-errors value
@@ -605,7 +620,6 @@ NoGhost - disable printing of functions, ghost methods, and proof
 
     DafnyOptions.RegisterLegacyUi(AddCompileSuffix, DafnyOptions.ParseBoolean, "Compilation options", "compileSuffix");
 
-    QuantifierSyntax = QuantifierSyntax.AcceptOnlyFromAmong("3", "4");
     DafnyOptions.RegisterLegacyBinding(JsonDiagnostics, (options, value) => {
       if (value) {
         options.Printer = new DafnyJsonConsolePrinter(options);
@@ -676,16 +690,6 @@ NoGhost - disable printing of functions, ghost methods, and proof
       options.ForbidNondeterminism = value;
       if (!options.Get(RelaxDefiniteAssignment)) {
         options.DefiniteAssignmentLevel = 4;
-      }
-    });
-    RelaxDefiniteAssignment.Validators.Add(optionResult => {
-      // Validators also run when the option is not given, since a bool option always has a default value.
-      if (optionResult.Implicit) {
-        return;
-      }
-      var enforceDeterminismResult = optionResult.GetResult(EnforceDeterminism);
-      if (enforceDeterminismResult is not null && enforceDeterminismResult.GetValueOrDefault<bool>()) {
-        optionResult.AddError($"The option {RelaxDefiniteAssignment.NameWithoutDashes()} can not be used in conjunction with {EnforceDeterminism.NameWithoutDashes()}.");
       }
     });
     DafnyOptions.RegisterLegacyBinding(RelaxDefiniteAssignment,

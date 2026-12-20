@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -39,7 +40,7 @@ public class GoBackend : ExecutableBackend {
   };
   public override IEnumerable<Option<string>> SupportedOptions => new List<Option<string>> { GoModuleNameCliOption };
 
-  static GoBackend() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(GoModuleNameCliOption, OptionScope.Translation);
   }
 

@@ -41,15 +41,15 @@ namespace Microsoft.Dafny.LanguageServer.Workspace {
     /// <exception cref="ArgumentException">Thrown if the specified document does not exist.</exception>
     Task SaveDocument(TextDocumentIdentifier documentId);
 
-    Task<IdeState?> GetParsedDocumentNormalizeUri(TextDocumentIdentifier documentId);
+    Task<IdeState?> GetParsedDocumentNormalizeUri(TextDocumentIdentifier documentId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Tries to resolve a document with the specified identifier.
     /// </summary>
     /// <param name="documentId">The ID of the document to resolve.</param>
-    /// <returns>An instance of the managed document, <c>null</c> if the specified document was not found.</returns>
-    Task<IdeState?> GetResolvedDocumentAsyncNormalizeUri(TextDocumentIdentifier documentId);
-    internal Task<IdeState?> GetResolvedDocumentAsyncInternal(TextDocumentIdentifier documentId);
+    /// <returns>An instance of the managed document, <c>null</c> if the specified document was not found or its project unloads first.</returns>
+    Task<IdeState?> GetResolvedDocumentAsyncNormalizeUri(TextDocumentIdentifier documentId, CancellationToken cancellationToken = default);
+    internal Task<IdeState?> GetResolvedDocumentAsyncInternal(TextDocumentIdentifier documentId, CancellationToken cancellationToken = default);
 
     Task<ProjectManager?> GetProjectManager(TextDocumentIdentifier documentId);
 

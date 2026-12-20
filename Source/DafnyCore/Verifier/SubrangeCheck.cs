@@ -1,3 +1,4 @@
+#nullable disable
 using JetBrains.Annotations;
 
 namespace Microsoft.Dafny;

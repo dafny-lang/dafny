@@ -1,3 +1,4 @@
+#nullable disable
 namespace Microsoft.Dafny;
 
 using System;

@@ -53,7 +53,7 @@ public static class DafnyBackwardsCompatibleCli {
     }
   }
 
-  private static async Task<ILegacyParseArguments> TryLegacyArgumentParser(
+  private static async Task<ILegacyParseArguments?> TryLegacyArgumentParser(
     TextReader inputReader,
     TextWriter outputWriter,
     TextWriter errorWriter,
@@ -79,8 +79,10 @@ public static class DafnyBackwardsCompatibleCli {
         try {
           if (oldOptions.Parse(arguments)) {
             // If requested, print version number, help, attribute help, etc. and exit.
-            if (oldOptions.ProcessInfoFlags()) {
-              return new ExitImmediately(ExitValue.SUCCESS);
+            lock (DafnyNewCli.HelpLock) {
+              if (oldOptions.ProcessInfoFlags()) {
+                return new ExitImmediately(ExitValue.SUCCESS);
+              }
             }
 
             if (oldOptions.DeprecationNoise != 0) {

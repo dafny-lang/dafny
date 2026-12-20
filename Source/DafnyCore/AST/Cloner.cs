@@ -1,6 +1,7 @@
 
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -25,7 +26,7 @@ namespace Microsoft.Dafny {
     }
 
     public TopLevelDecl GetCloneIfAvailable(TopLevelDecl topLevelDecl) {
-      return typeParameterClones.GetOrDefault(topLevelDecl, () => topLevelDecl);
+      return topLevelDecl == null ? null : typeParameterClones.GetOrDefault(topLevelDecl, () => topLevelDecl);
     }
 
     public Cloner(bool cloneLiteralModuleDefinition = false, bool cloneResolvedFields = false) {

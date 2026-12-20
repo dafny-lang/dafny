@@ -1,5 +1,4 @@
 ﻿// SPDX-License-Identifier: MIT
-#nullable enable
 
 using System;
 using System.Collections.Generic;
@@ -169,7 +168,7 @@ public abstract class IExecutableBackend {
   /// the instance's <c>RunTargetProgram</c> method.
   /// </summary>
   public abstract Task<(bool Success, object CompilationResult)> CompileTargetProgram(string dafnyProgramName,
-    string targetProgramText, string callToMain,
+    string targetProgramText, string? callToMain,
     string targetFilename,
     ReadOnlyCollection<string> otherFileNames, bool runAfterCompile, IDafnyOutputWriter outputWriter);
 
@@ -206,7 +205,7 @@ A translation record file for previously translated Dafny code. Can be specified
 Where to output the translation record file. Defaults to the output directory. See https://dafny.org/dafny/DafnyRef/DafnyRef#sec-dtr-files for details.".TrimStart()
   };
 
-  static IExecutableBackend() {
+  internal static void RegisterSharedOptions() {
     OptionRegistry.RegisterOption(OuterModule, OptionScope.Cli);
     OptionRegistry.RegisterOption(TranslationRecords, OptionScope.Cli);
     OptionRegistry.RegisterOption(TranslationRecordOutput, OptionScope.Cli);

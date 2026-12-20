@@ -26,6 +26,7 @@ method firstMethod() {
       Range = ((0, 0), (0, 0))
     },
       CancellationToken);
+    Assert.NotNull(codeActionResult);
     Assert.Single(codeActionResult);
     var codeAction = codeActionResult.ToList()[0].CodeAction;
     Assert.NotNull(codeAction);

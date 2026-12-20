@@ -1,5 +1,6 @@
 using System.Collections;
 using System.CommandLine;
+using System.CommandLine.Completions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
@@ -8,10 +9,18 @@ using Microsoft.Dafny;
 namespace DafnyCore.Test;
 
 /// <summary>
-/// Other tests may already have registered everything, so each case loads its own copy of DafnyCore, in which no
-/// class has been used yet.
+/// Other tests may already have registered everything, so each case that uses static state loads its own copy of
+/// DafnyCore, in which no class has been used yet.
 /// </summary>
 public class RegistrationsTest {
+
+  private static readonly Lazy<List<string>> RegisteredByRegistrationMethods = new(() => {
+    var core = FreshDafnyCore();
+    foreach (var register in RegistrationMethods(core)) {
+      register.Invoke(null, null);
+    }
+    return Registered(core).ToList();
+  });
 
   [Theory]
   [InlineData(nameof(OptionRegistry.CheckOptionsAreKnown))]
@@ -27,12 +36,71 @@ public class RegistrationsTest {
   public async Task ReadingARegistryRegistersEverythingFirst(string reader) {
     var core = FreshDafnyCore();
     await Read(core, reader);
-    var registered = Registered(core).ToList();
-    foreach (var type in core.GetTypes().Where(type => !type.ContainsGenericParameters)) {
+
+    Assert.Empty(RegisteredByRegistrationMethods.Value.Except(Registered(core)));
+  }
+
+  [Fact]
+  public void StaticConstructorsRegisterNothing() {
+    var core = FreshDafnyCore();
+    foreach (var type in core.GetTypes().Where(type => !type.ContainsGenericParameters && type.Name != nameof(Registrations))) {
       RuntimeHelpers.RunClassConstructor(type.TypeHandle);
     }
 
-    Assert.Empty(Registered(core).Except(registered));
+    Assert.Empty(Registered(core));
+  }
+
+  [Fact]
+  public void RegisteringAddsNoValidation() {
+    var core = FreshDafnyCore();
+    var options = core.GetTypes().Where(type => !type.ContainsGenericParameters)
+      .SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
+      .Where(field => field.FieldType.IsAssignableTo(typeof(Option)))
+      .Select(field => field.GetValue(null)).OfType<Option>().ToList();
+    var validation = options.Select(Validation).ToList();
+
+    Copy(core, typeof(Registrations)).GetMethod(nameof(Registrations.Ensure))!.Invoke(null, null);
+
+    Assert.Equal(validation, options.Select(Validation));
+  }
+
+  /// <summary>
+  /// Once a hiding method is deleted, Registrations would call the hidden one instead, without an error.
+  /// </summary>
+  [Fact]
+  public void NoRegistrationMethodHidesAnother() {
+    var methods = RegistrationMethods(typeof(Registrations).Assembly).ToList();
+    Assert.Empty(methods
+      .Where(method => methods.Any(other => other.Name == method.Name && method.DeclaringType!.IsSubclassOf(other.DeclaringType!)))
+      .Select(method => $"{method.DeclaringType!.Name}.{method.Name}"));
+  }
+
+  /// <summary>
+  /// Registering an option is what lets it be repeated, and in this copy nothing has registered before the attribute
+  /// is parsed.
+  /// </summary>
+  [Fact]
+  public async Task ParsingAnOptionsAttributeRegistersFirst() {
+    var core = FreshDafnyCore();
+    var reporter = Activator.CreateInstance(Copy(core, typeof(BatchErrorReporter)), NewOptions(core))!;
+    await (Task)Copy(core, typeof(ProgramParser)).GetMethod(nameof(ProgramParser.Parse))!.Invoke(null,
+      ["module {:options \"--function-syntax:4\", \"--function-syntax:3\"} M { }", new Uri("untitled:options"), reporter])!;
+
+    var messages = (IEnumerable)reporter.GetType().GetField(nameof(BatchErrorReporter.AllMessages))!.GetValue(reporter)!;
+    Assert.Empty(messages.Cast<object>().Select(message => message.ToString()));
+  }
+
+  /// <summary>
+  /// Project files and .doo manifests parse their options this way, and in this copy nothing has registered before.
+  /// </summary>
+  [Fact]
+  public void ParsingAnOptionAloneRegistersFirst() {
+    var core = FreshDafnyCore();
+    var option = Copy(core, typeof(Function)).GetField(nameof(Function.FunctionSyntaxOption))!.GetValue(null);
+    var result = (ParseResult)Copy(core, typeof(CommandLineOptionExtensions)).GetMethod(nameof(CommandLineOptionExtensions.ParseAlone))!
+      .Invoke(null, [option, new[] { "--function-syntax:3", "--function-syntax:4" }])!;
+
+    Assert.Empty(result.Errors.Select(error => error.Message));
   }
 
   private static async Task Read(Assembly core, string reader) {
@@ -78,6 +146,20 @@ public class RegistrationsTest {
     new AssemblyLoadContext("DafnyCore with fresh static state").LoadFromAssemblyPath(typeof(DafnyOptions).Assembly.Location);
 
   private static System.Type Copy(Assembly core, System.Type type) => core.GetType(type.FullName!)!;
+
+  /// <summary>
+  /// An option's validators, and its completions, which AcceptOnlyFromAmong restricts to the values it accepts.
+  /// </summary>
+  private static string Validation(Option option) =>
+    $"{option.Name}: {option.Validators.Count} validators, completions {string.Join(" ", option.GetCompletions(CompletionContext.Empty).Select(completion => completion.Label))}";
+
+  /// <summary>
+  /// Found by prefix, not taken from Registrations or a list of names, so that the theory catches a registration method
+  /// of any kind that Registrations does not call.
+  /// </summary>
+  private static IEnumerable<MethodInfo> RegistrationMethods(Assembly core) =>
+    core.GetTypes().SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+      .Where(method => method.Name.StartsWith("Register") && method.GetParameters().Length == 0 && method.ReturnType == typeof(void));
 
   private static IEnumerable<string> Registered(Assembly core) {
     (System.Type Type, string Field)[] registries = [

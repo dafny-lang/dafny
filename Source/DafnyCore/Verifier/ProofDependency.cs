@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using Microsoft.Dafny;
 using PODesc = Microsoft.Dafny.ProofObligationDescription;
 

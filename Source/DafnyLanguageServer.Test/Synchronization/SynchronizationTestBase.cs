@@ -8,13 +8,13 @@ using Xunit;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
   public class SynchronizationTestBase : DafnyLanguageServerTestBase {
-    protected ILanguageClient Client { get; set; }
+    protected ILanguageClient Client { get; set; } = null!;
 
     protected override async Task InitializeAsync() {
       (Client, Server) = await Initialize(_ => { }, _ => { });
     }
 
-    protected Task ApplyChangeAndWaitCompletionAsync(ref TextDocumentItem documentItem, Range range,
+    protected Task ApplyChangeAndWaitCompletionAsync(ref TextDocumentItem documentItem, Range? range,
       string newText) {
       var versionedTextDocumentIdentifier = new VersionedTextDocumentIdentifier() {
         Version = documentItem.Version!.Value,
@@ -24,7 +24,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
       return ApplyChangeAndWaitCompletionAsync(versionedTextDocumentIdentifier, range, newText);
     }
 
-    protected Task ApplyChangeAndWaitCompletionAsync(VersionedTextDocumentIdentifier documentItem, Range range, string newText) {
+    protected Task ApplyChangeAndWaitCompletionAsync(VersionedTextDocumentIdentifier documentItem, Range? range, string newText) {
       return ApplyChangesAndWaitCompletionAsync(
         documentItem,
         new TextDocumentContentChangeEvent {

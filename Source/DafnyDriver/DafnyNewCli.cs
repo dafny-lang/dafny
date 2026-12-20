@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -10,10 +9,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using DafnyCore;
 using DafnyDriver.Commands;
 using Microsoft.Boogie;
-using Microsoft.Dafny.Compilers;
 using Microsoft.Dafny.LanguageServer;
 
 namespace Microsoft.Dafny;
@@ -28,7 +25,7 @@ public static class DafnyNewCli {
   }
 
   static DafnyNewCli() {
-    DafnyFile.RegisterExtensionHandler(DafnyProject.Extension, (options, fileSystem, reporter, uri, uriOrigin, asLibrary) => HandleDafnyProject(fileSystem, options, reporter, uri, uriOrigin, asLibrary));
+    ProjectFileLibraries.Ensure();
     AddCommand(ResolveCommand.Create());
     AddCommand(VerifyCommand.Create());
     AddCommand(BuildCommand.Create());
@@ -37,7 +34,7 @@ public static class DafnyNewCli {
     AddCommand(FormatCommand.Create());
     AddCommand(DocCommand.Create());
     AddCommand(MeasureComplexityCommand.Create());
-    AddCommand(ServerCommand.Instance);
+    AddCommand(ServerCommand.Create());
     AddCommand(TestCommand.Create());
     AddCommand(GenerateTestsCommand.Create());
     AddCommand(DeadCodeCommand.Create());
@@ -174,12 +171,6 @@ public static class DafnyNewCli {
   }
 
   public static Task<int> Execute(TextReader input, TextWriter output, TextWriter error, IReadOnlyList<string> arguments) {
-    foreach (var option in AllOptions) {
-      if (!option.Arity.Equals(ArgumentArity.ZeroOrMore) && !option.Arity.Equals(ArgumentArity.OneOrMore)) {
-        option.AllowMultipleArgumentsPerToken = true;
-      }
-    }
-
     var configuration = new DafnyInvocationConfiguration(input) {
       Output = output,
       Error = error,
@@ -243,15 +234,22 @@ public static class DafnyNewCli {
     AllSymbols.OfType<Option>().Where(option => option is not (HelpOption or VersionOption));
 
   private static void AddDeveloperHelp(RootCommand rootCommand) {
+    // Not registered, so it allows repetition by itself, as every registered option does.
     var languageDeveloperHelp = new Option<bool>(ToolchainDebuggingHelpName) {
       Description = "Show help and usage information, including options designed for developing the Dafny language and toolchain.",
       Recursive = true,
+      AllowMultipleArgumentsPerToken = true,
       Action = new HelpIncludingHiddenSymbols(new HelpAction(), _ => true)
     };
     rootCommand.Add(languageDeveloperHelp);
     var help = rootCommand.Options.OfType<HelpOption>().Single();
     help.Action = new HelpIncludingHiddenSymbols((HelpAction)help.Action!, parseResult => parseResult.CommandResult.Command.Hidden);
   }
+
+  // System.CommandLine's help can show a hidden symbol only by unhiding it, and every command line this process
+  // parses shares the symbols. So help unhides them only while it prints, under this lock, which the legacy /help
+  // takes too. System.CommandLine's typo suggestions and completions don't, so they can see them unhidden.
+  internal static readonly Lock HelpLock = new();
 
   /// <summary>
   /// Shows help, and includes the hidden commands and options when <c>showHidden</c> holds.
@@ -260,65 +258,20 @@ public static class DafnyNewCli {
     public override bool ClearsParseErrors => true;
 
     public override int Invoke(ParseResult parseResult) {
-      if (showHidden(parseResult)) {
-        foreach (var symbol in AllSymbols) {
+      lock (HelpLock) {
+        var unhidden = showHidden(parseResult) ? AllSymbols.Where(symbol => symbol.Hidden).ToList() : [];
+        foreach (var symbol in unhidden) {
           symbol.Hidden = false;
         }
-      }
-      return help.Invoke(parseResult);
-    }
-  }
-
-  private static async IAsyncEnumerable<DafnyFile> HandleDafnyProject(IFileSystem fileSystem, DafnyOptions options,
-    ErrorReporter reporter,
-    Uri uri,
-    IOrigin uriOrigin,
-    bool asLibrary) {
-    if (!asLibrary) {
-      reporter.Error(MessageSource.Project, uriOrigin, "Using a Dafny project file as a source file is not supported.");
-      yield break;
-    }
-
-    var dependencyProject = await DafnyProject.Open(fileSystem, uri, uriOrigin);
-    var dependencyOptions =
-      DooFile.CheckAndGetLibraryOptions(reporter, uri, options, uriOrigin, dependencyProject.Options);
-    if (dependencyOptions == null) {
-      yield break;
-    }
-
-    if (options.Get(DafnyFile.DoNotVerifyDependencies) || !options.Verify) {
-      foreach (var libraryRootSetFile in dependencyProject.GetRootSourceUris(fileSystem)) {
-        var file = DafnyFile.HandleDafnyFile(fileSystem, reporter, dependencyOptions, libraryRootSetFile,
-          dependencyProject.StartingToken, true, false);
-        if (file != null) {
-          yield return file;
+        try {
+          return help.Invoke(parseResult);
+        }
+        finally {
+          foreach (var symbol in unhidden) {
+            symbol.Hidden = true;
+          }
         }
       }
-    } else {
-      if (options.Verbose) {
-        await options.OutputWriter.Status($"Building dependency {options.GetPrintPath(uri.LocalPath)}");
-      }
-
-      dependencyOptions.Compile = true;
-      dependencyOptions.RunAfterCompile = false;
-      var libraryBackend = new LibraryBackend(dependencyOptions);
-      dependencyOptions.Backend = libraryBackend;
-      dependencyOptions.CompilerName = dependencyOptions.Backend.TargetId;
-
-      dependencyOptions.DafnyProject = dependencyProject;
-      dependencyOptions.CliRootSourceUris.Clear();
-      dependencyOptions.Compile = true;
-      dependencyOptions.RunAfterCompile = false;
-      var exitCode = await SynchronousCliCompilation.Run(dependencyOptions);
-      if (exitCode == 0 && libraryBackend.DooPath != null) {
-        var dooUri = new Uri(libraryBackend.DooPath);
-        await foreach (var dooResult in DafnyFile.HandleDooFile(fileSystem, reporter, options, dooUri, uriOrigin, true)) {
-          yield return dooResult;
-        }
-      } else {
-        reporter.Error(MessageSource.Project, uriOrigin, $"Failed to build dependency {options.GetPrintPath(uri.LocalPath)}");
-      }
     }
-
   }
 }

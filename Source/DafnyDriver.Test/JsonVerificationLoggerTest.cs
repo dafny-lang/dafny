@@ -70,8 +70,8 @@ public class JsonVerificationLoggerTest {
     }
   }
 
-  private static Dictionary<string, string> LogTo(string logFile) {
-    return new Dictionary<string, string> { ["LogFileName"] = logFile };
+  private static Dictionary<string, string?> LogTo(string logFile) {
+    return new Dictionary<string, string?> { ["LogFileName"] = logFile };
   }
 
   private static Token Origin(int line, int col) {
@@ -83,7 +83,7 @@ public class JsonVerificationLoggerTest {
     return new DafnyConsolePrinter.ConsoleLogEntry(
       new DafnyConsolePrinter.ImplementationLogEntry(name, origin),
       new DafnyConsolePrinter.VerificationResultLogEntry(
-        VcOutcome.Correct, TimeSpan.Zero, 0, runResults.ToList(), new List<Counterexample>()));
+        VcOutcome.Correct, TimeSpan.Zero, runResults.ToList(), new List<Counterexample>()));
   }
 
   private static VerificationRunResultPartialCopy RunResult(int vcNum) {

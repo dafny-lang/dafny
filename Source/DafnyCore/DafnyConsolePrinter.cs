@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -35,15 +36,16 @@ public class DafnyConsolePrinter : ConsolePrinter {
   public record VerificationResultLogEntry(
     VcOutcome Outcome,
     TimeSpan RunTime,
-    int ResourceCount,
     List<VerificationRunResultPartialCopy> VCResults,
-    List<Counterexample> Counterexamples);
+    List<Counterexample> Counterexamples) {
+    public long ResourceCount => VCResults.Sum(r => (long)r.ResourceCount);
+  }
   public record ConsoleLogEntry(ImplementationLogEntry Implementation, VerificationResultLogEntry Result);
 
   public static VerificationResultLogEntry DistillVerificationResult(ImplementationRunResult verificationResult) {
     return new VerificationResultLogEntry(
       verificationResult.VcOutcome, verificationResult.End - verificationResult.Start,
-      verificationResult.ResourceCount, verificationResult.RunResults.Select(DistillVCResult).ToList(), verificationResult.Errors);
+      verificationResult.RunResults.Select(DistillVCResult).ToList(), verificationResult.Errors);
   }
 
   public static VerificationRunResultPartialCopy DistillVCResult(VerificationRunResult r) {

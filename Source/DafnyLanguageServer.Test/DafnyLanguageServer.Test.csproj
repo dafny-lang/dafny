@@ -4,22 +4,21 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <RootNamespace>Microsoft.Dafny.LanguageServer.IntegrationTest</RootNamespace>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="DiffPlex" Version="1.9.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.15" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageReference Include="Moq" Version="4.21.0" />
-    <PackageReference Include="Serilog.Sinks.InMemory" Version="2.0.0" />
-    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="coverlet.collector" Version="10.1.1" />
-    <PackageReference Include="OmniSharp.Extensions.LanguageProtocol.Testing" Version="0.19.11" />
+    <PackageReference Include="DiffPlex" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="Serilog.Sinks.InMemory" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+    <PackageReference Include="OmniSharp.Extensions.LanguageProtocol.Testing" />
   </ItemGroup>
 
   <ItemGroup>

@@ -18,6 +18,7 @@ static class MeasureComplexityCommand {
     Mutations,
     RandomSeed,
     TopX,
+    MaxResourceDeviation,
     VerifyCommand.FilterSymbol,
     VerifyCommand.FilterPosition,
   }.Concat(DafnyCommands.VerificationOptions).
@@ -31,11 +32,19 @@ static class MeasureComplexityCommand {
     OptionRegistry.RegisterOption(Mutations, OptionScope.Cli);
     OptionRegistry.RegisterOption(RandomSeed, OptionScope.Cli);
     OptionRegistry.RegisterOption(TopX, OptionScope.Cli);
+    OptionRegistry.RegisterOption(MaxResourceDeviation, OptionScope.Cli);
   }
 
   private static readonly Option<uint> TopX = new("--worst-amount") {
     Description = $"Configures the amount of worst performing verification tasks that are reported.",
     DefaultValueFactory = _ => 10U
+  };
+
+  private static readonly Option<uint?> MaxResourceDeviation = new("--max-resource-deviation") {
+    Description = "Report an error for each assertion batch whose resource count varies too much between mutations, " +
+                  "meaning that its relative standard deviation (the standard deviation divided by the mean) is above this percentage. " +
+                  "Requires --mutations to be at least 2.",
+    HelpName = "percentage"
   };
 
   private static readonly Option<uint> RandomSeed = new("--random-seed") {
@@ -67,6 +76,12 @@ static class MeasureComplexityCommand {
     var compilation = CliCompilation.Create(options);
     compilation.Start();
 
+    if (options.Get(MaxResourceDeviation) != null && options.Get(Mutations) < 2) {
+      compilation.Compilation.Reporter.Error(MessageSource.Project, Token.Cli,
+        $"{MaxResourceDeviation.Name} requires {Mutations.Name} to be at least 2");
+      return await compilation.GetAndReportExitCode();
+    }
+
     var resolution = await compilation.Resolution;
     if (resolution != null) {
       Subject<CanVerifyResult> verificationResults = new();
@@ -78,11 +93,13 @@ static class MeasureComplexityCommand {
       // Performance data of individual verification tasks (VCs) should be grouped by VcNum (the assertion batch).
       VerifyCommand.ReportVerificationDiagnostics(compilation, verificationResults);
       var summaryReported = ReportResourceSummary(compilation, verificationResults);
+      var brittlenessReported = ReportBrittleness(compilation, verificationResults);
       var proofDependenciesReported = VerifyCommand.ReportProofDependencies(compilation, resolution, verificationResults);
       var verificationResultsLogged = VerifyCommand.LogVerificationResults(compilation, resolution, verificationResults);
 
       await RunVerificationIterations(options, compilation, verificationResults);
       await summaryReported;
+      await brittlenessReported;
       await verificationResultsLogged;
       await proofDependenciesReported;
     }
@@ -96,7 +113,7 @@ static class MeasureComplexityCommand {
 
     PriorityQueue<VerificationTaskResult, int> worstPerformers = new();
 
-    var totalResources = 0;
+    long totalResources = 0;
     var worstAmount = cliCompilation.Options.Get(TopX);
     verificationResults.Subscribe(result => {
       foreach (var taskResult in result.Results) {
@@ -120,6 +137,115 @@ static class MeasureComplexityCommand {
     foreach (var performer in decreasingWorst) {
       var location = BoogieGenerator.ToDafnyToken(performer.Task.Token).OriginToString(cliCompilation.Options);
       await sw.WriteLineAsync($"{location}: {performer.Result.ResourceCount}");
+    }
+  }
+
+  private class BatchStatistics(string scopeId, int vcNum, IOrigin origin) {
+    public string ScopeId { get; } = scopeId;
+    public int VcNum { get; } = vcNum;
+    public IOrigin Origin { get; } = origin;
+    public int BatchesInScope { get; set; } = 1;
+    public List<long> ResourceCounts { get; } = new();
+    public int FailedMutations { get; set; }
+
+    /// <summary>
+    /// The name that the CSV logger also uses, such as "M (correctness) (assertion batch 4)".
+    /// </summary>
+    public string Name => BatchesInScope > 1 ? $"{ScopeId} (assertion batch {VcNum})" : ScopeId;
+
+    public double Mean => ResourceCounts.Count == 0 ? 0 : ResourceCounts.Average();
+
+    /// <summary>
+    /// The population standard deviation of the resource count divided by its mean, as a percentage
+    /// rounded to the one decimal that is printed.
+    /// </summary>
+    public double RelativeStandardDeviation {
+      get {
+        var mean = Mean;
+        if (mean == 0) {
+          return 0;
+        }
+        var variance = ResourceCounts.Average(count => (count - mean) * (count - mean));
+        return Math.Round(100 * Math.Sqrt(variance) / mean, 1);
+      }
+    }
+  }
+
+  /// <summary>
+  /// When there is more than one mutation, reports which assertion batches verified with some mutations but not with others,
+  /// and which assertion batches have the largest relative standard deviation in their resource count.
+  /// </summary>
+  public static async Task ReportBrittleness(
+    CliCompilation cliCompilation,
+    IObservable<CanVerifyResult> verificationResults) {
+
+    var options = cliCompilation.Options;
+    var statistics = new Dictionary<(string ScopeId, int VcNum), BatchStatistics>();
+    verificationResults.Subscribe(result => {
+      foreach (var scope in result.Results.GroupBy(taskResult => taskResult.Task.ScopeId)) {
+        var batchesInScope = scope.Count();
+        foreach (var taskResult in scope) {
+          var key = (scope.Key, taskResult.Result.VcNum);
+          if (!statistics.TryGetValue(key, out var batch)) {
+            var origin = new SourceOrigin(BoogieGenerator.ToDafnyToken(taskResult.Task.Token).ReportingRange);
+            batch = new BatchStatistics(key.Key, key.VcNum, origin);
+            statistics[key] = batch;
+          }
+          batch.BatchesInScope = Math.Max(batch.BatchesInScope, batchesInScope);
+          batch.ResourceCounts.Add(taskResult.Result.ResourceCount);
+          if (taskResult.Result.Outcome != SolverOutcome.Valid) {
+            batch.FailedMutations++;
+          }
+        }
+      }
+    }, e => { }, () => { });
+    await verificationResults.WaitForComplete();
+
+    var mutations = options.Get(Mutations);
+    if (mutations < 2) {
+      return;
+    }
+
+    // Several batches can share a location, and results arrive in completion order,
+    // so ties are broken by scope and batch number to keep the output deterministic.
+    var batches = statistics.Values.
+      OrderBy(batch => batch.Origin.OriginToString(options)).
+      ThenBy(batch => batch.ScopeId, StringComparer.Ordinal).
+      ThenBy(batch => batch.VcNum).ToList();
+    var brittle = batches.
+      Where(batch => batch.FailedMutations > 0 && batch.FailedMutations < batch.ResourceCounts.Count).ToList();
+    var mostVariable = batches.
+      Where(batch => batch.ResourceCounts.Count > 1).
+      OrderByDescending(batch => batch.RelativeStandardDeviation).
+      Take((int)options.Get(TopX)).ToList();
+
+    await using (var sw = options.OutputWriter.StatusWriter()) {
+      await sw.WriteLineAsync(
+        $"{brittle.Count} of {batches.Count} assertion batches verified with some of the {mutations} mutations but not with others");
+      foreach (var batch in brittle) {
+        await sw.WriteLineAsync(
+          $"{batch.Origin.OriginToString(options)}: {batch.Name} failed with {batch.FailedMutations} of {batch.ResourceCounts.Count} mutations");
+      }
+
+      await sw.WriteLineAsync(
+        $"The {mostVariable.Count} assertion batches with the highest relative standard deviation of their resource count:");
+      foreach (var batch in mostVariable) {
+        await sw.WriteLineAsync(
+          $"{batch.Origin.OriginToString(options)}: {batch.Name}: mean {batch.Mean:F0}, relative standard deviation {batch.RelativeStandardDeviation:F1}%");
+      }
+    }
+
+    var maxDeviation = options.Get(MaxResourceDeviation);
+    if (maxDeviation == null) {
+      return;
+    }
+    foreach (var batch in batches) {
+      if (batch.ResourceCounts.Count > 1 && batch.RelativeStandardDeviation > maxDeviation.Value) {
+        cliCompilation.Compilation.Reporter.Error(MessageSource.Verifier, ResolutionErrors.ErrorId.none, batch.Origin,
+          $"the resource count of {batch.Name} varies too much between mutations: " +
+          $"its relative standard deviation is {batch.RelativeStandardDeviation:F1}%, above the limit of {maxDeviation.Value}% " +
+          $"set by {MaxResourceDeviation.Name}");
+      }
     }
   }
 

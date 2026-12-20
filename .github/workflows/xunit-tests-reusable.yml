@@ -114,57 +114,62 @@ jobs:
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyCore.Test/coverlet.runsettings Source/DafnyCore.Test
+      run: dotnet test --no-restore --project Source/DafnyCore.Test --results-directory Source/DafnyCore.Test/TestResults --report-trx --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     - name: Run DafnyLanguageServer Tests (soak test - iteration ${{matrix.iteration}})
       if: inputs.soak_test
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
       run: |
-        dotnet test --no-restore --blame-crash --blame-hang-timeout 360s --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyLanguageServer.Test/coverlet.runsettings Source/DafnyLanguageServer.Test
+        dotnet test --no-restore --project Source/DafnyLanguageServer.Test --results-directory Source/DafnyLanguageServer.Test/TestResults --report-trx --crashdump --hangdump --hangdump-timeout 360s --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     - name: Run DafnyLanguageServer Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
       run: |
-        ##  Note that, for some mysterious reason, --collect doesn't work with the DafnyLanguageServer.Test package
-        dotnet coverage collect -o DafnyLanguageServer.Test.${{ matrix.shard }}.coverage dotnet test --no-restore --blame-hang-timeout 360s --logger "console;verbosity=normal" --logger trx Source/DafnyLanguageServer.Test
+        ## A .coverage file outside TestResults, so that test-coverage-analysis reports the language server separately
+        dotnet coverage collect -o DafnyLanguageServer.Test.${{ matrix.shard }}.coverage -- dotnet test --no-restore --project Source/DafnyLanguageServer.Test --results-directory Source/DafnyLanguageServer.Test/TestResults --report-trx --crashdump --crashdump-type Mini --hangdump --hangdump-timeout 360s
     - name: Run DafnyDriver Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyDriver.Test/coverlet.runsettings Source/DafnyDriver.Test
+      run: dotnet test --no-restore --project Source/DafnyDriver.Test --results-directory Source/DafnyDriver.Test/TestResults --report-trx --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     - name: Run DafnyPipeline Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyPipeline.Test/coverlet.runsettings Source/DafnyPipeline.Test
+      run: dotnet test --no-restore --project Source/DafnyPipeline.Test --results-directory Source/DafnyPipeline.Test/TestResults --report-trx --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     - name: Run DafnyTestGeneration Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --blame-hang-timeout 5m --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyTestGeneration.Test/coverlet.runsettings Source/DafnyTestGeneration.Test
+      run: dotnet test --no-restore --project Source/DafnyTestGeneration.Test --results-directory Source/DafnyTestGeneration.Test/TestResults --report-trx --crashdump --crashdump-type Mini --hangdump --hangdump-timeout 5m --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     - name: Run AutoExtern Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/AutoExtern.Test/coverlet.runsettings Source/AutoExtern.Test
+      run: dotnet test --no-restore --project Source/AutoExtern.Test --results-directory Source/AutoExtern.Test/TestResults --report-trx --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
     - name: Run DafnyRuntime Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyRuntime.Tests/coverlet.runsettings Source/DafnyRuntime.Tests
+      run: dotnet test --no-restore --project Source/DafnyRuntime.Tests --results-directory Source/DafnyRuntime.Tests/TestResults --report-trx --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
+    - name: Name the tests that hung or crashed
+      # dotnet test does not print them; the dump extensions log them next to the dumps.
+      if: failure()
+      shell: bash
+      run: cat Source/*/TestResults/*_hang.log Source/*/TestResults/*_crash.sequence.log 2>/dev/null || true
     - uses: actions/upload-artifact@v7
       if: always() && !inputs.soak_test
       with:
         name: unit-test-results-${{ matrix.os }}-${{ matrix.shard }}
         path: |
           dafny/Source/*/TestResults/*.trx
-          dafny/Source/*/TestResults/*/coverage.cobertura.xml
+          dafny/Source/*/TestResults/*.cobertura.xml
           dafny/DafnyLanguageServer.Test.*.coverage

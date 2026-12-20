@@ -9,7 +9,7 @@ using VC;
 namespace Microsoft.Dafny;
 
 public class TextVerificationLogger : IVerificationResultFormatLogger {
-  private TextWriter output;
+  private TextWriter output = null!;
   private IDafnyOutputWriter fallbackWriter;
   private ProofDependencyManager depManager;
 
@@ -18,8 +18,8 @@ public class TextVerificationLogger : IVerificationResultFormatLogger {
     this.fallbackWriter = fallbackWriter;
   }
 
-  public void Initialize(Dictionary<string, string> parameters) {
-    output = parameters.TryGetValue("LogFileName", out string filename) ? new StreamWriter(filename) : fallbackWriter.StatusWriter();
+  public void Initialize(Dictionary<string, string?> parameters) {
+    output = parameters.GetValueOrDefault("LogFileName") is { } filename ? new StreamWriter(filename) : fallbackWriter.StatusWriter();
   }
 
   public void LogScopeResults(VerificationScopeResult scopeResult) {
@@ -37,7 +37,7 @@ public class TextVerificationLogger : IVerificationResultFormatLogger {
     textWriter.WriteLine($"Results for {verificationScope.Name}");
     textWriter.WriteLine($"  Overall outcome: {outcome}");
     textWriter.WriteLine($"  Overall time: {runtime}");
-    textWriter.WriteLine($"  Overall resource count: {results.Sum(r => r.ResourceCount)}");
+    textWriter.WriteLine($"  Overall resource count: {results.Sum(r => (long)r.ResourceCount)}");
     var maximumTime = results.MaxBy(r => r.RunTime)?.RunTime.ToString() ?? "N/A";
     var maximumResourceCount = results.MaxBy(r => r.ResourceCount)?.ResourceCount.ToString() ?? "N/A";
     textWriter.WriteLine($"  Maximum assertion batch time: {maximumTime}");

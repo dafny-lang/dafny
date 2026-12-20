@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.CommandLine;
 using System.Diagnostics.Contracts;
@@ -18,14 +17,14 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
     Description = "Allows reads clauses on methods (with a default of 'reads *') as well as functions."
   };
 
-  static MethodOrConstructor() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyUi(ReadsClausesOnMethods, DafnyOptions.ParseBoolean, "Language feature selection", "readsClausesOnMethods", @"
 0 (default) - Reads clauses on methods are forbidden.
 1 - Reads clauses on methods are permitted (with a default of 'reads *').".TrimStart(), defaultValue: false);
     OptionRegistry.RegisterGlobalOption(ReadsClausesOnMethods, OptionCompatibility.CheckOptionLocalImpliesLibrary);
   }
 
-  public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body!, Decreases).
+  public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body, Decreases).
     Concat(Ins).Concat(Outs).Concat<Node>(TypeArgs).
     Concat(Req).Concat(Ens).Concat(Reads.Expressions!).Concat(Mod.Expressions!);
 

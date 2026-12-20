@@ -244,7 +244,7 @@ module MiscLemma {
     return document;
   }
 
-  private Task<Hover> RequestHover(TextDocumentItem documentItem, Position position) {
+  private Task<Hover?> RequestHover(TextDocumentItem documentItem, Position position) {
     return client.RequestHover(
       new HoverParams {
         TextDocument = documentItem.Uri,

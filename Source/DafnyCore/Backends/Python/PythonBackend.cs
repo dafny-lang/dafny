@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.CommandLine;
@@ -36,7 +37,7 @@ public class PythonBackend : ExecutableBackend {
   };
   public override IEnumerable<Option<string>> SupportedOptions => new List<Option<string>> { PythonModuleNameCliOption };
 
-  static PythonBackend() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(PythonModuleNameCliOption, OptionScope.Translation);
   }
 

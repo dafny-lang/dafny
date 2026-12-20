@@ -147,6 +147,7 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     Compilation.Dispose();
     Compilation = createCompilation(GetBoogie(), input);
     var migratedUpdates = GetStates(Compilation);
+    var replacedStates = states;
     states = new ReplaySubject<IdeState>(1);
     var statesSubscription = observerSubscription =
       migratedUpdates.Do(s => latestIdeState = s).Subscribe(states);
@@ -156,6 +157,8 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
 
     var throttledSubscription = throttledUpdates.Subscribe(observer);
     observerSubscription = new CompositeDisposable(statesSubscription, throttledSubscription);
+    // Only after replacing states: the waits this ends resume inline and wait on states again (GetStateAsync).
+    replacedStates.OnCompleted();
 
     Compilation.Start();
 
@@ -215,6 +218,8 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
       }
 
       try {
+        // Blocking is safe: this runs on ideStateUpdateScheduler's own thread, not a thread-pool thread, and nothing
+        // that UpdateState awaits needs that thread. Waiting here also keeps the states in event order.
 #pragma warning disable VSTHRD002
         previousIdeState = previousIdeState.UpdateState(options, logger, telemetryPublisher, projectDatabase, ev).Result;
 #pragma warning restore VSTHRD002
@@ -285,12 +290,25 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     Dispose();
   }
 
-  public Task<IdeState> GetStateAfterParsingAsync() {
-    return States.Where(s => s.Status > CompilationStatus.Parsing).FirstAsync().ToTask();
+  /// <returns>null if the project unloads first</returns>
+  public Task<IdeState?> GetStateAfterParsingAsync(CancellationToken cancellationToken) {
+    return GetStateAsync(s => s.Status > CompilationStatus.Parsing, cancellationToken);
   }
 
-  public Task<IdeState> GetStateAfterResolutionAsync() {
-    return States.Where(s => s.Status is CompilationStatus.ParsingFailed or > CompilationStatus.ResolutionStarted).FirstAsync().ToTask();
+  /// <returns>null if the project unloads first</returns>
+  public Task<IdeState?> GetStateAfterResolutionAsync(CancellationToken cancellationToken) {
+    return GetStateAsync(s => s.Status is not (CompilationStatus.Parsing or CompilationStatus.ResolutionStarted), cancellationToken);
+  }
+
+  private async Task<IdeState?> GetStateAsync(Func<IdeState, bool> predicate, CancellationToken cancellationToken) {
+    while (true) {
+      var waitedOn = states;
+      var state = await waitedOn.Where(predicate).FirstOrDefaultAsync().ToTask(cancellationToken);
+      // Without a match, wait again only if a new compilation replaced the states waited on.
+      if (state != null || IsDisposed || ReferenceEquals(waitedOn, states)) {
+        return state;
+      }
+    }
   }
 
   /// <summary>
@@ -298,12 +316,13 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
   /// </summary>
   public static bool GutterIconTesting = false;
 
-  public async Task VerifyEverythingAsync(Uri? uri) {
+  /// <returns>false if the program has errors, so nothing is verified</returns>
+  public async Task<bool> VerifyEverythingAsync(Uri? uri) {
     var compilation = Compilation;
     var resolution = await compilation.Resolution;
 
     if (resolution?.CanVerifies == null) {
-      return;
+      return false;
     }
 
     IReadOnlyList<ICanVerify> canVerifies;
@@ -350,6 +369,7 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
       // Wait for each task to try and run, so the order is respected.
       await compilation.VerifyLocation(canVerify);
     }
+    return true;
   }
 
   private static IEnumerable<FilePosition> GetChangedVerifiablesFromRanges(IReadOnlyList<ICanVerify> verifiables, IEnumerable<Location> changedRanges) {
@@ -392,5 +412,6 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
     observerSubscription.Dispose();
     // Dispose the update scheduler after the observer subscription, to prevent accessing a disposed object.
     ideStateUpdateScheduler.Dispose();
+    states.OnCompleted();
   }
 }

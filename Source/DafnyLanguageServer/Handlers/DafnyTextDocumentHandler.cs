@@ -11,9 +11,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-// Justification: The handler must not await document loads. Errors are handled within the observer set up by ForwardDiagnostics.
-#pragma warning disable VSTHRD110 // Observe result of async calls
-
 namespace Microsoft.Dafny.LanguageServer.Handlers {
   /// <summary>
   /// LSP Synchronization handler for document based events, such as change, open, close and save.
@@ -96,15 +93,15 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
       return Unit.Value;
     }
 
-    public override Task<Unit> Handle(DidSaveTextDocumentParams notification, CancellationToken cancellationToken) {
+    public override async Task<Unit> Handle(DidSaveTextDocumentParams notification, CancellationToken cancellationToken) {
       logger.LogDebug("received save notification {DocumentUri}", notification.TextDocument.Uri);
       try {
-        projects.SaveDocument(notification.TextDocument);
+        await projects.SaveDocument(notification.TextDocument);
       } catch (Exception e) {
         telemetryPublisher.PublishUnhandledException(e);
       }
 
-      return Unit.Task;
+      return Unit.Value;
     }
   }
 }

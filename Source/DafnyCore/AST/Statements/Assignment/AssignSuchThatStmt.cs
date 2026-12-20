@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -15,8 +16,8 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
   public override IEnumerable<INode> PreResolveChildren =>
     Lhss.Concat<Node>(new List<Node>() { Expr });
 
-  [FilledInDuringResolution] public List<BoundedPool> Bounds;  // null for a ghost statement
-  // invariant Bounds == null || Bounds.Count == BoundVars.Count;
+  [FilledInDuringResolution] public List<BoundedPool> Bounds;  // null for an assume statement; an entry is null for a variable that nothing bounds
+  // invariant Bounds == null || Bounds.Count == Lhss.Count;
   [FilledInDuringResolution] public List<IVariable> MissingBounds;  // remains "null" if bounds can be found
   // invariant Bounds == null || MissingBounds == null;
   public class WiggleWaggleBound : BoundedPool {
@@ -42,7 +43,7 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
     AssumeToken = cloner.AttributedTok(original.AssumeToken);
 
     if (cloner.CloneResolvedFields) {
-      Bounds = original.Bounds?.Select(bp => bp.Clone(cloner)).ToList();
+      Bounds = original.Bounds?.Select(bp => bp?.Clone(cloner)).ToList();
       MissingBounds = original.MissingBounds?.Select(v => cloner.CloneIVariable(v, true)).ToList();
     }
   }

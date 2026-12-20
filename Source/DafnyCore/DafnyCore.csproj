@@ -22,26 +22,27 @@
     <NoWarn>$(NoWarn);CS8981</NoWarn>
     <!-- CS8981 required because Dafny code can use lowercase type names -->
     <IsPackable>true</IsPackable>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <!-- Apart from and before the other package references, so that customBoogie.patch, which replaces it, doesn't depend on them. -->
   <ItemGroup>
-      <PackageReference Include="Boogie.ExecutionEngine" Version="3.5.8" />
+      <PackageReference Include="Boogie.ExecutionEngine" />
   </ItemGroup>
 
   <ItemGroup>
-      <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
-      <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.15" />
-      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
-      <PackageReference Include="NJsonSchema" Version="11.1.0" />
-      <PackageReference Include="NJsonSchema.Annotations" Version="11.1.0" />
-      <PackageReference Include="OmniSharp.Extensions.LanguageServer" Version="0.19.11" />
-      <PackageReference Include="RangeTree" Version="3.0.1" />
-      <PackageReference Include="Serilog" Version="4.4.1" />
-      <PackageReference Include="System.CommandLine" Version="2.0.16" />
+      <PackageReference Include="JetBrains.Annotations" />
+      <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" />
+      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+      <PackageReference Include="NJsonSchema" />
+      <PackageReference Include="NJsonSchema.Annotations" />
+      <PackageReference Include="OmniSharp.Extensions.LanguageServer" />
+      <PackageReference Include="RangeTree" />
+      <PackageReference Include="Serilog" />
+      <PackageReference Include="System.CommandLine" />
       <!-- Boogie brings in version 6, whose LINQ methods clash with .NET 10's own. Remove once Boogie brings in 7. -->
-      <PackageReference Include="System.Linq.Async" Version="7.0.1" />
-      <PackageReference Include="Tomlyn" Version="0.17.0" />
+      <PackageReference Include="System.Linq.Async" />
+      <PackageReference Include="Tomlyn" />
   </ItemGroup>
 
   <ItemGroup>

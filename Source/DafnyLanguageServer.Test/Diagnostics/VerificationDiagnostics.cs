@@ -55,7 +55,7 @@ method Foo() ensures false { }";
     var document = CreateAndOpenTestDocument(program, Path.Combine(path, "BadSolverPath.dfy"));
     await WaitUntilAllStatusAreCompleted(document);
     var diagnostics = await GetLastDiagnostics(project);
-    Assert.Contains(diagnostics, d => d.Message.String.Contains("Z3 not found"));
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("Z3 not found"));
   }
 
   [Fact]
@@ -152,7 +152,7 @@ method ErrorLimitReached(x: int) {
 }".TrimStart();
     var document = CreateAndOpenTestDocument(source, "ErrorLimitReached.dfy");
     var diagnostics = await GetLastDiagnostics(document);
-    Assert.Contains(diagnostics, d => d.Message.String.Contains("Verification hit error limit"));
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("Verification hit error limit"));
   }
 
   [Fact]
@@ -169,9 +169,9 @@ method ImplicitAssertions(x: int) {
 }".TrimStart();
     var document = CreateAndOpenTestDocument(source, "ErrorLimitReached.dfy");
     var diagnostics = await GetLastDiagnostics(document, DiagnosticSeverity.Hint);
-    Assert.Contains(diagnostics, d => d.Message.String.Contains("Implicit assertion: non-zero divisor")
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("Implicit assertion: non-zero divisor")
                                       && d.Range == new Range(4, 15, 4, 16));
-    Assert.DoesNotContain(diagnostics, d => d.Message.String.Contains("Explicit assertion: assert statement"));
+    Assert.DoesNotContain(diagnostics, d => d.Message.ToString().Contains("Explicit assertion: assert statement"));
   }
 
   [Fact]
@@ -188,8 +188,8 @@ method ImplicitAssertions(x: int) {
 }".TrimStart();
     var document = CreateAndOpenTestDocument(source, "ErrorLimitReached.dfy");
     var diagnostics = await GetLastDiagnostics(document, DiagnosticSeverity.Hint);
-    Assert.Contains(diagnostics, d => d.Message.String.Contains("Implicit assertion: non-zero divisor"));
-    Assert.Contains(diagnostics, d => d.Message.String.Contains("Explicit assertion: assert statement")
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("Implicit assertion: non-zero divisor"));
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("Explicit assertion: assert statement")
                                       && d.Range == new Range(2, 4, 2, 10));
   }
 

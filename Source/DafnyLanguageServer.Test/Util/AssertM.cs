@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using Xunit;
 using Xunit.Sdk;
 
@@ -11,8 +12,11 @@ public static class AssertM {
   public static void Equal<T>(T expected, T actual, string userMessage) =>
     WithMessage(userMessage, () => Assert.Equal(expected, actual));
 
-  public static void NotNull(object @object, string userMessage) =>
-    WithMessage(userMessage, () => Assert.NotNull(@object));
+  public static void NotNull([NotNull] object? @object, string userMessage) {
+    if (@object is null) {
+      throw new XunitException(userMessage);
+    }
+  }
 
   public static void Same(object expected, object actual, string userMessage) =>
     WithMessage(userMessage, () => Assert.Same(expected, actual));

@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -36,9 +35,9 @@ namespace DafnyPipeline.Test {
       CRLF
     };
 
-    private static Regex indentRegex = new Regex(@"(?<=\n|\r(?!\n))[ \t]*");
+    private static readonly Regex indentRegex = new Regex(@"(?<=\n|\r(?!\n))[ \t]*");
 
-    private static Regex removeTrailingNewlineRegex = new Regex(@"(?<=\S|\r|\n)[ \t]+(?=\r?\n|\r(?!\n)|$)");
+    private static readonly Regex removeTrailingNewlineRegex = new Regex(@"(?<=\S|\r|\n)[ \t]+(?=\r?\n|\r(?!\n)|$)");
 
     private Newlines currentNewlines;
 
@@ -89,7 +88,7 @@ namespace DafnyPipeline.Test {
         dafnyProgram.Visit((INode n) => {
           if (n is TopLevelDeclWithMembers nWithMembers) {
             var newMembers = new List<MemberDecl>();
-            foreach (var member in nWithMembers.MembersBeforeResolution!) {
+            foreach (var member in nWithMembers.MembersBeforeResolution) {
               newMembers.Add(clone.CloneMember(member, false));
             }
 

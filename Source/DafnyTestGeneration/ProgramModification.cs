@@ -19,6 +19,14 @@ namespace DafnyTestGeneration {
     // List of all types for which a {:synthesize} - annotated method is needed
     // These methods are used to get fresh instances of the corresponding types
     internal readonly List<UserDefinedType> TypesToSynthesize = [];
+    private int testMethodCount;
+    internal int NextTestMethodId() => testMethodCount++;
+
+    /// <summary>
+    /// Whether the run of test generation that uses these modifications failed.
+    /// </summary>
+    public bool Failed { get; internal set; }
+
     public Modifications(DafnyOptions options) {
       this.options = options;
     }

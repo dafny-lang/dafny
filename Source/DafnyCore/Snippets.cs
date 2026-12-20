@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -16,14 +17,14 @@ public class Snippets {
     DefaultValueFactory = _ => true
   };
 
-  static Snippets() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(ShowSnippets, OptionScope.Cli);
   }
 
   public static void WriteSourceCodeSnippet(DafnyOptions options, TokenRange range, TextWriter tw) {
     var start = range.StartToken;
     var end = range.EndToken;
-    string line = GetFileLine(options, range.Uri, start.line - 1);
+    string line = range.Uri == null ? null : GetFileLine(options, range.Uri, start.line - 1);
     if (line == null) {
       return;
     }

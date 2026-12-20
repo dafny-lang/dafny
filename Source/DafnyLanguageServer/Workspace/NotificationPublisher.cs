@@ -255,7 +255,7 @@ namespace Microsoft.Dafny.LanguageServer.Workspace {
       }
     }
 
-    public static Dictionary<LineVerificationStatus, string> LineVerificationStatusToString = new() {
+    public static readonly Dictionary<LineVerificationStatus, string> LineVerificationStatusToString = new() {
       { LineVerificationStatus.Nothing, "   " },
       { LineVerificationStatus.Scheduled, " . " },
       { LineVerificationStatus.Verifying, " S " },

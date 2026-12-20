@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -746,6 +745,44 @@ module M {
       var program = await Parse(new BatchErrorReporter(options), source, false);
       var methods = await GetTestMethodsForProgram(program);
       Assert.Single(methods);
+    }
+
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
+    public async Task NamedConstructorCall(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  class C {
+    constructor Init() { }
+  }
+  method {:testEntry} m() {
+    var c := new C.Init();
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Single(methods);
+    }
+
+    [Fact]
+    public async Task AFailingRunDoesNotFailARunInProgress() {
+      const string passing = "module M { method {:testEntry} m(b: bool) {} }";
+      const string failing = "module M { method {:testEntry} m() requires false {} }";
+      var options = GetDafnyOptions([], output);
+      var first = new Modifications(options);
+      var firstRun = TestGenerator.GetTestClassForProgram(new StringReader(passing), null, options, cache: first)
+        .GetAsyncEnumerator();
+      Assert.True(await firstRun.MoveNextAsync());
+
+      var second = new Modifications(options);
+      await TestGenerator.GetTestClassForProgram(new StringReader(failing), null, options, cache: second).ToListAsync();
+      while (await firstRun.MoveNextAsync()) {
+      }
+
+      Assert.True(second.Failed);
+      Assert.False(first.Failed);
     }
 
   }

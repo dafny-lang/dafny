@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -826,6 +827,8 @@ public partial class Parser {
       .Where(opts => opts.options.Any());
 
     if (overrides.Any()) {
+      // Registering the attribute's options lets them accept repeated values.
+      Registrations.Ensure();
       var options = new DafnyAttributeOptions(theOptions, errors);
       foreach (var (token, opts) in overrides) {
 

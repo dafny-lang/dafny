@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -36,7 +37,7 @@ Generate unsafe, deprecated data constructor methods that do not take type descr
 for backwards compatibility with Java code generated with Dafny versions earlier than 4.3.".TrimStart(),
     Hidden = true
   };
-  static JavaBackend() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyUi(LegacyDataConstructors, DafnyOptions.ParseBoolean, "Compilation options", legacyName: "legacyDataConstructors", defaultValue: false);
     OptionRegistry.RegisterOption(LegacyDataConstructors, OptionScope.Cli);
   }

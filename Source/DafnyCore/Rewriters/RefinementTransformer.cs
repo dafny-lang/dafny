@@ -13,6 +13,7 @@
 // As for now (and perhaps this is always the right thing to do), attributes do
 // not survive the transformation.
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.Collections.Generic;

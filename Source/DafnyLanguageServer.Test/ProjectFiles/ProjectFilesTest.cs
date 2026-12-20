@@ -210,7 +210,7 @@ method Foo() {
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await GetLastDiagnostics(documentItem);
     Assert.Equal(2, diagnostics.Length);
-    Assert.Contains(diagnostics, d => d.Message.String.Contains("Shadowed"));
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("Shadowed"));
   }
 
   [Fact]

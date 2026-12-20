@@ -7,7 +7,6 @@ using System.Reactive.Threading.Tasks;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.Workspace;
 using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
@@ -27,35 +26,35 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 
 public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
 
-  protected ILanguageClient client;
-  protected TestNotificationReceiver<FileVerificationStatus> verificationStatusReceiver;
-  protected TestNotificationReceiver<CompilationStatusParams> compilationStatusReceiver;
-  protected TestNotificationReceiver<TelemetryEventParams> telemetryReceiver;
-  protected DiagnosticsReceiver diagnosticsReceiver;
-  protected TestNotificationReceiver<GhostDiagnosticsParams> ghostnessReceiver;
+  protected ILanguageClient client = null!;
+  protected TestNotificationReceiver<FileVerificationStatus> verificationStatusReceiver = null!;
+  protected TestNotificationReceiver<CompilationStatusParams> compilationStatusReceiver = null!;
+  protected TestNotificationReceiver<TelemetryEventParams> telemetryReceiver = null!;
+  protected DiagnosticsReceiver diagnosticsReceiver = null!;
+  protected TestNotificationReceiver<GhostDiagnosticsParams> ghostnessReceiver = null!;
 
   private const int MaxRequestExecutionTimeMs = 180_000;
 
   // We do not use the LanguageServerTestBase.cancellationToken here because it has a timeout.
   // Since these tests are slow, we do not use the timeout here.
-  private CancellationTokenSource cancellationSource;
+  private CancellationTokenSource cancellationSource = null!;
 
   protected CancellationToken CancellationTokenWithHighTimeout => cancellationSource.Token;
 
-  private static Regex errorTests = new Regex(@"\*\*Error:\*\*|\*\*Success:\*\*");
+  private static readonly Regex errorTests = new Regex(@"\*\*Error:\*\*|\*\*Success:\*\*");
 
   protected ClientBasedLanguageServerTest(ITestOutputHelper output, LogLevel dafnyLogLevel = LogLevel.Information)
     : base(output, dafnyLogLevel) {
   }
 
-  protected TextDocumentItem CreateAndOpenTestDocument(string source, string filePath = null,
+  protected TextDocumentItem CreateAndOpenTestDocument(string source, string? filePath = null,
     int version = 1) {
     var document = CreateTestDocument(source, filePath, version);
     client.OpenDocument(document);
     return document;
   }
 
-  protected async Task<TextDocumentItem> CreateOpenAndWaitForResolve(string source, string filePath = null,
+  protected async Task<TextDocumentItem> CreateOpenAndWaitForResolve(string source, string? filePath = null,
     int version = 1, CancellationToken? cancellationToken = null) {
     var document = CreateTestDocument(source, filePath, version);
     await client.OpenDocumentAndWaitAsync(document, cancellationToken ?? CancellationToken);
@@ -63,12 +62,12 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
   }
 
   protected async Task AssertVerificationHoverMatches(TextDocumentItem documentItem, Position hoverPosition,
-    [CanBeNull] string expected) {
+    string? expected) {
     await WaitUntilAllStatusAreCompleted(documentItem, CancellationToken, false);
     await AssertHoverMatches(documentItem, hoverPosition, expected);
   }
 
-  protected async Task AssertHoverMatches(TextDocumentItem documentItem, Position hoverPosition, [CanBeNull] string expected) {
+  protected async Task AssertHoverMatches(TextDocumentItem documentItem, Position hoverPosition, string? expected) {
     var hover = await RequestHover(documentItem, hoverPosition);
     if (expected == null) {
       Assert.True(hover == null || hover.Contents.MarkupContent is null or { Value: "" });
@@ -81,7 +80,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
     AssertMatchRegex(expected.ReplaceLineEndings("\n"), markup.Value);
   }
 
-  private Task<Hover> RequestHover(TextDocumentItem documentItem, Position position) {
+  private Task<Hover?> RequestHover(TextDocumentItem documentItem, Position position) {
     return client.RequestHover(
       new HoverParams {
         TextDocument = documentItem.Uri,
@@ -108,8 +107,8 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
     Assert.Fail($"value '{value}' did not match {regexExpected}." + helper);
   }
 
-  public async Task<NamedVerifiableStatus> WaitForStatus([CanBeNull] Range nameRange, PublishedVerificationStatus statusToFind,
-    CancellationToken? cancellationToken = null, [CanBeNull] TextDocumentIdentifier documentIdentifier = null) {
+  public async Task<NamedVerifiableStatus> WaitForStatus(Range? nameRange, PublishedVerificationStatus statusToFind,
+    CancellationToken? cancellationToken = null, TextDocumentIdentifier? documentIdentifier = null) {
     cancellationToken ??= CancellationToken;
     while (true) {
       try {
@@ -171,7 +170,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
     return things.Select(t => t.DocumentSymbol!);
   }
 
-  protected async Task<FileVerificationStatus> WaitUntilAllStatusAreCompleted(TextDocumentItem documentId,
+  protected async Task<FileVerificationStatus?> WaitUntilAllStatusAreCompleted(TextDocumentItem documentId,
     CancellationToken? cancellationToken = null,
     bool allowStale = false) {
     cancellationToken ??= CancellationToken;
@@ -201,7 +200,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
   public async Task<bool> WaitUntilResolutionFinished(TextDocumentItem documentId,
     CancellationToken cancellationToken = default, bool allowException = false) {
 
-    CompilationStatusParams compilationStatusParams = compilationStatusReceiver.GetLatestAndClearQueue(s => s.Uri == documentId.Uri);
+    CompilationStatusParams? compilationStatusParams = compilationStatusReceiver.GetLatestAndClearQueue(s => s.Uri == documentId.Uri);
     while (compilationStatusParams == null || compilationStatusParams.Version != documentId.Version || compilationStatusParams.Uri != documentId.Uri ||
            compilationStatusParams.Status is CompilationStatus.Parsing or CompilationStatus.ResolutionStarted) {
       compilationStatusParams = await compilationStatusReceiver.AwaitNextNotificationAsync(cancellationToken);
@@ -241,7 +240,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
     return client.Shutdown();
   }
 
-  protected virtual async Task SetUp(Action<DafnyOptions> modifyOptions) {
+  protected virtual async Task SetUp(Action<DafnyOptions>? modifyOptions) {
     // We use a custom cancellation token with a higher timeout to clearly identify where the request got stuck.
     cancellationSource = new();
     cancellationSource.CancelAfter(MaxRequestExecutionTimeMs);
@@ -276,7 +275,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
 
   public record Changes(List<Change> changes);
 
-  protected void ApplyChange(ref TextDocumentItem documentItem, Range range, string text) {
+  protected void ApplyChange(ref TextDocumentItem documentItem, Range? range, string text) {
     documentItem = documentItem with { Version = documentItem.Version + 1 };
     client.DidChangeTextDocument(new DidChangeTextDocumentParams {
       TextDocument = new OptionalVersionedTextDocumentIdentifier {
@@ -329,7 +328,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
     return result.Where(d => d.Severity <= minimumSeverity).ToArray();
   }
 
-  protected async Task AssertNoDiagnosticsAreComing(CancellationToken cancellationToken, TextDocumentItem forDocument = null, DiagnosticSeverity minimumSeverity = DiagnosticSeverity.Warning) {
+  protected async Task AssertNoDiagnosticsAreComing(CancellationToken cancellationToken, TextDocumentItem? forDocument = null, DiagnosticSeverity minimumSeverity = DiagnosticSeverity.Warning) {
 
     var verificationDocumentItem = CreateTestDocument("class X {does not parse", $"AssertNoDiagnosticsAreComing{fileIndex++}.dfy");
     await client.OpenDocumentAndWaitAsync(verificationDocumentItem, cancellationToken);
@@ -389,14 +388,16 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
     return nextNotification.NamedVerifiables.Single().Status;
   }
 
-  protected Task<LocationOrLocationLinks> RequestDefinition(TextDocumentItem documentItem, Position position) {
-    return client.RequestDefinition(
+  protected async Task<LocationOrLocationLinks> RequestDefinition(TextDocumentItem documentItem, Position position) {
+    var definitions = await client.RequestDefinition(
       new DefinitionParams {
         TextDocument = documentItem.Uri,
         Position = position
       },
       CancellationToken
     ).AsTask();
+    Assert.NotNull(definitions);
+    return definitions;
   }
 
   protected Task ApplyChangesAndWaitCompletionAsync(ref TextDocumentItem documentItem,
@@ -439,7 +440,7 @@ public class ClientBasedLanguageServerTest : DafnyLanguageServerTestBase {
   /// assert that a RequestDefinition at position K
   /// returns either the Kth range, or the range with key K (as a string).
   /// </summary>
-  protected async Task AssertPositionsLineUpWithRanges(string source, string filePath = null) {
+  protected async Task AssertPositionsLineUpWithRanges(string source, string? filePath = null) {
     MarkupTestFile.GetPositionsAndNamedRanges(source, out var cleanSource,
       out var positions, out var ranges);
 
