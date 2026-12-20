@@ -1,0 +1,1 @@
+Fix Java array allocation using an unsigned native newtype such as `u8` or `u16` as a dimension, which could sign-extend the size and throw `NegativeArraySizeException`.

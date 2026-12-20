@@ -3711,6 +3711,18 @@ namespace Microsoft.Dafny.Compilers {
       }
     }
 
+    protected override ConcreteSyntaxTree ExprToInt(Type fromType, ConcreteSyntaxTree wr) {
+      var nt = AsNativeType(fromType);
+      if (nt == null) {
+        return wr;
+      }
+
+      wr.Write(IsUnsignedJavaNativeType(nt)
+        ? $"{DafnyHelpersClass}.unsignedToBigInteger"
+        : "java.math.BigInteger.valueOf");
+      return wr.ForkInParens();
+    }
+
     // if checkRange is false, msg is ignored
     // if checkRange is true and msg is null and the value is out of range, a generic message is emitted
     // if checkRange is true and msg is not null and the value is out of range, msg is emitted in the error message
