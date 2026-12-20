@@ -1,3 +1,4 @@
+// NONUNIFORM: Java-only regression test for unsigned newtype array sizes (#6610)
 // RUN: %run --no-verify --target:java "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
