@@ -2,6 +2,9 @@
 // RUN: %baredafny run --target=rs --enforce-determinism "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
+type B7 = bv7
+type S7 = i: bv7 | i < 100
+
 method Main() {
   var x: bv7 := 0;
   var y := x - 1;
@@ -18,7 +21,19 @@ method Main() {
   var b, c, f, k := -o, !o, z33 - 1, m53 + 2;
   assert b == 123 && c == 122 && f == 0x1_FFFF_FFFF && k == 1;
 
+  assert o << 5 == 32;
+
+  var b7: B7 := 5;
+  assert b7 * 26 == 2 && b7 << 5 == 32;
+
+  var w: S7 := 5;
+  assert w * 26 == 2 && w << 5 == 32;
+
+  var xc: bv7, yc: bv7, bc := 0, 5, true;
+
   print y, " ", y == 127, " ", plus7, " ", times7, " ", b, " ", c, " ", f, " ", k, "\n";
   var table := new int[128](i => i);
   print table[y as int], "\n";
+  print o << 5, " ", b7 * 26, " ", b7 << 5, " ", w * 26, " ", w << 5, "\n";
+  print (xc - 1 < yc) == bc, "\n";
 }
