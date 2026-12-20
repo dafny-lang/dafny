@@ -234,8 +234,9 @@ public partial class BoogieGenerator {
               }
             }
 
-            GenerateAndCheckGuesses(s.Origin, bvars, s.Bounds, Substitute(s.Expr, null, substMap), SubstituteAttributes(s.Attributes, substMap),
-              Attributes.Contains(s.Attributes, "_noAutoTriggerFound"), builder, etran);
+            var triggerAttributes = s.TriggerAttributes ?? s.Attributes;
+            GenerateAndCheckGuesses(s.Origin, bvars, s.Bounds, Substitute(s.Expr, null, substMap), SubstituteAttributes(triggerAttributes, substMap),
+              Attributes.Contains(triggerAttributes, "_noAutoTriggerFound"), builder, etran);
           }
 
           // Mark off the simple variables as having definitely been assigned AND THEN havoc their values. By doing them
