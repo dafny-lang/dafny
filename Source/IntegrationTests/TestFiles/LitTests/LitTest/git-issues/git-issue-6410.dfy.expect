@@ -1,0 +1,12 @@
+git-issue-6410.dfy(17,11): Error: insufficient reads clause to invoke the initialization function
+git-issue-6410.dfy(18,11): Error: insufficient reads clause to invoke the initialization function
+git-issue-6410.dfy(24,21): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution
+git-issue-6410.dfy(30,30): Error: insufficient reads clause to invoke function
+git-issue-6410.dfy(36,25): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution
+git-issue-6410.dfy(42,18): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution
+git-issue-6410.dfy(49,13): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution
+git-issue-6410.dfy(56,29): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution
+git-issue-6410.dfy(64,33): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution
+git-issue-6410.dfy(74,33): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution
+
+Dafny program verifier finished with 1 verified, 10 errors
