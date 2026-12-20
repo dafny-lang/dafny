@@ -243,8 +243,7 @@ public class RemoveShortCircuitingRewriter : Cloner {
     newStmtStack.Last().AddRange(stmts);
     var newBody = CloneBlockStmt(whileStmt.Body);
     newBody.Body.AddRange(ProcessStmtList(stmts.Where(stmt => stmt is not VarDeclStmt).ToList()));
-    // `while *` has a null guard, which WhileStmt takes although its parameter is not annotated as nullable
-    return new WhileStmt(whileStmt.Origin, guard!, whileStmt.Invariants, whileStmt.Decreases, whileStmt.Mod, newBody);
+    return new WhileStmt(whileStmt.Origin, guard, whileStmt.Invariants, whileStmt.Decreases, whileStmt.Mod, newBody);
   }
 
   private Statement CloneForLoopStmt(ForLoopStmt forLoopStmt) {
