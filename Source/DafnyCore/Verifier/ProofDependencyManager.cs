@@ -43,6 +43,14 @@ namespace Microsoft.Dafny {
       return idsByMemberName.Values.SelectMany(x => x.Deps);
     }
 
+    /// <summary>
+    /// Forgets which proof dependencies belong to which definition, before the program is translated again.
+    /// Their IDs stay known, so results that are already available can still be interpreted.
+    /// </summary>
+    public void ClearPotentialDependencies() {
+      idsByMemberName.Clear();
+    }
+
     // The "id" attribute on a Boogie AST node is used by Boogie to label
     // that AST node in the SMT-Lib formula when constructing a verification
     // condition.

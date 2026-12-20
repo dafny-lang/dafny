@@ -1,0 +1,1 @@
+Fixed `measure-complexity` with `--mutations` above 1 and `--analyze-proofs`, `--warn-contradictory-assumptions` or `--warn-redundant-assumptions`: proof dependency warnings no longer repeat earlier mutations or report proofs that do not use contradictory assumptions.
