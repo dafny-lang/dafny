@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -16,17 +15,14 @@ public abstract class TypeSynonymDeclBase : TopLevelDecl, RedirectingTypeDecl, I
 
   [SyntaxConstructor]
   protected TypeSynonymDeclBase(IOrigin origin, Name nameNode, TypeParameterCharacteristics characteristics,
-    List<TypeParameter> typeArgs, ModuleDefinition enclosingModuleDefinition, Attributes attributes)
+    List<TypeParameter> typeArgs, ModuleDefinition? enclosingModuleDefinition, Attributes? attributes)
     : base(origin, nameNode, enclosingModuleDefinition, typeArgs, attributes) {
-    Contract.Requires(origin != null);
-    Contract.Requires(typeArgs != null);
     Characteristics = characteristics;
   }
   /// <summary>
   /// Return .Rhs instantiated with "typeArgs", but only look at the part of .Rhs that is in scope.
   /// </summary>
   public Type RhsWithArgument(List<Type> typeArgs) {
-    Contract.Requires(typeArgs != null);
     Contract.Requires(typeArgs.Count == TypeArgs.Count);
     var scope = Type.GetScope();
     var rtd = Rhs.AsRevealableType;
@@ -43,7 +39,6 @@ public abstract class TypeSynonymDeclBase : TopLevelDecl, RedirectingTypeDecl, I
   /// Returns the declared .Rhs but with formal type arguments replaced by the given actuals.
   /// </summary>
   public Type RhsWithArgumentIgnoringScope(List<Type> typeArgs) {
-    Contract.Requires(typeArgs != null);
     Contract.Requires(typeArgs.Count == TypeArgs.Count);
     // Instantiate with the actual type arguments
     if (typeArgs.Count == 0) {
@@ -60,12 +55,12 @@ public abstract class TypeSynonymDeclBase : TopLevelDecl, RedirectingTypeDecl, I
 
   string RedirectingTypeDecl.Name { get { return Name; } }
   IOrigin RedirectingTypeDecl.Tok { get { return Origin; } }
-  Attributes RedirectingTypeDecl.Attributes { get { return Attributes; } }
+  Attributes? RedirectingTypeDecl.Attributes { get { return Attributes; } }
   ModuleDefinition RedirectingTypeDecl.Module { get { return EnclosingModuleDefinition; } }
-  BoundVar RedirectingTypeDecl.Var { get { return null; } }
-  PreType RedirectingTypeDecl.BasePreType { get { return null; } }
-  Type RedirectingTypeDecl.BaseType { get { return null; } }
-  Expression RedirectingTypeDecl.Constraint { get { return null; } }
+  BoundVar? RedirectingTypeDecl.Var { get { return null; } }
+  PreType? RedirectingTypeDecl.BasePreType { get { return null; } }
+  Type? RedirectingTypeDecl.BaseType { get { return null; } }
+  Expression? RedirectingTypeDecl.Constraint { get { return null; } }
 
   bool RedirectingTypeDecl.ConstraintIsCompilable {
     get => throw new NotSupportedException();
@@ -73,7 +68,7 @@ public abstract class TypeSynonymDeclBase : TopLevelDecl, RedirectingTypeDecl, I
   }
 
   SubsetTypeDecl.WKind RedirectingTypeDecl.WitnessKind { get { return SubsetTypeDecl.WKind.CompiledZero; } }
-  Expression RedirectingTypeDecl.Witness { get { return null; } }
+  Expression? RedirectingTypeDecl.Witness { get { return null; } }
   VerificationIdGenerator RedirectingTypeDecl.IdGenerator { get { return IdGenerator; } }
 
   public bool ContainsHide { get; set; }
@@ -106,7 +101,7 @@ public abstract class TypeSynonymDeclBase : TopLevelDecl, RedirectingTypeDecl, I
     return false;
   }
 
-  public string GetTriviaContainingDocstring() {
+  public string? GetTriviaContainingDocstring() {
     if (GetStartTriviaDocstring(out var triviaFound)) {
       return triviaFound;
     }
@@ -129,6 +124,6 @@ public abstract class TypeSynonymDeclBase : TopLevelDecl, RedirectingTypeDecl, I
   public abstract override SymbolKind? Kind { get; }
   public abstract override string GetDescription(DafnyOptions options);
   public string Designator => WhatKind;
-  public abstract ModuleDefinition ContainingModule { get; }
+  public ModuleDefinition ContainingModule => EnclosingModuleDefinition;
   public abstract bool ShouldVerify { get; }
 }

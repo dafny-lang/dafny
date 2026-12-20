@@ -198,12 +198,16 @@ public class ProgramParser {
   public static void MoveModuleContents(ModuleDefinition sourceModule, ModuleDefinition targetModule) {
     foreach (var declToMove in sourceModule.DefaultClasses.Concat(sourceModule.SourceDecls)) {
       declToMove.EnclosingModuleDefinition = targetModule;
+      if (declToMove is RevealableTypeDecl { SynonymInfo: { } synonymInfo }) {
+        synonymInfo.SelfSynonymDecl.EnclosingModuleDefinition = targetModule;
+      }
       if (declToMove is LiteralModuleDecl literalModuleDecl) {
         literalModuleDecl.ModuleDef.EnclosingModule = targetModule;
       }
 
       if (declToMove is ClassLikeDecl { NonNullTypeDecl: { } nonNullTypeDecl }) {
         nonNullTypeDecl.EnclosingModuleDefinition = targetModule;
+        nonNullTypeDecl.SelfSynonymDecl().EnclosingModuleDefinition = targetModule;
       }
 
       if (declToMove is DefaultClassDecl defaultClassDecl) {
