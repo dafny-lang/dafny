@@ -47,7 +47,7 @@ public class DooFile {
       // options.SolverVersion may be null (if --no-verify is used for example)
       SolverVersion = options.SolverVersion?.ToString();
 
-      var values = new Dictionary<string, object>();
+      var values = new Dictionary<string, object?>();
       foreach (var option in OptionRegistry.GlobalOptions.Concat(OptionRegistry.ModuleOptions)) {
         if (option == CommonOptionBag.Libraries) {
           // We don't want to serialize the FileInfo objects of this option

@@ -159,3 +159,40 @@ module ClientOfErroneousModule7 {
   datatype C<Z, Z> = R // no error reported here
 }
 
+module FacadeOfErroneousModuleWithMatch {
+  module Template {
+    datatype Packet = Packet(UndeclaredType)  // error: UndeclaredType
+    datatype Color = Red | Blue
+    function F(c: Color): int {
+      match c  // this once caused crash
+      case Red => 0
+      case Blue => 1
+    }
+  }
+
+  abstract module ClientModule {
+    import T : Template
+  }
+}
+
+// Template fails to resolve only because its import does, so its abstract clone fails without an error of its own.
+module FacadeOfModuleWithMatchAndErroneousImport {
+  module Library {
+    datatype Packet = Packet(UndeclaredType)  // error: UndeclaredType
+  }
+
+  module Template {
+    import Library
+    export provides Library reveals Color, F  // makes the abstract clone keep the import and the body of F
+    datatype Color = Red | Blue
+    function F(c: Color): int {
+      match c  // this once caused crash
+      case Red => 0
+      case Blue => 1
+    }
+  }
+
+  abstract module ClientModule {
+    import T : Template
+  }
+}

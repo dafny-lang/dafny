@@ -858,7 +858,9 @@ namespace Microsoft.Dafny {
         Alternatively, we could call all the rewriter.PostResolve methods
       */
 
-      new MatchFlattener(reporter).PostResolve(module);
+      if (module.SuccessfullyResolved) {
+        new MatchFlattener(reporter).PostResolve(module);
+      }
 
       return sig;
     }

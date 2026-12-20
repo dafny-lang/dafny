@@ -19,7 +19,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   public List<AttributedExpression> Ensures;
   public List<AttributedExpression> YieldRequires;
   public List<AttributedExpression> YieldEnsures;
-  public BlockStmt Body;
+  public BlockStmt? Body;
   public bool SignatureIsOmitted => SignatureEllipsis != null;
   public IOrigin? SignatureEllipsis;
   public List<Field> OutsFields;
@@ -41,7 +41,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
     List<AttributedExpression> ensures,
     List<AttributedExpression> yieldRequires,
     List<AttributedExpression> yieldEnsures,
-    BlockStmt body, Attributes? attributes, IOrigin? signatureEllipsis)
+    BlockStmt? body, Attributes? attributes, IOrigin? signatureEllipsis)
     : base(origin, nameNode, attributes, typeArgs, enclosingModuleDefinition, [], [], signatureEllipsis != null) {
     Ins = ins;
     Outs = outs;
