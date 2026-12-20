@@ -113,8 +113,7 @@ namespace Microsoft.Dafny.Triggers {
 
         ActionsOnSelectedTriggers.Add(() => {
           var substituteFrom = new Substituter(null, substBoundVarToLocal, new Dictionary<TypeParameter, Type>());
-          var updatedAttributes = substituteFrom.SubstAttributes(existsExpr.Attributes);
-          assignSuchThatStmt.Attributes = updatedAttributes;
+          assignSuchThatStmt.TriggerAttributes = substituteFrom.SubstAttributes(existsExpr.Attributes);
         });
 
         VisitOneExpr(existsExpr, ref st);

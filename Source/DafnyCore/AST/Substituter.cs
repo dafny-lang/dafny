@@ -853,7 +853,8 @@ namespace Microsoft.Dafny {
       } else if (stmt is AssignSuchThatStmt) {
         var s = (AssignSuchThatStmt)stmt;
         r = new AssignSuchThatStmt(s.Origin, s.Lhss.ConvertAll(Substitute), Substitute(s.Expr), s.AssumeToken, null) {
-          Bounds = SubstituteBoundedPoolList(s.Bounds)
+          Bounds = SubstituteBoundedPoolList(s.Bounds),
+          TriggerAttributes = SubstAttributes(s.TriggerAttributes)
         };
       } else if (stmt is AssignStatement) {
         var s = (AssignStatement)stmt;
