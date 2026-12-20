@@ -147,9 +147,9 @@ PARSED_AST_FILE=Source/Scripts/Syntax.cs-schema
 gen-schema:
 	./script.sh generate-syntax-schema $(PARSED_AST_FILE)
   
-GENERATED_DESERIALIZER_FILE=Source/DafnyCore/AST/SyntaxDeserializer/generated.cs
+GENERATED_DESERIALIZER_FILE=Source/DafnyCore/AST/SyntaxDeserializer/Generated.cs
 gen-deserializer:
 	./script.sh generate-syntax-deserializer ${GENERATED_DESERIALIZER_FILE}
 
 test-integration: gen-integration
-	(git status --porcelain || (echo 'Consider running `make gen-integration`'; exit 1; ))
+	(git diff --exit-code -- $(PARSED_AST_FILE) $(GENERATED_DESERIALIZER_FILE) || (echo 'Consider running `make gen-integration`'; exit 1; ))
