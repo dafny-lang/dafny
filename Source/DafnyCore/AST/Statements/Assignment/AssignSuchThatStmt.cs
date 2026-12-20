@@ -23,6 +23,7 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
   /// <summary>
   /// Attributes and the triggers that the trigger generator selected, with their arguments in resolved form.
   /// A refining module copies Attributes and resolves them again, which it could not do with these.
+  /// Null where the trigger generator did not visit the statement; the verifier then reads Attributes.
   /// </summary>
   [FilledInDuringResolution] public Attributes TriggerAttributes;
   public class WiggleWaggleBound : BoundedPool {
