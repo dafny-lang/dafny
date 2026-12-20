@@ -2217,7 +2217,7 @@ namespace Microsoft.Dafny.Compilers {
         obj(new BuilderSyntaxTree<ExprContainer>(objReceiver, this));
         var objExpr = objReceiver.Finish();
 
-        if (expectedType.IsArrowType) {
+        if (expectedType.IsArrowType && member is Function) {
           return new ExprLvalue((DAST.Expression)DAST.Expression.create_SelectFn(
             objExpr,
             Sequence<Rune>.UnicodeFromString(member.GetCompileName(Options)),

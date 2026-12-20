@@ -1871,23 +1871,7 @@ macro_rules! dafny_print_function_loop {
 // Emit functions till 32 parameters
 dafny_print_function_loop! { A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A13 A14 A15 A16
 A17 A18 A19 A20 A21 A22 A23 A24 A25 A26 A27 A28 A29 A30 A31 A32 }
-
-// The loop above only covers functions of arity 1 to 32, since it requires at least one
-// parameter identifier. Zero-arity function values, like Dafny's `() => 1`, are supported
-// separately so that they are callable and printable as well (issue #5996).
-#[cfg(feature = "sync")]
-impl<B> DafnyPrint for Rc<dyn Fn() -> B + Send + Sync> {
-    fn fmt_print(&self, f: &mut Formatter<'_>, _in_seq: bool) -> std::fmt::Result {
-        write!(f, "<function>")
-    }
-}
-
-#[cfg(not(feature = "sync"))]
-impl<B> DafnyPrint for Rc<dyn Fn() -> B> {
-    fn fmt_print(&self, f: &mut Formatter<'_>, _in_seq: bool) -> std::fmt::Result {
-        write!(f, "<function>")
-    }
-}
+dafny_print_function! {}
 
 pub struct FunctionWrapper<A: ?Sized>(pub A);
 impl<A> DafnyPrint for FunctionWrapper<A> {

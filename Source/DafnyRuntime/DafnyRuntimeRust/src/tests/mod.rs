@@ -722,6 +722,11 @@ mod tests {
         let f: Rc<dyn Fn(&i32) -> i32> = Rc::new(|i: &i32| *i + 1);
         let g = f.clone();
         let _h = seq![g];
+        #[cfg(feature = "sync")]
+        let f0: Rc<dyn Fn() -> i32 + Send + Sync> = Rc::new(|| 1);
+        #[cfg(not(feature = "sync"))]
+        let f0: Rc<dyn Fn() -> i32> = Rc::new(|| 1);
+        let _s = seq![f0];
     }
 
     #[cfg(not(feature = "sync"))]
