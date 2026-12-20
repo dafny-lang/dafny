@@ -1234,6 +1234,7 @@ namespace Microsoft.Dafny {
       Contract.Requires(builder != null);
       Contract.Requires(etran != null);
       Contract.Requires(substMap != null);
+      etran = etran.WithSelfCallAllowance(f, alsoForOverride: true);
       //generating trait pre-conditions with class variables
       var cco = new CanCallOptions(true, f, true);
       FunctionCallSubstituter sub = new FunctionCallSubstituter(substMap, typeMap,

@@ -18,4 +18,4 @@ git-issue-6405.dfy(56,60): Error: function precondition could not be proved
 git-issue-6405.dfy(43,13): Related location: this proposition could not be proved
 git-issue-6405.dfy(65,11): Error: the function must provide an equal or more detailed postcondition than in its parent trait
 
-Dafny program verifier finished with 4 verified, 10 errors
+Dafny program verifier finished with 5 verified, 10 errors

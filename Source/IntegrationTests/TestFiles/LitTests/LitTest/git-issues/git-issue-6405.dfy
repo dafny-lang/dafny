@@ -66,7 +66,8 @@ class C extends T {
 }
 
 // The following must verify: the CanCall of a :| constraint is still assumed for calls with other arguments, while
-// checking well-formedness, and with its $IsA# facts.
+// checking well-formedness, and with its $IsA# facts, and a lambda in the constraint denotes the same handle as in the
+// constraint's axiom.
 
 function SuchThatOther(n: nat): nat
   decreases n
@@ -91,3 +92,7 @@ function Opaque(n: int): AB
 predicate SuchThatIsA(n: int)
   ensures var e: AB :| e == Opaque(n); e == A || e == B
 { true }
+
+function SuchThatLambda(n: int): int
+  ensures var h: int --> int :| h == (x requires SuchThatLambda(n) == 0 => x); h == (x requires SuchThatLambda(n) == 0 => x)
+{ 1 }
