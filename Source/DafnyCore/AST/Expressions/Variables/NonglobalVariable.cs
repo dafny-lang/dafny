@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -39,7 +37,7 @@ public abstract class NonglobalVariable : NodeWithOrigin, IVariable {
     return uniqueName ??= generator.FreshId(Name + "#");
   }
 
-  static char[] specialChars = ['\'', '_', '?', '\\', '#'];
+  static readonly char[] specialChars = ['\'', '_', '?', '\\', '#'];
   /// <summary>
   /// Mangle name <c>nm</c> by replacing and escaping characters most likely to cause issues when compiling and
   /// when translating to Boogie.  This transformation is injective.

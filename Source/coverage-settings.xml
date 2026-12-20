@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Code coverage settings for dotnet test's coverage-settings option (Microsoft.Testing.Extensions.CodeCoverage). -->
+<Configuration>
+  <CodeCoverage>
+    <!-- Generated from Dafny; test-coverage-analysis leaves these out of its report as well. -->
+    <Functions>
+      <Exclude>
+        <Function>^DAST\..*</Function>
+        <Function>^DCOMP\..*</Function>
+      </Exclude>
+    </Functions>
+    <!-- Only rewrite the assemblies on disk, which also counts the Dafny processes that tests start. Dynamic
+         instrumentation, on x64, left DafnyPipeline.Test's report with half of DafnyCore's covered lines, and
+         measured the programs that AutoExtern.Test builds. -->
+    <EnableStaticManagedInstrumentation>True</EnableStaticManagedInstrumentation>
+    <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
+  </CodeCoverage>
+</Configuration>

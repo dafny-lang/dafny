@@ -434,7 +434,7 @@ class OpaqueBlock : BlockStmt
 
 class WhileStmt : OneBodyLoopStmt
 {
-    Expression guard;
+    Expression? guard;
 }
 
 class IfStmt : LabeledStatement
@@ -879,7 +879,7 @@ class Lemma : Declaration
     Specification<FrameExpression> mod;
     List<AttributedExpression> ens;
     Specification<Expression> decreases;
-    BlockStmt body;
+    BlockStmt? body;
     IOrigin? signatureEllipsis;
 }
 
@@ -895,7 +895,7 @@ abstract class ExtremeLemma : Declaration
     Specification<FrameExpression> mod;
     List<AttributedExpression> ens;
     Specification<Expression> decreases;
-    BlockStmt body;
+    BlockStmt? body;
     IOrigin? signatureEllipsis;
 }
 
@@ -955,7 +955,7 @@ abstract class ExtremePredicate : Declaration
     List<AttributedExpression> req;
     Specification<FrameExpression> reads;
     List<AttributedExpression> ens;
-    Expression body;
+    Expression? body;
     IOrigin? signatureEllipsis;
 }
 
@@ -1016,7 +1016,7 @@ class IteratorDecl : TopLevelDecl
     List<AttributedExpression> ensures;
     List<AttributedExpression> yieldRequires;
     List<AttributedExpression> yieldEnsures;
-    BlockStmt body;
+    BlockStmt? body;
     IOrigin? signatureEllipsis;
 }
 

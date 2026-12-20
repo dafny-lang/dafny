@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Extensions.Logging;
 using Xunit;
-using Xunit.Abstractions;
 using Xunit.Sdk;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
@@ -17,7 +16,7 @@ public class ThreadUsageTest : ClientBasedLanguageServerTest {
 
   [Fact]
   public async Task NoExtraThreadAfterEachChange() {
-    Exception lastException = null;
+    Exception? lastException = null;
     var history = new List<int>();
     for (var attempt = 0; attempt < 100; attempt++) {
       try {

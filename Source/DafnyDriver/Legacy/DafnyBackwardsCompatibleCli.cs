@@ -40,8 +40,7 @@ public static class DafnyBackwardsCompatibleCli {
 
     var legacyResult = await TryLegacyArgumentParser(inputReader, outputWriter, errorWriter, args);
     if (legacyResult == null) {
-      var console = new WritersConsole(inputReader, outputWriter, errorWriter);
-      return await DafnyNewCli.Execute(console, args);
+      return await DafnyNewCli.Execute(inputReader, outputWriter, errorWriter, args);
     }
 
     switch (legacyResult) {
@@ -54,7 +53,7 @@ public static class DafnyBackwardsCompatibleCli {
     }
   }
 
-  private static async Task<ILegacyParseArguments> TryLegacyArgumentParser(
+  private static async Task<ILegacyParseArguments?> TryLegacyArgumentParser(
     TextReader inputReader,
     TextWriter outputWriter,
     TextWriter errorWriter,
@@ -80,8 +79,10 @@ public static class DafnyBackwardsCompatibleCli {
         try {
           if (oldOptions.Parse(arguments)) {
             // If requested, print version number, help, attribute help, etc. and exit.
-            if (oldOptions.ProcessInfoFlags()) {
-              return new ExitImmediately(ExitValue.SUCCESS);
+            lock (DafnyNewCli.HelpLock) {
+              if (oldOptions.ProcessInfoFlags()) {
+                return new ExitImmediately(ExitValue.SUCCESS);
+              }
             }
 
             if (oldOptions.DeprecationNoise != 0) {

@@ -1,5 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System.Collections.Generic;
 using static Microsoft.Dafny.ErrorRegistry;
@@ -149,7 +150,7 @@ public class ParseErrors {
     p_needs_referrers
   }
 
-  static ParseErrors() {
+  internal static void RegisterErrors() {
     Add(ErrorId.p_extra_attributes,
       @"
 @-attributes are not supported here".TrimStart(), Remove(true, "Remove this @-attribute"));
@@ -1248,8 +1249,5 @@ Please rename your use of opaque as an identifier to some other name.
     Add(ErrorId.p_needs_referrers,
       @"
 Array memory locations are supported only with --referrers here".TrimStart());
-  }
-
-  public static void RunStaticConstructor() {
   }
 }

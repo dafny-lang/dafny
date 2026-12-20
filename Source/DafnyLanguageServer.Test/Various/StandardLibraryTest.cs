@@ -6,7 +6,6 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
 
@@ -63,7 +62,9 @@ standard-libraries = true";
     var documentItem = CreateAndOpenTestDocument(cleanSource, filePath);
     await AssertNoDiagnosticsAreComing(CancellationToken);
     var result = await RequestDefinition(documentItem, positions[0]);
-    Assert.Equal(new Uri("dafny:DafnyStandardLibraries.dfy"), result.Single().Location.Uri);
+    var location = result.Single().Location;
+    Assert.NotNull(location);
+    Assert.Equal(new Uri("dafny:DafnyStandardLibraries.dfy"), location.Uri);
     Directory.Delete(directory, true);
   }
 

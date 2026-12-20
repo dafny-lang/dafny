@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 
 namespace Microsoft.Dafny;
@@ -24,17 +23,17 @@ public class WhileStmt : OneBodyLoopStmt, ICloneable<WhileStmt>, ICanFormat {
     Guard = cloner.CloneExpr(original.Guard);
   }
 
-  public WhileStmt(IOrigin origin, Expression guard,
+  public WhileStmt(IOrigin origin, Expression? guard,
     List<AttributedExpression> invariants, Specification<Expression> decreases, Specification<FrameExpression> mod,
-    BlockStmt body)
+    BlockStmt? body)
     : base(origin, invariants, decreases, mod, body, [], null) {
     Guard = guard;
   }
 
   [SyntaxConstructor]
-  public WhileStmt(IOrigin origin, Expression guard,
+  public WhileStmt(IOrigin origin, Expression? guard,
     List<AttributedExpression> invariants, Specification<Expression> decreases, Specification<FrameExpression> mod,
-    BlockStmt body, List<Label> labels, Attributes? attributes)
+    BlockStmt? body, List<Label> labels, Attributes? attributes)
     : base(origin, invariants, decreases, mod, body, labels, attributes) {
     Guard = guard;
   }

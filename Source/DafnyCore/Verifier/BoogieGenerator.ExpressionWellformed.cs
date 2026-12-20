@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -291,17 +292,20 @@ namespace Microsoft.Dafny {
       }
 
       var readFrames = GetContextReadsFrames();
+      // Cleared by the cases that do not construct their result, or that check it themselves
+      var checkResultType = true;
 
       switch (expr) {
         case StaticReceiverExpr stexpr: {
             if (stexpr.ObjectToDiscard != null) {
               CheckWellformedWithResult(stexpr.ObjectToDiscard, wfOptions, locals, builder, etran, null);
             }
-
+            checkResultType = false;
             break;
           }
         case LiteralExpr:
           CheckResultToBeInType(expr.Origin, expr, expr.Type, locals, builder, etran);
+          checkResultType = false;
           if (expr is StringLiteralExpr stringLiteralExpr) {
             var ancestorSeqType = (SeqType)expr.Type.NormalizeToAncestorType();
             var elementType = ancestorSeqType.Arg;
@@ -316,13 +320,14 @@ namespace Microsoft.Dafny {
         case DoubleWildcardExpr:
         case BoogieWrapper:
           // always allowed
+          checkResultType = false;
           break;
         case IdentifierExpr identifierExpr: {
             var e = identifierExpr;
             if (!origOptions.LValueContext) {
               CheckDefiniteAssignment(e, builder);
             }
-
+            checkResultType = false;
             break;
           }
         case DisplayExpression expression: {
@@ -334,7 +339,6 @@ namespace Microsoft.Dafny {
               CheckWellformed(el, wfOptions, locals, builder, etran);
               CheckSubrange(el.Origin, etran.TrExpr(el), el.Type, elementType, el, builder);
             }
-            CheckResultToBeInType(e.Origin, e, e.Type, locals, builder, etran);
             break;
           }
         case MapDisplayExpr displayExpr: {
@@ -349,7 +353,6 @@ namespace Microsoft.Dafny {
               CheckWellformed(p.B, wfOptions, locals, builder, etran);
               CheckSubrange(p.B.Origin, etran.TrExpr(p.B), p.B.Type, valType, p.B, builder);
             }
-            CheckResultToBeInType(e.Origin, e, e.Type, locals, builder, etran);
             break;
           }
         case MemberSelectExpr selectExpr: {
@@ -403,6 +406,7 @@ namespace Microsoft.Dafny {
             }
 
             builder.Add(TrAssumeCmd(e.Origin, etran.CanCallAssumption(e)));
+            checkResultType = false;
             break;
           }
         case SeqSelectExpr selectExpr: {
@@ -483,9 +487,7 @@ namespace Microsoft.Dafny {
               }
             }
 
-            if (!e.SelectOne) {
-              CheckResultToBeInType(e.Origin, e, e.Type, locals, builder, etran);
-            }
+            checkResultType = !e.SelectOne;
             break;
           }
         case MultiSelectExpr selectExpr: {
@@ -501,7 +503,7 @@ namespace Microsoft.Dafny {
               wfOptions.AssertSink(this, builder)(selectExpr.Origin, Bpl.Expr.SelectTok(selectExpr.Origin, etran.ReadsFrame(selectExpr.Origin), array, fieldName),
                 desc, wfOptions.AssertKv);
             }
-
+            checkResultType = false;
             break;
           }
         case SeqUpdateExpr updateExpr: {
@@ -652,7 +654,7 @@ namespace Microsoft.Dafny {
               CheckFrameSubset(applyExpr.Origin, [wrappedReads], null, null,
                 etran, etran.ReadsFrame(applyExpr.Origin), wfOptions.AssertSink(this, builder), (ta, qa) => builder.Add(new Bpl.AssumeCmd(ta, qa)), desc, wfOptions.AssertKv);
             }
-
+            checkResultType = false;
             break;
           }
         case DatatypeValue value: {
@@ -929,7 +931,7 @@ namespace Microsoft.Dafny {
                 builder.Add(TrAssumeCmd(callExpr.Origin, correctConstructor));
               }
             }
-
+            checkResultType = false;
             break;
           }
         case SeqConstructionExpr constructionExpr: {
@@ -946,7 +948,6 @@ namespace Microsoft.Dafny {
         case MultiSetFormingExpr formingExpr: {
             MultiSetFormingExpr e = formingExpr;
             CheckWellformed(e.E, wfOptions, locals, builder, etran);
-            CheckResultToBeInType(e.Origin, e, e.Type, locals, builder, etran);
             break;
           }
         case OldExpr oldExpr: {
@@ -955,6 +956,7 @@ namespace Microsoft.Dafny {
             // frame axiom.  In other words, 'old' expressions have no dependencies on the current heap.  Therefore,
             // we turn off any reads checks for "e.E".
             CheckWellformed(e.Expr, wfOptions.WithReadsChecks(false), locals, builder, etran.OldAt(e.AtLabel));
+            checkResultType = false;
             break;
           }
         case UnchangedExpr unchangedExpr: {
@@ -1008,8 +1010,6 @@ namespace Microsoft.Dafny {
             if (e is ConversionExpr ee) {
               CheckResultToBeInType(unaryExpr.Origin, ee.E, ee.ToType, locals, builder, etran, ee.messagePrefix);
             }
-
-            CheckResultToBeInType(expr.Origin, expr, expr.Type, locals, builder, etran);
             break;
           }
         case BinaryExpr binaryExpr: {
@@ -1342,8 +1342,6 @@ namespace Microsoft.Dafny {
                 CheckWellformed(e.E1, wfOptions, locals, builder, etran);
                 break;
             }
-
-            CheckResultToBeInType(expr.Origin, expr, expr.Type, locals, builder, etran);
             break;
           }
         case TernaryExpr ternaryExpr: {
@@ -1363,13 +1361,12 @@ namespace Microsoft.Dafny {
                 Contract.Assert(false);  // unexpected ternary expression
                 break;
             }
-
-            CheckResultToBeInType(expr.Origin, expr, expr.Type, locals, builder, etran);
             break;
           }
         case LetExpr letExpr:
           CheckWellformedLetExprWithResult(letExpr, wfOptions, locals, builder, etran, true, addResultCommands);
           addResultCommands = null;
+          checkResultType = false;
           break;
         case ComprehensionExpr comprehensionExpr: {
             var e = comprehensionExpr;
@@ -1506,6 +1503,7 @@ namespace Microsoft.Dafny {
             if (needTypeConstraintCheck) {
               CheckResultToBeInType(e.Origin, e, e.Type, locals, builder, etran);
             }
+            checkResultType = false;
 
             builder.Add(new Bpl.CommentCmd("End Comprehension WF check"));
             builder.Add(TrAssumeCmd(expr.Origin, etran.CanCallAssumption(expr)));
@@ -1514,6 +1512,7 @@ namespace Microsoft.Dafny {
         case StmtExpr stmtExpr:
           CheckWellformedStmtExpr(stmtExpr, wfOptions, locals, builder, etran, addResultCommands);
           addResultCommands = null;
+          checkResultType = false;
           break;
         case ITEExpr iteExpr: {
             ITEExpr e = iteExpr;
@@ -1533,11 +1532,13 @@ namespace Microsoft.Dafny {
             CheckWellformedWithResult(e.Els, wfOptions, locals, bElse, etran, addResultCommands);
             builder.Add(new Bpl.IfCmd(iteExpr.Origin, etran.TrExpr(e.Test), bThen.Collect(iteExpr.Origin), null, bElse.Collect(iteExpr.Origin)));
             addResultCommands = null;
+            checkResultType = false;
             break;
           }
         case MatchExpr matchExpr:
           MatchStmtVerifier.TrMatchExpr(this, matchExpr, wfOptions, locals, builder, etran, addResultCommands);
           addResultCommands = null;
+          checkResultType = false;
           break;
         case DatatypeUpdateExpr updateExpr: {
             var e = updateExpr;
@@ -1556,24 +1557,27 @@ namespace Microsoft.Dafny {
 
             CheckWellformedWithResult(e.ResolvedExpression, wfOptions, locals, builder, etran, addResultCommands);
             addResultCommands = null;
+            checkResultType = false;
             break;
           }
         case ConcreteSyntaxExpression expression: {
             var e = expression;
             CheckWellformedWithResult(e.ResolvedExpression, wfOptions, locals, builder, etran, addResultCommands);
             addResultCommands = null;
+            checkResultType = false;
             break;
           }
         case NestedMatchExpr nestedMatchExpr:
           CheckWellformedWithResult(nestedMatchExpr.Flattened, wfOptions, locals, builder, etran, addResultCommands);
           addResultCommands = null;
+          checkResultType = false;
           break;
         case BoogieFunctionCall call: {
             var e = call;
             foreach (var arg in e.Args) {
               CheckWellformed(arg, wfOptions, locals, builder, etran);
             }
-
+            checkResultType = false;
             break;
           }
         case DecreasesToExpr decreasesToExpr: {
@@ -1584,10 +1588,12 @@ namespace Microsoft.Dafny {
           }
         case FieldLocation: {
             // Nothing to verify
+            checkResultType = false;
             break;
           }
         case LocalsObjectExpression: {
             // Nothing to verify
+            checkResultType = false;
             break;
           }
         case IndexFieldLocation ifl: {
@@ -1598,12 +1604,16 @@ namespace Microsoft.Dafny {
             CheckWellFormednessOfIndexList(wfOptions, locals, builder, etran,
               ifl.Indices, array, ifl.ResolvedArrayCopy, ifl);
             // We don't do reads checks as we are not reading the heap
+            checkResultType = false;
             break;
           }
         default:
           Contract.Assert(false); throw new Cce.UnreachableException();  // unexpected expression
       }
 
+      if (checkResultType) {
+        CheckResultToBeInType(expr.Origin, expr, expr.Type, locals, builder, etran);
+      }
       addResultCommands?.Invoke(builder, expr);
     }
 

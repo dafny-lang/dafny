@@ -856,7 +856,7 @@ Here's an example of a Dafny project file:
 includes = ["src/**/*.dfy"]
 excludes = ["**/ignore.dfy"]
 
-base = ["../commonOptions.dfyconfig.toml"]
+base = "../commonOptions.dfyconfig.toml"
 
 [options]
 enforce-determinism = true
@@ -872,7 +872,7 @@ The `excludes` does not remove any files that are listed explicitly on the comma
 - Options specified on the command-line take precedence over any specified in the project file, no matter the order of items on the command-line.
 - When using a Dafny IDE based on the `dafny server` command, the IDE will search for project files by traversing up the file tree looking for the closest `dfyconfig.toml` file to the dfy being parsed that it can find. Options from the project file will override options passed to `dafny server`.
 
-- The field 'base' can be used to let one project file inherit options from another. If an option is specified in both, then the value specified in the inheriting project is used. Includes from the inheritor override excludes from the base.
+- The field `base` can be used to let one project file inherit includes, excludes and options from another. If an option is specified in both, then the value specified in the inheriting project is used. An include in the inheriting project overrides only an exclude of the same path in the base.
 
 It's not possible to use Dafny project files in combination with the legacy CLI UI.
 
@@ -1593,10 +1593,10 @@ metric indicating that the proof may be brittle.
 #### 13.7.6.1. Measuring proof brittleness
 
 To measure the brittleness of your proofs, start by using the `dafny
-measure-complexity` command with the `--iterations N` flag to instruct
+measure-complexity` command with the `--mutations N` flag to instruct
 Dafny to attempt each proof goal `N` times, using a different random
 seed each time. The random seed used for each attempt is derived from
-the global random seed `S` specified with `-randomSeed:S`, which
+the global random seed `S` specified with `--random-seed S`, which
 defaults to `0`. The random seed affects the structure of the SMT
 queries sent to the solver, changing the ordering of SMT commands, the
 variable names used, and the random seed the solver itself uses when
@@ -1630,6 +1630,15 @@ the solver resource count at 10% (0.10). We recommend a limit of less
 than 20%, perhaps even as low as 5%. However, when beginning to analyze
 a new project, it may be necessary to set limits as high as a few
 hundred percent and incrementally ratchet down the limit over time.
+
+For a quick check without a separate tool, `dafny measure-complexity`
+also summarizes the attempts itself when `N` is at least 2. It lists
+the assertion batches that verified with some seeds but not with
+others, and the assertion batches whose resource count has the highest
+relative standard deviation (the coefficient of variation, as a
+percentage). Batches are named as in the CSV log. The option
+`--max-resource-deviation P` reports an error for each assertion batch
+whose relative standard deviation is above `P` percent.
 
 When first analyzing proof brittleness, you may also find that certain proof
 goals succeed on some iterations and fail on others. If your aim is

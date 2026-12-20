@@ -1,5 +1,3 @@
-#nullable enable
-
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -32,14 +30,20 @@ public class DafnyFile {
 
   private static readonly ConcurrentDictionary<Uri, Uri> ExternallyVisibleEmbeddedFiles = new();
 
-  static DafnyFile() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterGlobalOption(DoNotVerifyDependencies, OptionCompatibility.OptionLibraryImpliesLocalError);
   }
 
   public static Uri ExposeInternalUri(string externalName, Uri internalUri) {
-    var externalUri = new Uri("dafny:" + externalName);
-    ExternallyVisibleEmbeddedFiles[externalUri] = internalUri;
+    var externalUri = ExternalUri(externalName);
+    ExposeInternalUri(externalUri, internalUri);
     return externalUri;
+  }
+
+  internal static Uri ExternalUri(string externalName) => new("dafny:" + externalName);
+
+  internal static void ExposeInternalUri(Uri externalUri, Uri internalUri) {
+    ExternallyVisibleEmbeddedFiles[externalUri] = internalUri;
   }
 
   public delegate IAsyncEnumerable<DafnyFile> HandleExtension(DafnyOptions options, IFileSystem
@@ -113,8 +117,9 @@ public class DafnyFile {
     }
   }
 
-  public static readonly Option<bool> DoNotVerifyDependencies = new("--dont-verify-dependencies",
-    "Allows Dafny to accept dependencies that may not have been previously verified, which can be useful during development.");
+  public static readonly Option<bool> DoNotVerifyDependencies = new("--dont-verify-dependencies") {
+    Description = "Allows Dafny to accept dependencies that may not have been previously verified, which can be useful during development."
+  };
 
   public static readonly Uri StdInUri = new Uri("stdin:///");
 

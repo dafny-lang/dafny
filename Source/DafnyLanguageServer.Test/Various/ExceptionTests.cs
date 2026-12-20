@@ -3,17 +3,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using Microsoft.Boogie;
+using Microsoft.Dafny.LanguageServer.Handlers.Custom;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Language;
 using Microsoft.Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OmniSharp.Extensions.LanguageServer.Protocol.Document;
+using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Server;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
@@ -43,7 +44,7 @@ public class ExceptionTests : ClientBasedLanguageServerTest {
     var crashDiagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
     Assert.Single(crashDiagnostics);
     Assert.Equal(new Range(0, 0, 0, 1), crashDiagnostics[0].Range);
-    Assert.True(crashDiagnostics[0].Message.String.Contains("internal error"), crashDiagnostics[0].Message.String);
+    Assert.Contains("internal error", crashDiagnostics[0].Message.String);
     CrashOnLoad = false;
     ApplyChange(ref documentItem, new Range(0, 0, 0, 0), " ");
     var recoveredDiagnostics = await GetLastDiagnostics(documentItem);
@@ -60,7 +61,7 @@ public class ExceptionTests : ClientBasedLanguageServerTest {
     ApplyChange(ref documentItem, new Range(0, 0, 0, 0), " ");
     var crashDiagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
     Assert.Single(crashDiagnostics);
-    Assert.True(crashDiagnostics[0].Message.String.Contains("internal error"), crashDiagnostics[0].Message.String);
+    Assert.Contains("internal error", crashDiagnostics[0].Message.String);
     CrashOnLoad = false;
     ApplyChange(ref documentItem, new Range(0, 0, 0, 0), " ");
     var recoveredDiagnostics = await GetLastDiagnostics(documentItem);
@@ -76,12 +77,34 @@ public class ExceptionTests : ClientBasedLanguageServerTest {
     client.OpenDocument(documentItem);
     var translationCrashDiagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
     Assert.Single(translationCrashDiagnostics);
-    Assert.True(translationCrashDiagnostics[0].Message.String.Contains("internal error"), translationCrashDiagnostics[0].Message.String);
+    Assert.Contains("internal error", translationCrashDiagnostics[0].Message.String);
     CrashOnPrepareVerification = false;
     ApplyChange(ref documentItem, new Range(0, 0, 0, 0), " ");
     var recoveredDiagnostics = await GetLastDiagnostics(documentItem);
     Assert.Single(recoveredDiagnostics);
-    Assert.True(recoveredDiagnostics[0].Message.String.Contains("not be proved"), recoveredDiagnostics[0].Message.String);
+    Assert.Contains("not be proved", recoveredDiagnostics[0].Message.String);
+  }
+
+  [Fact]
+  public async Task HoverAfterLoadCrashOnChangeIsAnsweredFromThePreviousVersion() {
+    var documentItem = await CreateOpenAndWaitForResolve("method Foo() { assert true; }", "HoverAfterLoadCrashOnChangeIsAnsweredFromThePreviousVersion.dfy");
+    CrashOnLoad = true;
+    ApplyChange(ref documentItem, new Range(0, 7, 0, 10), "Fuu");
+    var hover = client.RequestHover(new HoverParams { Position = (0, 8), TextDocument = documentItem }, CancellationToken);
+    Assert.Contains("method Foo", (await hover.WaitAsync(TimeSpan.FromSeconds(30)))?.Contents.MarkupContent?.Value);
+  }
+
+  [Fact]
+  public async Task RequestsAfterPrepareVerificationCrashAreAnswered() {
+    CrashOnPrepareVerification = true;
+    var documentItem = CreateTestDocument("method Foo() { assert false; }", "RequestsAfterPrepareVerificationCrashAreAnswered.dfy");
+    client.OpenDocument(documentItem);
+    var crashDiagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
+    Assert.Contains("internal error", Assert.Single(crashDiagnostics).Message.String);
+    var hover = client.RequestHover(new HoverParams { Position = (0, 8), TextDocument = documentItem }, CancellationToken);
+    var counterExamples = client.SendRequest(new CounterExampleParams { TextDocument = documentItem.Uri.GetFileSystemPath() }, CancellationToken);
+    Assert.Contains("method Foo", (await hover.WaitAsync(TimeSpan.FromSeconds(30)))?.Contents.MarkupContent?.Value);
+    Assert.Empty(await counterExamples.WaitAsync(TimeSpan.FromSeconds(30)));
   }
 
   class CrashingVerifier : IProgramVerifier {
@@ -104,7 +127,7 @@ public class ExceptionTests : ClientBasedLanguageServerTest {
   }
 
   class TestException : Exception {
-    public TestException([CanBeNull] string message) : base(message) {
+    public TestException(string? message) : base(message) {
     }
   }
 
@@ -121,7 +144,7 @@ public class ExceptionTests : ClientBasedLanguageServerTest {
       return loader.ParseAsync(compilation, cancellationToken);
     }
 
-    public Task<ResolutionResult> ResolveAsync(Compilation compilation,
+    public Task<ResolutionResult?> ResolveAsync(Compilation compilation,
       Program program,
       CancellationToken cancellationToken) {
       if (tests.CrashOnLoad) {

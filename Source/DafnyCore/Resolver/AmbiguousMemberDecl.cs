@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -31,7 +32,7 @@ class AmbiguousMemberDecl : MemberDecl, IAmbiguousThing<MemberDecl> // only used
 
   public override SymbolKind? Kind => null;
   public override string GetDescription(DafnyOptions options) {
-    return null;
+    return "";
   }
 
   readonly ISet<MemberDecl> pool;

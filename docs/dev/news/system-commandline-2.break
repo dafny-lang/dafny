@@ -1,0 +1,1 @@
+Dafny's NuGet libraries use System.CommandLine 2.0 instead of its 2.0.0-beta4 prerelease, so plugins and other code that use System.CommandLine with them, for example to declare options, must move to the 2.0 API. In 2.0, an option's `Name` includes its leading dashes; `NameWithoutDashes()` returns the name that dfyconfig.toml uses.

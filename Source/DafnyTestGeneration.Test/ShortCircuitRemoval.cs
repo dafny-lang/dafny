@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +11,6 @@ using DafnyCore.Test;
 using DafnyTestGeneration.Inlining;
 using Microsoft.Dafny;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyTestGeneration.Test;
 
@@ -471,12 +469,11 @@ function {:testEntry} EntryLetOrFail():Result<bool> {
   return #tmp0;
 }";
     var resultingMethod = await ShortCircuitRemovalTest(source, expected);
-    Assert.True(resultingMethod.Body.Body[1] is BlockStmt);
-    var blockStmt = resultingMethod.Body.Body[1] as BlockStmt;
-    Assert.True(blockStmt.Body[0] is AssignOrReturnStmt);
-    var assignOrReturn = blockStmt.Body[0] as AssignOrReturnStmt; // :- Fail() prior to desugaring
-    Assert.True(assignOrReturn.Children.ToList()[1] is AssignStatement);
-    var updateStmt = assignOrReturn.Children.ToList()[1] as AssignStatement; // := Fail(), which is part of desugaring
+    Assert.NotNull(resultingMethod.Body);
+    var blockStmt = Assert.IsType<BlockStmt>(resultingMethod.Body.Body[1], exactMatch: false);
+    var assignOrReturn = Assert.IsType<AssignOrReturnStmt>(blockStmt.Body[0], exactMatch: false); // :- Fail() prior to desugaring
+    var updateStmt = Assert.IsType<AssignStatement>(assignOrReturn.Children.ToList()[1], exactMatch: false); // := Fail(), which is part of desugaring
+    Assert.NotNull(updateStmt.ResolvedStatements);
     Assert.Contains(updateStmt.ResolvedStatements, statement => statement is CallStmt); // Fail() is a method call
   }
 
@@ -503,12 +500,12 @@ function {:testEntry} EntryLetOrFail():Result<bool> {
   return #tmp0;
 }";
     var resultingMethod = await ShortCircuitRemovalTest(source, expected);
-    Assert.True(resultingMethod.Body.Body[1] is BlockStmt);
-    var blockStmt = resultingMethod.Body.Body[1] as BlockStmt;
-    Assert.True(blockStmt.Body[0] is VarDeclStmt);
-    var varDeclStmt = blockStmt.Body[0] as VarDeclStmt; // x :- Fail() prior to desugaring
-    Assert.True(varDeclStmt.Assign.Children.ToList()[1] is AssignStatement);
-    var updateStmt = varDeclStmt.Assign.Children.ToList()[1] as AssignStatement; // x := Fail(), which is part of desugaring
+    Assert.NotNull(resultingMethod.Body);
+    var blockStmt = Assert.IsType<BlockStmt>(resultingMethod.Body.Body[1], exactMatch: false);
+    var varDeclStmt = Assert.IsType<VarDeclStmt>(blockStmt.Body[0], exactMatch: false); // x :- Fail() prior to desugaring
+    Assert.NotNull(varDeclStmt.Assign);
+    var updateStmt = Assert.IsType<AssignStatement>(varDeclStmt.Assign.Children.ToList()[1], exactMatch: false); // x := Fail(), which is part of desugaring
+    Assert.NotNull(updateStmt.ResolvedStatements);
     Assert.Contains(updateStmt.ResolvedStatements, statement => statement is CallStmt); // Fail() is a method call
   }
 

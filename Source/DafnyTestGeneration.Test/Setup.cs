@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -21,7 +20,7 @@ using Token = Microsoft.Dafny.Token;
 // so as a stop gap we're trying disabling parallel execution
 // in the hopes it at least reduces the frequency of hanging.
 // See https://github.com/dafny-lang/dafny/issues/5488.
-[assembly: CollectionBehavior(DisableTestParallelization = true)]
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
 
 namespace DafnyTestGeneration.Test {
 
@@ -59,7 +58,7 @@ namespace DafnyTestGeneration.Test {
     /// <summary>
     /// Parse a string read (from a certain file) to a Dafny Program
     /// </summary>
-    public Task<Program> /*?*/ Parse(ErrorReporter reporter, string source, bool resolve = true, Uri uri = null) {
+    public Task<Program> Parse(ErrorReporter reporter, string source, bool resolve = true, Uri? uri = null) {
       return Utils.Parse(reporter, source, resolve, uri, cancellationToken: CancellationToken);
     }
 

@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
-using Xunit.Abstractions;
 using Xunit;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
@@ -27,6 +26,7 @@ method firstMethod() {
       Range = ((0, 0), (0, 0))
     },
       CancellationToken);
+    Assert.NotNull(codeActionResult);
     Assert.Single(codeActionResult);
     var codeAction = codeActionResult.ToList()[0].CodeAction;
     Assert.NotNull(codeAction);

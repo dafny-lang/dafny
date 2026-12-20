@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Diagnostics.Contracts;
 using JetBrains.Annotations;
@@ -27,8 +28,7 @@ public abstract class IVariableContracts : NodeWithOrigin, IVariable {
   }
   public string UniqueName {
     get {
-      Contract.Ensures(Contract.Result<string>() != null);
-      throw new NotImplementedException();  // this getter implementation is here only so that the Ensures contract can be given here
+      throw new NotImplementedException();
     }
   }
   public bool HasBeenAssignedUniqueName {

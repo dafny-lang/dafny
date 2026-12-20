@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
@@ -38,13 +39,12 @@ public class TranslationRecord {
         continue;
       }
 
-      Dictionary<string, object> recordedOptions = new();
-      OptionsByModule[module.FullDafnyName] = recordedOptions;
-
+      Dictionary<string, object> values = new();
       foreach (var option in OptionRegistry.TranslationOptions) {
         var optionValue = program.Options.Get((dynamic)option);
-        recordedOptions.Add(option.Name, optionValue);
+        values.Add(option.NameWithoutDashes(), optionValue);
       }
+      OptionsByModule[module.FullDafnyName] = TomlUtil.RecordedOptions(values);
     }
   }
 
@@ -81,11 +81,11 @@ public class TranslationRecord {
   }
 
   private static TranslationRecord Read(TextReader reader) {
-    return Toml.ToModel<TranslationRecord>(reader.ReadToEnd(), null, new TomlModelOptions());
+    return TomlUtil.Read<TranslationRecord>(reader.ReadToEnd());
   }
 
   public void Write(TextWriter writer) {
-    writer.Write(Toml.FromModel(this, new TomlModelOptions()).Replace("\r\n", "\n"));
+    writer.Write(TomlUtil.Write(this));
   }
 
   public void Write(ConcreteSyntaxTree writer) {
@@ -121,9 +121,9 @@ public class TranslationRecord {
 
   public object Get(ErrorReporter reporter, string moduleName, Option option) {
     if (OptionsByModule.TryGetValue(moduleName, out var moduleOptions)) {
-      if (moduleOptions.TryGetValue(option.Name, out var manifestValue)) {
+      if (moduleOptions.TryGetValue(option.NameWithoutDashes(), out var manifestValue)) {
         if (TomlUtil.TryGetValueFromToml(reporter, Token.NoToken, null,
-              option.Name, option.ValueType, manifestValue, out var libraryValue)) {
+              option.NameWithoutDashes(), option.ValueType, manifestValue, out var libraryValue)) {
           return libraryValue;
         }
       }

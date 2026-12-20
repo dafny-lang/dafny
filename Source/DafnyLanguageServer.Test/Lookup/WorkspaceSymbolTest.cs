@@ -8,7 +8,6 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
 
@@ -33,19 +32,21 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
           Query = "fo"
         }
       );
+      Assert.NotNull(matchesFo);
       Assert.Single(matchesFo);
       Assert.Contains(matchesFo, si => si.Name == "foo" &&
                                        si.Kind == SymbolKind.Method &&
-                                       si.Location.Location.Uri.ToString().EndsWith("defines-foo.dfy"));
+                                       si.Location.Location?.Uri.ToString().EndsWith("defines-foo.dfy") == true);
 
       var matchesBar = await client.RequestWorkspaceSymbols(
         new WorkspaceSymbolParams {
           Query = "bar"
         });
+      Assert.NotNull(matchesBar);
       Assert.Single(matchesBar);
       Assert.Contains(matchesBar, si => si.Name == "bar" &&
                                         si.Kind == SymbolKind.Method &&
-                                        si.Location.Location.Uri.ToString().EndsWith("includes-foo.dfy"));
+                                        si.Location.Location?.Uri.ToString().EndsWith("includes-foo.dfy") == true);
     }
 
     [Fact]
@@ -86,11 +87,13 @@ predicate TestPredicate() { false }", "test-workspace-symbols.dfy", false);
       var allResponse = await client.RequestWorkspaceSymbols(new WorkspaceSymbolParams {
         Query = "test"
       });
+      Assert.NotNull(allResponse);
       Assert.Equal(testSymbols.Count, allResponse.Count());
       foreach (var testSymbol in testSymbols) {
         var singleResponse = await client.RequestWorkspaceSymbols(new WorkspaceSymbolParams() {
           Query = testSymbol
         });
+        Assert.NotNull(singleResponse);
         Assert.Single(singleResponse);
         Assert.True(allResponse.Count(symbol => symbol.Name == testSymbol) == 1,
           $"Could not find {testSymbol}");
@@ -108,9 +111,10 @@ predicate TestPredicate() { false }", "test-workspace-symbols.dfy", false);
       var response = await client.RequestWorkspaceSymbols(new WorkspaceSymbolParams {
         Query = "foo"
       });
+      Assert.NotNull(response);
       Assert.Single(response);
       Assert.Contains(response, symbol => symbol.Name == "foo" &&
-                                        symbol.Location.Location.Uri.ToString().EndsWith("defines-foo.dfy"));
+                                        symbol.Location.Location?.Uri.ToString().EndsWith("defines-foo.dfy") == true);
     }
 
     [Fact]
@@ -129,6 +133,7 @@ method prefixFoo() returns (x: int) {
       var response = await client.RequestWorkspaceSymbols(new WorkspaceSymbolParams {
         Query = "foo"
       });
+      Assert.NotNull(response);
       var items = response.ToImmutableList();
       Assert.Equal(2, response.Count());
       Assert.Contains("prefixFoo", items[0].Name);

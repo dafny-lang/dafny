@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Microsoft.Dafny;
 
 public abstract class NestedMatchCase : NodeWithOrigin {

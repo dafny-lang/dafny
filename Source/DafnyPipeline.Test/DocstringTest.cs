@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,7 +9,6 @@ using DafnyTestGeneration;
 using Microsoft.Dafny;
 using Nerdbank.Streams;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test {
 

@@ -32,8 +32,7 @@ namespace DafnyServer {
       foreach (var clbl in ModuleDefinition.AllCallables(module.TopLevelDecls).
                  Where(e => e != null && !e.Origin.FromIncludeDirective(_dafnyProgram))) {
 
-        if (clbl is Predicate) {
-          var predicate = clbl as Predicate;
+        if (clbl is Predicate predicate) {
           var predicateSymbol = new SymbolInformation {
             Module = predicate.EnclosingClass.EnclosingModuleDefinition.Name,
             Name = predicate.Name,
@@ -97,8 +96,7 @@ namespace DafnyServer {
           StartToken = fs.Origin,
           References = FindFieldReferencesInternal(fs.Name, fs.EnclosingClass.Name, fs.EnclosingClass.EnclosingModuleDefinition.Name)
         };
-        if (fs.Type is UserDefinedType) {
-          var userType = fs.Type as UserDefinedType;
+        if (fs.Type is UserDefinedType userType) {
           fieldSymbol.ReferencedClass = userType.ResolvedClass.SanitizedName;
           fieldSymbol.ReferencedModule = userType.ResolvedClass.EnclosingModuleDefinition.SanitizedName;
         }
@@ -137,15 +135,14 @@ namespace DafnyServer {
         if (statement is VarDeclStmt) {
           var declarations = (VarDeclStmt)statement;
           {
-            Type type = null;
+            Type? type = null;
             if (declarations.Assign is AssignStatement rightSide) {
               var definition = rightSide.Rhss.First();
               if (definition is TypeRhs typeDef) {
                 type = typeDef.Type;
               }
             }
-            if (type != null && type is UserDefinedType) {
-              var userType = type as UserDefinedType;
+            if (type is UserDefinedType userType) {
               foreach (var declarationLocal in declarations.Locals) {
                 var name = declarationLocal.Name;
                 information.Add(new SymbolInformation {
@@ -160,12 +157,10 @@ namespace DafnyServer {
             }
           }
         }
-        if (statement is AssignStatement) {
-          var updateStatement = statement as AssignStatement;
+        if (statement is AssignStatement updateStatement) {
           var lefts = updateStatement.Lhss;
           foreach (var expression in lefts) {
-            if (expression is AutoGhostIdentifierExpr) {
-              var autoGhost = expression as AutoGhostIdentifierExpr;
+            if (expression is AutoGhostIdentifierExpr autoGhost) {
               information.Add(new SymbolInformation {
                 Name = autoGhost.Name,
                 ParentClass = autoGhost.Resolved.Type.ToString(),
@@ -369,11 +364,11 @@ namespace DafnyServer {
     [DataContract]
     public class SymbolInformation {
       [DataMember(Name = "Module")]
-      public string Module { get; set; }
+      public string? Module { get; set; }
       [DataMember(Name = "Name")]
-      public string Name { get; set; }
+      public required string Name { get; set; }
       [DataMember(Name = "ParentClass")]
-      public string ParentClass { get; set; }
+      public string? ParentClass { get; set; }
       public Type SymbolType { get; set; }
       [DataMember(Name = "Position")]
       public int? Position { get; set; }
@@ -390,18 +385,18 @@ namespace DafnyServer {
       [DataMember(Name = "References")]
       public ICollection<ReferenceInformation> References { get; set; }
       [DataMember(Name = "Requires")]
-      public ICollection<string> Requires { get; set; }
+      public ICollection<string>? Requires { get; set; }
       [DataMember(Name = "Ensures")]
-      public ICollection<string> Ensures { get; set; }
+      public ICollection<string>? Ensures { get; set; }
       [DataMember(Name = "Call")]
-      public string Call { get; set; }
+      public string? Call { get; set; }
       [DataMember(Name = "ReferencedClass")]
-      public string ReferencedClass { get; set; }
+      public string? ReferencedClass { get; set; }
       [DataMember(Name = "ReferencedModule")]
-      public string ReferencedModule { get; set; }
+      public string? ReferencedModule { get; set; }
       [DataMember(Name = "SymbolType", Order = 1)]
       private string SymbolTypeString {
-        get { return Enum.GetName(typeof(Type), SymbolType); }
+        get { return SymbolType.ToString(); }
         set { SymbolType = (Type)Enum.Parse(typeof(Type), value, true); }
       }
 
@@ -440,7 +435,7 @@ namespace DafnyServer {
     [DataContract]
     public class ReferenceInformation {
       [DataMember(Name = "MethodName")]
-      public string MethodName { get; set; }
+      public required string MethodName { get; set; }
       [DataMember(Name = "Position")]
       public int? Position { get; set; }
       [DataMember(Name = "Line")]
@@ -448,7 +443,7 @@ namespace DafnyServer {
       [DataMember(Name = "Column")]
       public int? Column { get; set; }
       [DataMember(Name = "ReferencedName")]
-      public string ReferencedName { get; set; }
+      public required string ReferencedName { get; set; }
 
       public IOrigin StartToken {
         set {

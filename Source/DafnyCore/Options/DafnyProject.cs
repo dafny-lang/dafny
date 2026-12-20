@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -6,8 +5,8 @@ using System.CommandLine;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using DafnyCore.Generic;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Tomlyn;
 using Tomlyn.Model;
@@ -15,10 +14,11 @@ using Tomlyn.Model;
 namespace Microsoft.Dafny;
 
 public class DafnyProject : IEquatable<DafnyProject> {
-  public static Option<bool> FindProjectOption = new("--find-project",
-    "Uses the first specified input file as a starting path, from which to search for a project file by traversing up the file tree.");
+  public static readonly Option<bool> FindProjectOption = new("--find-project") {
+    Description = "Uses the first specified input file as a starting path, from which to search for a project file by traversing up the file tree."
+  };
 
-  static DafnyProject() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(FindProjectOption, OptionScope.Cli);
   }
 
@@ -64,7 +64,8 @@ public class DafnyProject : IEquatable<DafnyProject> {
       using var textReader = fileSnapshot.Reader;
       var text = await textReader.ReadToEndAsync();
       try {
-        var model = Toml.ToModel<DafnyProjectFile>(text, null, new TomlModelOptions());
+        var model = TomlUtil.Read<DafnyProjectFile>(text,
+          property => $"Dafny project files do not have the property {property}");
         var directory = Path.GetDirectoryName(uri.LocalPath)!;
 
         result = new DafnyProject(fileSnapshot.Version, uri, model.Base == null ? null : new Uri(Path.GetFullPath(model.Base, directory!)),
@@ -101,36 +102,16 @@ public class DafnyProject : IEquatable<DafnyProject> {
           result.Includes.Add("**/*.dfy");
         }
       } catch (TomlException tomlException) {
-        var propertyNotFoundRegex = new Regex(
-          @$"\((\d+),(\d+)\) : error : The property `(\w+)` was not found on object type {typeof(DafnyProject).FullName}");
-        var propertyNotFoundMatch = propertyNotFoundRegex.Match(tomlException.Message);
-        if (propertyNotFoundMatch.Success) {
-          var line = int.Parse(propertyNotFoundMatch.Groups[1].Value);
-          var column = int.Parse(propertyNotFoundMatch.Groups[2].Value);
-          var property = propertyNotFoundMatch.Groups[3].Value;
-          result = new DafnyProject(fileSnapshot.Version, uri, null, new HashSet<string>(), new HashSet<string>(),
-            new Dictionary<string, object>());
-          var token = new Token(line, column) {
-            Uri = uri
-          };
-          result.Errors.Error(MessageSource.Project, token,
-            $"Dafny project files do not have the property {property}");
-        } else {
-          var genericRegex = new Regex(@$"\((\d+),(\d+)\) : error : (.*)");
-          var genericMatch = genericRegex.Match(tomlException.Message);
-          if (genericMatch.Success) {
-            var line = int.Parse(genericMatch.Groups[1].Value);
-            var column = int.Parse(genericMatch.Groups[2].Value);
-            var message = genericMatch.Groups[3].Value;
-            result = new DafnyProject(fileSnapshot.Version, uri, null, new HashSet<string>(), new HashSet<string>(),
-              new Dictionary<string, object>());
-            var token = new Token(line, column) {
-              Uri = uri
-            };
-            result.Errors.Error(MessageSource.Project, token, message);
-          } else {
-            throw new Exception("Could not parse Tomlyn error");
-          }
+        result = new DafnyProject(fileSnapshot.Version, uri, null, new HashSet<string>(), new HashSet<string>(),
+          new Dictionary<string, object>());
+        // Tomlyn does not list the errors in the order of the file.
+        foreach (var diagnostic in tomlException.Diagnostics.OrderBy(diagnostic => diagnostic.Span.Start.Offset)) {
+          var start = diagnostic.Span.Start;
+          result.Errors.Error(MessageSource.Project, new Token(start.Line + 1, start.Column + 1) { Uri = uri }, diagnostic.Message);
+        }
+        if (tomlException.Diagnostics.Count == 0) {
+          // Some errors of TomlSerializer have no position.
+          result.Errors.Error(MessageSource.Project, new Token(1, 1) { Uri = uri }, tomlException.Message);
         }
       }
     } catch (IOException e) {
@@ -229,7 +210,7 @@ public class DafnyProject : IEquatable<DafnyProject> {
 
   public async Task Validate(IDafnyOutputWriter outputWriter, IEnumerable<Option> possibleOptions) {
 
-    var possibleNames = possibleOptions.Select(o => o.Name).ToHashSet();
+    var possibleNames = possibleOptions.Select(o => o.NameWithoutDashes()).ToHashSet();
     foreach (var optionThatDoesNotExist in Options.Where(option => !possibleNames.Contains(option.Key))) {
       await outputWriter.Status(
         $"Warning: option '{optionThatDoesNotExist.Key}' that was specified in the project file, is not a valid Dafny option.");
@@ -237,21 +218,19 @@ public class DafnyProject : IEquatable<DafnyProject> {
   }
 
   public bool TryGetValue(Option option, out object? value) {
-    if (!Options.TryGetValue(option.Name, out var tomlValue)) {
+    if (!Options.TryGetValue(option.NameWithoutDashes(), out var tomlValue)) {
       value = null;
       return false;
     }
 
     var printTomlValue = PrintTomlOptionToCliValue(Uri, tomlValue, option);
-    var parseResult = option.Parse(printTomlValue.ToArray());
+    var parseResult = option.ParseAlone(printTomlValue.ToArray());
     if (parseResult.Errors.Any()) {
-      Errors.Error(MessageSource.Project, StartingToken, $"could not parse value '{tomlValue}' for option '{option.Name}' that has type '{option.ValueType.Name}'");
+      Errors.Error(MessageSource.Project, StartingToken, $"could not parse value '{tomlValue}' for option '{option.NameWithoutDashes()}' that has type '{option.ValueType.Name}'");
       value = null;
       return false;
     }
-    // By using the dynamic keyword, we can use the generic version of GetValueForOption which does type conversion,
-    // which is sadly not accessible without generics.
-    value = parseResult.GetValueForOption((dynamic)option);
+    value = parseResult.GetValue(option);
     return true;
   }
 
@@ -272,14 +251,14 @@ public class DafnyProject : IEquatable<DafnyProject> {
         elements = array.Select(o => o + "").ToList();
       }
 
-      return elements.SelectMany(e => new[] { valueType.Aliases.First(), e });
+      return elements.SelectMany(e => new[] { valueType.Name, e });
     }
 
     if (value is string stringValue && valueType.ValueType == typeof(FileInfo)) {
       value = Path.GetFullPath(stringValue, projectDirectory);
     }
 
-    return new[] { valueType.Aliases.First(), value + "" };
+    return new[] { valueType.Name, value + "" };
   }
 
   public bool Equals(DafnyProject? other) {

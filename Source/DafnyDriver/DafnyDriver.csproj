@@ -12,11 +12,12 @@
       <PackageLicenseExpression>MIT</PackageLicenseExpression>
 
       <IsPackable>true</IsPackable>
+      <Nullable>enable</Nullable>
   </PropertyGroup>
     
   <ItemGroup>
-    <PackageReference Include="Microsoft.TestPlatform.Extensions.TrxLogger" Version="18.12.0" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="Microsoft.TestPlatform.Extensions.TrxLogger" />
+    <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
     
   <ItemGroup>

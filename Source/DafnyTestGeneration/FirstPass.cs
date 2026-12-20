@@ -18,7 +18,6 @@ public class FirstPass {
   private IEnumerable<DafnyDiagnostic> Errors => diagnostics.Where(diagnostic => diagnostic.Level == ErrorLevel.Error);
   private IEnumerable<DafnyDiagnostic> Warnings => diagnostics.Where(diagnostic => diagnostic.Level == ErrorLevel.Warning);
   private readonly DafnyOptions options;
-  public bool NonZeroExitCode { get; private set; }
 
   // Errors always lead to preemptive termination of test generation and cannot be bypassed
   public const string NoTestEntryError = "NoTestEntryError";
@@ -49,7 +48,6 @@ public class FirstPass {
     var program = await Utils.Parse(errorReporter, source, true, uri);
     diagnostics = [];
     if (errorReporter.FailCompilation) {
-      NonZeroExitCode = true;
       return false;
     }
     typesConsidered = [];
@@ -60,7 +58,6 @@ public class FirstPass {
     CheckInputTypesAreSupported(program);
     CheckVerificationTimeLimit(program);
     PrintWarningsAndErrors(errorReporter, program);
-    NonZeroExitCode = Errors.Count() != 0;
     return !Errors.Any() && (!Warnings.Any() || !options.FailOnWarnings);
   }
 
@@ -112,7 +109,7 @@ public class FirstPass {
     if (callableWithMaxTimeLimit != null) {
       diagnostics.Add(new DafnyDiagnostic(MessageSource.TestGeneration, SmallTimeLimitWarning, callableWithMaxTimeLimit.Origin.ReportingRange,
         [$"Method/function {callableWithMaxTimeLimit} is annotated with {{:timeLimit {maxTimeLimit}}} but test " +
-        $"generation is called with --{BoogieOptionBag.VerificationTimeLimit.Name}:{options.TimeLimit}." +
+        $"generation is called with {BoogieOptionBag.VerificationTimeLimit.Name}:{options.TimeLimit}." +
         $"\nConsider increasing the time limit for test generation"],
         ErrorLevel.Warning, new List<DafnyRelatedInformation>()));
       return false;

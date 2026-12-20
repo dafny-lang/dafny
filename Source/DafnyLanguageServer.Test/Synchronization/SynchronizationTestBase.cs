@@ -5,21 +5,16 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
-  public class SynchronizationTestBase : DafnyLanguageServerTestBase, IAsyncLifetime {
-    protected ILanguageClient Client { get; set; }
+  public class SynchronizationTestBase : DafnyLanguageServerTestBase {
+    protected ILanguageClient Client { get; set; } = null!;
 
-    public virtual async Task InitializeAsync() {
+    protected override async Task InitializeAsync() {
       (Client, Server) = await Initialize(_ => { }, _ => { });
     }
 
-    public Task DisposeAsync() {
-      return Task.CompletedTask;
-    }
-
-    protected Task ApplyChangeAndWaitCompletionAsync(ref TextDocumentItem documentItem, Range range,
+    protected Task ApplyChangeAndWaitCompletionAsync(ref TextDocumentItem documentItem, Range? range,
       string newText) {
       var versionedTextDocumentIdentifier = new VersionedTextDocumentIdentifier() {
         Version = documentItem.Version!.Value,
@@ -29,7 +24,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
       return ApplyChangeAndWaitCompletionAsync(versionedTextDocumentIdentifier, range, newText);
     }
 
-    protected Task ApplyChangeAndWaitCompletionAsync(VersionedTextDocumentIdentifier documentItem, Range range, string newText) {
+    protected Task ApplyChangeAndWaitCompletionAsync(VersionedTextDocumentIdentifier documentItem, Range? range, string newText) {
       return ApplyChangesAndWaitCompletionAsync(
         documentItem,
         new TextDocumentContentChangeEvent {

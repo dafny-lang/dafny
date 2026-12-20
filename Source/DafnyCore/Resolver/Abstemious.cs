@@ -1,3 +1,4 @@
+#nullable disable
 using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 using static Microsoft.Dafny.ResolutionErrors;

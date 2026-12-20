@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -85,7 +84,7 @@ public class LocalVariable : NodeWithOrigin, IVariable, IAttributeBearingDeclara
       KeepConstraints = true
     };
 
-  Type? IVariable.OptionalType => SafeSyntacticType;
+  Type IVariable.OptionalType => SafeSyntacticType;
 
   [FilledInDuringResolution]
   internal Type? type;  // this is the declared or inferred type of the variable; it is non-null after resolution (even if resolution fails)

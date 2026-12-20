@@ -1,5 +1,4 @@
 ﻿// SPDX-License-Identifier: MIT
-#nullable enable
 
 using System;
 using System.Collections.Generic;
@@ -169,7 +168,7 @@ public abstract class IExecutableBackend {
   /// the instance's <c>RunTargetProgram</c> method.
   /// </summary>
   public abstract Task<(bool Success, object CompilationResult)> CompileTargetProgram(string dafnyProgramName,
-    string targetProgramText, string callToMain,
+    string targetProgramText, string? callToMain,
     string targetFilename,
     ReadOnlyCollection<string> otherFileNames, bool runAfterCompile, IDafnyOutputWriter outputWriter);
 
@@ -192,19 +191,21 @@ public abstract class IExecutableBackend {
   public abstract void InstrumentCompiler(CompilerInstrumenter instrumenter, Program dafnyProgram);
 
   public static readonly Option<string> OuterModule =
-    new("--outer-module", "Nest all code in this module. Can be used to customize generated code. Use dots as separators (foo.baz.zoo) for deeper nesting. The first specified module will be the outermost one.");
+    new("--outer-module") {
+      Description = "Nest all code in this module. Can be used to customize generated code. Use dots as separators (foo.baz.zoo) for deeper nesting. The first specified module will be the outermost one."
+    };
 
-  public static readonly Option<IList<FileInfo>> TranslationRecords = new("--translation-record",
-    @"
-A translation record file for previously translated Dafny code. Can be specified multiple times. See https://dafny.org/dafny/DafnyRef/DafnyRef#sec-dtr-files for details.".TrimStart()) {
+  public static readonly Option<IList<FileInfo>> TranslationRecords = new("--translation-record") {
+    Description = @"
+A translation record file for previously translated Dafny code. Can be specified multiple times. See https://dafny.org/dafny/DafnyRef/DafnyRef#sec-dtr-files for details.".TrimStart()
   };
 
-  public static readonly Option<FileInfo> TranslationRecordOutput = new("--translation-record-output",
-    @"
-Where to output the translation record file. Defaults to the output directory. See https://dafny.org/dafny/DafnyRef/DafnyRef#sec-dtr-files for details.".TrimStart()) {
+  public static readonly Option<FileInfo> TranslationRecordOutput = new("--translation-record-output") {
+    Description = @"
+Where to output the translation record file. Defaults to the output directory. See https://dafny.org/dafny/DafnyRef/DafnyRef#sec-dtr-files for details.".TrimStart()
   };
 
-  static IExecutableBackend() {
+  internal static void RegisterSharedOptions() {
     OptionRegistry.RegisterOption(OuterModule, OptionScope.Cli);
     OptionRegistry.RegisterOption(TranslationRecords, OptionScope.Cli);
     OptionRegistry.RegisterOption(TranslationRecordOutput, OptionScope.Cli);
@@ -214,7 +215,7 @@ Where to output the translation record file. Defaults to the output directory. S
   public virtual Command GetCommand() {
     var cmd = new Command(TargetId, $"Translate Dafny sources to {TargetName} source and build files.");
     foreach (var supportedOption in SupportedOptions) {
-      cmd.AddOption(supportedOption);
+      cmd.Add(supportedOption);
     }
     return cmd;
   }
