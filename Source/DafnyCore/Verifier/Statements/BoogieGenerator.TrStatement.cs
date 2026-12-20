@@ -909,6 +909,12 @@ public partial class BoogieGenerator {
     }
   }
 
+  /// <summary>
+  /// The options for checking the well-formedness of an expression in a statement, with reads checks exactly when
+  /// "etran" has a reads frame. A method has one only with --reads-clauses-on-methods and a reads clause other than *,
+  /// so that existing code pays nothing for the checks. Functions (unless they read **), constants and subset-type
+  /// constraints have one regardless of the flag, so the statements in their proofs are reads-checked too.
+  /// </summary>
   public WFOptions StatementWFOptions(ExpressionTranslator etran, Bpl.QKeyValue kv = null) =>
     new WFOptions(kv).WithReadsChecks(etran.readsFrame != null);
 
