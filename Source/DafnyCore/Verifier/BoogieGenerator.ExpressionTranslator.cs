@@ -746,18 +746,18 @@ namespace Microsoft.Dafny {
               case IdentifierExpr ie:
                 name = ie.Var.UniqueName;
                 break;
-              case MemberSelectExpr mse:
+              case MemberSelectExpr { Member: Field field } mse:
                 if (BoogieGenerator.inBodyInitContext && Expression.AsThis(mse.Obj) != null) {
-                  name = BoogieGenerator.SurrogateName(mse.Member as Field);
+                  name = BoogieGenerator.SurrogateName(field);
                 }
                 break;
             }
 
-            if (name == null) {
-              return Expr.True;
+            if (name != null && BoogieGenerator.DefiniteAssignmentTrackers.TryGetValue(name, out var defass)) {
+              return defass;
             }
-            BoogieGenerator.DefiniteAssignmentTrackers.TryGetValue(name, out var defass);
-            return defass;
+            // Without a tracker, no definite-assignment check covers e.E, so it counts as assigned
+            return Expr.True;
           default:
             Contract.Assert(false); throw new Cce.UnreachableException();  // unexpected unary expression
         }
