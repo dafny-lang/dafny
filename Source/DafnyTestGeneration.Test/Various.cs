@@ -786,8 +786,10 @@ module M {
     }
 
     [Fact]
-    public async Task ModuleWithoutDefaultExportSet() {
-      // The testing module can import neither N nor N.C, although M imports N`E, and P's default export set hides p
+    public async Task ExportSets() {
+      // The tests can name P.O.o and P.C.m, as P's default export set provides O and C and M's import of P`E2 makes m
+      // visible, but not N, which has no default export set, P.p, P.D, the receiver type of P.D.i, or P.Q, which only
+      // E2 exports, or P.C.n, which no export set exports
       var source = @"
 module N {
   export E provides f, h, C
@@ -798,12 +800,27 @@ module N {
   }
 }
 module P {
-  export provides q
+  export provides C, O
+  export E2 provides p, C, C.m, D, D.m, D.i, Q
   method {:testEntry} p(b: bool) returns (r: int) { r := if b then 1 else 2; }
-  method q() {}
+  class C {
+    static method {:testEntry} m(b: bool) returns (r: int) { r := if b then 1 else 2; }
+    static method {:testEntry} n(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+  class D {
+    static method {:testEntry} m(b: bool) returns (r: int) { r := if b then 1 else 2; }
+    method {:testEntry} i(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+  module Q {
+    method {:testEntry} q(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+  module O {
+    method {:testEntry} o(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
 }
 module M {
   import N`E
+  import P`E2
   method {:testEntry} m(b: bool) returns (r: int) ensures r != N.h() { r := if b then 1 else 2; }
 }
 ".TrimStart();
@@ -814,7 +831,69 @@ module M {
       Assert.False(modifications.Failed);
       Assert.Equal(["import P", "import M"], lines.Where(line => line.StartsWith("import")));
       Assert.Contains(lines, line => line.Contains("M.m("));
-      Assert.DoesNotContain(lines, line => line.Contains("N.") || line.Contains("P.p("));
+      Assert.Contains(lines, line => line.Contains("P.C.m("));
+      Assert.Contains(lines, line => line.Contains("P.O.o("));
+      Assert.DoesNotContain(lines, line => line.Contains("N.") || line.Contains("P.p(") || line.Contains("P.C.n(") ||
+                                           line.Contains("P.D") || line.Contains("P.Q."));
+    }
+
+    [Fact]
+    public async Task ContractOnValueOfUnnameableType() {
+      // The tests can't name P.D, which only E2 exports, but they select x on a value
+      var source = @"
+module P {
+  export provides q
+  export E2 reveals D
+  datatype D = D1(x: int)
+  method q() {}
+}
+module M {
+  import P`E2
+  method {:testEntry} m(b: bool) returns (r: P.D) ensures r.x != 3 {
+    r := if b then P.D1(1) else P.D1(2);
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Contains(methods, method => method.ToString().Contains(".x != 3"));
+    }
+
+    [Fact]
+    public async Task DeadCodeOfUnnameableMember() {
+      // The tests can't name P.p, which only E2 exports, or see E2's scope, which only the abstract A imports
+      var source = @"
+module P {
+  export provides q
+  export E2 provides p, q
+  method {:testEntry} p(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  method q() {}
+}
+abstract module A {
+  import P`E2
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      options.TestGenOptions.WarnDeadCode = true;
+      var stats = await TestGenerator.GetDeadCodeStatistics(program, new Modifications(options)).ToListAsync();
+      Assert.Contains(stats, line => line.Contains("is reachable"));
+    }
+
+    [Fact]
+    public async Task ContractWithBuiltInMember() {
+      var source = @"
+module M {
+  method {:testEntry} m(s: map<int, int>) returns (r: int) ensures r == |s.Keys| {
+    r := |s.Keys|;
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Contains(methods, method => method.ToString().Contains(".Keys"));
     }
 
     [Fact]

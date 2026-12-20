@@ -31,8 +31,6 @@ namespace DafnyTestGeneration {
     private readonly Dictionary<string, (IVariable variable, Expression expr)> conditionForType = new();
     // list of top level scopes accessible from the testing module
     private readonly List<VisibilityScope> scopes;
-    // the top-level modules without a default export set, which the testing module can't import
-    private readonly HashSet<ModuleDefinition> unimportableModules;
     public bool SetNonZeroExitCode = false;
 
     public DafnyInfo(Program program) {
@@ -52,11 +50,9 @@ namespace DafnyTestGeneration {
       subsetToSuperset["_System.object"] = new(
         [],
         new UserDefinedType(new Token(), "object", []));
-      var topLevelModules = program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>().ToList();
-      scopes = topLevelModules.Select(module => module.DefaultExport).OfType<ModuleSignature>()
+      scopes = program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>()
+        .Select(module => module.DefaultExport).OfType<ModuleSignature>()
         .Select(signature => signature.VisibilityScope).ToList();
-      unimportableModules = topLevelModules.Where(module => module.DefaultExport == null)
-        .Select(module => module.ModuleDef).ToHashSet();
       var visitor = new DafnyInfoExtractor(this);
       visitor.Visit(program);
     }
@@ -151,21 +147,39 @@ namespace DafnyTestGeneration {
     }
 
     public bool IsAccessible(string callable) {
+      // find-dead-code prints no tests
+      var byPath = !Options.TestGenOptions.WarnDeadCode;
       if (methods.ContainsKey(callable)) {
-        return IsAccessible(methods[callable]);
+        return IsAccessible(methods[callable], byPath);
       }
       if (functions.ContainsKey(callable)) {
-        return IsAccessible(functions[callable]);
+        return IsAccessible(functions[callable], byPath);
       }
       return false;
     }
 
-    private bool IsAccessible(MemberDecl member) {
+    // The tests spell out the path from a top-level module to a module's member or to a type, except where a contract
+    // reaches a member through a value, so each module on the path must export the next step by its default export set;
+    // Dafny checks a type's member against the scopes of all imported modules
+    private bool IsAccessible(MemberDecl member, bool byPath) {
+      Declaration named = member.EnclosingClass switch {
+        DefaultClassDecl => member,
+        // Export sets make a class or trait visible through its non-null type
+        ClassLikeDecl { NonNullTypeDecl: { } nonNullType } => nonNullType,
+        var type => type
+      };
       var module = member.EnclosingClass.EnclosingModuleDefinition;
-      while (module.EnclosingModule is { IsDefaultModule: false } enclosingModule) {
-        module = enclosingModule;
+      // A built-in member has no such path
+      return (!byPath || module.EnclosingModule == null || IsNameable(named, module)) &&
+             scopes.Any(member.IsVisibleInScope);
+    }
+
+    private static bool IsNameable(Declaration declaration, ModuleDefinition module) {
+      var moduleDecl = module.EnclosingLiteralModuleDecl;
+      if (moduleDecl?.DefaultExport is not { } defaultExport || !declaration.IsVisibleInScope(defaultExport.VisibilityScope)) {
+        return false;
       }
-      return !unimportableModules.Contains(module) && scopes.Any(member.IsVisibleInScope);
+      return module.EnclosingModule is not { IsDefaultModule: false } enclosingModule || IsNameable(moduleDecl, enclosingModule);
     }
 
     public string? GetWitnessForType(Type type) {
@@ -538,7 +552,8 @@ namespace DafnyTestGeneration {
               return base.CloneExpr(expr);
             }
           case MemberSelectExpr memberSelectExpr: {
-              if (memberSelectExpr.Member.IsGhost || !dafnyInfo.IsAccessible(memberSelectExpr.Member)) {
+              if (memberSelectExpr.Member.IsGhost ||
+                  !dafnyInfo.IsAccessible(memberSelectExpr.Member, memberSelectExpr.Obj is StaticReceiverExpr)) {
                 isValidExpression = false;
                 return base.CloneExpr(expr);
               }
