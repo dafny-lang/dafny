@@ -789,7 +789,8 @@ module M {
     public async Task ExportSets() {
       // The tests can name P.O.o and P.C.m, as P's default export set provides O and C and M's import of P`E2 makes m
       // visible, but not N, which has no default export set, P.p, P.D, the receiver type of P.D.i, or P.Q, which only
-      // E2 exports, or P.C.n, which no export set exports
+      // E2 exports, P.C.n, which no export set exports, or P.C.k, which only the import of P`E3 in A makes visible, as
+      // an abstract module can't be imported
       var source = @"
 module N {
   export E provides f, h, C
@@ -802,10 +803,12 @@ module N {
 module P {
   export provides C, O
   export E2 provides p, C, C.m, D, D.m, D.i, Q
+  export E3 provides C, C.k
   method {:testEntry} p(b: bool) returns (r: int) { r := if b then 1 else 2; }
   class C {
     static method {:testEntry} m(b: bool) returns (r: int) { r := if b then 1 else 2; }
     static method {:testEntry} n(b: bool) returns (r: int) { r := if b then 1 else 2; }
+    static method {:testEntry} k(b: bool) returns (r: int) { r := if b then 1 else 2; }
   }
   class D {
     static method {:testEntry} m(b: bool) returns (r: int) { r := if b then 1 else 2; }
@@ -817,6 +820,9 @@ module P {
   module O {
     method {:testEntry} o(b: bool) returns (r: int) { r := if b then 1 else 2; }
   }
+}
+abstract module A {
+  import P`E3
 }
 module M {
   import N`E
@@ -834,7 +840,7 @@ module M {
       Assert.Contains(lines, line => line.Contains("P.C.m("));
       Assert.Contains(lines, line => line.Contains("P.O.o("));
       Assert.DoesNotContain(lines, line => line.Contains("N.") || line.Contains("P.p(") || line.Contains("P.C.n(") ||
-                                           line.Contains("P.D") || line.Contains("P.Q."));
+                                           line.Contains("P.C.k(") || line.Contains("P.D") || line.Contains("P.Q."));
     }
 
     [Fact]
@@ -882,9 +888,35 @@ abstract module A {
     }
 
     [Fact]
+    public async Task ContractWithReplaceableModule() {
+      // The tests import Impl, but not R
+      var source = @"
+replaceable module R {
+  function f(): int
+}
+module Impl replaces R {
+  function f(): int { 0 }
+}
+module M {
+  import R
+  method {:testEntry} m(b: bool) returns (r: int) ensures r != R.f() {
+    r := if b then 1 else 2;
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = (await GetTestMethodsForProgram(program)).ConvertAll(method => method.ToString());
+      Assert.NotEmpty(methods);
+      Assert.DoesNotContain(methods, method => method.Contains("R."));
+    }
+
+    [Fact]
     public async Task ContractWithBuiltInMember() {
+      // Keys is visible only through the system module's scope, as M has an export set
       var source = @"
 module M {
+  export provides m
   method {:testEntry} m(s: map<int, int>) returns (r: int) ensures r == |s.Keys| {
     r := |s.Keys|;
   }

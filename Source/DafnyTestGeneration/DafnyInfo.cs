@@ -25,11 +25,11 @@ namespace DafnyTestGeneration {
     public readonly Dictionary<string, IndDatatypeDecl> Datatypes = new();
     private readonly Dictionary<string, TopLevelDeclWithMembers> classes = new();
     // import required to access the code contained in the program
-    public readonly List<string> ToImport;
+    public readonly List<string> ToImport = [];
     private readonly Dictionary<string, (List<TypeParameter> args, Type superset)> subsetToSuperset = new();
     private readonly Dictionary<string, Expression> witnessForType = new();
     private readonly Dictionary<string, (IVariable variable, Expression expr)> conditionForType = new();
-    // list of top level scopes accessible from the testing module
+    // the scopes that the tests see, which find-dead-code widens to the default export scopes of all top-level modules
     private readonly List<VisibilityScope> scopes;
     public bool SetNonZeroExitCode = false;
 
@@ -50,13 +50,20 @@ namespace DafnyTestGeneration {
       subsetToSuperset["_System.object"] = new(
         [],
         new UserDefinedType(new Token(), "object", []));
-      var topLevelModules = program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>().ToList();
-      scopes = topLevelModules.Select(module => module.DefaultExport).OfType<ModuleSignature>()
-        .Select(signature => signature.VisibilityScope).ToList();
+      scopes = [program.SystemModuleManager.systemNameInfo.VisibilityScope];
       // The tests spell out the path to a nested module, so importing the top-level modules suffices
-      ToImport = topLevelModules
-        .Where(module => module.DefaultExport != null && module.ModuleDef.ModuleKind == ModuleKindEnum.Concrete)
-        .Select(module => module.Name).ToList();
+      foreach (var module in program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>()) {
+        if (module.DefaultExport == null) {
+          continue;
+        }
+        if (module.ModuleDef.ModuleKind == ModuleKindEnum.Concrete) {
+          ToImport.Add(module.Name);
+          scopes.Add(module.DefaultExport.VisibilityScope);
+        } else if (Options.TestGenOptions.WarnDeadCode) {
+          // find-dead-code prints no tests
+          scopes.Add(module.DefaultExport.VisibilityScope);
+        }
+      }
       var visitor = new DafnyInfoExtractor(this);
       visitor.Visit(program);
     }
@@ -162,9 +169,9 @@ namespace DafnyTestGeneration {
       return false;
     }
 
-    // The tests spell out the path from a top-level module to a module's member or to a type, except where a contract
+    // The tests spell out the path from an imported module to a module's member or to a type, except where a contract
     // reaches a member through a value, so each module on the path must export the next step by its default export set;
-    // Dafny checks a type's member against the scopes of all imported modules
+    // Dafny checks a type's member against the scopes the tests see
     private bool IsAccessible(MemberDecl member, bool byPath) {
       Declaration named = member.EnclosingClass switch {
         DefaultClassDecl => member,
@@ -178,12 +185,14 @@ namespace DafnyTestGeneration {
              scopes.Any(member.IsVisibleInScope);
     }
 
-    private static bool IsNameable(Declaration declaration, ModuleDefinition module) {
+    private bool IsNameable(Declaration declaration, ModuleDefinition module) {
       var moduleDecl = module.EnclosingLiteralModuleDecl;
       if (moduleDecl?.DefaultExport is not { } defaultExport || !declaration.IsVisibleInScope(defaultExport.VisibilityScope)) {
         return false;
       }
-      return module.EnclosingModule is not { IsDefaultModule: false } enclosingModule || IsNameable(moduleDecl, enclosingModule);
+      return module.EnclosingModule is { IsDefaultModule: false } enclosingModule
+        ? IsNameable(moduleDecl, enclosingModule)
+        : ToImport.Contains(moduleDecl.Name);
     }
 
     public string? GetWitnessForType(Type type) {
