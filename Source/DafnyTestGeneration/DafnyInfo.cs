@@ -25,7 +25,7 @@ namespace DafnyTestGeneration {
     public readonly Dictionary<string, IndDatatypeDecl> Datatypes = new();
     private readonly Dictionary<string, TopLevelDeclWithMembers> classes = new();
     // import required to access the code contained in the program
-    public readonly Dictionary<string, string> ToImportAs = new();
+    public readonly List<string> ToImport;
     private readonly Dictionary<string, (List<TypeParameter> args, Type superset)> subsetToSuperset = new();
     private readonly Dictionary<string, Expression> witnessForType = new();
     private readonly Dictionary<string, (IVariable variable, Expression expr)> conditionForType = new();
@@ -50,9 +50,13 @@ namespace DafnyTestGeneration {
       subsetToSuperset["_System.object"] = new(
         [],
         new UserDefinedType(new Token(), "object", []));
-      scopes = program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>()
-        .Select(module => module.DefaultExport).OfType<ModuleSignature>()
+      var topLevelModules = program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>().ToList();
+      scopes = topLevelModules.Select(module => module.DefaultExport).OfType<ModuleSignature>()
         .Select(signature => signature.VisibilityScope).ToList();
+      // The tests spell out the path to a nested module, so importing the top-level modules suffices
+      ToImport = topLevelModules
+        .Where(module => module.DefaultExport != null && module.ModuleDef.ModuleKind == ModuleKindEnum.Concrete)
+        .Select(module => module.Name).ToList();
       var visitor = new DafnyInfoExtractor(this);
       visitor.Visit(program);
     }
@@ -434,11 +438,6 @@ namespace DafnyTestGeneration {
         if (d.ModuleDef.ModuleKind != ModuleKindEnum.Concrete) {
           return;
         }
-        // The tests spell out the path to a nested module, so importing the top-level module suffices
-        if (d.DefaultExport != null && d.EnclosingModuleDefinition is { IsDefaultModule: true }) {
-          info.ToImportAs[d.FullDafnyName] = d.Name;
-        }
-
         foreach (var topLevelDecl in d.ModuleDef.TopLevelDecls) {
           Visit(topLevelDecl);
         }

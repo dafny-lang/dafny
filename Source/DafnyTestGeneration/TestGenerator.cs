@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.Dafny;
 using Program = Microsoft.Dafny.Program;
@@ -246,12 +245,8 @@ namespace DafnyTestGeneration {
       await foreach (var method in GetTestMethodsForProgram(program, cache)) {
         if (methodsGenerated == 0) {
           dafnyInfo = new DafnyInfo(program);
-          foreach (var module in dafnyInfo.ToImportAs.Keys) {
-            if (module.Split(".").Last() == dafnyInfo.ToImportAs[module]) {
-              yield return $"import {module}";
-            } else {
-              yield return $"import {dafnyInfo.ToImportAs[module]} = {module}";
-            }
+          foreach (var module in dafnyInfo.ToImport) {
+            yield return $"import {module}";
           }
         }
         yield return method.ToString();
