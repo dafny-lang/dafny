@@ -75,11 +75,11 @@ module Std.ZonedDateTime {
     ensures |result| == 9 && LDT.IsValidComponentRange(result[2..9]) &&
             MIN_OFFSET_MINUTES as int32 <= result[1] <= MAX_OFFSET_MINUTES as int32
 
-  // Helper method to create ZonedDateTime from components
-  function {:extern "ZonedDateTimeImpl.__default", "NowZoned"} {:axiom} NowZonedImpl(): seq<int32>
-    ensures |NowZonedImpl()| == 8 &&
-            LDT.IsValidComponentRange(NowZonedImpl()[1..8]) &&
-            MIN_OFFSET_MINUTES as int32 <= NowZonedImpl()[0] <= MAX_OFFSET_MINUTES as int32
+  // A clock read can return a different value on each call.
+  method {:extern "ZonedDateTimeImpl.__default", "NowZoned"} {:axiom} NowZonedImpl() returns (components: seq<int32>)
+    ensures |components| == 8 &&
+            LDT.IsValidComponentRange(components[1..8]) &&
+            MIN_OFFSET_MINUTES as int32 <= components[0] <= MAX_OFFSET_MINUTES as int32
 
   function {:extern "ZonedDateTimeImpl.__default", "GetNowZoneId"} {:axiom} GetNowZoneIdImpl(): seq<char>
     ensures |GetNowZoneIdImpl()| > 0
