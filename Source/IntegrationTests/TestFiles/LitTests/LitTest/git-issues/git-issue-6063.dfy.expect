@@ -1,2 +1,20 @@
+git-issue-6063.dfy(42,2): Error: assertion could not be proved
+git-issue-6063.dfy(48,2): Error: assertion could not be proved
+git-issue-6063.dfy(53,19): Error: assertion could not be proved
+git-issue-6063.dfy(60,14): Error: this loop invariant could not be proved on entry
+ Related message: loop invariant violation
+git-issue-6063.dfy(68,6): Error: possible violation of postcondition of forall statement
+git-issue-6063.dfy(79,4): Error: assertion could not be proved
+git-issue-6063.dfy(87,2): Error: assertion could not be proved
+git-issue-6063.dfy(92,2): Error: assertion could not be proved
 
-Dafny program verifier finished with 2 verified, 0 errors
+Dafny program verifier finished with 5 verified, 8 errors
+git-issue-6063.dfy(42,2): Error: assertion could not be proved
+git-issue-6063.dfy(48,2): Error: assertion could not be proved
+git-issue-6063.dfy(53,19): Error: assertion could not be proved
+git-issue-6063.dfy(60,14): Error: this loop invariant could not be proved on entry
+ Related message: loop invariant violation
+git-issue-6063.dfy(68,6): Error: possible violation of postcondition of forall statement
+git-issue-6063.dfy(79,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 7 verified, 6 errors

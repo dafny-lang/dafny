@@ -756,6 +756,7 @@ namespace Microsoft.Dafny {
             if (name != null && BoogieGenerator.DefiniteAssignmentTrackers.TryGetValue(name, out var defass)) {
               return defass;
             }
+            // Without a tracker, no definite-assignment check covers e.E, so it counts as assigned
             return Expr.True;
           default:
             Contract.Assert(false); throw new Cce.UnreachableException();  // unexpected unary expression
