@@ -897,6 +897,21 @@ module M {
     }
 
     [Fact]
+    public async Task ContractWithStaticMemberOfBuiltInType() {
+      var source = @"
+module M {
+  method {:testEntry} m(b: bool) returns (r: fp64) ensures r != fp64.MaxValue {
+    r := if b then 1.0 else 2.0;
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Contains(methods, method => method.ToString().Contains("fp64.MaxValue"));
+    }
+
+    [Fact]
     public async Task NewtypeWithoutConstraint() {
       var source = @"
 module M {

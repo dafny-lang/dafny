@@ -556,10 +556,8 @@ namespace DafnyTestGeneration {
                 isValidExpression = false;
                 return base.CloneExpr(expr);
               }
-              if (memberSelectExpr.Obj is StaticReceiverExpr staticReceiverExpr) {
-                return new IdentifierExpr(expr.Origin,
-                  ((UserDefinedType)staticReceiverExpr.Type).ResolvedClass
-                  .FullDafnyName + "." + memberSelectExpr.MemberName);
+              if (memberSelectExpr.Obj is StaticReceiverExpr) {
+                return new IdentifierExpr(expr.Origin, memberSelectExpr.Member.FullDafnyName);
               }
               return base.CloneExpr(expr);
             }
