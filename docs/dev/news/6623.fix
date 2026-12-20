@@ -1,0 +1,1 @@
+The Rust backend now translates Dafny `\U{...}` escapes in ordinary string literals to Rust `\u{...}` escapes, without changing escaped backslashes or verbatim strings.
