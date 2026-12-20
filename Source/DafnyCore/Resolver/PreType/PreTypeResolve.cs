@@ -788,6 +788,10 @@ namespace Microsoft.Dafny {
     }
 
     void ResolvePreTypeSignature(Declaration d) {
+      if (d is DatatypeDiscriminator or DatatypeDestructor) {
+        // their pre-types are filled in with the datatype's signature
+        d = ((MemberDecl)d).EnclosingClass;
+      }
       ResolvePreTypeSignature(d, preTypeInferenceModuleState, resolver);
     }
 
