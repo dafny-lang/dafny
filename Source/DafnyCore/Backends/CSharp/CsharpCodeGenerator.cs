@@ -2223,7 +2223,7 @@ namespace Microsoft.Dafny.Compilers {
         // Okay, so '\0' _is_ a value of type "char", but it's so unpleasant to deal with in test files, etc.
         // By returning false here, a different value will be chosen.
         return false;
-      } else if (t is BoolType or IntType or BigOrdinalType or RealType or BitvectorType or Fp64Type) {
+      } else if (t is BoolType or IntType or BigOrdinalType or RealType or BitvectorType or Fp32Type or Fp64Type) {
         return true;
       } else if (t is CollectionType) {
         return false;
@@ -2232,9 +2232,9 @@ namespace Microsoft.Dafny.Compilers {
       var udt = (UserDefinedType)t;
       var cl = udt.ResolvedClass;
       Contract.Assert(cl != null);
-      if (cl is NewtypeDecl) {
-        var td = (NewtypeDecl)cl;
-        return td.WitnessKind == SubsetTypeDecl.WKind.CompiledZero;
+      if (cl is NewtypeDecl td) {
+        return td.WitnessKind == SubsetTypeDecl.WKind.CompiledZero &&
+               (td.NativeType != null || HasSimpleZeroInitializer(td.ConcreteBaseType(udt.TypeArgs)));
       } else if (cl is ClassLikeDecl { IsReferenceTypeDecl: true }) {
         return true; // null is a value of this type
       } else {
