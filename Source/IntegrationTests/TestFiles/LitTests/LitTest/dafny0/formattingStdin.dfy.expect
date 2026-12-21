@@ -1,1 +1,3 @@
 Please use the '--check' and/or '--print' option as stdin cannot be formatted in place.
+The file <stdin> needs to be formatted
+Error: 1 file needs formatting.

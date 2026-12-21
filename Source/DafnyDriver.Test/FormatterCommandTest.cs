@@ -62,4 +62,13 @@ public class FormatterCommandTest {
     Assert.Equal(sourceFormatted, result);
     File.Delete(file);
   }
+
+  [Fact]
+  public async Task CheckAcceptsFormattedStdinWithAByteOrderMark() {
+    var output = new StringWriter();
+    var exitCode = await DafnyBackwardsCompatibleCli.MainWithWriters(output, TextWriter.Null,
+      new StringReader("\uFEFFfunction f(): int\n{\n  0\n}\n"), ["format", "--check", "--print", "--stdin"]);
+    Assert.Equal(0, exitCode);
+    Assert.StartsWith("function f(): int\n{\n  0\n}\n", output.ToString());
+  }
 }
