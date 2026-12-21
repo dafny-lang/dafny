@@ -576,6 +576,8 @@ namespace Microsoft.Dafny {
     ///
     /// If "!allowConversion", then "X ::> Y" means
     ///     X :> Y
+    /// and A ~~ B also holds if A and B have the same head and, at each type parameter, the same type arguments (if the
+    /// parameter is non-variant) or comparable type arguments (otherwise), like (Number, Integer) ~~ (Integer, Number).
     ///
     /// If "allowConversion", then "X ::> Y" means
     ///     X' :> Y', or
@@ -597,7 +599,8 @@ namespace Microsoft.Dafny {
         return true;
       }
       if (!allowConversion) {
-        return false;
+        return aa.Decl == bb.Decl && aa.Decl.TypeArgs.Zip(aa.Arguments, bb.Arguments).All(x =>
+          x.First.Variance == TypeParameter.TPVariance.Non ? PreType.Same(x.Second, x.Third) : CheckComparableTypes(x.Second, x.Third, false));
       }
       if (IsConversionCompatible(aa, bb) || IsConversionCompatible(bb, aa)) {
         return true;
@@ -717,11 +720,12 @@ namespace Microsoft.Dafny {
 
       if (normalizedA != null && normalizedB != null && normalizedA.Decl == normalizedB.Decl) {
         // Here is where we approximate the answer. We'll only constrain that variant type parameters are *comparable*, not that
-        // they are consistently comparable. For example, if ptA is C<A0, A1> and ptB is C<B0, A1> and C is declared as C<+T, +U>,
-        // then "comparable types" says
-        //     (A0 ::> B0 and A1 ::> B1)  or  (B0 ::> A0 and B1 ::> A1)
+        // they are consistently comparable. For example, if ptA is C<A0, A1> and ptB is C<B0, B1> and C is declared as C<+T, +U>,
+        // then "comparable types" with conversions says
+        //     (A0 :> B0 and A1 :> B1)  or  (B0 :> A0 and B1 :> A1)
         // but we will use only
-        //     (A0 ::> B0 or B0 ::> A0)  and  (A1 ::> B1 or B1 ::> A1)
+        //     A0 ~~ B0  and  A1 ~~ B1
+        // which is what "comparable types" without conversions says.
         Contract.Assert(normalizedA.Decl.TypeArgs.Count == normalizedA.Arguments.Count);
         Contract.Assert(normalizedA.Arguments.Count == normalizedB.Arguments.Count);
         for (var i = 0; i < normalizedA.Decl.TypeArgs.Count; i++) {
