@@ -88,6 +88,7 @@ public class LibraryBackend : ExecutableBackend {
 
     var targetDirectory = Path.GetFullPath(Path.GetDirectoryName(targetFilename));
     DooPath = DooFilePath(dafnyProgramName);
+    var printedDooPath = TokenExtensions.GetRelativeFilename(Options, DooPath);
 
     File.Delete(DooPath);
 
@@ -95,20 +96,20 @@ public class LibraryBackend : ExecutableBackend {
       ZipFile.CreateFromDirectory(targetDirectory, DooPath);
     } catch (IOException) {
       if (File.Exists(DooPath)) {
-        await outputWriter.Status($"Failed to delete doo file at {Options.GetPrintPath(DooPath)}");
+        await outputWriter.Status($"Failed to delete doo file at {printedDooPath}");
       }
 
       throw;
     }
     if (Options.Verbose) {
-      await outputWriter.Status($"Wrote Dafny library to {Options.GetPrintPath(DooPath)}");
+      await outputWriter.Status($"Wrote Dafny library to {printedDooPath}");
     }
     // Not a diagnostic: an info is hidden without --show-hints, and a warning fails the build unless --allow-warnings is
     // given, which the library then requires of its users.
     foreach (var copied in copiedDooFiles) {
       await outputWriter.Status($"Note: {TokenExtensions.GetRelativeFilename(Options, copied.LocalPath)} was passed as a " +
-                                $"source file, so its contents are copied into {TokenExtensions.GetRelativeFilename(Options, DooPath)}, " +
-                                "and a program cannot use both. Pass it with --library to depend on it instead.");
+                                $"source file, so its contents are copied into {printedDooPath}, and a program cannot use both. " +
+                                "Pass it with --library to depend on it instead.");
     }
 
     return (true, null);
