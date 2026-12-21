@@ -536,7 +536,7 @@ namespace Microsoft.Dafny {
     }
 
     void AddConfirmation(PreTypeConstraints.CommonConfirmationBag check, PreType preType, IOrigin tok, string errorFormatString, Action onProxyAction = null) {
-      Constraints.AddConfirmation(check, preType, tok, errorFormatString, onProxyAction);
+      Constraints.AddConfirmation(check, preType, tok, () => [errorFormatString, preType], onProxyAction);
     }
 
     void AddComparableConstraint(PreType a, PreType b, IOrigin tok, bool allowBaseTypeCast, string errorFormatString) {
