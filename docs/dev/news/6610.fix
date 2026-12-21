@@ -1,1 +1,1 @@
-Fix Java array allocation using an unsigned native newtype such as `u8` or `u16` as a dimension, which could sign-extend the size and throw `NegativeArraySizeException`.
+Java backend: `new T[n]` no longer throws `NegativeArraySizeException` when `n` is in the upper half of its unsigned native type, such as 200 for `newtype u8 = x | 0 <= x < 256`
