@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -9,14 +8,14 @@ namespace Microsoft.Dafny;
 public class NewtypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl, RedirectingTypeDecl, IHasDocstring, ICanVerify {
   public override string WhatKind { get { return "newtype"; } }
   public override bool CanBeRevealed() { return true; }
-  public PreType BasePreType;
-  PreType RedirectingTypeDecl.BasePreType => BasePreType;
-  public Type BaseType { get; set; } // null when refining
-  public BoundVar Var { get; set; }  // can be null (if non-null, then object.ReferenceEquals(Var.Type, BaseType))
-  public Expression Constraint { get; set; }  // is null iff Var is
+  public PreType? BasePreType;
+  PreType? RedirectingTypeDecl.BasePreType => BasePreType;
+  public Type? BaseType { get; set; } // null for a refining newtype until the refinement transformer sets it, before resolution
+  public BoundVar? Var { get; set; }  // if non-null, then object.ReferenceEquals(Var.Type, BaseType)
+  public Expression? Constraint { get; set; }  // is null iff Var is
   public SubsetTypeDecl.WKind WitnessKind { get; set; } = SubsetTypeDecl.WKind.CompiledZero;
-  public Expression/*?*/ Witness { get; set; } // non-null iff WitnessKind is Compiled or Ghost
-  [FilledInDuringResolution] public NativeType NativeType; // non-null for fixed-size representations (otherwise, use BigIntegers for integers)
+  public Expression? Witness { get; set; } // non-null iff WitnessKind is Compiled or Ghost
+  [FilledInDuringResolution] public NativeType? NativeType; // non-null for fixed-size representations (otherwise, use BigIntegers for integers)
 
   private bool? constraintIsCompilable = null;
   [FilledInDuringResolution]
@@ -34,37 +33,28 @@ public class NewtypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl, Redirect
   [FilledInDuringResolution] public bool TargetTypeCoversAllBitPatterns; // "target complete" -- indicates that any bit pattern that can fill the target type is a value of the newtype
 
   public NewtypeDecl(IOrigin origin, Name nameNode, List<TypeParameter> typeParameters, ModuleDefinition enclosingModule,
-    Type baseType,
-    SubsetTypeDecl.WKind witnessKind, Expression witness, List<Type> parentTraits, List<MemberDecl> members, Attributes attributes, bool isRefining)
+    Type? baseType,
+    SubsetTypeDecl.WKind witnessKind, Expression? witness, List<Type> parentTraits, List<MemberDecl> members, Attributes? attributes, bool isRefining)
     : base(origin, nameNode, enclosingModule, typeParameters, members, attributes, parentTraits) {
-    Contract.Requires(origin != null);
-    Contract.Requires(nameNode != null);
-    Contract.Requires(enclosingModule != null);
     Contract.Requires((witnessKind == SubsetTypeDecl.WKind.Compiled || witnessKind == SubsetTypeDecl.WKind.Ghost) == (witness != null));
-    Contract.Requires(members != null);
     BaseType = baseType;
     Witness = witness;
     IsRefining = isRefining;
     WitnessKind = witnessKind;
-    this.NewSelfSynonym();
+    SynonymInfo = new TypeDeclSynonymInfo(this);
   }
   public NewtypeDecl(IOrigin origin, Name nameNode, List<TypeParameter> typeParameters, ModuleDefinition enclosingModule,
     BoundVar bv, Expression constraint,
-    SubsetTypeDecl.WKind witnessKind, Expression witness, List<Type> parentTraits, List<MemberDecl> members, Attributes attributes, bool isRefining)
+    SubsetTypeDecl.WKind witnessKind, Expression? witness, List<Type> parentTraits, List<MemberDecl> members, Attributes? attributes, bool isRefining)
     : base(origin, nameNode, enclosingModule, typeParameters, members, attributes, parentTraits) {
-    Contract.Requires(origin != null);
-    Contract.Requires(nameNode != null);
-    Contract.Requires(enclosingModule != null);
-    Contract.Requires(bv != null && bv.Type != null);
     Contract.Requires((witnessKind == SubsetTypeDecl.WKind.Compiled || witnessKind == SubsetTypeDecl.WKind.Ghost) == (witness != null));
-    Contract.Requires(members != null);
     BaseType = bv.Type;
     Var = bv;
     IsRefining = isRefining;
     Constraint = constraint;
     Witness = witness;
     WitnessKind = witnessKind;
-    this.NewSelfSynonym();
+    SynonymInfo = new TypeDeclSynonymInfo(this);
   }
 
   public override bool IsRefining { get; }
@@ -73,20 +63,19 @@ public class NewtypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl, Redirect
     Contract.Requires(TypeArgs.Count == typeArguments.Count);
     if (typeArguments.Count == 0) {
       // this optimization seems worthwhile
-      return BaseType;
+      return BaseType!;
     }
     var subst = TypeParameter.SubstitutionMap(TypeArgs, typeArguments);
-    return BaseType.Subst(subst);
+    return BaseType!.Subst(subst);
   }
 
   /// <summary>
   /// Return .BaseType instantiated with "typeArgs", but only look at the part of .BaseType that is in scope.
   /// </summary>
   public Type RhsWithArgument(List<Type> typeArgs) {
-    Contract.Requires(typeArgs != null);
     Contract.Requires(typeArgs.Count == TypeArgs.Count);
     var scope = Type.GetScope();
-    var rtd = BaseType.AsRevealableType;
+    var rtd = BaseType!.AsRevealableType;
     if (rtd != null) {
       Contract.Assume(rtd.AsTopLevelDecl.IsVisibleInScope(scope));
       if (!rtd.IsRevealedInScope(scope)) {
@@ -120,12 +109,12 @@ public class NewtypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl, Redirect
 
   string RedirectingTypeDecl.Name { get { return Name; } }
   IOrigin RedirectingTypeDecl.Tok { get { return Origin; } }
-  Attributes RedirectingTypeDecl.Attributes { get { return Attributes; } }
+  Attributes? RedirectingTypeDecl.Attributes { get { return Attributes; } }
   ModuleDefinition RedirectingTypeDecl.Module { get { return EnclosingModuleDefinition; } }
-  BoundVar RedirectingTypeDecl.Var { get { return Var; } }
-  Expression RedirectingTypeDecl.Constraint { get { return Constraint; } }
+  BoundVar? RedirectingTypeDecl.Var { get { return Var; } }
+  Expression? RedirectingTypeDecl.Constraint { get { return Constraint; } }
   SubsetTypeDecl.WKind RedirectingTypeDecl.WitnessKind { get { return WitnessKind; } }
-  Expression RedirectingTypeDecl.Witness { get { return Witness; } }
+  Expression? RedirectingTypeDecl.Witness { get { return Witness; } }
   VerificationIdGenerator RedirectingTypeDecl.IdGenerator { get { return IdGenerator; } }
 
   public bool ContainsHide {
@@ -162,7 +151,7 @@ public class NewtypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl, Redirect
     return false;
   }
 
-  public string GetTriviaContainingDocstring() {
+  public string? GetTriviaContainingDocstring() {
     if (GetStartTriviaDocstring(out var triviaFound)) {
       return triviaFound;
     }
@@ -195,7 +184,6 @@ public class NativeType {
   public enum Selection { Byte, SByte, UShort, Short, UInt, Int, Number, ULong, Long, UDoubleLong, DoubleLong }
   public Selection Sel;
   public NativeType(string Name, BigInteger LowerBound, BigInteger UpperBound, int bitwidth, Selection sel) {
-    Contract.Requires(Name != null);
     Contract.Requires(0 <= bitwidth && (bitwidth == 0 || LowerBound == 0));
     this.Name = Name;
     this.LowerBound = LowerBound;

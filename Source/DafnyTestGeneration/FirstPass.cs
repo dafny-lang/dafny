@@ -276,7 +276,7 @@ public class FirstPass {
             [$"Cannot find witness for type {userDefinedType}. Please consider adding a witness to the declaration"],
             ErrorLevel.Warning, new List<DafnyRelatedInformation>()));
         }
-        isSupported = TypeIsSupported(userDefinedType.AsNewtype.BaseType, testEntry);
+        isSupported = TypeIsSupported(userDefinedType.AsNewtype.BaseType!, testEntry);
       } else if (userDefinedType.AsSubsetType != null) {
         if (userDefinedType.AsSubsetType.Witness == null) {
           diagnostics.Add(new DafnyDiagnostic(MessageSource.TestGeneration, NoWitnessWarning, type.Origin.ReportingRange,

@@ -151,7 +151,7 @@ namespace Microsoft.Dafny {
         if (m.Implements.Kind == ImplementationKind.Refinement && refinementTarget.Def.ModuleKind == ModuleKindEnum.Replaceable) {
           Reporter.Error(MessageSource.RefinementTransformer, "refineReplaceable", refinementTarget.Origin,
             "replaceable module cannot be refined");
-
+          AddDefaultBaseTypeToUnresolvedNewtypes(m.TopLevelDecls);
           return;
         }
         RefinedSig = refinementTarget.Sig;

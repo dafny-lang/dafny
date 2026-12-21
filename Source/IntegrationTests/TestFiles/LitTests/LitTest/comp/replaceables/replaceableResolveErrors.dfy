@@ -31,3 +31,11 @@ method Main() {
   var z := FooRefiner2.Foo();
   print z, "\n";
 }
+
+replaceable module BarModule {
+  newtype T = int
+}
+
+module BarRefiner refines BarModule {
+  newtype T ...
+}
