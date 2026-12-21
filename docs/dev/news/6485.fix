@@ -1,0 +1,1 @@
+Libraries built with `dafny build -t:lib --standard-libraries`, or from a project passed to `--library`, can now use target-specific standard-library modules such as `Std.FileIO`

@@ -84,6 +84,8 @@ There is also a `DafnyStandardLibraries-notarget.doo` file used when NOT compili
 which provides only the bodyless interface declaration.
 Each of the `.doo` files for the target languages
 replace the bodyless declarations with the actual implementations, backed by externs.
+They must keep the declarations' contracts,
+since a library built with `-t:lib` is verified against `notarget` but used with any target.
 The current approach is sound but will not scale well in the future,
 since it repeatedly verifies the common code that consumes the abstract interface
 for each target language.
