@@ -6,6 +6,7 @@ using System.Linq;
 using DafnyCore.Generic;
 using Microsoft.Dafny;
 using Tomlyn;
+using Tomlyn.Serialization;
 
 namespace DafnyCore.Options;
 
@@ -15,10 +16,13 @@ namespace DafnyCore.Options;
 public class TranslationRecord {
 
   public const string CurrentFileFormatVersion = "1.0";
+  [TomlRequired]
   public string FileFormatVersion { get; set; }
 
+  [TomlRequired]
   public string DafnyVersion { get; set; }
 
+  [TomlRequired]
   public Dictionary<string, Dictionary<string, object>> OptionsByModule { get; set; }
 
   public TranslationRecord(Program program) {
