@@ -15,3 +15,7 @@ datatype Q<+X, +Y> = Q(x: X, y: Y)
 method DifferentTypeConstructors(p: P<Number, Integer>, q: Q<Integer, Number>) returns (r: bool) {
   return p == q; // error
 }
+
+method IncomparableArgument(a: (Number, int), b: (Integer, bool)) returns (r: bool) {
+  return a == b; // error
+}
