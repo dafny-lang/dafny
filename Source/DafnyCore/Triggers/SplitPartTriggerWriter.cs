@@ -15,6 +15,8 @@ class SplitPartTriggerWriter {
   public List<TriggerCandidate> Candidates { get; set; }
   private List<TriggerCandidate> RejectedCandidates { get; }
   public List<Tuple<Expression, IdentifierExpr>> NamedExpressions { get; }
+  // Whether the matching-loop rewrite found a term to name, even one that it could not name
+  internal bool NeedsNames { get; private set; }
   private List<TriggerMatch> loopingMatches;
 
   private bool AllowsLoops {
@@ -27,16 +29,25 @@ class SplitPartTriggerWriter {
 
   private bool CouldSuppressLoops { get; set; }
 
-  internal SplitPartTriggerWriter(ComprehensionExpr comprehension) {
+  // The free variables, outside statements, of the comprehension that this part comes from
+  private readonly ISet<IVariable> outerVariables;
+
+  internal SplitPartTriggerWriter(ComprehensionExpr comprehension, ISet<IVariable> outerVariables) {
     this.Comprehension = comprehension;
+    this.outerVariables = outerVariables;
     this.RejectedCandidates = [];
     this.NamedExpressions = [];
   }
 
+  // Variables in scope throughout this part, including all that its triggers can use
+  private HashSet<IVariable> VariablesInScope() => [.. outerVariables, .. Comprehension.BoundVars];
+
   internal void TrimInvalidTriggers() {
     Contract.Requires(CandidateTerms != null);
     Contract.Requires(Candidates != null);
-    Candidates = Candidates.Where(tr => tr.MentionsAll(Comprehension.BoundVars)).ToList();
+    var inScope = VariablesInScope();
+    Candidates = Candidates.Where(tr => tr.MentionsAll(Comprehension.BoundVars) &&
+      tr.Terms.All(term => term.Variables.IsSubsetOf(inScope))).ToList();
   }
 
   public bool DetectAndFilterLoopingCandidates(ErrorReporter reporter) {
@@ -78,12 +89,19 @@ class SplitPartTriggerWriter {
     //    assert forall i :: 0 <= i < a.Length-1 ==> a[i] <= a[i+1];
     // after:
     //    assert forall i,j :: j == i+1 ==> 0 <= i < a.Length-1 ==> a[i] <= a[j];
+    // ExprSubstituter defines a name in this part or in a quantifier inside it, so its term can use only variables in scope
+    // throughout the part
+    var inScope = VariablesInScope();
     var substMap = new List<Tuple<Expression, IdentifierExpr>>();
     foreach (var triggerMatch in loopingMatches) {
       var e = triggerMatch.OriginalExpr;
       if (triggersCollector.IsPotentialTriggerCandidate(e) && triggersCollector.IsTriggerKiller(e)) {
         foreach (var sub in e.SubExpressions) {
           if (triggersCollector.IsTriggerKiller(sub) && (!triggersCollector.IsPotentialTriggerCandidate(sub))) {
+            NeedsNames = true;
+            if (!FreeVariablesUtil.ComputeFreeVariables(reporter.Options, sub).IsSubsetOf(inScope)) {
+              continue;
+            }
             var entry = substMap.Find(x => ExprExtensions.ExpressionEq(sub, x.Item1));
             if (entry == null) {
               var newBv = new BoundVar(sub.Origin, "_t#" + substMap.Count, sub.Type);
