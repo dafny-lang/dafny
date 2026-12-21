@@ -42,6 +42,8 @@ public class LibraryBackend : ExecutableBackend {
 
   public string DooPath { get; set; }
 
+  private IReadOnlyList<Uri> copiedDooFiles = [];
+
   protected override SinglePassCodeGenerator CreateCodeGenerator() {
     return null;
   }
@@ -59,6 +61,13 @@ public class LibraryBackend : ExecutableBackend {
     if (!Options.UsingNewCli) {
       throw new UnsupportedFeatureException(dafnyProgram.GetStartOfFirstFileToken(), Feature.LegacyCLI);
     }
+
+    var compilation = dafnyProgram.Compilation;
+    var dooPath = DooFilePath(dafnyProgramName);
+    copiedDooFiles = compilation.RootSourceUris.Where(uri =>
+      uri.LocalPath.EndsWith(DooFile.Extension, StringComparison.OrdinalIgnoreCase) &&
+      !compilation.AlreadyCompiledRoots.Contains(uri) &&
+      !string.Equals(uri.LocalPath, dooPath, DafnyProject.FileSystemCaseComparison)).ToList();
 
     var dooFile = new DooFile(dafnyProgram.AfterParsingClone);
     dooFile.Write(output);
@@ -93,6 +102,13 @@ public class LibraryBackend : ExecutableBackend {
     }
     if (Options.Verbose) {
       await outputWriter.Status($"Wrote Dafny library to {Options.GetPrintPath(DooPath)}");
+    }
+    // Not a diagnostic: an info is hidden without --show-hints, and a warning fails the build unless --allow-warnings is
+    // given, which the library then requires of its users.
+    foreach (var copied in copiedDooFiles) {
+      await outputWriter.Status($"Note: {TokenExtensions.GetRelativeFilename(Options, copied.LocalPath)} was passed as a " +
+                                $"source file, so its contents are copied into {TokenExtensions.GetRelativeFilename(Options, DooPath)}, " +
+                                "and a program cannot use both. Pass it with --library to depend on it instead.");
     }
 
     return (true, null);
