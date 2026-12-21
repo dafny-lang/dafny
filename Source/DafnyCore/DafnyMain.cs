@@ -33,7 +33,7 @@ namespace Microsoft.Dafny {
 
     public static IEnumerable<Uri> StandardLibrariesDooUris(DafnyOptions options) {
       // Like `dafny verify`, a library build gets notarget. The program that uses the library loads its own target's
-      // modules, which must keep notarget's contracts for the library to stay verified.
+      // modules, which must keep notarget's contracts and function bodies for the library to stay verified.
       var target = options.CompilerName is null or "lib" ? "notarget" : options.CompilerName;
       if (StandardLibrariesDooUriTarget.TryGetValue(target, out var targetSpecific)) {
         yield return targetSpecific;
