@@ -443,7 +443,11 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.E, resolutionContext);
             e.AtLabel = ResolveDominatingLabelInExpr(freshExpr.Origin, e.At, "fresh", resolutionContext);
             // the type of e.E must be either an object or a set/seq of objects
-            AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, e.E.PreType, e.E.Origin, "the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})");
+            Constraints.AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, e.E.PreType, e.E.Origin, () => {
+              var element = e.E.PreType.Normalize() is DPreType dp ? PreTypeConstraints.FreshableElement(dp) : null;
+              return NonReferenceTraitError("a fresh expression", element?.Decl) ??
+                     ["the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})", e.E.PreType];
+            });
             ConstrainTypeExprBool(e, "result of 'fresh' is boolean, but is used as if it had type {0}");
             break;
           }

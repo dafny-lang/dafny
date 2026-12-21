@@ -1644,22 +1644,27 @@ namespace Microsoft.Dafny {
           }
         }
 
+        var shapeIsAllowed = !hasArrowType || hasCollectionType;
         if (!((DPreType.IsReferenceTypeDecl(dp.Decl) ||
-               DPreType.IsFieldLocationType(dp)) && (!hasArrowType || hasCollectionType))) {
+               DPreType.IsFieldLocationType(dp)) && shapeIsAllowed)) {
           var expressionMustDenoteObject = "expression must denote an object";
           var fieldLocation = ModuleResolver.SingleFieldLocation;
           var collection = ModuleResolver.CollectionOfFieldLocations;
           var instead = "(instead got {0})";
-          var errorMsgFormat = use switch {
+          var (construct, errorMsgFormat) = use switch {
             FrameExpressionUse.Reads =>
-              $"a reads-clause {expressionMustDenoteObject}, {fieldLocation}, {collection}, or a function to {collection} {instead}",
+              ("a reads clause", $"a reads-clause {expressionMustDenoteObject}, {fieldLocation}, {collection}, or a function to {collection} {instead}"),
             FrameExpressionUse.Modifies =>
-              $"a modifies-clause {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}",
+              ("a modifies clause", $"a modifies-clause {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}"),
             FrameExpressionUse.Unchanged =>
-              $"an unchanged {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}",
+              ("an unchanged expression", $"an unchanged {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}"),
             _ => throw new ArgumentOutOfRangeException(nameof(use), use, null)
           };
-          ReportError(fe.E.Origin, errorMsgFormat, fe.E.PreType);
+          if (shapeIsAllowed && NonReferenceTraitError(construct, dp.Decl) is { } error) {
+            ReportError(fe.E.Origin, error);
+          } else {
+            ReportError(fe.E.Origin, errorMsgFormat, fe.E.PreType);
+          }
         }
 
         if (fe.FieldName != null) {
@@ -1678,6 +1683,12 @@ namespace Microsoft.Dafny {
 
         return true;
       });
+    }
+
+    static object[] NonReferenceTraitError(string construct, TopLevelDecl decl) {
+      return decl is TraitDecl { IsReferenceTypeDecl: false }
+        ? [$"{construct} can only refer to reference types (consider declaring the trait '{{0}}' with 'extends object')", decl.Name]
+        : null;
     }
 
     // ---------------------------------------- Utilities ----------------------------------------
