@@ -1,11 +1,9 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.Dafny;
 using Program = Microsoft.Dafny.Program;
@@ -13,8 +11,6 @@ using Program = Microsoft.Dafny.Program;
 namespace DafnyTestGeneration {
 
   public static class TestGenerator {
-
-    public static bool SetNonZeroExitCode = false;
 
     /// <summary>
     /// This method returns each capturedState that is unreachable, one by one,
@@ -62,20 +58,20 @@ namespace DafnyTestGeneration {
       yield return $"Out of {allStates.Count} basic blocks, {allStates.Count - allDeadStates.Count} are reachable.";
     }
 
-    public static async IAsyncEnumerable<string> GetDeadCodeStatistics(TextReader source, Uri uri, DafnyOptions options, CoverageReport report = null) {
+    public static async IAsyncEnumerable<string> GetDeadCodeStatistics(TextReader source, Uri? uri, DafnyOptions options,
+      CoverageReport? report = null, Modifications? cache = null) {
+      cache ??= new Modifications(options);
       options.PrintMode = PrintModes.Everything;
       var code = await source.ReadToEndAsync();
       var firstPass = new FirstPass(options);
       if (!(await firstPass.IsOk(code, uri))) {
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
         yield break;
       }
-      SetNonZeroExitCode = firstPass.NonZeroExitCode;
       var program = await Utils.Parse(new BatchErrorReporter(options), code, false, uri);
       if (report != null) {
         report.RegisterFiles(program); // do this here prior to modifying the program
       }
-      var cache = new Modifications(program.Options);
       await foreach (var line in GetDeadCodeStatistics(program, cache)) {
         yield return line;
       }
@@ -99,15 +95,14 @@ namespace DafnyTestGeneration {
       }
     }
 
-    private static IEnumerable<ProgramModification> GetModifications(Modifications cache, Program program, out DafnyInfo dafnyInfo) {
+    private static IEnumerable<ProgramModification> GetModifications(Modifications cache, Program program, out DafnyInfo? dafnyInfo) {
       var options = program.Options;
       AddVerificationGoalsToEntryPoints(program);
-      var success = Inlining.InliningTranslator.TranslateForFutureInlining(program, options, out var boogieProgram);
       dafnyInfo = null;
-      if (!success) {
+      if (!Inlining.InliningTranslator.TranslateForFutureInlining(program, options, out var boogieProgram)) {
         options.ErrorWriter.WriteLine(
           $"*** Error: Failed at resolving or translating the inlined Dafny code.");
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
         return new List<ProgramModification>();
       }
       dafnyInfo = new DafnyInfo(program);
@@ -119,7 +114,7 @@ namespace DafnyTestGeneration {
       return programModifier.GetModifications(boogieProgram, dafnyInfo);
     }
 
-    private static void PopulateCoverageReport(CoverageReport coverageReport, Program program, Modifications cache) {
+    private static void PopulateCoverageReport(CoverageReport? coverageReport, Program program, Modifications cache) {
       if (coverageReport == null) {
         return;
       }
@@ -182,7 +177,7 @@ namespace DafnyTestGeneration {
     /// Generate test methods for a certain Dafny program.
     /// </summary>
     /// <returns></returns>
-    public static async IAsyncEnumerable<TestMethod> GetTestMethodsForProgram(Program program, Modifications cache = null) {
+    public static async IAsyncEnumerable<TestMethod> GetTestMethodsForProgram(Program program, Modifications? cache = null) {
       if (program.Options.Printer is NullPrinter) {
         program.Options.Printer = new DafnyConsolePrinter(program.Options);
       }
@@ -196,7 +191,11 @@ namespace DafnyTestGeneration {
       // Generate tests based on counterexamples produced from modifications
 
       cache ??= new Modifications(options);
-      foreach (var modification in GetModifications(cache, program, out var dafnyInfo)) {
+      var modifications = GetModifications(cache, program, out var dafnyInfo);
+      if (dafnyInfo == null) {
+        yield break;
+      }
+      foreach (var modification in modifications) {
 
         var log = await modification.GetCounterExampleLog(cache);
         if (log == null) {
@@ -215,15 +214,16 @@ namespace DafnyTestGeneration {
     /// <summary>
     /// Return a Dafny class (list of lines) with tests for the given Dafny file
     /// </summary>
-    public static async IAsyncEnumerable<string> GetTestClassForProgram(TextReader source, Uri uri, DafnyOptions options, CoverageReport report = null) {
+    public static async IAsyncEnumerable<string> GetTestClassForProgram(TextReader source, Uri? uri, DafnyOptions options,
+      CoverageReport? report = null, Modifications? cache = null) {
+      cache ??= new Modifications(options);
       options.PrintMode = PrintModes.Everything;
       var code = await source.ReadToEndAsync();
       var firstPass = new FirstPass(options);
       if (!(await firstPass.IsOk(code, uri))) {
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
         yield break;
       }
-      SetNonZeroExitCode = firstPass.NonZeroExitCode;
       var program = await Utils.Parse(new BatchErrorReporter(options), code, false, uri);
       var rawName = Regex.Replace(uri?.AbsolutePath ?? "", "[^a-zA-Z0-9_]", "");
 
@@ -237,28 +237,23 @@ namespace DafnyTestGeneration {
 
       yield return $"module {rawName}UnitTests {{";
 
-      var cache = new Modifications(options);
       var methodsGenerated = 0;
-      DafnyInfo dafnyInfo = null;
+      DafnyInfo? dafnyInfo = null;
       if (report != null) {
         report.RegisterFiles(program);
       }
       await foreach (var method in GetTestMethodsForProgram(program, cache)) {
         if (methodsGenerated == 0) {
           dafnyInfo = new DafnyInfo(program);
-          foreach (var module in dafnyInfo.ToImportAs.Keys) {
-            if (module.Split(".").Last() == dafnyInfo.ToImportAs[module]) {
-              yield return $"import {module}";
-            } else {
-              yield return $"import {dafnyInfo.ToImportAs[module]} = {module}";
-            }
+          foreach (var module in dafnyInfo.ToImport) {
+            yield return $"import {module}";
           }
         }
         yield return method.ToString();
         methodsGenerated++;
       }
 
-      yield return TestMethod.EmitSynthesizeMethods(dafnyInfo, cache);
+      yield return dafnyInfo == null ? "" : TestMethod.EmitSynthesizeMethods(dafnyInfo, cache);
       yield return "}";
 
       PopulateCoverageReport(report, program, cache);
@@ -267,7 +262,7 @@ namespace DafnyTestGeneration {
         await options.ErrorWriter.WriteLineAsync(
           "*** Error: No tests were generated, because no code points could be " +
           "proven reachable (do you have a false assumption in the program?)");
-        SetNonZeroExitCode = true;
+        cache.Failed = true;
       }
     }
   }

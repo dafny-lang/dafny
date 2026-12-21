@@ -1,6 +1,5 @@
 ﻿using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Xunit.Abstractions;
 using Xunit;
 using System.Threading;
 

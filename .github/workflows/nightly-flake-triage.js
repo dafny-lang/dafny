@@ -12,6 +12,16 @@ const RESULTS_DIR = "test-results";
 // Distinguishes a job that failed before testing from one whose tests failed silently.
 const TEST_STEP = /^Run integration tests/;
 
+// GitHub says it lost a job's runner only in an annotation. The jobs API may show the step the
+// job was on as still in progress, or no steps at all.
+const RUNNER_LOST = /lost communication with the server/;
+
+// How GitHub annotates a job that a person cancelled, `forcefully` if the cancel was forced.
+const CANCELLED_BY_PERSON = /^The run was canceled (forcefully )?by @/;
+
+// Some annotations come in quotes already.
+const quoted = message => (/^".*"$/s.test(message) ? message : `"${message}"`);
+
 const marker = key => `<!-- nightly-flake-key: ${key} -->`;
 
 const runMarker = run_id => `<!-- nightly-flake-run: ${run_id} -->`;
@@ -36,14 +46,16 @@ function keyFromTitle(title) {
 }
 
 function failingStepsOf(job) {
-  const steps = job.steps || [];
-  const failed = steps.filter(s => s.conclusion === "failure" || s.conclusion === "timed_out");
-  if (failed.length > 0) {
-    return failed.map(s => s.name);
-  }
-  // A job whose runner is lost leaves its current step in_progress and the rest pending, so
-  // nothing is marked failed and the step it was on is the only name available.
-  return steps.filter(s => s.status === "in_progress").map(s => s.name);
+  return (job.steps || [])
+    .filter(s => s.conclusion === "failure" || s.conclusion === "timed_out")
+    .map(s => s.name);
+}
+
+async function failureAnnotations({ github, context }, job) {
+  const annotations = await github.paginate(github.rest.checks.listAnnotations, {
+    owner: context.repo.owner, repo: context.repo.repo, check_run_id: job.id, per_page: 100,
+  });
+  return annotations.filter(a => a.annotation_level === "failure").map(a => a.message);
 }
 
 // `test (macos-15, 6)` -> os and shard.
@@ -89,7 +101,7 @@ function trxFilesUnder(dir) {
   return found;
 }
 
-// vstest's non-passing outcomes. "NotExecuted" is a skipped test, not a failure.
+// TRX's non-passing outcomes. "NotExecuted" is a skipped test, not a failure.
 const FAILED = new Set(["Failed", "Error", "Timeout", "Aborted"]);
 
 // Attributes are read individually; their order is not part of the trx format.
@@ -112,25 +124,22 @@ function trxStartedAt(xml) {
   return m ? Date.parse(m[1]) : NaN;
 }
 
-// The only source of test names. `--logger trx` is a contract in the test workflow; xUnit's
+// The only source of test names. `--report-trx` is a contract in the test workflow; dotnet test's
 // console output is not.
 function failedTestsFor({ core }, shortJobName, attemptWindow) {
   const dirs = artifactDirsFor(shortJobName, core);
-  let results = dirs
-    .flatMap(dir => trxFilesUnder(path.join(RESULTS_DIR, dir)))
-    .map(file => fs.readFileSync(file, "utf8"));
+  const files = dirs.flatMap(dir => trxFilesUnder(path.join(RESULTS_DIR, dir)));
 
   // A re-run uploads a second artifact under the same name, so one shard's directory can
-  // hold a .trx per attempt. Only then is the window needed to drop the later attempt's.
-  if (results.length > 1) {
-    const ofAttempt = results.filter(xml => {
+  // hold a later attempt's .trx, beside attempt 1's or alone.
+  const results = files
+    .map(file => fs.readFileSync(file, "utf8"))
+    .filter(xml => {
       const started = trxStartedAt(xml);
       return !(started > attemptWindow.until) && !(started < attemptWindow.from);
     });
-    if (ofAttempt.length > 0) {
-      core.info(`${shortJobName}: ${results.length} .trx file(s), ${ofAttempt.length} from attempt 1`);
-      results = ofAttempt;
-    }
+  if (results.length < files.length) {
+    core.info(`${shortJobName}: ${files.length} .trx file(s), ${results.length} from attempt 1`);
   }
 
   const failed = new Set();
@@ -157,12 +166,9 @@ async function keysForRun({ github, context, core }, run_id) {
     owner, repo, run_id, attempt_number: 1, per_page: 100,
   });
 
-  // A job-level timeout reports as `cancelled` with no failed step, so in a run that failed
-  // anyway a cancelled job is the cause. In a run that was itself cancelled it is just that.
-  const triaged = ["failure", "timed_out"];
-  if (attempt.conclusion === "failure") {
-    triaged.push("cancelled");
-  }
+  // Not only people cancel: GitHub cancels a job no runner picked up, one past its timeout and
+  // one on a runner image in a brownout, and the last two leave the run cancelled too.
+  const triaged = ["failure", "timed_out", "cancelled"];
 
   const attemptWindow = {
     from: Date.parse(attempt.run_started_at),
@@ -179,30 +185,58 @@ async function keysForRun({ github, context, core }, run_id) {
     const shortName = job.name.split(" / ").pop();
     const tests = failedTestsFor({ core }, shortName, attemptWindow);
 
-    // One test can fail in several jobs, so collect jobs per key rather than overwriting.
-    const add = (key, unexplained) => {
-      const entry = keys.get(key) || { jobs: [], unexplained: false };
+    // One test can fail in several jobs, so collect jobs, and their distinct notes, per key
+    // rather than overwriting.
+    const add = (key, note = null) => {
+      const entry = keys.get(key) || { jobs: [], notes: new Set() };
       entry.jobs.push(`\`${shortName}\``);
-      entry.unexplained = entry.unexplained || unexplained;
+      if (note) {
+        entry.notes.add(note);
+      }
       keys.set(key, entry);
     };
 
     if (tests.length > 0) {
       // No step: the failing step may be a later one that did not cause the test failure.
       for (const test of tests) {
-        add(test, false);
+        add(test);
       }
     } else if (job.conclusion === "cancelled") {
-      // Runner capacity, not this shard: the shard is dropped so the arbitrary set of shards
-      // that went unacquired on one night shares a key and accumulates.
-      add(`${platformOf(shortName)} - cancelled`, false);
+      // Filed only for a reason of GitHub's own: a job that a person cancelled says so, and one
+      // cancelled while it waited on another job says nothing.
+      const reasons = await failureAnnotations({ github, context }, job);
+      if (reasons.length === 0 || reasons.some(reason => CANCELLED_BY_PERSON.test(reason))) {
+        continue;
+      }
+      // Keyed by platform, as the shard is not known to be the cause: a job cancelled before its
+      // first step never got a runner. One cut off mid-step, as at its timeout, names the step.
+      const cutOff = (job.steps || []).find(s => s.conclusion === "cancelled");
+      add(
+        `${platformOf(shortName)} - cancelled` + (cutOff ? ` in ${cutOff.name}` : ""),
+        `GitHub's annotation: ${quoted(reasons[0])}`
+      );
+    } else if (steps.length === 0) {
+      // Keyed by platform to accumulate: with no step failed, neither the shard nor the step
+      // the job was on is known to be the cause.
+      const reasons = await failureAnnotations({ github, context }, job);
+      const lost = reasons.find(reason => RUNNER_LOST.test(reason));
+      add(
+        `${platformOf(shortName)} - ${lost ? "runner lost" : job.conclusion}`,
+        lost ? `A lost runner leaves no log. GitHub's annotation: ${quoted(lost)}` : null
+      );
     } else {
       // A step before the tests fails the same way on every shard it hits, so it is keyed by
       // platform to accumulate; a failing test step keeps its shard, which is where its log
       // is, and is flagged so the issue says the tests named no failure.
       const duringTests = steps.some(s => TEST_STEP.test(s));
       const scope = duringTests ? shortName : platformOf(shortName);
-      add(`${scope} - ${steps[0] || job.conclusion}`, duringTests);
+      add(
+        `${scope} - ${steps[0]}`,
+        duringTests
+          ? "The tests failed but left no results behind, so the failing test is not named " +
+            "here; see the job log for that run."
+          : null
+      );
     }
   }
 
@@ -266,13 +300,11 @@ module.exports = async ({ github, context, core }, run_id) => {
 
   const existing = await existingIssues({ github, context });
 
-  for (const [key, { jobs, unexplained }] of keys) {
-    const note = unexplained
-      ? "\n\nThe tests failed but left no results behind, so the failing test is not named " +
-        "here; see the job log for that run."
-      : "";
+  for (const [key, { jobs, notes }] of keys) {
     const body =
-      `Failed in ${jobs.join(", ")} during ${runUrl} (attempt 1).${note}\n\n` + runMarker(run_id);
+      `Failed in ${jobs.join(", ")} during ${runUrl} (attempt 1).` +
+      [...notes].map(note => `\n\n${note}`).join("") +
+      `\n\n${runMarker(run_id)}`;
     const issue = existing.get(key);
 
     if (!issue) {
@@ -281,8 +313,8 @@ module.exports = async ({ github, context, core }, run_id) => {
         title: titleFor(key, 1),
         body:
           `${body}\n\n` +
-          `Filed automatically: the name above comes from the run's test results, which are ` +
-          `deleted after 90 days.\n\n` +
+          `Filed automatically from the run, whose logs and test results are deleted after ` +
+          `90 days.\n\n` +
           `Further occurrences are added as comments and counted in the title. Closing this as ` +
           `"not planned" stops it being reopened; closing it as completed does not, so a ` +
           `recurrence after a fix still surfaces.\n\n` +

@@ -1,6 +1,5 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
-#nullable enable
 using System.Collections.Generic;
 using System.Resources;
 using System.Security.AccessControl;
@@ -24,7 +23,7 @@ namespace Microsoft.Dafny {
       return false;
     }
 
-    public override void Error(MessageSource source, string errorId, IOrigin tok, params object[] messageParts) {
+    public override void Error(MessageSource source, string? errorId, IOrigin tok, params object[] messageParts) {
     }
 
     public override int Count(ErrorLevel level) {

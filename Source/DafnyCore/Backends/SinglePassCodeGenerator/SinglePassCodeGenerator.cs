@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -43,7 +44,7 @@ namespace Microsoft.Dafny.Compilers {
     /// </summary>
     public abstract string PublicIdProtect(string name);
 
-    public static Plugin Plugin =
+    public static readonly Plugin Plugin =
       new ConfiguredPlugin(InternalBackendsPluginConfiguration.Singleton);
 
     public abstract IReadOnlySet<Feature> UnsupportedFeatures { get; }
@@ -54,7 +55,7 @@ namespace Microsoft.Dafny.Compilers {
     /// into just X, including the case where "Record" is a tuple type with 1 non-ghost component.
     /// </summary>
     public virtual bool SupportsDatatypeWrapperErasure => true;
-    public static string DefaultNameMain = "Main";
+    public static readonly string DefaultNameMain = "Main";
 
     public virtual string ModuleSeparator => ".";
     protected virtual string StaticClassAccessor => ".";
@@ -5167,7 +5168,7 @@ namespace Microsoft.Dafny.Compilers {
           return EmitBetaRedex(bvars.ConvertAll(IdName), fexprs, bvars.ConvertAll(bv => bv.Type), expr.Type, expr.Origin, inLetExprBody, wr, ref wStmts);
         }
       }
-      su = Substituter.EMPTY;
+      su = new Substituter(null, new(), new());
       return wr;
     }
 

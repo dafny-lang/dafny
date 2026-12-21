@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,7 +10,6 @@ using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using Microsoft.Boogie;
 using static Microsoft.Dafny.GenericErrors;
 
@@ -25,7 +23,7 @@ namespace Microsoft.Dafny {
 
   public static class Util {
 
-    public static IEnumerable<T> IgnoreNulls<T>(params T[] values) {
+    public static IEnumerable<T> IgnoreNulls<T>(params T?[] values) {
       var result = new List<T>();
       foreach (var value in values) {
         if (value != null) {
@@ -54,20 +52,8 @@ namespace Microsoft.Dafny {
       return first.CompareTo(second) != 1;
     }
 
-    public static Task<U> SelectMany<T, U>(this Task<T> task, Func<T, Task<U>> f) {
-#pragma warning disable VSTHRD003
-      return Select(task, f).Unwrap();
-#pragma warning restore VSTHRD003
-    }
-
-    public static Task<U> Select<T, U>(this Task<T> task, Func<T, U> f) {
-#pragma warning disable VSTHRD105
-      return task.ContinueWith(completedTask => f(completedTask.Result), TaskContinuationOptions.OnlyOnRanToCompletion);
-#pragma warning restore VSTHRD105
-    }
-
-    public static string Comma<T>(this IEnumerable<T> l) {
-      return Comma(l, s => s.ToString());
+    public static string Comma<T>(this IEnumerable<T> l) where T : notnull {
+      return Comma(l, s => s.ToString() ?? "");
     }
 
     public static string Comma<T>(this IEnumerable<T> l, Func<T, string> f) {
@@ -83,7 +69,6 @@ namespace Microsoft.Dafny {
     }
 
     public static string Comma<T>(string comma, IEnumerable<T> l, Func<T, int, string> f) {
-      Contract.Requires(comma != null);
       string res = "";
       string c = "";
       int index = 0;
@@ -101,7 +86,6 @@ namespace Microsoft.Dafny {
     }
 
     public static string Comma(string comma, int count, Func<int, string> f) {
-      Contract.Requires(comma != null);
       Contract.Requires(0 <= count);
       string res = "";
       string c = "";
@@ -117,9 +101,7 @@ namespace Microsoft.Dafny {
     }
 
     public static string PrintableNameList(List<string> names, string grammaticalConjunction) {
-      Contract.Requires(names != null);
       Contract.Requires(1 <= names.Count);
-      Contract.Requires(grammaticalConjunction != null);
       var n = names.Count;
       if (n == 1) {
         return string.Format("'{0}'", names[0]);
@@ -136,7 +118,6 @@ namespace Microsoft.Dafny {
 
     public static string Repeat(int count, string s) {
       Contract.Requires(0 <= count);
-      Contract.Requires(s != null);
       // special-case trivial cases
       if (count == 0) {
         return "";
@@ -186,11 +167,11 @@ namespace Microsoft.Dafny {
       return cpy;
     }
 
-    public static Dictionary<A, B> Dict<A, B>(IEnumerable<A> xs, IEnumerable<B> ys) {
+    public static Dictionary<A, B> Dict<A, B>(IEnumerable<A> xs, IEnumerable<B> ys) where A : notnull {
       return Dict<A, B>(Enumerable.Zip(xs, ys).Select(x => new Tuple<A, B>(x.First, x.Second)));
     }
 
-    public static Dictionary<A, B> Dict<A, B>(IEnumerable<Tuple<A, B>> xys) {
+    public static Dictionary<A, B> Dict<A, B>(IEnumerable<Tuple<A, B>> xys) where A : notnull {
       Dictionary<A, B> res = new Dictionary<A, B>();
       foreach (var p in xys) {
         res[p.Item1] = p.Item2;
@@ -198,10 +179,7 @@ namespace Microsoft.Dafny {
       return res;
     }
 
-    public static void AddToDict<A, B>(Dictionary<A, B> dict, List<A> xs, List<B> ys) {
-      Contract.Requires(dict != null);
-      Contract.Requires(xs != null);
-      Contract.Requires(ys != null);
+    public static void AddToDict<A, B>(Dictionary<A, B> dict, List<A> xs, List<B> ys) where A : notnull {
       Contract.Requires(xs.Count == ys.Count);
       for (var i = 0; i < xs.Count; i++) {
         dict.Add(xs[i], ys[i]);
@@ -212,7 +190,6 @@ namespace Microsoft.Dafny {
     /// Returns s but with all occurrences of '_' removed.
     /// </summary>
     public static string RemoveUnderscores(string s) {
-      Contract.Requires(s != null);
       return s.Replace("_", "");
     }
 
@@ -222,7 +199,6 @@ namespace Microsoft.Dafny {
     /// Assumes that s has one of these forms.
     /// </summary>
     public static string RemoveParsedStringQuotes(string s, out bool isVerbatimString) {
-      Contract.Requires(s != null);
       var len = s.Length;
       if (s[0] == '@') {
         isVerbatimString = true;
@@ -276,7 +252,6 @@ namespace Microsoft.Dafny {
     /// Assumes s to be a well-parsed string.
     /// </summary>
     public static string RemoveEscaping(DafnyOptions options, string s, bool isVerbatimString) {
-      Contract.Requires(s != null);
       var sb = new StringBuilder();
       if (options.Get(CommonOptionBag.UnicodeCharacters)) {
         UnescapedCharacters(options, s, isVerbatimString).ForEach(ch => sb.Append(new Rune(ch)));
@@ -368,13 +343,13 @@ namespace Microsoft.Dafny {
             case @"\n": yield return '\n'; break;
             case @"\r": yield return '\r'; break;
             case @"\t": yield return '\t'; break;
-            case { } when s.StartsWith(@"\u"):
+            case var _ when s.StartsWith(@"\u"):
               yield return Convert.ToInt32(s[2..], 16);
               break;
-            case { } when s.StartsWith(@"\U"):
+            case var _ when s.StartsWith(@"\U"):
               yield return Convert.ToInt32(Util.RemoveUnderscores(s[3..^1]), 16);
               break;
-            case { } when unicodeChars && char.IsHighSurrogate(s[0]):
+            case var _ when unicodeChars && char.IsHighSurrogate(s[0]):
               yield return char.ConvertToUtf32(s[0], s[1]);
               break;
             default:
@@ -393,7 +368,6 @@ namespace Microsoft.Dafny {
     /// Consecutive non-escaped characters may or may not be enumerated as a single string.
     /// </summary>
     public static IEnumerable<string> TokensWithEscapes(string p, bool isVerbatimString) {
-      Contract.Requires(p != null);
       if (isVerbatimString) {
         var skipNext = false;
         foreach (var ch in p) {
@@ -459,9 +433,6 @@ namespace Microsoft.Dafny {
     /// This method may modify "fe" and the subexpressions contained within "fe".
     /// </summary>
     public static void AddFrameExpression(List<FrameExpression> mod, FrameExpression fe, bool performThisDeprecationCheck, Errors errors) {
-      Contract.Requires(mod != null);
-      Contract.Requires(fe != null);
-      Contract.Requires(errors != null);
       if (performThisDeprecationCheck) {
         if (fe.E is ThisExpr) {
           errors.Deprecated(ErrorId.g_deprecated_this_in_constructor_modifies_clause, fe.E.Origin, "constructors no longer need 'this' to be listed in modifies clauses");
@@ -505,7 +476,7 @@ namespace Microsoft.Dafny {
             foreach (var member in c.Members) {
               if (member is Function f) {
                 List<Function> calls = [];
-                foreach (var e in f.Reads.Expressions) { if (e != null && e.E != null) { callFinder.Visit(e.E, calls); } }
+                foreach (var e in f.Reads.Expressions ?? []) { if (e != null && e.E != null) { callFinder.Visit(e.E, calls); } }
                 foreach (var e in f.Req) { if (e != null) { callFinder.Visit(e, calls); } }
                 foreach (var e in f.Ens) { if (e != null) { callFinder.Visit(e, calls); } }
                 if (f.Body != null) {
@@ -669,7 +640,9 @@ namespace Microsoft.Dafny {
     }
 
     public static IEnumerable<string> Lines(TextReader reader) {
-      return new LinesEnumerable(reader);
+      while (reader.ReadLine() is { } line) {
+        yield return line;
+      }
     }
   }
 
@@ -681,10 +654,8 @@ namespace Microsoft.Dafny {
     }
 
     public void AddInclude(Include include) {
-      SortedSet<string> existingDependencies = null;
       string key = include.IncluderFilename.LocalPath ?? "roots";
-      bool found = dependencies.TryGetValue(key, out existingDependencies);
-      if (found) {
+      if (dependencies.TryGetValue(key, out var existingDependencies)) {
         existingDependencies.Add(include.CanonicalPath);
       } else {
         dependencies[key] = [include.CanonicalPath];
@@ -721,7 +692,10 @@ namespace Microsoft.Dafny {
   }
 
   class IEnumerableComparer<T> : IEqualityComparer<IEnumerable<T>> {
-    public bool Equals(IEnumerable<T> x, IEnumerable<T> y) {
+    public bool Equals(IEnumerable<T>? x, IEnumerable<T>? y) {
+      if (x is null || y is null) {
+        return x is null && y is null;
+      }
       return x.SequenceEqual(y);
     }
 
@@ -750,24 +724,24 @@ namespace Microsoft.Dafny {
     protected const ContinuationStatus skip = ContinuationStatus.Skip;
     protected const ContinuationStatus stop = ContinuationStatus.Stop;
     // Returns true if statement needs to be traversed
-    protected virtual ContinuationStatus OnEnter(Statement stmt, [CanBeNull] string field, [CanBeNull] object parent) {
+    protected virtual ContinuationStatus OnEnter(Statement stmt, string? field, object? parent) {
       return ok;
     }
     // Returns true if expression needs to be traversed
-    protected virtual ContinuationStatus OnEnter(Expression expr, [CanBeNull] string field, [CanBeNull] object parent) {
+    protected virtual ContinuationStatus OnEnter(Expression expr, string? field, object? parent) {
       return ok;
     }
 
     // Returns true if need to stop the traversal entirely
-    protected virtual bool OnExit(Statement stmt, [CanBeNull] string field, [CanBeNull] object parent) {
+    protected virtual bool OnExit(Statement stmt, string? field, object? parent) {
       return false;
     }
     // Returns true if need to stop the traversal entirely
-    protected virtual bool OnExit(Expression expr, [CanBeNull] string field, [CanBeNull] object parent) {
+    protected virtual bool OnExit(Expression expr, string? field, object? parent) {
       return false;
     }
 
-    protected virtual ContinuationStatus OnEnter(MemberDecl memberDecl, [CanBeNull] string field, [CanBeNull] object parent) {
+    protected virtual ContinuationStatus OnEnter(MemberDecl memberDecl, string? field, object? parent) {
       return ok;
     }
 
@@ -802,7 +776,7 @@ namespace Microsoft.Dafny {
       return false;
     }
 
-    public bool Traverse(ModuleDecl moduleDecl) {
+    public bool Traverse(ModuleDecl? moduleDecl) {
       if (moduleDecl == null) {
         return false;
       }
@@ -865,19 +839,19 @@ namespace Microsoft.Dafny {
           if (Attributes.SubExpressions(iter.Reads.Attributes).Any(e => Traverse(e, "Reads.Attributes.SubExpressions", iter))) {
             return true;
           }
-          if (iter.Reads.Expressions.Any(e => Traverse(e.E, "Reads.Expressions.E", iter))) {
+          if (iter.Reads.Expressions?.Any(e => Traverse(e.E, "Reads.Expressions.E", iter)) == true) {
             return true;
           }
           if (Attributes.SubExpressions(iter.Modifies.Attributes).Any(e => Traverse(e, "Modifies.Attributes.SubExpressions", iter))) {
             return true;
           }
-          if (iter.Modifies.Expressions.Any(e => Traverse(e.E, "Modifies.Expressions.E", iter))) {
+          if (iter.Modifies.Expressions?.Any(e => Traverse(e.E, "Modifies.Expressions.E", iter)) == true) {
             return true;
           }
           if (Attributes.SubExpressions(iter.Decreases.Attributes).Any(e => Traverse(e, "Decreases.Attributes.SubExpressions", iter))) {
             return true;
           }
-          if (iter.Decreases.Expressions.Any(e => Traverse(e, "Decreases.Expressions.E", iter))) {
+          if (iter.Decreases.Expressions?.Any(e => Traverse(e, "Decreases.Expressions.E", iter)) == true) {
             return true;
           }
           if (iter.Requires.Any(e => Traverse(e.E, "Requires.E", iter))) {
@@ -911,7 +885,7 @@ namespace Microsoft.Dafny {
       return false;
     }
 
-    public bool Traverse(MemberDecl memberDeclaration, [CanBeNull] string field, [CanBeNull] object parent) {
+    public bool Traverse(MemberDecl memberDeclaration, string? field, object? parent) {
       if (memberDeclaration == null) {
         return false;
       }
@@ -935,13 +909,13 @@ namespace Microsoft.Dafny {
         if (f.Req.Any(e => Traverse(e.E, "Req.E", f))) {
           return true;
         }
-        if (f.Reads.Expressions.Any(e => Traverse(e.E, "Reads.E", f))) {
+        if (f.Reads.Expressions?.Any(e => Traverse(e.E, "Reads.E", f)) == true) {
           return true;
         }
         if (f.Ens.Any(e => Traverse(e.E, "Ens.E", f))) {
           return true;
         }
-        if (f.Decreases.Expressions.Any(e => Traverse(e, "Decreases.Expressions", f))) {
+        if (f.Decreases.Expressions?.Any(e => Traverse(e, "Decreases.Expressions", f)) == true) {
           return true;
         }
         if (Traverse(f.Body, "Body", f)) {
@@ -966,16 +940,16 @@ namespace Microsoft.Dafny {
         if (m.Req.Any(e => Traverse(e.E, "Req.E", m))) {
           return true;
         }
-        if (m.Reads.Expressions.Any(e => Traverse(e.E, "Reads.E", m))) {
+        if (m.Reads.Expressions?.Any(e => Traverse(e.E, "Reads.E", m)) == true) {
           return true;
         }
-        if (m.Mod.Expressions.Any(e => Traverse(e.E, "Mod.E", m) == true)) {
+        if (m.Mod.Expressions?.Any(e => Traverse(e.E, "Mod.E", m)) == true) {
           return true;
         }
         if (m.Ens.Any(e => Traverse(e.E, "Ens.E", m))) {
           return true;
         }
-        if (m.Decreases.Expressions.Any(e => Traverse(e, "Decreases.Expressions", m))) {
+        if (m.Decreases.Expressions?.Any(e => Traverse(e, "Decreases.Expressions", m)) == true) {
           return true;
         }
         if (Traverse(m.Body, "Body", m)) {
@@ -986,7 +960,7 @@ namespace Microsoft.Dafny {
       return false;
     }
 
-    public virtual bool Traverse(Statement stmt, [CanBeNull] string field, [CanBeNull] object parent) {
+    public virtual bool Traverse(Statement? stmt, string? field, object? parent) {
       if (stmt == null) {
         return false;
       }
@@ -1002,7 +976,7 @@ namespace Microsoft.Dafny {
              OnExit(stmt, field, parent);
     }
 
-    public virtual bool Traverse(Expression expr, [CanBeNull] string field, [CanBeNull] object parent) {
+    public virtual bool Traverse(Expression? expr, string? field, object? parent) {
       if (expr == null) {
         return false;
       }
@@ -1014,47 +988,6 @@ namespace Microsoft.Dafny {
 
       return expr.SubExpressions.Any(subExpr => Traverse(subExpr, "SubExpression", expr)) ||
              OnExit(expr, field, parent);
-    }
-  }
-
-  class LinesEnumerable : IEnumerable<string> {
-    private readonly TextReader Reader;
-
-    public LinesEnumerable(TextReader reader) {
-      Reader = reader;
-    }
-
-    public IEnumerator<string> GetEnumerator() {
-      return new LinesEnumerator(Reader);
-    }
-
-    IEnumerator IEnumerable.GetEnumerator() {
-      return GetEnumerator();
-    }
-  }
-
-  class LinesEnumerator : IEnumerator<string> {
-
-    private readonly TextReader Reader;
-
-    public LinesEnumerator(TextReader reader) {
-      Reader = reader;
-    }
-
-    public bool MoveNext() {
-      Current = Reader.ReadLine();
-      return Current != null;
-    }
-
-    public void Reset() {
-      throw new NotImplementedException();
-    }
-
-    public string Current { get; internal set; }
-
-    object IEnumerator.Current => Current;
-
-    public void Dispose() {
     }
   }
 }

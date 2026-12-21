@@ -1,0 +1,1 @@
+In Dafny's NuGet libraries, public static fields that are only assigned when initialized, such as `Type.Int` and `SinglePassCodeGenerator.DefaultNameMain`, are now `readonly`, so code that assigns one no longer compiles.

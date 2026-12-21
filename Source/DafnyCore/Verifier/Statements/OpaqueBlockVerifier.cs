@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
@@ -10,6 +11,7 @@ public static class OpaqueBlockVerifier {
   public static void EmitBoogie(BoogieGenerator generator, OpaqueBlock block, BoogieStmtListBuilder builder,
     Variables locals, BoogieGenerator.ExpressionTranslator etran, IMethodCodeContext codeContext) {
 
+    generator.CheckFrameWellFormed(generator.StatementWFOptions(etran), block.Modifies.Expressions, locals, builder, etran);
     var blockBuilder = new BoogieStmtListBuilder(generator, builder.Options, builder.Context);
 
     var bodyTranslator = GetBodyTranslator(generator, block, locals, etran, blockBuilder);

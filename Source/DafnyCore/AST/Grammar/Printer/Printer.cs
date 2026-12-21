@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.IO;
@@ -31,7 +32,7 @@ namespace Microsoft.Dafny {
   public partial class Printer {
     private DafnyOptions options;
     private const int AtAttributesOnSameLineIndent = -1;
-    static Printer() {
+    internal static void RegisterOptions() {
       DafnyOptions.RegisterLegacyBinding(PrintMode, (options, value) => {
         options.PrintMode = value;
       });
@@ -39,7 +40,8 @@ namespace Microsoft.Dafny {
       OptionRegistry.RegisterOption(PrintMode, OptionScope.Cli);
     }
 
-    public static readonly Option<PrintModes> PrintMode = new("--print-mode", () => PrintModes.Everything, @"
+    public static readonly Option<PrintModes> PrintMode = new("--print-mode") {
+      Description = @"
 Everything - Print everything listed below.
 Serialization - print the source that will be included in a compiled dll.
 NoIncludes - disable printing of {:verify false} methods
@@ -47,8 +49,9 @@ NoIncludes - disable printing of {:verify false} methods
     fields included from other files.
 NoGhost - disable printing of functions, ghost methods, and proof
     statements in implementation methods. It also disables anything
-    NoIncludes disables.".TrimStart()) {
-      IsHidden = true
+    NoIncludes disables.".TrimStart(),
+      DefaultValueFactory = _ => PrintModes.Everything,
+      Hidden = true
     };
 
     TextWriter wr;
@@ -918,11 +921,11 @@ NoGhost - disable printing of functions, ghost methods, and proof
     public void PrintAttributeArgs(List<Expression> args, bool isFollowedBySemicolon) {
       Contract.Requires(args != null);
       string prefix = " ";
-      foreach (var arg in args) {
-        Contract.Assert(arg != null);
+      for (var i = 0; i < args.Count; i++) {
+        Contract.Assert(args[i] != null);
         wr.Write(prefix);
         prefix = ", ";
-        PrintExpression(arg, isFollowedBySemicolon);
+        PrintExpression(args[i], i == args.Count - 1, isFollowedBySemicolon);
       }
     }
 
@@ -1119,16 +1122,17 @@ NoGhost - disable printing of functions, ghost methods, and proof
       }
       wr.Write("(");
       string sep = "";
-      foreach (Formal f in ff) {
+      for (var i = 0; i < ff.Count; i++) {
+        var f = ff[i];
         Contract.Assert(f != null);
         wr.Write(sep);
         sep = ", ";
-        PrintFormal(f, (context is TwoStateLemma || context is TwoStateFunction) && f.InParam);
+        PrintFormal(f, (context is TwoStateLemma || context is TwoStateFunction) && f.InParam, i == ff.Count - 1);
       }
       wr.Write(")");
     }
 
-    void PrintFormal(Formal f, bool showNewKeyword) {
+    void PrintFormal(Formal f, bool showNewKeyword, bool isRightmost = true) {
       Contract.Requires(f != null);
       if (showNewKeyword && !f.IsOld) {
         wr.Write("new ");
@@ -1150,7 +1154,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
       PrintType(f.Type);
       if (f.DefaultValue != null) {
         wr.Write(" := ");
-        PrintExpression(f.DefaultValue, false);
+        PrintExpression(f.DefaultValue, isRightmost, false);
       }
     }
 

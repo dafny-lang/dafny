@@ -1,0 +1,1 @@
+When resource counts add up to more than 2,147,483,647, the text and JSON verification logs and `measure-complexity` no longer crash with an `OverflowException` or report a wrong, possibly negative total, and the IDE no longer stops updating verification results

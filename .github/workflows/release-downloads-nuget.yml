@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 env:
-  dotnet-version: 8.0.x # SDK Version for running Dafny (TODO: should this be an older version?)
+  dotnet-version: 10.0.x # the oldest .NET that can run the published tool
   z3BaseUri: https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03
 
 concurrency:

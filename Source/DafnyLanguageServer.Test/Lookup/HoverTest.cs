@@ -6,16 +6,13 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.JsonRpc.Server;
-using Xunit.Abstractions;
 using Xunit;
-using XunitAssertMessages;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
   public class HoverTest : ClientBasedLanguageServerTest {
-    protected override async Task SetUp(Action<DafnyOptions> modifyOptions = null) {
+    protected override async Task SetUp(Action<DafnyOptions>? modifyOptions = null) {
       void ModifyOptions(DafnyOptions options) {
         options.ProverOptions.Add("SOLVER=noop");
         modifyOptions?.Invoke(options);
@@ -24,7 +21,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
       await base.SetUp(ModifyOptions);
     }
 
-    private Task<Hover> RequestHover(TextDocumentItem documentItem, Position position) {
+    private Task<Hover?> RequestHover(TextDocumentItem documentItem, Position position) {
       return client.RequestHover(
         new HoverParams {
           TextDocument = documentItem.Uri,
@@ -56,7 +53,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
     /// </summary>
     /// <param name="sourceWithHovers"></param>
     /// <param name="modifyOptions"></param>
-    private async Task AssertHover(string sourceWithHovers, bool useProjectFile, [CanBeNull] Action<DafnyOptions> modifyOptions = null) {
+    private async Task AssertHover(string sourceWithHovers, bool useProjectFile, Action<DafnyOptions>? modifyOptions = null) {
       await SetUp(o => {
         o.ProverOptions.Add("SOLVER=noop");
         if (modifyOptions != null) {
@@ -121,6 +118,7 @@ method Foo() {
         Position = position,
         TextDocument = document
       }, CancellationToken);
+      Assert.NotNull(hoverResult);
       Assert.Contains("No hover information available", hoverResult.ToString());
     }
 
@@ -201,7 +199,7 @@ function F2(dt: DT): int {
       var definitionTask = RequestHover(documentItem, (4, 14));
       var first = await Task.WhenAny(verificationTask, definitionTask);
       Assert.False(verificationTask.IsCompleted);
-      AssertM.Same(first, definitionTask, first.ToString());
+      AssertM.Same(first, definitionTask, $"{first}");
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -377,7 +378,11 @@ public partial class BoogieGenerator {
       atmost = BplOr(less, eq);
     }
 
-    less.tok = tok;
-    atmost.tok = tok;
+    if (!IsSharedLiteral(less)) {
+      less.tok = tok;
+    }
+    if (!IsSharedLiteral(atmost)) {
+      atmost.tok = tok;
+    }
   }
 }

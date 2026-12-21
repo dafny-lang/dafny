@@ -1,3 +1,4 @@
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -776,6 +777,14 @@ namespace Microsoft.Dafny {
       List<Bpl.Variable> formals, Bpl.QKeyValue kv, Bpl.Trigger triggers, Bpl.Expr body, bool immutable = false) {
       return (typeParams.Count == 0 && formals.Count == 0) ? body
         : new Bpl.ForallExpr(tok, typeParams, formals, kv, triggers, body, immutable);
+    }
+
+    /// <summary>
+    /// Boogie shares Bpl.Expr.True and Bpl.Expr.False among all programs, so their token is no location in any of
+    /// them, and setting it would change it for all.
+    /// </summary>
+    static bool IsSharedLiteral(Bpl.Expr e) {
+      return e == Bpl.Expr.True || e == Bpl.Expr.False;
     }
 
     public static Bpl.Expr BplAnd(IEnumerable<Bpl.Expr> conjuncts) {

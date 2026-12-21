@@ -1,8 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
-
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,11 +12,10 @@ namespace DafnyTestGeneration;
 
 // This AST pass is run before test generation to detect any potential issues and report them to the user
 public class FirstPass {
-  private List<DafnyDiagnostic> diagnostics;
+  private List<DafnyDiagnostic> diagnostics = [];
   private IEnumerable<DafnyDiagnostic> Errors => diagnostics.Where(diagnostic => diagnostic.Level == ErrorLevel.Error);
   private IEnumerable<DafnyDiagnostic> Warnings => diagnostics.Where(diagnostic => diagnostic.Level == ErrorLevel.Warning);
   private readonly DafnyOptions options;
-  public bool NonZeroExitCode { get; private set; }
 
   // Errors always lead to preemptive termination of test generation and cannot be bypassed
   public const string NoTestEntryError = "NoTestEntryError";
@@ -44,12 +41,11 @@ public class FirstPass {
   /// Return false, if test generation should preemptively terminated,
   /// i.e. if there are any errors or if there are warnings and the --ignore-warnings flag is not used
   /// </summary>
-  public async Task<bool> IsOk(string source, Uri uri) {
+  public async Task<bool> IsOk(string source, Uri? uri) {
     var errorReporter = new ConsoleErrorReporter(options);
     var program = await Utils.Parse(errorReporter, source, true, uri);
     diagnostics = [];
     if (errorReporter.FailCompilation) {
-      NonZeroExitCode = true;
       return false;
     }
     typesConsidered = [];
@@ -60,7 +56,6 @@ public class FirstPass {
     CheckInputTypesAreSupported(program);
     CheckVerificationTimeLimit(program);
     PrintWarningsAndErrors(errorReporter, program);
-    NonZeroExitCode = Errors.Count() != 0;
     return !Errors.Any() && (!Warnings.Any() || !options.FailOnWarnings);
   }
 
@@ -100,10 +95,10 @@ public class FirstPass {
   /// </summary>
   private bool CheckVerificationTimeLimit(Program program) {
     uint maxTimeLimit = (options.TimeLimit == 0 ? TestGenerationOptions.DefaultTimeLimit : options.TimeLimit);
-    Declaration callableWithMaxTimeLimit = null;
+    Declaration? callableWithMaxTimeLimit = null;
     foreach (var declaration in Utils.AllMemberDeclarationsWithAttribute(program.DefaultModule, "timeLimit")) {
       if (declaration.HasUserAttribute("timeLimit", out var attribute) &&
-          uint.TryParse(attribute.Args.First().ToString(), out uint timeLimit) &&
+          uint.TryParse(attribute!.Args.First().ToString(), out uint timeLimit) &&
           timeLimit > maxTimeLimit) {
         maxTimeLimit = timeLimit;
         callableWithMaxTimeLimit = declaration;
@@ -112,7 +107,7 @@ public class FirstPass {
     if (callableWithMaxTimeLimit != null) {
       diagnostics.Add(new DafnyDiagnostic(MessageSource.TestGeneration, SmallTimeLimitWarning, callableWithMaxTimeLimit.Origin.ReportingRange,
         [$"Method/function {callableWithMaxTimeLimit} is annotated with {{:timeLimit {maxTimeLimit}}} but test " +
-        $"generation is called with --{BoogieOptionBag.VerificationTimeLimit.Name}:{options.TimeLimit}." +
+        $"generation is called with {BoogieOptionBag.VerificationTimeLimit.Name}:{options.TimeLimit}." +
         $"\nConsider increasing the time limit for test generation"],
         ErrorLevel.Warning, new List<DafnyRelatedInformation>()));
       return false;
@@ -127,7 +122,7 @@ public class FirstPass {
     foreach (var toInline in Utils
                .AllMemberDeclarationsWithAttribute(program.DefaultModule, TestGenerationOptions.TestInlineAttribute)) {
       toInline.HasUserAttribute(TestGenerationOptions.TestInlineAttribute, out var attribute);
-      if (attribute.Args.Count == 0 ||
+      if (attribute!.Args.Count == 0 ||
           (attribute.Args.Count == 1 && uint.TryParse(attribute.Args.First().ToString(), out uint result) && result > 0)) {
         continue;
       }
@@ -337,7 +332,7 @@ public class FirstPass {
   /// </summary>
   private class CallGraphBuilderCloner : Cloner {
     internal readonly Dictionary<ICallable, HashSet<ICallable>> Edges;
-    private ICallable currentlyVisited; // method/function from which the call is made
+    private ICallable? currentlyVisited; // method/function from which the call is made
 
     internal CallGraphBuilderCloner() : base(false, true) {
       Edges = new();
@@ -359,7 +354,7 @@ public class FirstPass {
     }
 
     public override Expression CloneExpr(Expression expr) {
-      if (expr is FunctionCallExpr functionCallExpr) {
+      if (expr is FunctionCallExpr functionCallExpr && currentlyVisited != null) {
         if (!Edges.ContainsKey(currentlyVisited)) {
           Edges[currentlyVisited] = [];
         }
@@ -369,7 +364,7 @@ public class FirstPass {
     }
 
     public override Statement CloneStmt(Statement stmt, bool isReference) {
-      if (stmt is CallStmt callStmt) {
+      if (stmt is CallStmt callStmt && currentlyVisited != null) {
         if (!Edges.ContainsKey(currentlyVisited)) {
           Edges[currentlyVisited] = [];
         }

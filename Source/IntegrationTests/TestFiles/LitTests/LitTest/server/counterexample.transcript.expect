@@ -1,0 +1,9 @@
+# Reading from counterexample.transcript
+
+Verifying M (correctness) ...
+  [1 proof obligation]  error
+counterexample.dfy(6,0): Error: a postcondition could not be proved on this return path
+counterexample.dfy(5,12): Related location: this is the postcondition that could not be proved
+COUNTEREXAMPLE_START {"States":[{"Column":0,"Line":0,"Name":"<initial>","Variables":[{"CanonicalName":"Color.Green(3)","Name":"c","RealName":null,"Value":"Color.Green(3)"},{"CanonicalName":"'\\0'","Name":"ch","RealName":null,"Value":"'\\0'"},{"CanonicalName":"?","Name":"s","RealName":null,"Value":"?"},{"CanonicalName":"5","Name":"x","RealName":null,"Value":"5"}]},{"Column":0,"Line":6,"Name":"counterexample.dfy(6,0): initial state","Variables":[{"CanonicalName":"Color.Green(3)","Name":"c","RealName":null,"Value":"Color.Green(3)"},{"CanonicalName":"'\\0'","Name":"ch","RealName":null,"Value":"'\\0'"},{"CanonicalName":"?","Name":"s","RealName":null,"Value":"?"},{"CanonicalName":"5","Name":"x","RealName":null,"Value":"5"}]},{"Column":8,"Line":7,"Name":"counterexample.dfy(7,8)","Variables":[{"CanonicalName":"5","Name":"a","RealName":null,"Value":"5"},{"CanonicalName":"Color.Green(3)","Name":"c","RealName":null,"Value":"Color.Green(3)"},{"CanonicalName":"'\\0'","Name":"ch","RealName":null,"Value":"'\\0'"},{"CanonicalName":"?","Name":"s","RealName":null,"Value":"?"},{"CanonicalName":"5","Name":"x","RealName":null,"Value":"5"}]}]} COUNTEREXAMPLE_END
+Verification completed successfully!
+[SUCCESS] [[DAFNY-SERVER: EOM]]

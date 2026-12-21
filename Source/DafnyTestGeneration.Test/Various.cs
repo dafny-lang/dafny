@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +11,6 @@ using System.Threading.Tasks;
 using DafnyCore.Test;
 using Microsoft.Dafny;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyTestGeneration.Test {
 
@@ -747,6 +745,219 @@ module M {
       var program = await Parse(new BatchErrorReporter(options), source, false);
       var methods = await GetTestMethodsForProgram(program);
       Assert.Single(methods);
+    }
+
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
+    public async Task NamedConstructorCall(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  class C {
+    constructor Init() { }
+  }
+  method {:testEntry} m() {
+    var c := new C.Init();
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Single(methods);
+    }
+
+    [Fact]
+    public async Task AFailingRunDoesNotFailARunInProgress() {
+      const string passing = "module M { method {:testEntry} m(b: bool) {} }";
+      const string failing = "module M { method {:testEntry} m() requires false {} }";
+      var options = GetDafnyOptions([], output);
+      var first = new Modifications(options);
+      var firstRun = TestGenerator.GetTestClassForProgram(new StringReader(passing), null, options, cache: first)
+        .GetAsyncEnumerator();
+      Assert.True(await firstRun.MoveNextAsync());
+
+      var second = new Modifications(options);
+      await TestGenerator.GetTestClassForProgram(new StringReader(failing), null, options, cache: second).ToListAsync();
+      while (await firstRun.MoveNextAsync()) {
+      }
+
+      Assert.True(second.Failed);
+      Assert.False(first.Failed);
+    }
+
+    [Fact]
+    public async Task ExportSets() {
+      // The tests can name P.O.o and P.C.m, as P's default export set provides O and C and M's import of P`E2 makes m
+      // visible, but not N, which has no default export set, P.p, P.D, the receiver type of P.D.i, or P.Q, which only
+      // E2 exports, P.C.n, which no export set exports, or P.C.k, which only the import of P`E3 in A makes visible, as
+      // an abstract module can't be imported
+      var source = @"
+module N {
+  export E provides f, h, C
+  method {:testEntry} f(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  function h(): int { 0 }
+  module C {
+    method {:testEntry} g(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+}
+module P {
+  export provides C, O
+  export E2 provides p, C, C.m, D, D.m, D.i, Q
+  export E3 provides C, C.k
+  method {:testEntry} p(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  class C {
+    static method {:testEntry} m(b: bool) returns (r: int) { r := if b then 1 else 2; }
+    static method {:testEntry} n(b: bool) returns (r: int) { r := if b then 1 else 2; }
+    static method {:testEntry} k(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+  class D {
+    static method {:testEntry} m(b: bool) returns (r: int) { r := if b then 1 else 2; }
+    method {:testEntry} i(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+  module Q {
+    method {:testEntry} q(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+  module O {
+    method {:testEntry} o(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  }
+}
+abstract module A {
+  import P`E3
+}
+module M {
+  import N`E
+  import P`E2
+  method {:testEntry} m(b: bool) returns (r: int) ensures r != N.h() { r := if b then 1 else 2; }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var modifications = new Modifications(options);
+      var lines = await TestGenerator.GetTestClassForProgram(new StringReader(source), null, options,
+        cache: modifications).ToListAsync();
+      Assert.False(modifications.Failed);
+      Assert.Equal(["import P", "import M"], lines.Where(line => line.StartsWith("import")));
+      Assert.Contains(lines, line => line.Contains("M.m("));
+      Assert.Contains(lines, line => line.Contains("P.C.m("));
+      Assert.Contains(lines, line => line.Contains("P.O.o("));
+      Assert.DoesNotContain(lines, line => line.Contains("N.") || line.Contains("P.p(") || line.Contains("P.C.n(") ||
+                                           line.Contains("P.C.k(") || line.Contains("P.D") || line.Contains("P.Q."));
+    }
+
+    [Fact]
+    public async Task ContractOnValueOfUnnameableType() {
+      // The tests can't name P.D, which only E2 exports, but they select x on a value
+      var source = @"
+module P {
+  export provides q
+  export E2 reveals D
+  datatype D = D1(x: int)
+  method q() {}
+}
+module M {
+  import P`E2
+  method {:testEntry} m(b: bool) returns (r: P.D) ensures r.x != 3 {
+    r := if b then P.D1(1) else P.D1(2);
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Contains(methods, method => method.ToString().Contains(".x != 3"));
+    }
+
+    [Fact]
+    public async Task DeadCodeOfUnnameableMember() {
+      // The tests can't name P.p, which only E2 exports, or see E2's scope, which only the abstract A imports
+      var source = @"
+module P {
+  export provides q
+  export E2 provides p, q
+  method {:testEntry} p(b: bool) returns (r: int) { r := if b then 1 else 2; }
+  method q() {}
+}
+abstract module A {
+  import P`E2
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      options.TestGenOptions.WarnDeadCode = true;
+      var stats = await TestGenerator.GetDeadCodeStatistics(program, new Modifications(options)).ToListAsync();
+      Assert.Contains(stats, line => line.Contains("is reachable"));
+    }
+
+    [Fact]
+    public async Task ContractWithReplaceableModule() {
+      // The tests import Impl, but not R
+      var source = @"
+replaceable module R {
+  function f(): int
+}
+module Impl replaces R {
+  function f(): int { 0 }
+}
+module M {
+  import R
+  method {:testEntry} m(b: bool) returns (r: int) ensures r != R.f() {
+    r := if b then 1 else 2;
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = (await GetTestMethodsForProgram(program)).ConvertAll(method => method.ToString());
+      Assert.NotEmpty(methods);
+      Assert.DoesNotContain(methods, method => method.Contains("R."));
+    }
+
+    [Fact]
+    public async Task ContractWithBuiltInMember() {
+      // Keys is visible only through the system module's scope, as M has an export set
+      var source = @"
+module M {
+  export provides m
+  method {:testEntry} m(s: map<int, int>) returns (r: int) ensures r == |s.Keys| {
+    r := |s.Keys|;
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Contains(methods, method => method.ToString().Contains(".Keys"));
+    }
+
+    [Fact]
+    public async Task ContractWithStaticMemberOfBuiltInType() {
+      var source = @"
+module M {
+  method {:testEntry} m(b: bool) returns (r: fp64) ensures r != fp64.MaxValue {
+    r := if b then 1.0 else 2.0;
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Contains(methods, method => method.ToString().Contains("fp64.MaxValue"));
+    }
+
+    [Fact]
+    public async Task NewtypeWithoutConstraint() {
+      var source = @"
+module M {
+  newtype T = seq<int>
+  method {:testEntry} m(t: T) returns (r: int) {
+    if |t| > 0 { r := 1; } else { r := 0; }
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.NotEmpty(methods);
+      Assert.All(methods, method => Assert.DoesNotContain("expect", method.ToString()));
     }
 
   }

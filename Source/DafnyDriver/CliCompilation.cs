@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -85,6 +84,7 @@ public class CliCompilation {
   public Task<ResolutionResult?> Resolution => Compilation.Resolution;
 
   public static CliCompilation Create(DafnyOptions options) {
+    ProjectFileLibraries.Ensure();
     var fileSystem = OnDiskFileSystem.Instance;
     ILoggerFactory factory = new LoggerFactory();
     var telemetryPublisher = new CliTelemetryPublisher(factory.CreateLogger<TelemetryPublisherBase>());
@@ -389,6 +389,6 @@ record VerificationStatistics {
   public int OutOfResourceCount;
   public int OutOfMemoryCount;
   public int SolverExceptionCount;
-  public int TotalResourcesUsed;
+  public long TotalResourcesUsed;
   public int MaxVcResourcesUsed;
 }

@@ -1,4 +1,3 @@
-#nullable enable
 //-----------------------------------------------------------------------------
 //
 // Copyright (C) Microsoft Corporation.  All Rights Reserved.
@@ -36,8 +35,8 @@ namespace Microsoft.Dafny {
   public class VerificationResultLogger {
     private readonly DafnyOptions options;
 
-    public static TestProperty ResourceCountProperty = TestProperty.Register("TestResult.ResourceCount", "TestResult.ResourceCount", typeof(int), typeof(TestResult));
-    public static TestProperty RandomSeedProperty = TestProperty.Register("TestResult.RandomSeed", "TestResult.RandomSeed", typeof(int), typeof(TestResult));
+    public static readonly TestProperty ResourceCountProperty = TestProperty.Register("TestResult.ResourceCount", "TestResult.ResourceCount", typeof(int), typeof(TestResult));
+    public static readonly TestProperty RandomSeedProperty = TestProperty.Register("TestResult.RandomSeed", "TestResult.RandomSeed", typeof(int), typeof(TestResult));
 
     private readonly IList<IVerificationResultFormatLogger> formatLoggers = new List<IVerificationResultFormatLogger>();
     private readonly LocalTestLoggerEvents events;
@@ -53,7 +52,7 @@ namespace Microsoft.Dafny {
 
         if (loggerName == "trx") {
           var logger = new TrxLogger();
-          logger.Initialize(events, parameters!);
+          logger.Initialize(events, parameters);
         } else if (loggerName == "csv") {
           var csvLogger = new CSVTestLogger(options.OutputWriter);
           csvLogger.Initialize(events, parameters);
@@ -75,9 +74,9 @@ namespace Microsoft.Dafny {
       }
     }
 
-    public static void ParseParametersAndLoggerName(string loggerConfig, out Dictionary<string, string> parameters, out string loggerName) {
+    public static void ParseParametersAndLoggerName(string loggerConfig, out Dictionary<string, string?> parameters, out string loggerName) {
       // Provide just enough configuration for the loggers to work
-      parameters = new Dictionary<string, string> {
+      parameters = new Dictionary<string, string?> {
         ["TestRunDirectory"] = Constants.DefaultResultsDirectory
       };
 

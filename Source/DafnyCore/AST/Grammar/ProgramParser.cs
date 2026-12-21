@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -196,13 +197,13 @@ public class ProgramParser {
 
   public static void MoveModuleContents(ModuleDefinition sourceModule, ModuleDefinition targetModule) {
     foreach (var declToMove in sourceModule.DefaultClasses.Concat(sourceModule.SourceDecls)) {
-      declToMove.EnclosingModuleDefinition = targetModule;
+      SetEnclosingModule(declToMove, targetModule);
       if (declToMove is LiteralModuleDecl literalModuleDecl) {
         literalModuleDecl.ModuleDef.EnclosingModule = targetModule;
       }
 
       if (declToMove is ClassLikeDecl { NonNullTypeDecl: { } nonNullTypeDecl }) {
-        nonNullTypeDecl.EnclosingModuleDefinition = targetModule;
+        SetEnclosingModule(nonNullTypeDecl, targetModule);
       }
 
       if (declToMove is DefaultClassDecl defaultClassDecl) {
@@ -213,6 +214,14 @@ public class ProgramParser {
       } else {
         targetModule.SourceDecls.Add(declToMove);
       }
+    }
+  }
+
+  private static void SetEnclosingModule(TopLevelDecl decl, ModuleDefinition module) {
+    decl.EnclosingModuleDefinition = module;
+    // A trait gets its self-synonym during resolution, after this move, with the module it has then.
+    if (decl is RevealableTypeDecl { SynonymInfo: { } synonymInfo }) {
+      synonymInfo.SelfSynonymDecl.EnclosingModuleDefinition = module;
     }
   }
 

@@ -25,6 +25,21 @@ public class JsonVerificationLoggerTest {
   }
 
   [Fact]
+  public async Task RunTimeIsTheSumOfTheVcRunTimes() {
+    await WithLogFile(async logFile => {
+      var logger = new JsonVerificationLogger(new ProofDependencyManager(), null!);
+      logger.Initialize(LogTo(logFile));
+
+      logger.LogScopeResults(new VerificationScopeResult(
+        new VerificationScope("M", Origin(1, 1)),
+        new List<VerificationTaskResult> { TaskResult(1, TimeSpan.FromSeconds(0.5)), TaskResult(2, TimeSpan.FromMinutes(1)) }));
+      await logger.Flush();
+
+      Assert.Equal("00:01:00.5000000", (string)Read(logFile)["verificationResults"]![0]!["runTime"]!);
+    });
+  }
+
+  [Fact]
   public async Task LegacyVcResultsAreOrderedByVcNum() {
     await WithLogFile(async logFile => {
       var logger = new LegacyJsonVerificationLogger(new ProofDependencyManager(), null!);
@@ -70,8 +85,8 @@ public class JsonVerificationLoggerTest {
     }
   }
 
-  private static Dictionary<string, string> LogTo(string logFile) {
-    return new Dictionary<string, string> { ["LogFileName"] = logFile };
+  private static Dictionary<string, string?> LogTo(string logFile) {
+    return new Dictionary<string, string?> { ["LogFileName"] = logFile };
   }
 
   private static Token Origin(int line, int col) {
@@ -83,17 +98,17 @@ public class JsonVerificationLoggerTest {
     return new DafnyConsolePrinter.ConsoleLogEntry(
       new DafnyConsolePrinter.ImplementationLogEntry(name, origin),
       new DafnyConsolePrinter.VerificationResultLogEntry(
-        VcOutcome.Correct, TimeSpan.Zero, 0, runResults.ToList(), new List<Counterexample>()));
+        VcOutcome.Correct, TimeSpan.Zero, runResults.ToList(), new List<Counterexample>()));
   }
 
-  private static VerificationRunResultPartialCopy RunResult(int vcNum) {
-    return new VerificationRunResultPartialCopy(vcNum, DateTime.UnixEpoch, TimeSpan.Zero,
+  private static VerificationRunResultPartialCopy RunResult(int vcNum, TimeSpan runTime = default) {
+    return new VerificationRunResultPartialCopy(vcNum, DateTime.UnixEpoch, runTime,
       SolverOutcome.Valid, new List<AssertCmdPartialCopy>(), new List<TrackedNodeComponent>(),
       new List<Axiom>(), 0);
   }
 
-  private static VerificationTaskResult TaskResult(int vcNum) {
-    return LegacyJsonVerificationLogger.VCResultLogEntryToPartialVerificationRunResult(RunResult(vcNum));
+  private static VerificationTaskResult TaskResult(int vcNum, TimeSpan runTime = default) {
+    return LegacyJsonVerificationLogger.VCResultLogEntryToPartialVerificationRunResult(RunResult(vcNum, runTime));
   }
 
   private static JsonNode Read(string logFile) {

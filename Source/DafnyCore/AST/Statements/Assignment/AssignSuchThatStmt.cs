@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -15,10 +16,16 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
   public override IEnumerable<INode> PreResolveChildren =>
     Lhss.Concat<Node>(new List<Node>() { Expr });
 
-  [FilledInDuringResolution] public List<BoundedPool> Bounds;  // null for a ghost statement
-  // invariant Bounds == null || Bounds.Count == BoundVars.Count;
+  [FilledInDuringResolution] public List<BoundedPool> Bounds;  // null for an assume statement; an entry is null for a variable that nothing bounds
+  // invariant Bounds == null || Bounds.Count == Lhss.Count;
   [FilledInDuringResolution] public List<IVariable> MissingBounds;  // remains "null" if bounds can be found
   // invariant Bounds == null || MissingBounds == null;
+  /// <summary>
+  /// Attributes and the triggers that the trigger generator selected, with their arguments in resolved form.
+  /// A refining module copies Attributes and resolves them again, which it could not do with these.
+  /// Null where the trigger generator did not visit the statement; the verifier then reads Attributes.
+  /// </summary>
+  [FilledInDuringResolution] public Attributes TriggerAttributes;
   public class WiggleWaggleBound : BoundedPool {
     public override PoolVirtues Virtues => PoolVirtues.Enumerable | PoolVirtues.IndependentOfAlloc | PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc;
     public override int Preference() => 1;
@@ -42,8 +49,9 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
     AssumeToken = cloner.AttributedTok(original.AssumeToken);
 
     if (cloner.CloneResolvedFields) {
-      Bounds = original.Bounds?.Select(bp => bp.Clone(cloner)).ToList();
+      Bounds = original.Bounds?.Select(bp => bp?.Clone(cloner)).ToList();
       MissingBounds = original.MissingBounds?.Select(v => cloner.CloneIVariable(v, true)).ToList();
+      TriggerAttributes = cloner.CloneAttributes(original.TriggerAttributes);
     }
   }
 

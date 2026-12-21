@@ -9,7 +9,6 @@ using OmniSharp.Extensions.JsonRpc.Client;
 using OmniSharp.Extensions.JsonRpc.Serialization;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
-using XunitAssertMessages;
 
 namespace DafnyDriver.Test;
 
@@ -22,7 +21,7 @@ public class ServerCommandTest {
     await process.StandardInput.WriteAsync(initializeMessage);
 
     var initializedResponseFirstLine = await process.StandardOutput.ReadLineAsync();
-    AssertM.False(string.IsNullOrEmpty(initializedResponseFirstLine), initializedResponseFirstLine);
+    Assert.False(string.IsNullOrEmpty(initializedResponseFirstLine), initializedResponseFirstLine);
     process.Kill();
     await process.WaitForExitAsync();
   }

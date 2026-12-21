@@ -10,10 +10,8 @@ public static class CheckOptimizedPackages {
   public static Command GetCommand() {
     var result = new Command("check-optimized-packages", "Fail if an assembly in the lib folder of a NuGet package was compiled without optimizations");
     var packagesArgument = new Argument<FileInfo[]>("packages") { Arity = ArgumentArity.OneOrMore };
-    result.AddArgument(packagesArgument);
-    result.SetHandler(context => {
-      context.ExitCode = Check(context.ParseResult.GetValueForArgument(packagesArgument));
-    });
+    result.Add(packagesArgument);
+    result.SetAction(parseResult => Check(parseResult.GetValue(packagesArgument)!));
     return result;
   }
 

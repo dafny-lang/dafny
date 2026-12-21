@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -233,8 +234,9 @@ public partial class BoogieGenerator {
               }
             }
 
-            GenerateAndCheckGuesses(s.Origin, bvars, s.Bounds, Substitute(s.Expr, null, substMap), SubstituteAttributes(s.Attributes, substMap),
-              Attributes.Contains(s.Attributes, "_noAutoTriggerFound"), builder, etran);
+            var triggerAttributes = s.TriggerAttributes ?? s.Attributes;
+            GenerateAndCheckGuesses(s.Origin, bvars, s.Bounds, Substitute(s.Expr, null, substMap), SubstituteAttributes(triggerAttributes, substMap),
+              Attributes.Contains(triggerAttributes, "_noAutoTriggerFound"), builder, etran);
           }
 
           // Mark off the simple variables as having definitely been assigned AND THEN havoc their values. By doing them
@@ -284,7 +286,6 @@ public partial class BoogieGenerator {
           var localSurrogates = fields.ConvertAll(f =>
             new Bpl.LocalVariable(f.Origin, new TypedIdent(f.Origin, SurrogateName(f), TrType(f.Type))));
           locals.AddRange(localSurrogates);
-          var beforeTrackers = DefiniteAssignmentTrackers;
           fields.ForEach(f =>
             AddDefiniteAssignmentTrackerSurrogate(f, cl, locals, codeContext is Constructor && codeContext.IsGhost));
 
@@ -297,7 +298,7 @@ public partial class BoogieGenerator {
           // The "new;" translates into an allocation of "this"
           AddComment(builder, blockStmt1, "new;");
           fields.ForEach(f => CheckDefiniteAssignmentSurrogate(s.SeparatorTok ?? s.EndToken, f, true, builder));
-          DefiniteAssignmentTrackers = beforeTrackers;
+          DefiniteAssignmentTrackers = DefiniteAssignmentTrackers.RemoveRange(fields.ConvertAll(SurrogateName));
           var th = new ThisExpr(cl);
           var bplThis = (Bpl.IdentifierExpr)etran.TrExpr(th);
           SelectAllocateObject(tok, bplThis, th.Type, false, builder, etran);
@@ -351,8 +352,7 @@ public partial class BoogieGenerator {
           AddComment(builder, modifyStmt, "modify statement");
           var s = modifyStmt;
           // check well-formedness of the modifies clauses
-          var wfOptions = new WFOptions();
-          CheckFrameWellFormed(wfOptions, s.Mod.Expressions, locals, builder, etran);
+          CheckFrameWellFormed(StatementWFOptions(etran), s.Mod.Expressions, locals, builder, etran);
           // check that the modifies is a subset
           var desc = new ModifyFrameSubset("modify statement", s.Mod.Expressions, GetContextModifiesFrames());
           CheckFrameSubset(s.Origin, s.Mod.Expressions, null, null, etran, etran.ModifiesFrame(s.Origin), builder, desc,
@@ -909,6 +909,15 @@ public partial class BoogieGenerator {
     }
   }
 
+  /// <summary>
+  /// The options for checking the well-formedness of an expression in a statement, with reads checks exactly when
+  /// "etran" has a reads frame. A method has one only with --reads-clauses-on-methods and a reads clause other than *,
+  /// so that existing code pays nothing for the checks. Functions (unless they read **), constants and subset-type
+  /// constraints have one regardless of the flag, so the statements in their proofs are reads-checked too.
+  /// </summary>
+  public WFOptions StatementWFOptions(ExpressionTranslator etran, Bpl.QKeyValue kv = null) =>
+    new WFOptions(kv).WithReadsChecks(etran.readsFrame != null);
+
   public void TrStmt_CheckWellformed(Expression expr, BoogieStmtListBuilder builder, Variables locals,
     ExpressionTranslator etran, bool subsumption, bool lValueContext = false, AddResultCommands addResultCommands = null) {
     Contract.Requires(expr != null);
@@ -927,12 +936,7 @@ public partial class BoogieGenerator {
       ];
       kv = new Bpl.QKeyValue(expr.Origin, "subsumption", args, null);
     }
-    var options = new WFOptions(kv);
-    // Only do reads checks if reads clauses on methods are enabled and the reads clause is not *.
-    // The latter is important to avoid any extra verification cost for backwards compatibility.
-    if (etran.readsFrame != null) {
-      options = options.WithReadsChecks(true);
-    }
+    var options = StatementWFOptions(etran, kv);
     if (lValueContext) {
       options = options.WithLValueContext(true);
     }

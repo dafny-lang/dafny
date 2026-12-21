@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -30,13 +31,13 @@ public class JavaBackend : ExecutableBackend {
   public override bool SupportsInMemoryCompilation => false;
   public override bool TextualTargetIsExecutable => false;
 
-  public static readonly Option<bool> LegacyDataConstructors = new("--legacy-data-constructors",
-    @"
+  public static readonly Option<bool> LegacyDataConstructors = new("--legacy-data-constructors") {
+    Description = @"
 Generate unsafe, deprecated data constructor methods that do not take type descriptors, 
-for backwards compatibility with Java code generated with Dafny versions earlier than 4.3.".TrimStart()) {
-    IsHidden = true
+for backwards compatibility with Java code generated with Dafny versions earlier than 4.3.".TrimStart(),
+    Hidden = true
   };
-  static JavaBackend() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyUi(LegacyDataConstructors, DafnyOptions.ParseBoolean, "Compilation options", legacyName: "legacyDataConstructors", defaultValue: false);
     OptionRegistry.RegisterOption(LegacyDataConstructors, OptionScope.Cli);
   }

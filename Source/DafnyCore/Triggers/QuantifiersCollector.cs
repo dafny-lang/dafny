@@ -1,5 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System.Collections.Generic;
 using System.Linq;
@@ -112,8 +113,7 @@ namespace Microsoft.Dafny.Triggers {
 
         ActionsOnSelectedTriggers.Add(() => {
           var substituteFrom = new Substituter(null, substBoundVarToLocal, new Dictionary<TypeParameter, Type>());
-          var updatedAttributes = substituteFrom.SubstAttributes(existsExpr.Attributes);
-          assignSuchThatStmt.Attributes = updatedAttributes;
+          assignSuchThatStmt.TriggerAttributes = substituteFrom.SubstAttributes(existsExpr.Attributes);
         });
 
         VisitOneExpr(existsExpr, ref st);

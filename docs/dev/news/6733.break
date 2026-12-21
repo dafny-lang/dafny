@@ -1,0 +1,1 @@
+DafnyCore drops `RunStaticConstructor` from `ParseErrors`, `ResolutionErrors` and `GeneratorErrors`. Calls to it can be removed: the error explanations are registered before `ErrorRegistry` is first read.

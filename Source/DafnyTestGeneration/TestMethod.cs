@@ -1,9 +1,9 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.Boogie;
@@ -17,8 +17,6 @@ namespace DafnyTestGeneration {
   /// <summary> Allows converting a counterexample to a test method </summary>
   public class TestMethod {
 
-    private static int nextId; // next unique id to be assigned
-
     // list of values to mock together with their types
     // maps a variable that is mocked to its unique id
     private readonly Dictionary<PartialValue, string> mockedVarId = new();
@@ -26,7 +24,7 @@ namespace DafnyTestGeneration {
     public readonly List<(string id, Type type, string value)> ValueCreation = [];
     // next id to assign to a variable with given name:
     private Dictionary<string, int> nameToNextId = new();
-    private readonly int id = nextId++;
+    private readonly int id;
     public readonly DafnyInfo DafnyInfo;
     // name of the method for which the counterexample is generated
     public readonly string MethodName;
@@ -52,6 +50,7 @@ namespace DafnyTestGeneration {
     public TestMethod(DafnyInfo dafnyInfo, string log, Modifications cache) {
       DafnyInfo = dafnyInfo;
       this.cache = cache;
+      id = cache.NextTestMethodId();
       var typeNames = ExtractPrintedInfo(log, "Types | ");
       var argumentNames = ExtractPrintedInfo(log, "Impl | ");
       dafnyModel = DafnyModel.ExtractModel(dafnyInfo.Options, log);
@@ -161,7 +160,7 @@ namespace DafnyTestGeneration {
           continue; // this means that this parameter is a type variable
         }
         parameterIndex++;
-        Type type;
+        Type? type;
         if (parameterIndex >= 0) {
           type = Utils.UseFullName(
             DafnyInfo.GetFormalsTypes(MethodName)[parameterIndex]);
@@ -221,11 +220,12 @@ namespace DafnyTestGeneration {
     /// Try to reduce the type from a synonym down to superset type until
     /// a certain condition is met
     /// </summary>
-    private Type GetBasicType(Type start, Func<Type, bool> stopCondition) {
+    [return: NotNullIfNotNull(nameof(start))]
+    private Type? GetBasicType(Type? start, Func<Type?, bool> stopCondition) {
       if (!stopCondition(start) &&
-             DafnyInfo.GetSupersetType(start) != null) {
+             DafnyInfo.GetSupersetType(start) is { } supersetType) {
         return GetBasicType(
-          DafnyInfo.GetSupersetType(start),
+          supersetType,
           stopCondition);
       }
       return start;
@@ -235,7 +235,7 @@ namespace DafnyTestGeneration {
     /// Extract the value of a variable. This can have side-effects on
     /// assignments, reservedValues, reservedValuesMap, and objectsToMock.
     /// </summary>
-    private string ExtractVariable(PartialValue variable, Type/*?*/ asType) {
+    private string ExtractVariable(PartialValue variable, Type? asType) {
       if (variable == null) {
         if (asType != null) {
           return GetDefaultValue(asType);
@@ -284,10 +284,10 @@ namespace DafnyTestGeneration {
             var element = variable?[i];
             if (element == null) {
               getDefaultValueParams = [];
-              elements.Add(GetDefaultValue(seqType.Arg, asBasicSeqType?.TypeArgs?.FirstOrDefault((Type/*?*/)null)));
+              elements.Add(GetDefaultValue(seqType.Arg, asBasicSeqType?.TypeArgs?.FirstOrDefault((Type?)null)));
               continue;
             }
-            elements.Add(ExtractVariable(element, asBasicSeqType?.TypeArgs?.FirstOrDefault((Type/*?*/)null)));
+            elements.Add(ExtractVariable(element, asBasicSeqType?.TypeArgs?.FirstOrDefault((Type?)null)));
           }
 
           //
@@ -307,20 +307,20 @@ namespace DafnyTestGeneration {
             return string.Join("+", chunkStrs);
           }
 
-          if (seqType.Arg is CharType || asBasicSeqType?.TypeArgs?.FirstOrDefault((Type/*?*/)null) is CharType) {
+          if (seqType.Arg is CharType || asBasicSeqType?.TypeArgs?.FirstOrDefault((Type?)null) is CharType) {
             return $"\"{string.Join("", elements.SelectMany(c => c[1..^1]))}\"";
           }
           return AddValue(asType ?? variableType, $"[{string.Join(", ", elements)}]");
         case SetType:
           var asBasicSetType = GetBasicType(asType, type => type is SetType) as SetType;
           foreach (var element in variable.SetElements()) {
-            elements.Add(ExtractVariable(element, asBasicSetType?.TypeArgs?.FirstOrDefault((Type/*?*/)null)));
+            elements.Add(ExtractVariable(element, asBasicSetType?.TypeArgs?.FirstOrDefault((Type?)null)));
           }
           return AddValue(asType ?? variableType, $"{{{string.Join(", ", elements)}}}");
         case MapType:
           var asBasicMapType = GetBasicType(asType, type => type is MapType) as MapType;
           List<string> mappingStrings = [];
-          foreach (var mapping in variable?.Mappings()) {
+          foreach (var mapping in variable.Mappings()) {
             var asTypeTypeArgs =
               asBasicMapType?.TypeArgs?.Count == 2 ? asBasicMapType.TypeArgs : null;
             mappingStrings.Add($"{ExtractVariable(mapping.Key, asTypeTypeArgs?[0])} := {ExtractVariable(mapping.Value, asTypeTypeArgs?[1])}");
@@ -357,7 +357,8 @@ namespace DafnyTestGeneration {
             getDefaultValueParams = [];
             return GetDefaultValue(userDefinedType, asType);
           }
-          var ctor = DafnyInfo.Datatypes[basicType.Name].Ctors.FirstOrDefault(ctor => ctor.Name == variable.DatatypeConstructorName(), null);
+          var datatype = DafnyInfo.Datatypes[basicType.Name];
+          var ctor = datatype.Ctors.FirstOrDefault(ctor => ctor.Name == variable.DatatypeConstructorName());
           if (ctor == null) {
             errorMessages.Add($"// Failed: Cannot find constructor {variable.DatatypeConstructorName()} for datatype {basicType}");
             return basicType.ToString();
@@ -380,7 +381,7 @@ namespace DafnyTestGeneration {
 
             var destructorType = Utils.CopyWithReplacements(
               Utils.UseFullName(ctor.Destructors[i].Type),
-              ctor.EnclosingDatatype.TypeArgs.ConvertAll(arg => arg.Name), basicType.TypeArgs);
+              datatype.TypeArgs.ConvertAll(arg => arg.Name), basicType.TypeArgs);
             if (ctor.Destructors[i].Name.StartsWith("#")) {
               fields.Add(ExtractVariable(variable.Fields()[fieldName], destructorType));
             } else {
@@ -402,7 +403,7 @@ namespace DafnyTestGeneration {
       return "null";
     }
 
-    private string GetClassTypeInstance(UserDefinedType type, Type/*?*/ asType, PartialValue/*?*/ variable) {
+    private string GetClassTypeInstance(UserDefinedType type, Type? asType, PartialValue? variable) {
       var asBasicType = GetBasicType(asType, _ => false);
       if ((asBasicType != null) && (asBasicType is not UserDefinedType)) {
         return GetDefaultValue(asType, asType);
@@ -461,7 +462,7 @@ namespace DafnyTestGeneration {
       return varId;
     }
 
-    private string GetFieldValue((string name, Type type, bool mutable, string/*?*/ defValue) field, PartialValue/*?*/ variable) {
+    private string GetFieldValue((string name, Type type, bool mutable, string? defValue) field, PartialValue? variable) {
       if (field.defValue != null) {
         return field.defValue;
       }
@@ -469,16 +470,16 @@ namespace DafnyTestGeneration {
         return ExtractVariable(variable.Fields()[field.name], field.type);
       }
 
-      var previouslyCreated = ValueCreation.FirstOrDefault(obj =>
+      var previouslyCreated = ValueCreation.Where(obj =>
         DafnyModelTypeUtils.GetNonNullable(obj.type).ToString() ==
-        DafnyModelTypeUtils.GetNonNullable(field.type).ToString(), (null, null, null)).id;
+        DafnyModelTypeUtils.GetNonNullable(field.type).ToString()).Select(obj => obj.id).FirstOrDefault();
       if (previouslyCreated != null) {
         return previouslyCreated;
       }
       return GetDefaultValue(field.type, field.type);
     }
 
-    private static string GetPrimitiveAsType(string value, Type type, Type/*?*/ asType) {
+    private static string GetPrimitiveAsType(string value, Type? type, Type? asType) {
       if ((type is null) || (asType is null) || value is "[]" or "{}" or "map[]") {
         return value;
       }
@@ -499,15 +500,15 @@ namespace DafnyTestGeneration {
     /// An unspecified value is such a value for which a model does reserve
     /// an element (e.g. T@U!val!25).
     /// </summary>
-    private string GetDefaultValue(Type type, Type/*?*/ asType = null) {
+    private string GetDefaultValue(Type? type, Type? asType = null) {
       if (type == null) {
         errorMessages.Add("// Failed - cannot determine type");
         return "";
       }
       type = GetBasicType(type, type => DafnyInfo.GetSupersetType(type) == null);
       type = DafnyModelTypeUtils.ReplaceTypeVariables(type, defaultType);
-      if ((asType != null) && (DafnyInfo.GetWitnessForType(asType) != null)) {
-        return DafnyInfo.GetWitnessForType(asType);
+      if ((asType != null) && (DafnyInfo.GetWitnessForType(asType) is { } witness)) {
+        return witness;
       }
       switch (type) {
         case IntType:
@@ -546,16 +547,17 @@ namespace DafnyTestGeneration {
             return datatypeType.Name + ".UNKNOWN";
           }
           getDefaultValueParams.Add(datatypeType.ToString());
-          var ctor = DafnyInfo.Datatypes[datatypeType.Name].Ctors.MinBy(ctor => ctor.Destructors.Count);
+          var datatype = DafnyInfo.Datatypes[datatypeType.Name];
+          var ctor = datatype.Ctors.MinBy(ctor => ctor.Destructors.Count)!;
           if (ctor.Destructors.Count == 0) {
             value = datatypeType + "." + ctor.Name;
           } else {
             var assignments = ctor.Destructors.Select(destructor =>
               (destructor.Name.StartsWith("#") ? "" : destructor.Name + ":=") + GetDefaultValue(
                 Utils.CopyWithReplacements(Utils.UseFullName(destructor.Type),
-                    ctor.EnclosingDatatype.TypeArgs.ConvertAll(arg => arg.Name), datatypeType.TypeArgs),
+                    datatype.TypeArgs.ConvertAll(arg => arg.Name), datatypeType.TypeArgs),
                 Utils.CopyWithReplacements(Utils.UseFullName(destructor.Type),
-                  ctor.EnclosingDatatype.TypeArgs.ConvertAll(arg => arg.Name), datatypeType.TypeArgs)));
+                  datatype.TypeArgs.ConvertAll(arg => arg.Name), datatypeType.TypeArgs)));
             value = datatypeType + "." + ctor.Name + "(" +
                    string.Join(",", assignments) + ")";
           }
@@ -708,7 +710,7 @@ namespace DafnyTestGeneration {
       return hashCode;
     }
 
-    public override bool Equals(object/*?*/ obj) {
+    public override bool Equals(object? obj) {
       if (obj is not TestMethod other) {
         return false;
       }

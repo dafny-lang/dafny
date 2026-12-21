@@ -15,9 +15,10 @@ namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
   /// </remarks>
   public class DafnyLangSymbolResolver : ISymbolResolver {
 
-    public static readonly Option<bool> UseCaching = new("--use-caching", () => true,
-      "Use caching to speed up analysis done by the Dafny IDE after each text edit.") {
-      IsHidden = true
+    public static readonly Option<bool> UseCaching = new("--use-caching") {
+      Description = "Use caching to speed up analysis done by the Dafny IDE after each text edit.",
+      DefaultValueFactory = _ => true,
+      Hidden = true
     };
 
     private readonly ILogger logger;

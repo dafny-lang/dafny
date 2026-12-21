@@ -1,5 +1,3 @@
-#nullable enable
-
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -38,7 +36,7 @@ public class OptionRegistry {
   public static IEnumerable<Option> GlobalOptions {
     get {
       Registrations.Ensure();
-      return GlobalOptionChecks.Keys.OrderBy(o => o.Name);
+      return GlobalOptionChecks.Keys.OrderBy(o => o.NameWithoutDashes());
     }
   }
 
@@ -48,7 +46,7 @@ public class OptionRegistry {
 
   private static IEnumerable<Option> OptionsIn(OptionScope scope) {
     Registrations.Ensure();
-    return OptionScopes.Where(kv => kv.Value == scope).Select(kv => kv.Key).OrderBy(o => o.Name);
+    return OptionScopes.Where(kv => kv.Value == scope).Select(kv => kv.Key).OrderBy(o => o.NameWithoutDashes());
   }
 
   public static GlobalOptionCheck? GlobalCheck(Option option) {
@@ -61,11 +59,23 @@ public class OptionRegistry {
       throw new ArgumentException("Please call RegisterGlobalOption instead");
     }
 
+    AllowRepetition(option);
     OptionScopes[option] = scope;
   }
   public static void RegisterGlobalOption(Option option, GlobalOptionCheck check) {
+    AllowRepetition(option);
     OptionScopes[option] = OptionScope.Global;
     GlobalOptionChecks[option] = check;
+  }
+
+  /// <summary>
+  /// For an option that takes one value, AllowMultipleArgumentsPerToken only lets it be given more than once.
+  /// Registration sets it, so whatever parses options calls Registrations.Ensure first.
+  /// </summary>
+  private static void AllowRepetition(Option option) {
+    if (option.Arity.MaximumNumberOfValues == 1) {
+      option.AllowMultipleArgumentsPerToken = true;
+    }
   }
 }
 

@@ -1,0 +1,1 @@
+DafnyServer no longer stops when a task, its `args`, one of its args or its `source` is `null`: it reports `Deserialization failed` and reads the next command.
