@@ -76,7 +76,7 @@ namespace Microsoft.Dafny {
       /// </summary>
       ExpressionTranslator(BoogieGenerator boogieGenerator, PredefinedDecls predef, Boogie.Expr heap, string thisVar,
         Function applyLimitedCurrentFunction, FuelSetting layerInterCluster, FuelSetting layerIntraCluster, IFrameScope scope,
-        string readsFrame, string modifiesFrame, bool stripLits) {
+        string readsFrame, string modifiesFrame, bool stripLits, CanCallOptions selfCallAllowance) {
 
         Contract.Requires(boogieGenerator != null);
         Contract.Requires(predef != null);
@@ -100,6 +100,7 @@ namespace Microsoft.Dafny {
         this.readsFrame = readsFrame;
         this.modifiesFrame = modifiesFrame;
         this.stripLits = stripLits;
+        this.selfCallAllowance = selfCallAllowance;
         this.options = boogieGenerator.options;
       }
 
@@ -134,26 +135,44 @@ namespace Microsoft.Dafny {
       public ExpressionTranslator(BoogieGenerator boogieGenerator, PredefinedDecls predef, Boogie.Expr heap, IFrameScope scope, string thisVar)
         : this(boogieGenerator, predef, heap, thisVar, null, new FuelSetting(boogieGenerator, 1), null,
           scope,
-          scope is Function { ReadsDoubleStar: true } ? null : "$_ReadsFrame", "$_ModifiesFrame", false) {
+          scope is Function { ReadsDoubleStar: true } ? null : "$_ReadsFrame", "$_ModifiesFrame", false, null) {
         Contract.Requires(boogieGenerator != null);
         Contract.Requires(predef != null);
         Contract.Requires(thisVar != null);
       }
 
       public ExpressionTranslator(ExpressionTranslator etran, Boogie.Expr heap)
-        : this(etran.BoogieGenerator, etran.Predef, heap, etran.This, etran.applyLimited_CurrentFunction, etran.layerInterCluster, etran.layerIntraCluster, etran.scope, etran.readsFrame, etran.modifiesFrame, etran.stripLits) {
+        : this(etran.BoogieGenerator, etran.Predef, heap, etran.This, etran.applyLimited_CurrentFunction, etran.layerInterCluster, etran.layerIntraCluster, etran.scope, etran.readsFrame, etran.modifiesFrame, etran.stripLits, etran.selfCallAllowance) {
         Contract.Requires(etran != null);
       }
 
       public ExpressionTranslator WithReadsFrame(string newReadsFrame, IFrameScope frameScope) {
-        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, frameScope, newReadsFrame, modifiesFrame, stripLits);
+        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, frameScope, newReadsFrame, modifiesFrame, stripLits, selfCallAllowance);
       }
       public ExpressionTranslator WithReadsFrame(string newReadsFrame) {
-        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, newReadsFrame, modifiesFrame, stripLits);
+        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, newReadsFrame, modifiesFrame, stripLits, selfCallAllowance);
       }
 
       public ExpressionTranslator WithModifiesFrame(string newModifiesFrame) {
-        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, newModifiesFrame, stripLits);
+        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, newModifiesFrame, stripLits, selfCallAllowance);
+      }
+
+      // The options CanCallAssumption uses when its caller passes none. While translating a function's own
+      // specification, this is the function's self-call allowance, so that no CanCall assumed there triggers the
+      // consequence axiom and thereby the postconditions being checked.
+      CanCallOptions selfCallAllowance;
+
+      public ExpressionTranslator WithSelfCallAllowance(Function f, bool alsoForOverride = false) {
+        var et = CloneExpressionTranslator(this, BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, readsFrame, modifiesFrame, stripLits);
+        et.SetSelfCallAllowance(new CanCallOptions(false, f, alsoForOverride));
+        return et;
+      }
+
+      void SetSelfCallAllowance(CanCallOptions allowance) {
+        selfCallAllowance = allowance;
+        if (oldEtran != null) {
+          oldEtran.selfCallAllowance = allowance;
+        }
       }
 
       internal IOrigin GetToken(Expression expression) {
@@ -166,7 +185,7 @@ namespace Microsoft.Dafny {
           Contract.Ensures(Contract.Result<ExpressionTranslator>() != null);
 
           if (oldEtran == null) {
-            oldEtran = new ExpressionTranslator(BoogieGenerator, Predef, new Boogie.OldExpr(HeapExpr.tok, HeapExpr), This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, modifiesFrame, stripLits);
+            oldEtran = new ExpressionTranslator(BoogieGenerator, Predef, new Boogie.OldExpr(HeapExpr.tok, HeapExpr), This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, modifiesFrame, stripLits, selfCallAllowance);
             oldEtran.oldEtran = oldEtran;
           }
           return oldEtran;
@@ -184,7 +203,15 @@ namespace Microsoft.Dafny {
 
       public ExpressionTranslator WithHeapVariable(string heapVariableName) {
         var heapAt = new Boogie.IdentifierExpr(Token.NoToken, heapVariableName, Predef.HeapType);
-        return new ExpressionTranslator(BoogieGenerator, Predef, heapAt, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, modifiesFrame, stripLits);
+        return new ExpressionTranslator(BoogieGenerator, Predef, heapAt, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, modifiesFrame, stripLits, selfCallAllowance);
+      }
+
+      ExpressionTranslator WithLambdaHeap(Boogie.Expr heap, CanCallOptions allowance) {
+        var et = HeapExpr == null
+          ? new ExpressionTranslator(this, heap)
+          : new ExpressionTranslator(BoogieGenerator, Predef, heap, Old.HeapExpr, scope);
+        et.SetSelfCallAllowance(allowance);
+        return et;
       }
 
       public bool UsesOldHeap {
@@ -247,9 +274,9 @@ namespace Microsoft.Dafny {
       private static ExpressionTranslator CloneExpressionTranslator(ExpressionTranslator orig,
         BoogieGenerator boogieGenerator, PredefinedDecls predef, Boogie.Expr heap, string thisVar,
         Function applyLimited_CurrentFunction, FuelSetting layerInterCluster, FuelSetting layerIntraCluster, string readsFrame, string modifiesFrame, bool stripLits) {
-        var et = new ExpressionTranslator(boogieGenerator, predef, heap, thisVar, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, orig.scope, readsFrame, modifiesFrame, stripLits);
+        var et = new ExpressionTranslator(boogieGenerator, predef, heap, thisVar, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, orig.scope, readsFrame, modifiesFrame, stripLits, orig.selfCallAllowance);
         if (orig.oldEtran != null) {
-          var etOld = new ExpressionTranslator(boogieGenerator, predef, orig.Old.HeapExpr, thisVar, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, orig.scope, readsFrame, modifiesFrame, stripLits);
+          var etOld = new ExpressionTranslator(boogieGenerator, predef, orig.Old.HeapExpr, thisVar, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, orig.scope, readsFrame, modifiesFrame, stripLits, orig.selfCallAllowance);
           etOld.oldEtran = etOld;
           et.oldEtran = etOld;
         }
@@ -1354,9 +1381,9 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
           return new KeyValuePair<IVariable, Expression>(bv, new BoogieWrapper(unboxy, bv.Type));
         }).ToDictionary(x => x.Key, x => x.Value);
         var su = new Substituter(null, subst, new Dictionary<TypeParameter, Type>());
-        var et = this.HeapExpr != null
-          ? new ExpressionTranslator(this.BoogieGenerator, this.Predef, heap, this.Old.HeapExpr, this.scope)
-          : new ExpressionTranslator(this, heap);
+        // Without the self-call allowance, so that the lambda denotes the same handle in a function's own
+        // specification as in the axioms translated from it.
+        var et = WithLambdaHeap(heap, null);
         var lvars = new List<Boogie.Variable>();
         var ly = BplBoundVar(varNameGen.FreshId("#ly#"), Predef.LayerType, lvars);
         et = et.WithLayer(ly);
@@ -1747,6 +1774,7 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
         Contract.Requires(this != null);
         Contract.Requires(BoogieGenerator.Predef != null);
         Contract.Ensures(Contract.Result<Boogie.Expr>() != null);
+        cco ??= selfCallAllowance;
 
         if (expr is LiteralExpr or ThisExpr or IdentifierExpr or WildcardExpr or DoubleWildcardExpr or BoogieWrapper) {
           return Boogie.Expr.True;
@@ -1907,9 +1935,7 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
           var varNameGen = BoogieGenerator.CurrentIdGenerator.NestedFreshIdGenerator("$l#");
 
           Boogie.Expr heap; var hVar = BplBoundVar(varNameGen.FreshId("#heap#"), BoogieGenerator.Predef.HeapType, out heap);
-          var et = this.HeapExpr != null
-            ? new ExpressionTranslator(this.BoogieGenerator, this.Predef, heap, this.Old.HeapExpr, this.scope)
-            : new ExpressionTranslator(this, heap);
+          var et = WithLambdaHeap(heap, selfCallAllowance);
 
           Dictionary<IVariable, Expression> subst = new Dictionary<IVariable, Expression>();
           foreach (var bv in e.BoundVars) {
