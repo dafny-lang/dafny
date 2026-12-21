@@ -1102,6 +1102,7 @@ namespace Microsoft.Dafny {
       List<Bpl.Variable> implInParams, Bpl.Variable/*?*/ resultVariable) {
       Contract.Requires(f.Ins.Count <= implInParams.Count);
 
+      etran = etran.WithSelfCallAllowance(f, alsoForOverride: true);
       var cco = new CanCallOptions(true, f);
       //generating class post-conditions
       foreach (var en in ConjunctsOf(f.Ens)) {
@@ -1233,6 +1234,7 @@ namespace Microsoft.Dafny {
       Contract.Requires(builder != null);
       Contract.Requires(etran != null);
       Contract.Requires(substMap != null);
+      etran = etran.WithSelfCallAllowance(f, alsoForOverride: true);
       //generating trait pre-conditions with class variables
       var cco = new CanCallOptions(true, f, true);
       FunctionCallSubstituter sub = new FunctionCallSubstituter(substMap, typeMap,

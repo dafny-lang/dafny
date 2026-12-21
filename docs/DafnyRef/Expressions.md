@@ -1864,6 +1864,9 @@ assigned(x)
 For any variable, constant, out-parameter, or object field `x`,
 the expression `assigned(x)` evaluates to `true` in a state
 if `x` is definitely assigned in that state.
+So `assigned(x)` always holds if `x` is an in-parameter, a bound variable, or a variable
+initialized at its declaration. With `--relax-definite-assignment`, it also holds for a variable
+of an auto-initializable type (or, if it is ghost, of a nonempty type) before it is assigned.
 
 See [Section 12.6](#sec-definite-assignment) for more details on definite assignment.
 
