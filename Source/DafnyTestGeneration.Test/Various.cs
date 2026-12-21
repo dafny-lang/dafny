@@ -56,6 +56,58 @@ module M {
 
     [Theory]
     [MemberData(nameof(OptionSettings))]
+    public async Task OpaqueFunctionAndConstant(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  opaque function F(x: int): int { x + 1 }
+  const {:opaque} {:verify false} N: int := 10 // {:opaque} must go even when another attribute follows it
+  lemma L() ensures F(0) == 1 { reveal_F(); } // reveal_F() resolves only while F is opaque
+  method {:testEntry} CallsF(x: int) returns (r: int) {
+    if F(x) > 10 {
+      r := 1;
+    } else {
+      r := 2;
+    }
+  }
+  method {:testEntry} ReadsN(x: int) returns (r: int) {
+    if x + 1 > N {
+      r := 1;
+    } else {
+      r := 2;
+    }
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      foreach (var name in new[] { "M.CallsF", "M.ReadsN" }) {
+        var inputs = methods.Where(m => m.MethodName == name).Select(m => int.Parse(m.ArgValues.Single())).ToList();
+        Assert.Contains(inputs, x => x + 1 > 10);
+        Assert.Contains(inputs, x => x + 1 <= 10);
+      }
+    }
+
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
+    public async Task FunctionWithAtAttribute(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  @IsolateAssertions
+  function F(x: int): int { x + 1 }
+  method {:testEntry} m(x: int) returns (r: int) {
+    r := F(x);
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.NotEmpty(methods);
+    }
+
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
     public async Task Inlining(List<Action<DafnyOptions>> optionSettings) {
       var source = @"
 module M {
