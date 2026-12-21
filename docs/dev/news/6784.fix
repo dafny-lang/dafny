@@ -1,0 +1,1 @@
+The verifier now checks that every line of a `calc` is well-formed. In a calculation that concludes with `<==`, such as one that ends in `true`, it could skip some lines, often the first, and thus prove `false`. An `==` or `<==>` step above a `<==` step now checks the line above it, so its hint helps that line instead of the one below
