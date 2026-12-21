@@ -22,6 +22,7 @@ namespace Microsoft.Dafny {
         if (!expr.Exact) {
           // CanCall[[ var b0,b1 :| RHS(b0,b1,g); Body(b0,b1,g,h) ]] =
           //   $let$canCall(g) &&
+          //   CanCall[[ RHS($let$b0(g), $let$b1(g), g) ]] &&
           //   CanCall[[ Body($let$b0(g), $let$b1(g), h) ]]
           LetDesugaring(expr);  // call LetDesugaring to prepare the desugaring and populate letSuchThatExprInfo with something for e
           var info = BoogieGenerator.letSuchThatExprInfo[expr];
@@ -35,9 +36,10 @@ namespace Microsoft.Dafny {
             call.Type = bv.Type;
             substMap.Add(bv, call);
           }
-          var p = Substitute(expr.Body, null, substMap);
-          var cc = BplAnd(canCall, CanCallAssumption(p, cco));
-          return cc;
+          var rhs = Substitute(expr.RHSs[0], null, substMap);
+          var body = Substitute(expr.Body, null, substMap);
+          // Without cco, the RHS's CanCall keeps its $IsA# facts; the self-call allowance comes from the translator.
+          return BplAnd(canCall, BplAnd(CanCallAssumption(rhs), CanCallAssumption(body, cco)));
         } else {
           // CanCall[[ var b := RHS(g); Body(b,g,h) ]] =
           //   CanCall[[ RHS(g) ]] &&
@@ -275,8 +277,7 @@ namespace Microsoft.Dafny {
 
         var canCall = FunctionCall(e.Origin, info.CanCallFunctionName(), Bpl.Type.Bool, gExprs);
         var p = Substitute(e.RHSs[0], receiverReplacement, substMap);
-        var canCallBody = etranCC.CanCallAssumption(p);
-        Bpl.Expr ax = BplImp(canCall, BplAnd(antecedent, BplAnd(canCallBody, etranCC.TrExpr(p))));
+        Bpl.Expr ax = BplImp(canCall, BplAnd(antecedent, etranCC.TrExpr(p)));
         ax = BplForall(gg, tr, ax);
         BoogieGenerator.AddOtherDefinition(canCallFunction, new Bpl.Axiom(e.Origin, ax));
       }

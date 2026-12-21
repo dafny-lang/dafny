@@ -231,6 +231,7 @@ module Std.ZonedDateTime {
   function {:extern "DateTimeImpl.__default", "FromEpochTimeMilliseconds"} {:axiom} FromEpochTimeMillisecondsFunc(epochMillis: int, offsetMinutes: int16): seq<int32>
     ensures |FromEpochTimeMillisecondsFunc(epochMillis, offsetMinutes)| == 7
     ensures var components := FromEpochTimeMillisecondsFunc(epochMillis, offsetMinutes);
+            LDT.IsValidComponentRange(components) &&
             DTUtils.IsValidDateTime(components[0],
                                     components[1] as uint8,
                                     components[2] as uint8,
