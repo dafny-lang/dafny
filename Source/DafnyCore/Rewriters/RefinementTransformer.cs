@@ -141,7 +141,7 @@ namespace Microsoft.Dafny {
 
     internal override void PreResolve(ModuleDefinition m) {
 
-      if (m.Implements?.Target.Decl == null) {
+      if (m.Implements?.Target.Def == null) {
         // do this also for non-refining modules
         CheckSuperfluousRefiningMarks(m.TopLevelDecls, []);
         AddDefaultBaseTypeToUnresolvedNewtypes(m.TopLevelDecls);

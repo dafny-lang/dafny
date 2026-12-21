@@ -196,3 +196,10 @@ module FacadeOfModuleWithMatchAndErroneousImport {
     import T : Template
   }
 }
+
+module RefinementOfFailedImport {
+  module A {}
+  import X = A`E  // error: no export set E
+  module B refines X {}  // this once caused crash
+  module C replaces X {}  // this once caused crash
+}
