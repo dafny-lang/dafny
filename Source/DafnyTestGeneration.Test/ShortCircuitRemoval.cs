@@ -34,8 +34,7 @@ public class ShortCircuitRemoval : Setup {
     Assert.Equal(RemoveShortCircuitingRewriter.TmpVarPrefix, "#tmp");
     var options = GetDafnyOptions([], output);
     var program = await Parse(new BatchErrorReporter(options), source, false);
-    var success = InliningTranslator.TranslateForFutureInlining(program, options, out var boogieProgram);
-    Assert.True(success);
+    Assert.True(InliningTranslator.TranslateForFutureInlining(program, options, out var boogieProgram));
     var method = program.DefaultModuleDef.Children
       .OfType<TopLevelDeclWithMembers>()
       .Select(classDef => classDef.Members.Where(member => member is MethodOrConstructor &&
@@ -448,6 +447,24 @@ method {:testEntry} Sum(n:int) returns (s:int)
   }
 
   [Fact]
+  public async Task WhileWithoutBody() {
+    var source = @"
+method {:testEntry} Count(n:int) returns (i:int) {
+  i := 0;
+  while i < n && i < 10
+    decreases 10 - i
+}
+".TrimStart();
+    var expected = @"
+{
+  i := 0;
+  while i < n && i < 10
+    decreases 10 - i
+}";
+    await ShortCircuitRemovalTest(source, expected, false);
+  }
+
+  [Fact]
   public async Task LetOrFail() {
     var source = @"
 datatype Result<T> = Success(value:T) | Failure {
@@ -510,6 +527,25 @@ function {:testEntry} EntryLetOrFail():Result<bool> {
   }
 
   [Fact]
+  public async Task LetOrFailWithPattern() {
+    var source = @"
+datatype Result<T> = Success(value:T) | Failure {
+  predicate IsFailure() {Failure?}
+  function PropagateFailure():Result<T> requires Failure? {Failure}
+  function Extract():T requires Success? {value}
+}
+function {:testEntry} EntryLetOrFail(x:int):Result<(int, int)> {
+  var (a, b) :- Success((x, x)); Success((b, a))
+}
+".TrimStart();
+    var expected = @"
+{
+  return var (a: int, b: int) :- Success((x, x)); Success((b, a));
+}";
+    await ShortCircuitRemovalTest(source, expected);
+  }
+
+  [Fact]
   public async Task TypeRhs() {
     var source = @"
 class A { 
@@ -522,6 +558,20 @@ method {:testEntry} allocateA() {
     var expected = @"
 {
   var a := new A();
+}";
+    await ShortCircuitRemovalTest(source, expected, false);
+  }
+
+  [Fact]
+  public async Task HavocRhs() {
+    var source = @"
+method {:testEntry} Havoc() returns (b:bool) {
+  b := *;
+}
+".TrimStart();
+    var expected = @"
+{
+  b := *;
 }";
     await ShortCircuitRemovalTest(source, expected, false);
   }
