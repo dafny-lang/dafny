@@ -19,3 +19,19 @@ method N(x: int, y: int, r: set<object>, s: set<object>, t: set<object>)
 {
   N(y, x, t, t, t) by {} // the same checks fail without the proof
 }
+
+method Callee() returns (r: int)
+
+method Index(a: array<int>, i: int)
+  modifies a
+{
+  a[i] := Callee() by {
+    assume 0 <= i < a.Length; // for the index check
+  }
+}
+
+method IndexWithoutProof(a: array<int>, i: int)
+  modifies a
+{
+  a[i] := Callee() by {} // the index check fails without the proof
+}

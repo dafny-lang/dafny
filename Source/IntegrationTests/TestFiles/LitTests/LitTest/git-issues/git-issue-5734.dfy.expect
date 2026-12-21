@@ -3,5 +3,6 @@ git-issue-5734.dfy(20,3): Error: insufficient reads clause to call
 git-issue-5734.dfy(20,3): Error: modified object in call could not be proved to be in the current modifies clause
 git-issue-5734.dfy(20,3): Error: decreases expression must be bounded below by 0
 git-issue-5734.dfy(18,12): Related location: this decreases clause was not satisfied
+git-issue-5734.dfy(36,3): Error: index out of range
 
-Dafny program verifier finished with 1 verified, 4 errors
+Dafny program verifier finished with 2 verified, 5 errors
