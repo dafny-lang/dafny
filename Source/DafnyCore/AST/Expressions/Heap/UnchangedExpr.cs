@@ -20,7 +20,7 @@ public class UnchangedExpr : Expression, ICloneable<UnchangedExpr>, ICanFormat {
     Frame = original.Frame.ConvertAll(cloner.CloneFrameExpr);
     At = original.At;
     if (cloner.CloneResolvedFields) {
-      AtLabel = original.AtLabel;
+      AtLabel = cloner.CloneLabel(original.AtLabel, true);
     }
   }
 

@@ -19,6 +19,7 @@ namespace Microsoft.Dafny {
     private readonly Dictionary<IVariable, IVariable> clones = new();
     private readonly Dictionary<MemberDecl, MemberDecl> memberClones = new();
     private readonly Dictionary<TopLevelDecl, TopLevelDecl> typeParameterClones = new();
+    private readonly Dictionary<Label, Label> labelClones = new();
     public bool CloneLiteralModuleDefinition { get; }
 
     public void AddStatementClone(Statement original, Statement clone) {
@@ -300,6 +301,16 @@ namespace Microsoft.Dafny {
       return (VT)iv;
     }
 
+    public Label CloneLabel(Label label, bool isReference) {
+      return label == null ? null : labelClones.GetOrCreate(label,
+        () => isReference ? label : new Label(Origin(label.Tok), label.Name));
+    }
+
+    public AssertLabel CloneAssertLabel(AssertLabel label, bool isReference) {
+      return label == null ? null : (AssertLabel)labelClones.GetOrCreate(label,
+        () => isReference ? label : new AssertLabel(Origin(label.Tok), label.Name));
+    }
+
     public Specification<Expression> CloneSpecExpr(Specification<Expression> spec) {
       var ee = spec.Expressions == null ? null : spec.Expressions.ConvertAll(CloneExpr);
       return new Specification<Expression>(ee, CloneAttributes(spec.Attributes));
@@ -341,7 +352,7 @@ namespace Microsoft.Dafny {
 
     public AttributedExpression CloneAttributedExpr(AttributedExpression expr) {
       var mfe = new AttributedExpression(CloneExpr(expr.E),
-        expr.Label == null ? null : new AssertLabel(Origin(expr.Label.Tok), expr.Label.Name),
+        CloneAssertLabel(expr.Label, false),
         CloneAttributes(expr.Attributes));
       mfe.Attributes = CloneAttributes(expr.Attributes);
       return mfe;

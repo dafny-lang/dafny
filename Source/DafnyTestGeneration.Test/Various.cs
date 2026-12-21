@@ -766,6 +766,33 @@ module M {
       Assert.Single(methods);
     }
 
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
+    public async Task Labels(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  class C {
+    var f: int
+    constructor() { }
+  }
+  method {:testEntry} m(x: int) requires P: x > 0 {
+    reveal P;
+    assert A: x > 0;
+    reveal A;
+    var c := new C();
+    c.f := 0;
+    label L:
+    c.f := 1;
+    assert old@L(c.f) == 0;
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      var methods = await GetTestMethodsForProgram(program);
+      Assert.Single(methods);
+    }
+
     [Fact]
     public async Task AFailingRunDoesNotFailARunInProgress() {
       const string passing = "module M { method {:testEntry} m(b: bool) {} }";
