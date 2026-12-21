@@ -1,1 +1,0 @@
-`Std.ZonedDateTime.NowZonedImpl` is now a method rather than a function, so the verifier no longer assumes independent reads return the same time. The public `Std.ZonedDateTime.Now` API is unchanged.
