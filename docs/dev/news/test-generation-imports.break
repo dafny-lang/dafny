@@ -1,0 +1,1 @@
+DafnyTestGeneration replaces `DafnyInfo.ToImportAs`, which mapped each module that the tests import to the name it is imported under, with `DafnyInfo.ToImport`, the names of the top-level modules that the tests import.

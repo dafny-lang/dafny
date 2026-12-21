@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -69,9 +68,9 @@ namespace DafnyTestGeneration {
     public readonly HashSet<string> CapturedStates;
 
     private readonly HashSet<string> testEntryNames;
-    private Program/*?*/ program;
-    private string/*?*/ counterexampleLog;
-    internal TestMethod TestMethod;
+    private Program? program;
+    private string? counterexampleLog;
+    internal TestMethod? TestMethod;
 
     public ProgramModification(DafnyOptions options, Program program, Implementation impl,
       HashSet<string> capturedStates,
@@ -105,8 +104,8 @@ namespace DafnyTestGeneration {
     /// version of the original boogie program. Return null if this
     /// counterexample does not cover any new SourceModifications.
     /// </summary>
-    public async Task<string>/*?*/ GetCounterExampleLog(Modifications cache) {
-      if (CounterexampleStatus != Status.Untested ||
+    public async Task<string?> GetCounterExampleLog(Modifications cache) {
+      if (CounterexampleStatus != Status.Untested || program == null ||
           (CapturedStates.Count != 0 && IsCovered(cache))) {
         return counterexampleLog;
       }
@@ -196,7 +195,7 @@ namespace DafnyTestGeneration {
       return copy;
     }
 
-    public async Task<TestMethod> GetTestMethod(Modifications cache, DafnyInfo dafnyInfo, bool returnNullIfNotUnique = true) {
+    public async Task<TestMethod?> GetTestMethod(Modifications cache, DafnyInfo dafnyInfo, bool returnNullIfNotUnique = true) {
       if (Options.Verbose) {
         await dafnyInfo.Options.OutputWriter.Status(
           $"// Constructing the test for {uniqueId}...");
@@ -211,7 +210,7 @@ namespace DafnyTestGeneration {
       }
       var duplicate = cache.Values
         .Where(mod => mod != this && Equals(mod.TestMethod, TestMethod))
-        .FirstOrDefault((ProgramModification)null);
+        .FirstOrDefault((ProgramModification?)null);
       if (duplicate == null) {
         return TestMethod;
       }

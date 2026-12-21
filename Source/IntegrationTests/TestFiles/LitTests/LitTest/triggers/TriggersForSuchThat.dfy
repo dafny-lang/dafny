@@ -241,4 +241,18 @@ module Hints {
     var x :| P(x); // trigger: P(x)
     x
   }
+
+  method M4(y: int) {
+    match y
+    case _ => // the verifier checks a copy of this case
+      var x :| 0 <= x && false; // error, with the hint, as in M1
+  }
+
+  ghost function F4(y: int): int {
+    var z := y; // the verifier checks the rest of the body with z substituted
+    assert true by {
+      var x :| 0 <= x && false; // error, with the hint, as in M1
+    }
+    z
+  }
 }

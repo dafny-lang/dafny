@@ -55,7 +55,7 @@ public partial class BoogieGenerator {
       var name = indexVarName + "#lo";
       locals.GetOrCreate(name, () => new Bpl.LocalVariable(lo.Origin, new Bpl.TypedIdent(lo.Origin, name, Bpl.Type.Int)));
       bLo = new Bpl.IdentifierExpr(lo.Origin, name);
-      CheckWellformed(lo, new WFOptions(null, false), locals, builder, etran);
+      CheckWellformed(lo, StatementWFOptions(etran), locals, builder, etran);
       builder.Add(Bpl.Cmd.SimpleAssign(lo.Origin, bLo, etran.TrExpr(lo)));
       dLo = new BoogieWrapper(bLo, lo.Type);
     }
@@ -63,7 +63,7 @@ public partial class BoogieGenerator {
       var name = indexVarName + "#hi";
       locals.GetOrCreate(name, () => new Bpl.LocalVariable(hi.Origin, new Bpl.TypedIdent(hi.Origin, name, Bpl.Type.Int)));
       bHi = new Bpl.IdentifierExpr(hi.Origin, name);
-      CheckWellformed(hi, new WFOptions(null, false), locals, builder, etran);
+      CheckWellformed(hi, StatementWFOptions(etran), locals, builder, etran);
       builder.Add(Bpl.Cmd.SimpleAssign(hi.Origin, bHi, etran.TrExpr(hi)));
       dHi = new BoogieWrapper(bHi, hi.Type);
     }
@@ -193,7 +193,7 @@ public partial class BoogieGenerator {
     }
 
     if (loop.Mod.Expressions != null) { // check well-formedness and that the modifies is a subset
-      CheckFrameWellFormed(new WFOptions(), loop.Mod.Expressions, locals, builder, etran);
+      CheckFrameWellFormed(StatementWFOptions(etran), loop.Mod.Expressions, locals, builder, etran);
       var desc = new ModifyFrameSubset("loop modifies clause", loop.Mod.Expressions, GetContextModifiesFrames());
       CheckFrameSubset(loop.Origin, loop.Mod.Expressions, null, null, etran, etran.ModifiesFrame(loop.Origin), builder, desc, null);
       DefineFrame(loop.Origin, etran.ModifiesFrame(loop.Origin), loop.Mod.Expressions, builder, locals, loopFrameName);
