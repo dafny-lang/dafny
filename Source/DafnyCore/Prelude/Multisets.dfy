@@ -455,6 +455,11 @@ module {:extract_boogie} Multisets {
       Cons(o, m)
   }
 
+  // MultiSet#UnionOne without axioms: the verifier equates a multiset display with it chained over the sorted elements
+  function {:extract_boogie_name "MultiSet#Canonical"} Canonical(m: Multiset, o: Box): Multiset {
+    UnionOne(m, o)
+  }
+
   // // pure containment axiom (in the original multiset or is the added element)
   // axiom (forall a: MultiSet, x: Box, o: Box :: { MultiSet#UnionOne(a,x)[o] }
   //   0 < MultiSet#UnionOne(a,x)[o] <==> o == x || 0 < a[o]);

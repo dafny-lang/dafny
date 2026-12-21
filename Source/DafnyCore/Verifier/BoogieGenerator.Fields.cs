@@ -60,6 +60,15 @@ namespace Microsoft.Dafny {
       return fc;
     }
 
+    /// <summary>
+    /// The display a transparent constant without Boogie parameters is defined as. Its order assumption is an axiom of
+    /// the constant, so that it is not repeated in the CanCall assumptions of every reference to the constant.
+    /// </summary>
+    DisplayExpression ClosedConstantDisplay(ConstantField cf) {
+      return cf.IsStatic && !IsOpaque(cf, options) && GetTypeParams(cf.EnclosingClass).Count == 0
+        ? cf.Rhs?.Resolved as DisplayExpression
+        : null;
+    }
 
     Bpl.Function GetReadonlyField(Field f) {
       Contract.Requires(f != null && !f.IsMutable);
@@ -139,6 +148,12 @@ namespace Microsoft.Dafny {
               var definitionAxiom = ff.CreateDefinitionAxiom(etran.TrExpr(cf.Rhs));
               definitionAxiom.CanHide = true;
               sink.AddTopLevelDeclaration(definitionAxiom);
+              if (ClosedConstantDisplay(cf) is { } display) {
+                var orderAssumption = etran.DisplayOrderAssumption(display);
+                if (orderAssumption != Bpl.Expr.True) {
+                  AddOtherDefinition(ff, new Axiom(cf.Origin, orderAssumption));
+                }
+              }
             }
           }
           sink.AddTopLevelDeclaration(ff);

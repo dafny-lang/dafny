@@ -1,0 +1,1 @@
+The verifier now proves lookups like `{3, 2, 1} in map[{1, 2, 3} := 7]`, where a set or multiset display lists its elements in another order than the key, without an equality assertion

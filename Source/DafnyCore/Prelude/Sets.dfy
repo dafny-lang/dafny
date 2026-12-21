@@ -6,7 +6,7 @@ module {:extract_boogie} Sets {
     provides Set, IsMember
     provides Card, AboutCard
     provides Empty, EmptyHasNoMembers, CardVsEmpty
-    provides UnionOne, UnionOneAddsElement, UnionOneAddsSelf, UnionOneMaintainsMembership, UnionOneCardIdempotent, CardUnionOne
+    provides UnionOne, Canonical, UnionOneAddsElement, UnionOneAddsSelf, UnionOneMaintainsMembership, UnionOneCardIdempotent, CardUnionOne
     provides Union, UnionElements, UnionMonotonicA, UnionMonotonicB, UnionIdempotentA, UnionIdempotentB
     provides Intersection, IntersectionElements, IntersectionIdempotentA, IntersectionIdempotentB
     provides Difference, DifferenceElements, DifferenceSubtracts
@@ -94,6 +94,11 @@ module {:extract_boogie} Sets {
   function {:extract_boogie_name "Set#UnionOne"} UnionOne(s: Set, o: Box): Set {
     UnionOnePreservesStrictlyIncreasing(s, o);
     UnionOneRaw(s, o)
+  }
+
+  // Set#UnionOne without axioms: the verifier equates a set display with it chained over the sorted elements
+  function {:extract_boogie_name "Set#Canonical"} Canonical(s: Set, o: Box): Set {
+    UnionOne(s, o)
   }
 
   function UnionOneRaw(s: List<Box>, o: Box): List<Box> {

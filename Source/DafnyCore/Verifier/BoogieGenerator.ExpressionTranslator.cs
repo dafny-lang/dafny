@@ -159,7 +159,8 @@ namespace Microsoft.Dafny {
 
       // The options CanCallAssumption uses when its caller passes none. While translating a function's own
       // specification, this is the function's self-call allowance, so that no CanCall assumed there triggers the
-      // consequence axiom and thereby the postconditions being checked.
+      // consequence axiom and thereby the postconditions being checked. In lambdas and in quantifiers without
+      // triggers, it also skips order assumptions (see DisplayOrderAssumption).
       CanCallOptions selfCallAllowance;
 
       public ExpressionTranslator WithSelfCallAllowance(Function f, bool alsoForOverride = false) {
@@ -204,6 +205,12 @@ namespace Microsoft.Dafny {
       public ExpressionTranslator WithHeapVariable(string heapVariableName) {
         var heapAt = new Boogie.IdentifierExpr(Token.NoToken, heapVariableName, Predef.HeapType);
         return new ExpressionTranslator(BoogieGenerator, Predef, heapAt, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, modifiesFrame, stripLits, selfCallAllowance);
+      }
+
+      ExpressionTranslator WithoutDisplayOrderAssumptions() {
+        var et = CloneExpressionTranslator(this, BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, readsFrame, modifiesFrame, stripLits);
+        et.SetSelfCallAllowance(CanCallOptions.SkippingDisplayOrder(selfCallAllowance));
+        return et;
       }
 
       ExpressionTranslator WithLambdaHeap(Boogie.Expr heap, CanCallOptions allowance) {
@@ -365,10 +372,8 @@ namespace Microsoft.Dafny {
             return wrapper.Expr;
           case BoogieFunctionCall call:
             return TranslateBoogieFunctionCall(call);
-          case SetDisplayExpr displayExpr:
-            return TranslateSetDisplayExpr(displayExpr);
-          case MultiSetDisplayExpr displayExpr:
-            return TranslateMultiSetDisplayExpr(displayExpr);
+          case SetDisplayExpr or MultiSetDisplayExpr:
+            return TranslateUnorderedDisplay((DisplayExpression)expr, false);
           case SeqDisplayExpr displayExpr:
             return TranslateSeqDisplayExpr(displayExpr);
           case MapDisplayExpr displayExpr:
@@ -1266,20 +1271,59 @@ namespace Microsoft.Dafny {
         return new Boogie.NAryExpr(GetToken(call), new Boogie.FunctionCall(id), args);
       }
 
-      private Expr TranslateSetDisplayExpr(SetDisplayExpr displayExpr) {
-        Boogie.Expr s = BoogieGenerator.FunctionCall(GetToken(displayExpr), displayExpr.Finite ? BuiltinFunction.SetEmpty : BuiltinFunction.ISetEmpty, Predef.BoxType);
+      private Expr TranslateUnorderedDisplay(DisplayExpression displayExpr, bool canonical) {
+        var (empty, unionOne, canonicalUnionOne, type) = displayExpr switch {
+          SetDisplayExpr { Finite: true } => (BuiltinFunction.SetEmpty, BuiltinFunction.SetUnionOne, "Set#Canonical", Predef.SetType),
+          SetDisplayExpr => (BuiltinFunction.ISetEmpty, BuiltinFunction.ISetUnionOne, "ISet#Canonical", Predef.ISetType),
+          MultiSetDisplayExpr => (BuiltinFunction.MultiSetEmpty, BuiltinFunction.MultiSetUnionOne, "MultiSet#Canonical", Predef.MultiSetType),
+          _ => throw new Cce.UnreachableException()
+        };
         var isLit = true;
+        var elements = new List<Boogie.Expr>();
         foreach (Expression ee in displayExpr.Elements) {
-          var rawElement = TrExpr(ee);
+          // The sorted copy is built from those of nested displays, so that its order does not depend on theirs
+          var rawElement = canonical && ee.Resolved is SetDisplayExpr or MultiSetDisplayExpr
+            ? TranslateUnorderedDisplay((DisplayExpression)ee.Resolved, true)
+            : TrExpr(ee);
           isLit = isLit && BoogieGenerator.IsLit(rawElement);
-          Boogie.Expr ss = BoxIfNecessary(GetToken(displayExpr), rawElement, Cce.NonNull(ee.Type));
-          s = BoogieGenerator.FunctionCall(GetToken(displayExpr), displayExpr.Finite ? BuiltinFunction.SetUnionOne : BuiltinFunction.ISetUnionOne, Predef.BoxType, s, ss);
+          elements.Add(BoxIfNecessary(GetToken(displayExpr), rawElement, Cce.NonNull(ee.Type)));
+        }
+        Boogie.Expr s = BoogieGenerator.FunctionCall(GetToken(displayExpr), empty, Predef.BoxType);
+        // A display with fewer than two elements has no order assumption to tie a sorted copy to it, and needs none, as
+        // it has only one order
+        if (canonical && HasOrderAssumption(displayExpr)) {
+          foreach (var ss in elements.OrderBy(e => e.ToString(), StringComparer.Ordinal)) {
+            s = FunctionCall(GetToken(displayExpr), canonicalUnionOne, type, s, ss);
+          }
+          return s;
+        }
+        foreach (var ss in elements) {
+          s = BoogieGenerator.FunctionCall(GetToken(displayExpr), unionOne, Predef.BoxType, s, ss);
         }
         if (isLit) {
-          // Lit-lifting: All elements are lit, so the set is Lit too
+          // Lit-lifting: All elements are lit, so the display is Lit too
           s = MaybeLit(s, Predef.BoxType);
         }
         return s;
+      }
+
+      /// <summary>
+      /// Equates a set or multiset display with a chain of the axiom-free Set#Canonical (or ISet#, MultiSet#) over its
+      /// elements, sorted by their Boogie text, so that the verifier knows displays listing the same elements in
+      /// another order to be equal even where the program does not compare them, e.g., when it looks up {2, 1} in a map
+      /// with the key {1, 2}. Translating displays sorted would not do: a callee's specification would be sorted by the
+      /// names of its parameters and a caller by those of its arguments. Nor would a sorted Set#UnionOne copy: the
+      /// prelude's axioms and quantifier triggers would apply to it.
+      /// </summary>
+      public Expr DisplayOrderAssumption(DisplayExpression display) {
+        if (!HasOrderAssumption(display)) {
+          return Boogie.Expr.True;
+        }
+        return Boogie.Expr.Eq(TranslateUnorderedDisplay(display, false), TranslateUnorderedDisplay(display, true));
+      }
+
+      static bool HasOrderAssumption(DisplayExpression display) {
+        return display is SetDisplayExpr or MultiSetDisplayExpr && display.Elements.Count >= 2;
       }
 
 
@@ -1382,8 +1426,9 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
         }).ToDictionary(x => x.Key, x => x.Value);
         var su = new Substituter(null, subst, new Dictionary<TypeParameter, Type>());
         // Without the self-call allowance, so that the lambda denotes the same handle in a function's own
-        // specification as in the axioms translated from it.
-        var et = WithLambdaHeap(heap, null);
+        // specification as in the axioms translated from it, and without order assumptions, which sort by Boogie text
+        // and so could make two translations of the lambda differ.
+        var et = WithLambdaHeap(heap, CanCallOptions.SkippingDisplayOrder(null));
         var lvars = new List<Boogie.Variable>();
         var ly = BplBoundVar(varNameGen.FreshId("#ly#"), Predef.LayerType, lvars);
         et = et.WithLayer(ly);
@@ -1780,7 +1825,7 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
           return Boogie.Expr.True;
         } else if (expr is DisplayExpression) {
           DisplayExpression e = (DisplayExpression)expr;
-          return CanCallAssumption(e.Elements, cco);
+          return BplAnd(CanCallAssumption(e.Elements, cco), cco is { SkipDisplayOrder: true } ? Boogie.Expr.True : DisplayOrderAssumption(e));
         } else if (expr is MapDisplayExpr) {
           MapDisplayExpr e = (MapDisplayExpr)expr;
           List<Expression> l = [];
@@ -1799,8 +1844,10 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
                 ctor => FunctionCall(e.Origin, ctor.QueryField.FullSanitizedName, Boogie.Type.Bool, TrExpr(e.Obj))));
               r = BplAnd(r, correctConstructor);
             }
-          } else if (e.Member is ConstantField { Rhs: { } rhs } && BoogieGenerator.RevealedInScope(e.Member)) {
-            r = CanCallAssumption(Substitute(rhs, e.Obj, new Dictionary<IVariable, Expression>(), e.TypeArgumentSubstitutionsWithParents()));
+          } else if (e.Member is ConstantField { Rhs: { } rhs } cf && BoogieGenerator.RevealedInScope(e.Member)) {
+            r = BoogieGenerator.ClosedConstantDisplay(cf) is { } display
+              ? CanCallAssumption(display.Elements, null)
+              : CanCallAssumption(Substitute(rhs, e.Obj, new Dictionary<IVariable, Expression>(), e.TypeArgumentSubstitutionsWithParents()));
           }
           return r;
         } else if (expr is SeqSelectExpr) {
@@ -1935,7 +1982,8 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
           var varNameGen = BoogieGenerator.CurrentIdGenerator.NestedFreshIdGenerator("$l#");
 
           Boogie.Expr heap; var hVar = BplBoundVar(varNameGen.FreshId("#heap#"), BoogieGenerator.Predef.HeapType, out heap);
-          var et = WithLambdaHeap(heap, selfCallAllowance);
+          // The CanCall quantifier below has no triggers, so an order assumption in it would give z3 terms to loop on
+          var et = WithLambdaHeap(heap, CanCallOptions.SkippingDisplayOrder(selfCallAllowance));
 
           Dictionary<IVariable, Expression> subst = new Dictionary<IVariable, Expression>();
           foreach (var bv in e.BoundVars) {
@@ -1945,10 +1993,11 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
             subst[bv] = new BoogieWrapper(ve, bv.Type);
           }
 
-          var canCall = et.CanCallAssumption(Substitute(e.Body, null, subst), cco);
+          var canCall = et.CanCallAssumption(Substitute(e.Body, null, subst), CanCallOptions.SkippingDisplayOrder(cco));
           if (e.Range != null) {
             var range = Substitute(e.Range, null, subst);
-            canCall = BplAnd(CanCallAssumption(range, cco), BplImp(TrExpr(range), canCall));
+            canCall = BplAnd(WithoutDisplayOrderAssumptions().CanCallAssumption(range, CanCallOptions.SkippingDisplayOrder(cco)),
+              BplImp(TrExpr(range), canCall));
           }
 
           // It's important to add the heap last to "bvarsAndAntecedents", because the heap may occur in the antecedents of
@@ -1967,13 +2016,19 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
             return CanCallAssumption(q.SplitQuantifierExpression, cco);
           }
 
-          // Determine the CanCall's for the range and term
-          var canCall = CanCallAssumption(e.Term, cco);
+          // Determine the CanCall's for the range and term. Without triggers (see TrTrigger), z3 picks its own for the
+          // quantifier below and could loop on the terms of order assumptions.
+          var et = this;
+          if (!e.Attributes.AsEnumerable().Any(aa => aa.Name == "trigger" && aa.Args.Count != 0)) {
+            et = WithoutDisplayOrderAssumptions();
+            cco = CanCallOptions.SkippingDisplayOrder(cco);
+          }
+          var canCall = et.CanCallAssumption(e.Term, cco);
           if (e.Range != null) {
-            canCall = BplAnd(CanCallAssumption(e.Range, cco), BplImp(TrExpr(e.Range), canCall));
+            canCall = BplAnd(et.CanCallAssumption(e.Range, cco), BplImp(TrExpr(e.Range), canCall));
           }
           if (expr is MapComprehension mc && mc.IsGeneralMapComprehension) {
-            canCall = BplAnd(canCall, CanCallAssumption(mc.TermLeft, cco));
+            canCall = BplAnd(canCall, et.CanCallAssumption(mc.TermLeft, cco));
 
             // The translation of "map x,y | R(x,y) :: F(x,y) := G(x,y)" makes use of projection
             // functions project_x,project_y.  These are functions defined here by the following axiom:
@@ -2070,6 +2125,7 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
 
     public class CanCallOptions {
       public bool SkipIsA;
+      public bool SkipDisplayOrder;
 
       public readonly Function EnclosingFunction; // self-call allowance is applied to the enclosing function
       public readonly bool SelfCallAllowanceAlsoForOverride;
@@ -2085,6 +2141,12 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
         this.SkipIsA = skipIsA;
         this.EnclosingFunction = enclosingFunction;
         this.SelfCallAllowanceAlsoForOverride = selfCallAllowanceAlsoForOverride;
+      }
+
+      public static CanCallOptions SkippingDisplayOrder(CanCallOptions cco) {
+        return new CanCallOptions(cco?.SkipIsA ?? false, cco?.EnclosingFunction, cco?.SelfCallAllowanceAlsoForOverride ?? false) {
+          SkipDisplayOrder = true
+        };
       }
     }
   }
