@@ -259,9 +259,9 @@ is interpreted as a label in which the user forgot the `label` keyword.
 
 ### 8.5.6. Method call with a `by` proof
 
-The purpose of this form of a method call is to separate the called method's
-precondition and its proof from the rest of the correctness proof of the
-calling method.
+The purpose of this form of a method call is to separate the proof of the
+call's obligations, chiefly the called method's precondition, from the rest of
+the correctness proof of the calling method.
 
 <!-- %check-verify Statements.16.expect -->
 ```dafny
@@ -277,7 +277,7 @@ method M(i: int) returns (r: int)
 { r := i; }
 
 method C() {
-  var v := M(1/3) by { // We prove 3 != 0 outside of the by proof
+  var v := M(1/3) by {
     ProveP();          // Prove precondition  
   }
   assert v == 0;       // Use postcondition
@@ -286,8 +286,10 @@ method C() {
 ```
 
 By placing the call to lemma `ProveP` inside of the by block, we cannot use
-`P` after the method call. The well-formedness checks of the arguments to the
-method call are not subject to the separation.
+`P` after the method call. Besides the precondition, the call's obligations
+include that its arguments are well-formed, that the called method's reads and
+modifies clauses are within those of the caller, and that a recursive call
+decreases the termination measure.
 
 ## 8.6. Update with Failure Statement (`:-`) ([grammar](#g-update-with-failure-statement)) {#sec-update-with-failure-statement}
 
