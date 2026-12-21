@@ -10,16 +10,25 @@ predicate WellTyped(ii: seq<Instr>, typing: seq<nat>) {
       typing[pc + n] == typing[pc] // error: index out of range
 }
 
-// A variable declared in a statement
-predicate NonNegative(a: seq<int>, b: seq<bool>)
-  requires |b| == |a|
-{
-  forall i :: 0 <= i < |a| - 1 ==>
+ghost predicate P(x: int)
+
+ghost function F(x: int): int
+
+// The variable of a binding guard
+ghost predicate Guarded() {
+  forall i :: P(i) ==> if x :| P(x) then F(i + x) == F(i) else true
+}
+
+// Variables declared in statements
+ghost predicate InStatements() {
+  forall i :: P(i) ==>
     assert true by {
       var k := 1;
-      assert a[i + k] == a[i + k];
+      if j :| P(j) {
+        assert F(i + j) + F(i + k) == F(i + k) + F(i + j);
+      }
     }
-    b[i] ==> a[i] >= 0
+    F(i) == 0
 }
 
 datatype D = A(n: nat) | B(m: nat)

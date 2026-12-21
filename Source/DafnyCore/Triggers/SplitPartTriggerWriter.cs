@@ -89,9 +89,10 @@ class SplitPartTriggerWriter {
     //    assert forall i :: 0 <= i < a.Length-1 ==> a[i] <= a[i+1];
     // after:
     //    assert forall i,j :: j == i+1 ==> 0 <= i < a.Length-1 ==> a[i] <= a[j];
-    // ExprSubstituter defines a name in this part or in a quantifier inside it, so its term can use only variables in scope
-    // throughout the part
+    // ExprSubstituter defines a name inside every quantifier around a use of it, so its term can use the variables in scope
+    // throughout the part and those of the quantifiers inside it, but not those of other binders
     var inScope = VariablesInScope();
+    inScope.UnionWith(NestedQuantifierVariables(Comprehension));
     var substMap = new List<Tuple<Expression, IdentifierExpr>>();
     foreach (var triggerMatch in loopingMatches) {
       var e = triggerMatch.OriginalExpr;
@@ -140,6 +141,21 @@ class SplitPartTriggerWriter {
     // don't rewrite the quantifier if we are not auto generate triggers.
     // This is because rewriting introduces new boundvars and will cause
     // user provided triggers not mention all boundvars
+  }
+
+  // The variables of the quantifiers inside the expression that occur only inside their quantifier: not those of a
+  // binding guard, which its then-branch uses too, nor any inside statements, which can have binding guards as well
+  private static IEnumerable<IVariable> NestedQuantifierVariables(Expression expr) {
+    foreach (var e in expr.SubExpressions) {
+      if (e is QuantifierExpr quantifier && !(expr is ITEExpr { IsBindingGuard: true } ite && ite.Test == e)) {
+        foreach (var variable in quantifier.BoundVars) {
+          yield return variable;
+        }
+      }
+      foreach (var variable in NestedQuantifierVariables(e)) {
+        yield return variable;
+      }
+    }
   }
 
   // TODO Check whether this makes verification faster
