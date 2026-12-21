@@ -1,0 +1,7 @@
+git-issue-5734.dfy(20,3): Error: decreases clause could not be proved to decrease
+git-issue-5734.dfy(20,3): Error: insufficient reads clause to call
+git-issue-5734.dfy(20,3): Error: modified object in call could not be proved to be in the current modifies clause
+git-issue-5734.dfy(20,3): Error: decreases expression must be bounded below by 0
+git-issue-5734.dfy(18,12): Related location: this decreases clause was not satisfied
+
+Dafny program verifier finished with 1 verified, 4 errors
