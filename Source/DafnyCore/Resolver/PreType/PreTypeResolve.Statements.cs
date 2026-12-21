@@ -79,6 +79,7 @@ namespace Microsoft.Dafny {
       dominatingLabels.Enter(stmt);
       ResolveStatement(stmt, resolutionContext);
       dominatingLabels.Leave(stmt);
+      AssertStmt.PushLabel(this, stmt);
       EnclosingStatementLabels.PopMarker();
       EnclosingInputParameterFormals.PopMarker();
     }

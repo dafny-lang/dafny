@@ -1238,6 +1238,7 @@ namespace Microsoft.Dafny {
         int prevErrorCount = reporter.Count(ErrorLevel.Error);
 
         ResolveStatement(e.S, resolutionContext);
+        AssertStmt.PushLabel(this, e.S);
         if (reporter.Count(ErrorLevel.Error) == prevErrorCount) {
           var r = e.S as AssignStatement;
           if (r != null && r.ResolvedStatements.Count == 1) {
@@ -3419,6 +3420,7 @@ namespace Microsoft.Dafny {
       dominatingLabels.Enter(stmt);
       ResolveStatement(stmt, resolutionContext);
       dominatingLabels.Leave(stmt);
+      AssertStmt.PushLabel(this, stmt);
       EnclosingStatementLabels.PopMarker();
     }
 
