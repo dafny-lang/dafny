@@ -1,4 +1,4 @@
-
-Dafny program verifier finished with 2 verified, 0 errors
 true true
 true false true
+true true false
+true true false

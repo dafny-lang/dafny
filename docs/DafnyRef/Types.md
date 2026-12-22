@@ -2241,9 +2241,8 @@ can be inferred from `Q`, the "`: M`" can be omitted.  If `Q` is just
 ```dafny
 newtype N = M
 ```
-Type `M` is known as the _base type_ of `N`. A newtype can have a collection
-base type, such as a sequence. If the base type supports equality, values of
-the newtype use the same equality semantics as the base type.
+Type `M` is known as the _base type_ of `N`. At present, Dafny only supports
+`int` and `real` as base types of newtypes.
 
 A newtype is a type that supports the same operations as its
 base type.  The newtype is distinct from and incompatible with other
