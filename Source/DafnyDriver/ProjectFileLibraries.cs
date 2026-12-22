@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using DafnyCore;
-using Microsoft.Dafny.Compilers;
 
 namespace Microsoft.Dafny;
 
@@ -36,39 +36,36 @@ static class ProjectFileLibraries {
       yield break;
     }
 
-    if (options.Get(DafnyFile.DoNotVerifyDependencies) || !options.Verify) {
-      foreach (var libraryRootSetFile in dependencyProject.GetRootSourceUris(fileSystem)) {
-        var file = DafnyFile.HandleDafnyFile(fileSystem, reporter, dependencyOptions, libraryRootSetFile,
-          dependencyProject.StartingToken, true, false);
-        if (file != null) {
-          yield return file;
-        }
-      }
-    } else {
+    if (!options.Get(DafnyFile.DoNotVerifyDependencies) && options.Verify) {
       if (options.Verbose) {
-        await options.OutputWriter.Status($"Building dependency {options.GetPrintPath(uri.LocalPath)}");
+        await options.OutputWriter.Status($"Verifying dependency {options.GetPrintPath(uri.LocalPath)}");
       }
 
-      dependencyOptions.Compile = true;
-      dependencyOptions.RunAfterCompile = false;
-      var libraryBackend = new LibraryBackend(dependencyOptions);
-      dependencyOptions.Backend = libraryBackend;
-      dependencyOptions.CompilerName = dependencyOptions.Backend.TargetId;
-
-      dependencyOptions.DafnyProject = dependencyProject;
-      dependencyOptions.CliRootSourceUris.Clear();
-      dependencyOptions.Compile = true;
-      dependencyOptions.RunAfterCompile = false;
-      var exitCode = await SynchronousCliCompilation.Run(dependencyOptions);
-      if (exitCode == 0 && libraryBackend.DooPath != null) {
-        var dooUri = new Uri(libraryBackend.DooPath);
-        await foreach (var dooResult in DafnyFile.HandleDooFile(fileSystem, reporter, options, dooUri, uriOrigin, true)) {
-          yield return dooResult;
-        }
-      } else {
-        reporter.Error(MessageSource.Project, uriOrigin, $"Failed to build dependency {options.GetPrintPath(uri.LocalPath)}");
+      var verificationOptions = new DafnyOptions(dependencyOptions) {
+        DafnyProject = dependencyProject,
+        CliRootSourceUris = [],
+        UseStdin = false,
+        CompilerName = null,
+        Compile = false,
+        ForceCompile = false,
+        SpillTargetCode = 0
+      };
+      if (await SynchronousCliCompilation.Run(verificationOptions) != 0) {
+        reporter.Error(MessageSource.Project, uriOrigin, $"Failed to verify dependency {options.GetPrintPath(uri.LocalPath)}");
+        yield break;
       }
     }
 
+    foreach (var libraryRootSetFile in dependencyProject.GetRootSourceUris(fileSystem)) {
+      if (Path.GetExtension(libraryRootSetFile.LocalPath).ToLower() == DooFile.Extension) {
+        await foreach (var dooFile in DafnyFile.HandleDooFile(fileSystem, reporter, dependencyOptions, libraryRootSetFile,
+                         dependencyProject.StartingToken, true)) {
+          yield return dooFile;
+        }
+      } else if (DafnyFile.HandleDafnyFile(fileSystem, reporter, dependencyOptions, libraryRootSetFile,
+                   dependencyProject.StartingToken, true, false) is { } file) {
+        yield return file;
+      }
+    }
   }
 }
