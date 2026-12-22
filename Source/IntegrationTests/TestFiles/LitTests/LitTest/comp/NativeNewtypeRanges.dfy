@@ -1,13 +1,15 @@
-// RUN: %testDafnyForEachCompiler --refresh-exit-code=0 --compilers cs,java,go,js,dfy,py,rs "%s"
-// C++ is left out because it does not compile ranges over native newtypes yet.
+// RUN: %testDafnyForEachCompiler --refresh-exit-code=0 "%s" -- --allow-deprecation --unicode-char false
 
-// Comprehensions over native newtypes, bounded by variables rather than literals.
+// Ranges over native newtypes, bounded by variables rather than literals.
 // NativeNewtypeRangeForms.dfy has the forms that C++ does not support.
 
 newtype u8 = x: int | 0 <= x < 0x100
 newtype i32 = x: int | -0x8000_0000 <= x < 0x8000_0000
 newtype i64 = x: int | -0x8000_0000_0000_0000 <= x < 0x8000_0000_0000_0000
 newtype u64 = x: int | 0 <= x < 0x1_0000_0000_0000_0000
+
+// A type named like the runtime's range class, which a compiled range must not pick up.
+datatype IntegerRange = IntegerRange(lo: u8)
 
 method Main() {
   var n: u64 := 4;
@@ -56,7 +58,25 @@ method Main() {
   var clamped := set i: u8, j: u8 | i < 4 && j < 3 && i < j + 50 :: (i, j);
   print |clamped|, "\n";
 
-  // Dafny's division rounds -1 / 2 down to -1.
+  // Dafny's division rounds -1 / 2 down to -1, where C++'s rounds it to 0.
   var rounded := set j: i32, i: i32 | -20 <= j < 0 && j / 2 <= i < 5 :: (j, i);
   print |rounded|, "\n";
+
+  // Substituting k's bound for k gives i bounds past 2^127: top * (2^64 - 1) / 2 - 1 + 1 and n + (2^64 - 1)^2.
+  var top: u64 := 0xFFFF_FFFF_FFFF_FFFF;
+  var past := set i: u64, k: u64 {:nowarn} | i < 5 && k < 0xFFFF_FFFF_FFFF_FFFF && (k == 0 || k == 1) && k <= i &&
+    i + 1 <= top * k / 2 && i < n + k * k :: i;
+  print |past|, "\n";
+
+  var arr := new u64[5];
+  forall i: u64 | i < n {
+    arr[i] := i * 2;
+  }
+  var root: u64 :| root < n && root * root == 9;
+  print arr[3], " ", root, "\n";
+
+  // Bounds that the lengths of an array and a sequence give.
+  var digits: seq<u64> := [7, 8, 9, 10];
+  var indices := set i: u64 {:nowarn} | i < arr.Length as u64 && i < |digits| as u64;
+  print |indices|, "\n";
 }

@@ -1543,7 +1543,7 @@ namespace Microsoft.Dafny.Compilers {
     /// Emits a bound of an integer range for "EmitIntegerRange": the largest of "bounds" if "isLower", else the
     /// smallest, each computed in "int" (see "IntBoundedPool.ExactIntegerRangeBound").
     /// </summary>
-    void EmitIntegerRangeBound(List<Expression> bounds, bool isLower, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
+    protected virtual void EmitIntegerRangeBound(List<Expression> bounds, bool isLower, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       // Each comparison repeats both of its operands, so each bound gets a name, and the comparisons form a balanced tree.
       var exact = bounds.ConvertAll(IntBoundedPool.ExactIntegerRangeBound);
       for (var i = 0; exact.Count != 1 && i < exact.Count; i++) {
@@ -3478,8 +3478,11 @@ namespace Microsoft.Dafny.Compilers {
       ConcreteSyntaxTree guardWriter = new ConcreteSyntaxTree();
       var wStmts = guardWriter.Fork();
       wr = EmitIf(out guardWriter, false, wr);
-      foreach (var bvConstraints in bvs.Select(bv => ModuleResolver.GetImpliedTypeConstraint(bv, bv.Type))) {
-        guardWriter = EmitAnd((wr) => TrParenExpr(bvConstraints, wr, false, wStmts), guardWriter);
+      foreach (var bv in bvs) {
+        // Every value of a target-complete newtype's target type meets the newtype's constraint.
+        if (bv.Type.NormalizeExpandKeepConstraints() is not UserDefinedType { ResolvedClass: NewtypeDecl { TargetTypeCoversAllBitPatterns: true } }) {
+          guardWriter = EmitAnd((wr) => TrParenExpr(ModuleResolver.GetImpliedTypeConstraint(bv, bv.Type), wr, false, wStmts), guardWriter);
+        }
       }
       TrParenExpr(RemainingConjuncts(range, pending, enumerated), guardWriter, false, wStmts);
 

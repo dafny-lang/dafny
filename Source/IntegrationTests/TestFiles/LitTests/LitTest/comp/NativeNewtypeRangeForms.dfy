@@ -20,13 +20,6 @@ method Main() {
 
   print exists i: u64 {:nowarn} | 0 <= i < n :: i * i == 10, "\n";
 
-  var arr := new u64[5];
-  forall i: u64 | 0 <= i < n {
-    arr[i] := i * 2;
-  }
-  var x: u64 :| 0 <= x < n && x * x == 9;
-  print arr[3], " ", x, "\n";
-
   // A type bounded by a named constant, like the standard library's.
   var count: uint64 := 4;
   var u := set i: uint64 {:nowarn} | 0 <= i < count;
