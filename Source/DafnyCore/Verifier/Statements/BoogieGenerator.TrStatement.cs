@@ -584,6 +584,10 @@ public partial class BoogieGenerator {
       }
       assume CanCallAssumptions for line<0> and line<n>;
       assume line<0> op line<n>;
+    The checks start at line<start>, the line below the last <== step (line0 if there is none), so that each <== step
+    can assume the line below it: the first branch asserts wf(line<start>), the one for a step i < start assumes
+    wf(line<i+1>) and asserts wf(line<i>), and the others are as above. So every line is checked once, assuming only
+    lines checked closer to line<start>, which makes the order sound.
       */
     Contract.Assert(stmt.Steps.Count == stmt.Hints.Count); // established by the resolver
     AddComment(builder, stmt, "calc statement");
@@ -595,13 +599,18 @@ public partial class BoogieGenerator {
       BoogieStmtListBuilder b;
       // if the dangling hint is empty, do not generate anything for the dummy step
       var stepCount = stmt.Hints.Last().Body.Count == 0 ? stmt.Steps.Count - 1 : stmt.Steps.Count;
+      static bool IsExplies(Expression step) => step is BinaryExpr { Op: BinaryExpr.Opcode.Exp };
+      var start = 1 + stmt.Steps.SkipLast(1).ToList().FindLastIndex(IsExplies);
       // check steps:
       for (int i = stepCount; 0 <= --i;) {
         b = new BoogieStmtListBuilder(this, options, builder.Context);
-        // assume wf[line<i>]:
-        AddComment(b, stmt, "assume wf[lhs]");
+        // A <== step already has its lower line on the left, so only the other steps above line<start> swap sides.
+        var swap = i < start && !IsExplies(stmt.Steps[i]);
+        var assumedLine = swap ? CalcStmt.Rhs(stmt.Steps[i]) : CalcStmt.Lhs(stmt.Steps[i]);
+        var checkedLine = swap ? CalcStmt.Lhs(stmt.Steps[i]) : CalcStmt.Rhs(stmt.Steps[i]);
+        AddComment(b, stmt, swap ? "assume wf[rhs]" : "assume wf[lhs]");
         CurrentIdGenerator.Push();
-        TrStmt_CheckWellformed(CalcStmt.Lhs(stmt.Steps[i]), b.WithContext(b.Context with {
+        TrStmt_CheckWellformed(assumedLine, b.WithContext(b.Context with {
           AssertMode = AssertMode.Assume
         }), locals, etran, false);
         if (stmt.Steps[i] is BinaryExpr && (((BinaryExpr)stmt.Steps[i]).ResolvedOp == BinaryExpr.ResolvedOpcode.Imp)) {
@@ -616,7 +625,7 @@ public partial class BoogieGenerator {
         if (i < stmt.Steps.Count - 1) {
           // non-dummy step
           // check well formedness of the goal line:
-          AddComment(b, stmt, "assert wf[rhs]");
+          AddComment(b, stmt, swap ? "assert wf[lhs]" : "assert wf[rhs]");
           if (stmt.Steps[i] is TernaryExpr) {
             // check the prefix-equality limit
             var index = ((TernaryExpr)stmt.Steps[i]).E0;
@@ -626,7 +635,7 @@ public partial class BoogieGenerator {
               b.Add(AssertAndForget(b.Context, index.Origin, Bpl.Expr.Le(Bpl.Expr.Literal(0), etran.TrExpr(index)), desc));
             }
           }
-          TrStmt_CheckWellformed(CalcStmt.Rhs(stmt.Steps[i]), b, locals, etran, false);
+          TrStmt_CheckWellformed(checkedLine, b, locals, etran, false);
           var ss = TrSplitExpr(builder.Context, stmt.Steps[i], etran, true, out var splitHappened);
           // assert step:
           AddComment(b, stmt, "assert line" + i.ToString() + " " + (stmt.StepOps[i] ?? stmt.Op).ToString() + " line" + (i + 1).ToString());
@@ -644,15 +653,15 @@ public partial class BoogieGenerator {
         ifCmd = new Bpl.IfCmd(stmt.Origin, null, b.Collect(stmt.Origin), ifCmd, null);
         CurrentIdGenerator.Pop();
       }
-      // check well formedness of the first line:
+      // check well formedness of line<start>:
       b = new BoogieStmtListBuilder(this, options, builder.Context);
       AddComment(b, stmt, "assert wf[initial]");
-      Contract.Assert(stmt.Result != null); // established by the resolver
-      TrStmt_CheckWellformed(CalcStmt.Lhs(stmt.Result), b, locals, etran, false);
+      TrStmt_CheckWellformed(CalcStmt.Lhs(stmt.Steps[start]), b, locals, etran, false);
       b.Add(TrAssumeCmd(stmt.Origin, Bpl.Expr.False));
       ifCmd = new Bpl.IfCmd(stmt.Origin, null, b.Collect(stmt.Origin), ifCmd, null);
       builder.Add(ifCmd);
       // assume result:
+      Contract.Assert(stmt.Result != null); // established by the resolver
       if (stmt.Steps.Count > 1) {
         builder.Add(TrAssumeCmd(stmt.Origin, etran.CanCallAssumption(stmt.Result)));
         builder.Add(TrAssumeCmdWithDependencies(etran, stmt.Origin, stmt.Result, "calc statement result"));
