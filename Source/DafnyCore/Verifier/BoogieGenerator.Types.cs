@@ -929,11 +929,14 @@ public partial class BoogieGenerator {
   }
 
   /// <summary>
-  /// Return a zero-equivalent value for "typ", or return null (for any reason whatsoever).
+  /// Return the zero of the ancestor type of "typ" if it has one (Type.HasZero), and null otherwise.
   /// </summary>
   Expression Zero(IOrigin tok, Type typ) {
     Contract.Requires(tok != null);
     Contract.Requires(typ != null);
+    if (!typ.HasZero) {
+      return null;
+    }
     typ = typ.NormalizeToAncestorType();
     if (typ is BoolType) {
       return Expression.CreateBoolLiteral(tok, false);
@@ -951,8 +954,6 @@ public partial class BoogieGenerator {
       return new LiteralExpr(tok, 0) { Type = typ };
     } else if (typ.IsRefType) {
       return new LiteralExpr(tok) { Type = typ };  // null
-    } else if (typ.IsDatatype) {
-      return null;  // this can be improved
     } else if (typ is SetType setType) {
       return new SetDisplayExpr(tok, setType.Finite, []) { Type = typ };
     } else if (typ is MultiSetType) {
@@ -961,16 +962,6 @@ public partial class BoogieGenerator {
       return new SeqDisplayExpr(tok, []) { Type = typ };
     } else if (typ is MapType mapType) {
       return new MapDisplayExpr(tok, mapType.Finite, []) { Type = typ };
-    } else if (typ is ArrowType) {
-      // TODO: do better than just returning null
-      return null;
-    } else if (typ.IsAbstractType || typ.IsInternalTypeSynonym) {
-      return null;
-    } else if (typ.IsTraitType) {
-      Contract.Assert(options.Get(CommonOptionBag.GeneralTraits) != CommonOptionBag.GeneralTraitsOptions.Legacy);
-      return null;
-    } else if (typ.IsTypeParameter) {
-      return null;
     } else {
       Contract.Assume(false);  // unexpected type
       return null;

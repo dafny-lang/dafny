@@ -186,6 +186,13 @@ public abstract class Type : NodeWithOrigin {
   }
 
   /// <summary>
+  /// Whether the ancestor type has a zero (BoogieGenerator.Zero): its default value, which the verifier checks is a value of
+  /// a subset type or newtype without a witness clause, and which the compilers then give that type. Datatypes and arrow
+  /// types could have one too.
+  /// </summary>
+  public bool HasZero => NormalizeToAncestorType() is var ancestor && (ancestor is BasicType or CollectionType || ancestor.IsRefType);
+
+  /// <summary>
   /// Return the type that "this" stands for, getting to the bottom of proxies and following type synonyms, but does
   /// not follow subset types.
   ///
