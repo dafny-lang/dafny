@@ -38,6 +38,7 @@ public class ProgramParser {
     ErrorReporter errorReporter,
     CancellationToken cancellationToken) {
     var options = errorReporter.Options;
+    DafnyCore.Snippets.RememberFiles(options, files);
     var builtIns = new SystemModuleManager(options);
     var defaultModule = new DefaultModuleDefinition();
 
