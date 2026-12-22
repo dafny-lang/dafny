@@ -45,7 +45,7 @@ namespace Microsoft.Dafny {
 
     /// <summary>
     /// Forgets which proof dependencies belong to which definition, before the program is translated again.
-    /// Their IDs stay known, so results that are already available can still be interpreted.
+    /// Keeps their IDs, which the coverage report needs for the results of earlier translations.
     /// </summary>
     public void ClearPotentialDependencies() {
       idsByMemberName.Clear();
