@@ -100,9 +100,14 @@ If something goes wrong with the `prepare` step:
 If something goes wrong with the `release` step:
 - If a job only flaked, re-run the failed jobs of the tag's workflow and skip
   the steps below.
-- nuget.org never replaces a version: if it already has `$VER`, a fix that
-  changes the NuGet packages needs the next patch version. Other fixes can
-  follow the steps below.
+- nuget.org never replaces a version. If it already has `$VER`, release a fix
+  that changes the NuGet packages as `$NEXT_VER` instead: create
+  `release-$NEXT_VER` from `release-$VER`, commit the fix there with a news
+  fragment for it and what `node Scripts/bump_version_number.js $NEXT_VER`
+  changes, then run
+  `./Scripts/prepare_release.py $NEXT_VER prepare --source-branch release-$VER`
+  and follow the remaining steps above for `$NEXT_VER`, adding `$VER`'s notes
+  to `$NEXT_VER`'s GitHub release. Other fixes can follow the steps below.
 - Delete the local tag: `git tag -d vA.B.C`
 - Delete the remote tag: `git push --delete origin vA.B.C`
 - Push any fixes to the release branch, wait for its deep tests to pass, and
