@@ -1832,8 +1832,6 @@ namespace Microsoft.Dafny {
         }
       }
 
-      ResolveDeclarationSignature(datatypeDecl);
-
       var rr = new DatatypeValue(expr.Origin, datatypeDecl.Name, name, args ?? []);
       var ok = ResolveDatatypeValue(resolutionContext, rr, datatypeDecl, null, complain);
       if (!ok) {
@@ -2546,6 +2544,7 @@ namespace Microsoft.Dafny {
             ReportError(pat.Origin, "pattern for constructor {0} has wrong number of formals (found {1}, expected {2})", pat.Id, pat.Arguments.Count, ctor.Formals.Count);
           }
         }
+        ResolvePreTypeSignature(dtd);
         // build the type-parameter substitution map for this use of the datatype
         Contract.Assert(dtd.TypeArgs.Count == sourceTypeArguments.Count);  // follows from the type previously having been successfully resolved
         var subst = PreType.PreTypeSubstMap(dtd.TypeArgs, sourceTypeArguments);
@@ -2578,6 +2577,7 @@ namespace Microsoft.Dafny {
       Contract.Requires(datatypeDecl != null);
       Contract.Requires(ty == null || (ty.Decl == datatypeDecl && ty.Arguments.Count == datatypeDecl.TypeArgs.Count));
 
+      ResolvePreTypeSignature(datatypeDecl);
       var ok = true;
       List<PreType> gt;
       if (ty == null) {

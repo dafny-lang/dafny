@@ -788,6 +788,10 @@ namespace Microsoft.Dafny {
     }
 
     void ResolvePreTypeSignature(Declaration d) {
+      if (d is DatatypeDiscriminator or DatatypeDestructor) {
+        // their pre-types are filled in with the datatype's signature
+        d = ((MemberDecl)d).EnclosingClass;
+      }
       ResolvePreTypeSignature(d, preTypeInferenceModuleState, resolver);
     }
 
@@ -957,17 +961,13 @@ namespace Microsoft.Dafny {
         // the _ctor Method and for each Field of the iterator class.
         iter.Outs.ForEach(ComputePreTypeFormal);
       } else if (declaration is DatatypeDecl dtd) {
-        foreach (var ctor in dtd.Ctors) {
-          ctor.Formals.ForEach(ComputePreTypeFormal);
-          ComputePreTypeField(ctor.QueryField);
-          foreach (var dtor in ctor.Destructors) {
-            // The following "if" condition makes sure ComputePreTypeField is called just once (since a destructor
-            // can be shared among several constructors).
-            if (dtor.EnclosingCtors[0] == ctor) {
-              ComputePreTypeField(dtor);
-            }
-          }
-        }
+        // through a cycle, computing one of these pre-types can read another, so they all get a proxy first
+        var formals = dtd.Ctors.SelectMany(ctor => ctor.Formals).ToList();
+        var fields = dtd.Ctors.SelectMany(ctor => ctor.Destructors.Prepend<Field>(ctor.QueryField)).Distinct().ToList();
+        formals.ForEach(formal => formal.PreType = CreateTemporaryPreTypeProxy());
+        fields.ForEach(field => field.PreType = CreateTemporaryPreTypeProxy());
+        formals.ForEach(formal => formal.PreType = Type2PreType(formal.Type));
+        fields.ForEach(field => field.PreType = Type2PreType(field.Type));
       } else if (declaration is TopLevelDeclWithMembers or ValuetypeDecl or TypeSynonymDecl or ModuleDecl) {
         // nothing to do
       } else if (declaration is Field field) {
