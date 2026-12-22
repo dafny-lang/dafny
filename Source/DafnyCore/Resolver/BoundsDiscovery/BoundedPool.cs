@@ -4,13 +4,11 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Numerics;
-using JetBrains.Annotations;
 
 namespace Microsoft.Dafny;
 
@@ -64,10 +62,9 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
   /// </summary>
   public abstract int Preference(); // higher is better
 
-  public static BoundedPool GetBest(List<BoundedPool> bounds) {
-    Contract.Requires(bounds != null);
+  public static BoundedPool? GetBest(List<BoundedPool> bounds) {
     bounds = CombineIntegerBounds(bounds);
-    BoundedPool best = null;
+    BoundedPool? best = null;
     foreach (var bound in bounds) {
       if (best is IntBoundedPool ibp0 && bound is IntBoundedPool ibp1) {
         best = new IntBoundedPool(
@@ -80,8 +77,7 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
     return best;
   }
 
-  [CanBeNull]
-  static Expression ChooseBestIntegerBound([CanBeNull] Expression a, [CanBeNull] Expression b, bool pickMax) {
+  static Expression? ChooseBestIntegerBound(Expression? a, Expression? b, bool pickMax) {
     if (a == null || b == null) {
       return a ?? b;
     }
@@ -95,24 +91,20 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
     return a;
   }
 
-  public static List<VT> MissingBounds<VT>(List<VT> vars, List<BoundedPool> bounds, PoolVirtues requiredVirtues) where VT : IVariable {
-    Contract.Requires(vars != null);
+  public static List<VT> MissingBounds<VT>(List<VT> vars, List<BoundedPool?>? bounds, PoolVirtues requiredVirtues) where VT : IVariable {
     Contract.Requires(bounds == null || vars.Count == bounds.Count);
-    Contract.Ensures(Contract.Result<List<VT>>() != null);
     var missing = new List<VT>();
     for (var i = 0; i < vars.Count; i++) {
-      if (bounds == null || bounds[i] == null ||
-          (bounds[i].Virtues & requiredVirtues) != requiredVirtues ||
-          ((requiredVirtues & PoolVirtues.Enumerable) != 0 && !bounds[i].IsCompilable(vars[i].Type))) {
+      if (bounds?[i] is not { } bound ||
+          (bound.Virtues & requiredVirtues) != requiredVirtues ||
+          ((requiredVirtues & PoolVirtues.Enumerable) != 0 && !bound.IsCompilable(vars[i].Type))) {
         missing.Add(vars[i]);
       }
     }
     return missing;
   }
 
-  public static List<bool> HasBounds(List<BoundedPool> bounds, PoolVirtues requiredVirtues = PoolVirtues.None) {
-    Contract.Requires(bounds != null);
-    Contract.Ensures(Contract.Result<List<bool>>() != null);
+  public static List<bool> HasBounds(List<BoundedPool?> bounds, PoolVirtues requiredVirtues = PoolVirtues.None) {
     Contract.Ensures(Contract.Result<List<bool>>().Count == bounds.Count);
     return bounds.ConvertAll(bound => bound != null && (bound.Virtues & requiredVirtues) == requiredVirtues);
   }
