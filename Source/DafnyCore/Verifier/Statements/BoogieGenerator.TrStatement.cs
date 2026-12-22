@@ -584,9 +584,10 @@ public partial class BoogieGenerator {
       }
       assume CanCallAssumptions for line<0> and line<n>;
       assume line<0> op line<n>;
-    If the calculation has a <== step, the checks start at line<start>, the line below its last <== step, so that each
-    <== step can assume the line below it: the first branch asserts wf(line<start>), and the one for a step i < start
-    assumes wf(line<i+1>) and asserts wf(line<i>).
+    The checks start at line<start>, the line below the last <== step (line0 if there is none), so that each <== step
+    can assume the line below it: the first branch asserts wf(line<start>), the one for a step i < start assumes
+    wf(line<i+1>) and asserts wf(line<i>), and the others are as above. So every line is checked once, assuming only
+    lines checked closer to line<start>, which makes the order sound.
       */
     Contract.Assert(stmt.Steps.Count == stmt.Hints.Count); // established by the resolver
     AddComment(builder, stmt, "calc statement");

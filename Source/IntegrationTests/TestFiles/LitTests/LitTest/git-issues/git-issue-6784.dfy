@@ -22,6 +22,11 @@ method BelowReverseSteps() {
   calc { P(0); P(1); G(200) > 0; == true; }  // error: precondition of G
 }
 
+// The first line calls F in F's own postcondition.
+function F(n: int): int
+  ensures calc { F(n) == 7; == true; } false  // error: termination of F
+{ 1 }
+
 opaque predicate Small(n: nat) { n < 100 }
 
 // Below the line where the checks start, they go down, so a hint helps the line below it.
