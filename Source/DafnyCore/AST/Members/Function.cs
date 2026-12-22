@@ -38,8 +38,6 @@ public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, I
     return HasStaticKeyword ? "static " + k : k;
   }
 
-  public override bool IsOpaque { get; }
-
   public bool IsMadeImplicitlyOpaque(DafnyOptions options) {
     return
        !IsOpaque &&
@@ -242,7 +240,7 @@ public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, I
     this.Body = body;
     this.ByMethodTok = byMethodTok;
     this.ByMethodBody = byMethodBody;
-    this.IsOpaque = isOpaque || Attributes.Contains(attributes, "opaque");
+    this.isOpaque = isOpaque || Attributes.Contains(attributes, "opaque");
     HasStaticKeyword = hasStaticKeyword;
 
     if (attributes == null) {
