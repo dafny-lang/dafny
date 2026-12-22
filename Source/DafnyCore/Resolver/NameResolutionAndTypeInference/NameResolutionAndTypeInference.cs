@@ -23,7 +23,8 @@ using Microsoft.Dafny.Plugins;
 namespace Microsoft.Dafny {
   public partial class ModuleResolver {
     public List<LabeledStatement> loopStack = [];  // the enclosing loops (from which it is possible to break out)
-    public Scope<Label>/*!*/ DominatingStatementLabels { get; private set; }
+    private readonly DominatingLabels dominatingLabels;
+    public Scope<Label>/*!*/ DominatingStatementLabels => dominatingLabels;
 
     public Scope<LabeledStatement> EnclosingStatementLabels {
       get => enclosingStatementLabels;
@@ -1237,6 +1238,7 @@ namespace Microsoft.Dafny {
         int prevErrorCount = reporter.Count(ErrorLevel.Error);
 
         ResolveStatement(e.S, resolutionContext);
+        AssertStmt.PushLabel(this, e.S);
         if (reporter.Count(ErrorLevel.Error) == prevErrorCount) {
           var r = e.S as AssignStatement;
           if (r != null && r.ResolvedStatements.Count == 1) {
@@ -3415,7 +3417,10 @@ namespace Microsoft.Dafny {
           }
         }
       }
+      dominatingLabels.Enter(stmt);
       ResolveStatement(stmt, resolutionContext);
+      dominatingLabels.Leave(stmt);
+      AssertStmt.PushLabel(this, stmt);
       EnclosingStatementLabels.PopMarker();
     }
 
@@ -3839,6 +3844,9 @@ namespace Microsoft.Dafny {
             reporter.Error(MessageSource.Resolver, s.TargetLabel, $"continue label must designate a loop: {s.TargetLabel.Value}");
           } else {
             s.TargetStmt = target;
+            if (!s.IsContinue) {
+              dominatingLabels.BreakOutOf(target);
+            }
           }
         } else {
           Contract.Assert(1 <= s.BreakAndContinueCount); // follows from BreakStmt class invariant and the guard for this "else" branch
@@ -4142,7 +4150,9 @@ namespace Microsoft.Dafny {
           var prevLoopStack = LoopStack;
           EnclosingStatementLabels = new Scope<LabeledStatement>(Options);
           LoopStack = [];
+          DominatingStatementLabels.PushMarker();
           ResolveStatement(s.Body, resolutionContext);
+          DominatingStatementLabels.PopMarker();
           EnclosingStatementLabels = prevLblStmts;
           LoopStack = prevLoopStack;
         }

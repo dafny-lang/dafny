@@ -1,7 +1,6 @@
 ﻿// Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,8 +25,8 @@ namespace DafnyTestGeneration {
   public abstract class ProgramModifier {
     internal const string ImplPrefix = "Impl$$";
     internal const string CtorPostfix = "__ctor";
-    protected DafnyInfo DafnyInfo;
-    protected HashSet<string> TestEntries;
+    protected DafnyInfo DafnyInfo = null!;
+    protected HashSet<string> TestEntries = null!;
 
     /// <summary>
     /// Create tests and return the list of bpl test files
@@ -142,7 +141,7 @@ namespace DafnyTestGeneration {
     /// (2)     the end of each block, to get execution trace.
     /// </summary>
     private class AnnotationVisitor : StandardVisitor {
-      private Implementation/*?*/ implementation;
+      private Implementation? implementation;
       private DafnyOptions options;
 
       public AnnotationVisitor(DafnyOptions options) {
@@ -155,7 +154,7 @@ namespace DafnyTestGeneration {
         afterPartition = afterPartition > -1 ? afterPartition : 0;
         foreach (var state in Utils.AllBlockIds(node, options)) {
           var data = new List<object>
-            { "Block", implementation.Name, state };
+            { "Block", implementation!.Name, state };
           node.Cmds.Insert(afterPartition, GetAssumePrintCmd(data));
         }
         return base.VisitBlock(node);

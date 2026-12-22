@@ -6,3 +6,13 @@ module UsesWrappers {
     if b == 0 then None else Some(a/b)
   }
 }
+
+module UsesFileIO {
+
+  import Std.FileIO
+
+  method CanReadEmptyPath() returns (ok: bool) {
+    var result := FileIO.ReadBytesFromFile("");
+    return result.Success?;
+  }
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Numerics;
@@ -295,7 +296,7 @@ public class Attributes : NodeWithOrigin, ICanFormat {
 
   // Helper to create an old-style attribute with only one argument
   private static Attributes A1(IOrigin origin, string name, ActualBindings bindings) {
-    if (Get(bindings, 0, out var expr) && expr != null) {
+    if (Get(bindings, 0, out var expr)) {
       return A(origin, name, expr);
     }
 
@@ -313,7 +314,7 @@ public class Attributes : NodeWithOrigin, ICanFormat {
       return null;
     }
 
-    if (!TryGetBuiltinAtAttribute(name, out var builtinSyntax) || builtinSyntax == null) {
+    if (!TryGetBuiltinAtAttribute(name, out var builtinSyntax)) {
       atAttribute.Builtin = false; // Will be resolved after
       return null;
     }
@@ -365,10 +366,10 @@ public class Attributes : NodeWithOrigin, ICanFormat {
           return A1(tok, "disableNonlinearArithmetic", bindings);
         }
       case "Fuel": {
-          if (Get(bindings, 0, out var lowFuel) && lowFuel != null) {
-            if (Get(bindings, 1, out var highFuel) && highFuel != null) {
+          if (Get(bindings, 0, out var lowFuel)) {
+            if (Get(bindings, 1, out var highFuel)) {
               if (Get(bindings, 2, out var functionName) && IsStringNotEmpty(functionName)) {
-                return A(tok, "fuel", functionName!, lowFuel, highFuel);
+                return A(tok, "fuel", functionName, lowFuel, highFuel);
               }
 
               return A(tok, "fuel", lowFuel, highFuel);
@@ -642,7 +643,7 @@ public class Attributes : NodeWithOrigin, ICanFormat {
 
   // Given resolved bindings, gets the i-th argument according to the
   // declaration formals order
-  private static bool Get(ActualBindings bindings, int i, out Expression? expr) {
+  private static bool Get(ActualBindings bindings, int i, [NotNullWhen(true)] out Expression? expr) {
     if (bindings.Arguments!.Count < i + 1) {
       expr = null;
       return false;
@@ -671,7 +672,7 @@ public class Attributes : NodeWithOrigin, ICanFormat {
   }
 
   // Recovers a built-in @-Attribute if it exists
-  public static bool TryGetBuiltinAtAttribute(string name, out BuiltInAtAttributeSyntax? builtinAtAttribute) {
+  public static bool TryGetBuiltinAtAttribute(string name, [NotNullWhen(true)] out BuiltInAtAttributeSyntax? builtinAtAttribute) {
     return BuiltInAtAttributeDictionary.TryGetValue(name, out builtinAtAttribute);
   }
 
@@ -821,7 +822,7 @@ public interface IAttributeBearingDeclaration {
 }
 
 public static class AttributeBearingDeclarationExtensions {
-  public static bool HasUserAttribute(this IAttributeBearingDeclaration decl, string name, out Attributes? attribute) {
+  public static bool HasUserAttribute(this IAttributeBearingDeclaration decl, string name, [NotNullWhen(true)] out Attributes? attribute) {
     if (Attributes.Find(decl.Attributes, name) is UserSuppliedAttributes attr) {
       attribute = attr;
       return true;

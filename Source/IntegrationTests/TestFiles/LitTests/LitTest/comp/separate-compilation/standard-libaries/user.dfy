@@ -13,5 +13,7 @@ import opened UsesWrappers
 method Main() {
   print SafeDiv(4, 2), "\n";
   print SafeDiv(7, 0), "\n";
+  var ok := UsesFileIO.CanReadEmptyPath();
+  print ok, "\n";
 }
 

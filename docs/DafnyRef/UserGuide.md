@@ -122,6 +122,8 @@ just as included files and those passed with the `--library` option are not.
 Using `.doo` files provides a guarantee that the Dafny code was in fact verified,
 however, and therefore offers protection against build system mistakes.
 `.doo` files are therefore ideal for sharing Dafny libraries between projects.
+To build a library that depends on a `.doo` file, pass that file with `--library`:
+passed as a source file, it is copied into the new library, and a program cannot use both.
 
 `.doo` files also contain metadata about the version of Dafny used to verify them
 and the values of relevant options that affect the sound separate verification and

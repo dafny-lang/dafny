@@ -27,7 +27,8 @@ namespace Microsoft.Dafny.Triggers {
       Contract.Requires(quantifiers.All(q => !(q is QuantifierExpr) || ((QuantifierExpr)q).SplitQuantifier == null));
       this.reporter = reporter;
       this.comprehension = comprehension;
-      partWriters = quantifiers.Select(q => new SplitPartTriggerWriter(q)).ToList();
+      var outerVariables = FreeVariablesUtil.ComputeFreeVariables(reporter.Options, comprehension);
+      partWriters = quantifiers.Select(q => new SplitPartTriggerWriter(q, outerVariables)).ToList();
     }
 
     internal void ComputeTriggers(TriggersCollector triggersCollector) {
@@ -235,7 +236,7 @@ namespace Microsoft.Dafny.Triggers {
     public List<List<Expression>> GetTriggers(bool includeTriggersThatRequireNamedExpressions) {
       var triggers = new List<List<Expression>>();
       foreach (var triggerWriter in partWriters) {
-        if (includeTriggersThatRequireNamedExpressions || triggerWriter.NamedExpressions.Count == 0) {
+        if (includeTriggersThatRequireNamedExpressions || !triggerWriter.NeedsNames) {
           foreach (var triggerCandidate in triggerWriter.Candidates) {
             var trigger = triggerCandidate.Terms.ConvertAll(t => t.Expr);
             triggers.Add(trigger);

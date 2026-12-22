@@ -520,7 +520,7 @@ namespace Microsoft.Dafny {
     }
 
     public static bool TryParseResourceCount(string value, out uint result) {
-      return uint.TryParse(value, NumberStyles.AllowExponent, null, out result);
+      return uint.TryParse(value, NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out result);
     }
 
     /// <summary>

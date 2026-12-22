@@ -1,0 +1,1 @@
+No longer crash on a `reveal` of an assert or requires label in a `match` case, or when generating tests for a method that reveals such a label

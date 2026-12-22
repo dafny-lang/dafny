@@ -143,7 +143,7 @@ public class RustBackend : DafnyExecutableBackend {
 
     var psi = PrepareProcessStartInfo("cargo", args);
     psi.WorkingDirectory = targetDirectory;
-    var sw = outputWriter.StatusWriter();
+    await using var sw = outputWriter.StatusWriter();
     return (0 == await RunProcess(psi, sw, sw, "Error while compiling Rust files."), null);
   }
 

@@ -94,7 +94,7 @@ namespace Microsoft.Dafny {
       allTypeParameters = new Scope<TypeParameter>(Options);
       scope = new Scope<IVariable>(Options);
       EnclosingStatementLabels = new Scope<LabeledStatement>(Options);
-      DominatingStatementLabels = new Scope<Label>(Options);
+      dominatingLabels = new DominatingLabels(Options);
 
       SystemModuleManager = programResolver.SystemModuleManager;
       reporter = new BatchErrorReporter(Options);

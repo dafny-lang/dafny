@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
@@ -18,8 +17,6 @@ namespace DafnyTestGeneration {
   /// </summary>
   public class BlockBasedModifier : ProgramModifier {
     private readonly Modifications modifications;
-    private Implementation/*?*/ implementation; // the implementation currently traversed
-    private Program/*?*/ program; // the original program
 
     public BlockBasedModifier(Modifications modifications) {
       this.modifications = modifications;
@@ -34,9 +31,6 @@ namespace DafnyTestGeneration {
     /// This method creates a mapping from such a state to all blocks that represent it
     /// </summary>
     private void PopulateStateToBlocksMap(Block block, Dictionary<string, HashSet<Block>> stateToBlocks) {
-      if (program == null || implementation == null) {
-        return;
-      }
       var state = Utils.GetBlockId(block, DafnyInfo.Options);
       if (state == null) {
         return;
@@ -48,19 +42,18 @@ namespace DafnyTestGeneration {
     }
 
     private IEnumerable<ProgramModification> VisitImplementation(
-      Implementation node) {
-      implementation = node;
-      if (!ImplementationIsToBeTested(node) ||
-          !DafnyInfo.IsAccessible(node.VerboseName.Split(" ")[0])) {
+      Implementation implementation, Program program) {
+      if (!ImplementationIsToBeTested(implementation) ||
+          !DafnyInfo.IsAccessible(implementation.VerboseName.Split(" ")[0])) {
         yield break;
       }
       var testEntryNames = Utils.DeclarationHasAttribute(implementation, TestGenerationOptions.TestInlineAttribute)
         ? TestEntries
         : [implementation.VerboseName];
-      var blocks = node.Blocks.ToList();
+      var blocks = implementation.Blocks.ToList();
       blocks.Reverse();
       var stateToBlocksMap = new Dictionary<string, HashSet<Block>>();
-      foreach (var block in node.Blocks) {
+      foreach (var block in implementation.Blocks) {
         PopulateStateToBlocksMap(block, stateToBlocksMap);
       }
       foreach (var block in blocks) {
@@ -89,10 +82,9 @@ namespace DafnyTestGeneration {
     }
 
     private IEnumerable<ProgramModification> VisitProgram(Program node) {
-      program = node;
       var implementations = node.Implementations.ToList();
       foreach (var implementation in implementations) {
-        foreach (var modification in VisitImplementation(implementation)) {
+        foreach (var modification in VisitImplementation(implementation, node)) {
           yield return modification;
         }
       }
