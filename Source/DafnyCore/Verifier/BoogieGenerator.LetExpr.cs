@@ -237,6 +237,11 @@ namespace Microsoft.Dafny {
       private void AddLetSuchThenCanCallAxiom(LetExpr e, LetSuchThatExprInfo info, Bpl.Function canCallFunction) {
         var etranCC =
           new ExpressionTranslator(BoogieGenerator, Predef, info.HeapExpr(BoogieGenerator, false), info.HeapExpr(BoogieGenerator, true), null);
+        if (BoogieGenerator.CurrentDeclaration is Function f) {
+          // Unlike the function's own axioms, this one does not hold only under the function's CanCall, and the
+          // parameters are not in scope here, so a lambda in the constraint takes none of the function's CanCalls.
+          etranCC.SetSelfCallAllowance(new CanCallOptions(false, f, f.OverriddenFunction != null, anyArguments: true));
+        }
         Bpl.Expr typeAntecedents; // later ignored
         List<Variable> gg = info.GAsVars(BoogieGenerator, false, out typeAntecedents, etranCC);
         var gExprs = new List<Bpl.Expr>();
