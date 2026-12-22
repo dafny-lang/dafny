@@ -12,7 +12,7 @@ public class AssertStmt : PredicateStmt, ICloneable<AssertStmt>, ICanFormat {
   }
 
   public AssertStmt(Cloner cloner, AssertStmt original) : base(cloner, original) {
-    Label = original.Label == null ? null : new AssertLabel(cloner.Origin(original.Label.Tok), original.Label.Name);
+    Label = cloner.CloneAssertLabel(original.Label, false);
   }
 
   public static AssertStmt CreateErrorAssert(INode node, string message, Expression? guard = null) {
@@ -57,18 +57,25 @@ public class AssertStmt : PredicateStmt, ICloneable<AssertStmt>, ICanFormat {
     return formatter.SetIndentAssertLikeStatement(this, indentBefore);
   }
 
-  public override void GenResolve(INewOrOldResolver resolver, ResolutionContext context) {
-    if (Label != null) {
-      if (resolver.DominatingStatementLabels.Find(Label.Name) != null) {
-        resolver.Reporter.Error(MessageSource.Resolver, Label.Tok, "assert label shadows a dominating label");
-      } else {
-        var rr = resolver.DominatingStatementLabels.Push(Label.Name, Label);
-        Contract.Assert(rr == Scope<Label>.PushResult.Success); // since we just checked for duplicates, we expect the Push to succeed
-      }
+  /// <summary>
+  /// An assertion's label is in scope only after the assertion and its by-block, so this is called after resolving
+  /// "statement".
+  /// </summary>
+  public static void PushLabel(INewOrOldResolver resolver, Statement statement) {
+    if (((statement as BlockByProofStmt)?.Body ?? statement) is not AssertStmt { Label: { } label }) {
+      return;
     }
+    if (resolver.DominatingStatementLabels.Find(label.Name) != null) {
+      resolver.Reporter.Error(MessageSource.Resolver, label.Tok, "assert label shadows a dominating label");
+    } else {
+      var rr = resolver.DominatingStatementLabels.Push(label.Name, label);
+      Contract.Assert(rr == Scope<Label>.PushResult.Success); // since we just checked for duplicates, we expect the Push to succeed
+    }
+  }
 
+  public override void GenResolve(INewOrOldResolver resolver, ResolutionContext context) {
     if (Attributes.Find(Attributes, "only") is { } attribute) {
-      resolver.Reporter.Warning(MessageSource.Verifier, ResolutionErrors.ErrorId.r_assert_only_assumes_others.ToString(), attribute!.Origin,
+      resolver.Reporter.Warning(MessageSource.Verifier, ResolutionErrors.ErrorId.r_assert_only_assumes_others.ToString(), attribute.Origin,
         "Assertion with {:only} temporarily transforms other assertions into assumptions");
       if (attribute.Args.Count >= 1
           && attribute.Args[0] is LiteralExpr { Value: string value }
@@ -87,7 +94,7 @@ public class AssertStmt : PredicateStmt, ICloneable<AssertStmt>, ICanFormat {
       return false;
     }
 
-    if (attribute!.Args.Count != 1 || attribute.Args[0] is not LiteralExpr { Value: var value }) {
+    if (attribute.Args.Count != 1 || attribute.Args[0] is not LiteralExpr { Value: var value }) {
       return true;
     }
 

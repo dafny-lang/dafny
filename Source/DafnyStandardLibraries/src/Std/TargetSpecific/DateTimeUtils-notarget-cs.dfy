@@ -32,6 +32,7 @@ module Std.DateTimeUtils {
     {:axiom} FromEpochTimeMillisecondsFunc(epochMillis: int): seq<int32>
     ensures |FromEpochTimeMillisecondsFunc(epochMillis)| == 7
     ensures var components := FromEpochTimeMillisecondsFunc(epochMillis);
+            (forall i | 1 <= i < 6 :: 0 <= components[i] < 256) && 0 <= components[6] < 65536 &&
             IsValidDateTime(components[0], components[1] as uint8, components[2] as uint8, components[3] as uint8, components[4] as uint8, components[5] as uint8, components[6] as uint16)
 
   // External method for getting current time components

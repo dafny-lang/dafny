@@ -1,0 +1,22 @@
+
+Dafny program verifier finished with 0 verified, 0 errors
+
+Dafny program verifier finished with 0 verified, 0 errors
+Note: git-issue-6486-a.doo was passed as a source file, so its contents are copied into git-issue-6486-b.doo, and a program cannot use both. Pass it with --library to depend on it instead.
+git-issue-6486-b.doo(4,7): Error: Duplicate module name: A
+  |
+4 | module A {
+  |        ^
+
+git-issue-6486-a.doo(4,7): Related location
+  |
+4 | module A {
+  |        ^
+
+1 resolution/type errors detected in the_program
+
+Dafny program verifier finished with 0 verified, 0 errors
+
+Dafny program verifier finished with 0 verified, 0 errors
+
+Dafny program verifier finished with 0 verified, 0 errors

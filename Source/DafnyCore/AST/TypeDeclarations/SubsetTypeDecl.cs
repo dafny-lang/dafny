@@ -28,7 +28,7 @@ public class SubsetTypeDecl : TypeSynonymDecl, RedirectingTypeDecl, ICanAutoReve
 
   [SyntaxConstructor]
   public SubsetTypeDecl(IOrigin origin, Name nameNode, TypeParameterCharacteristics characteristics,
-    List<TypeParameter> typeArgs, ModuleDefinition enclosingModuleDefinition,
+    List<TypeParameter> typeArgs, ModuleDefinition? enclosingModuleDefinition,
     BoundVar var, Expression constraint, WKind witnessKind, Expression? witness,
     Attributes? attributes)
     : base(origin, nameNode, characteristics, typeArgs, enclosingModuleDefinition, attributes) {
@@ -60,7 +60,6 @@ public class SubsetTypeDecl : TypeSynonymDecl, RedirectingTypeDecl, ICanAutoReve
     return [RhsWithArgument(typeArgs)];
   }
   public override bool ShouldVerify => true; // This could be made more accurate
-  public override ModuleDefinition ContainingModule => EnclosingModuleDefinition;
   public override SymbolKind? Kind => SymbolKind.Class;
   public override string GetDescription(DafnyOptions options) {
     return "subset type";

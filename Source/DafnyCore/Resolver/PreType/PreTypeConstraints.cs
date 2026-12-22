@@ -594,18 +594,18 @@ namespace Microsoft.Dafny {
       return anythingChanged;
     }
 
-    public void AddConfirmation(CommonConfirmationBag check, PreType preType, IOrigin tok, string errorFormatString, Action onProxyAction) {
+    public void AddConfirmation(CommonConfirmationBag check, PreType preType, IOrigin tok, Func<object[]> messageParts, Action onProxyAction = null) {
       if (check == CommonConfirmationBag.InFloatFamily) {
         floatProxiesNeedingDefault.Add(preType);
       }
       confirmations.Add(new Confirmation(
         () => ConfirmConstraint(check, preType, null),
-        () => string.Format(errorFormatString, preType),
+        () => DafnyDiagnostic.MessageFromParts(null, messageParts()),
         (ResolverPass reporter) => {
           if (preType.Normalize() is PreTypeProxy && onProxyAction != null) {
             onProxyAction();
           } else {
-            reporter.ReportError(tok, errorFormatString, preType);
+            reporter.ReportError(tok, messageParts());
           }
         }));
     }
@@ -812,9 +812,7 @@ namespace Microsoft.Dafny {
               return false;
           }
         case CommonConfirmationBag.Freshable: {
-            var t = familyDeclName is PreType.TypeNameSet or PreType.TypeNameIset or PreType.TypeNameSeq
-              ? ancestorPt.Arguments[0].Normalize() as DPreType
-              : ancestorPt;
+            var t = FreshableElement(pt);
             return t != null && DPreType.IsReferenceTypeDecl(t.Decl);
           }
         case CommonConfirmationBag.IsCoDatatype:
@@ -840,6 +838,13 @@ namespace Microsoft.Dafny {
           Contract.Assert(false); // unexpected case
           throw new Cce.UnreachableException();
       }
+    }
+
+    public static DPreType FreshableElement(DPreType pt) {
+      var ancestor = PreTypeResolver.NewTypeAncestor(pt);
+      return ancestor.Decl.Name is PreType.TypeNameSet or PreType.TypeNameIset or PreType.TypeNameSeq
+        ? ancestor.Arguments[0].Normalize() as DPreType
+        : ancestor;
     }
 
     /// <summary>

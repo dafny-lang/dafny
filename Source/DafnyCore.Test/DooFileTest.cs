@@ -32,6 +32,17 @@ public class DooFileTest {
     Assert.Throws<TomlException>(() => DooFile.ManifestData.Read(new StringReader(source)));
   }
 
+  private const string MinimalManifest = "doo_file_version = \"1.0\"\ndafny_version = \"4.11.1.0\"\n[options]\n";
+
+  [Theory]
+  [InlineData("doo_file_version = \"1.0\"\n")]
+  [InlineData("dafny_version = \"4.11.1.0\"\n")]
+  [InlineData("[options]\n")]
+  public void MissingManifestEntries(string entry) {
+    DooFile.ManifestData.Read(new StringReader(MinimalManifest));
+    Assert.Throws<TomlException>(() => DooFile.ManifestData.Read(new StringReader(MinimalManifest.Replace(entry, ""))));
+  }
+
   [Fact]
   public void ManifestLeavesOutAnEmptyList() {
     var options = DafnyOptions.CreateUsingOldParser(TextWriter.Null);

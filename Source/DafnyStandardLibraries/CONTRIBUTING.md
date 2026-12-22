@@ -80,14 +80,23 @@ Each is included only when compiling to that target language,
 using the `build`, `translate`, `run` or `test` Dafny CLI commands
 (or the equivalent modes of the legacy CLI).
 
-There is also a `DafnyStandardLibraries-notarget.doo` file used when NOT compiling,
-which provides only the bodyless interface declaration.
+There is also a `DafnyStandardLibraries-notarget.doo` file used when NOT compiling.
+It has the bodyless interface declarations,
+C#'s replacements of some of them (such as `Std.CSharpConcurrent`)
+and the modules only C# has (such as `Std.Duration`).
 Each of the `.doo` files for the target languages
 replace the bodyless declarations with the actual implementations, backed by externs.
 The current approach is sound but will not scale well in the future,
 since it repeatedly verifies the common code that consumes the abstract interface
 for each target language.
 A [pending language enhancement](https://github.com/dafny-lang/dafny/pull/4681) will likely address this point.
+
+A library built with `-t:lib` is verified against `notarget`,
+not against the target it is used with,
+so each target's `.doo` must give every declaration it shares with `notarget`
+the same contracts and function bodies.
+`replaces` only checks each target against the bodyless declarations,
+so reviewers of changes to `src/Std/TargetSpecific` must check this.
 
 All target language files in this project are also embedded in the `DafnyPipeline.dll`.
 When `--standard-libraries` is switched on,

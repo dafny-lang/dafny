@@ -33,6 +33,21 @@ module B refines A {
     Assert.Equal(2, diagnostics.Length);
   }
 
+  [Fact]
+  public async Task RefiningFunctionWithOmittedSignatureResolves() {
+    var source = @"
+abstract module A {
+  function F(x: int): int
+}
+
+module B refines A {
+  function F ... { x }
+}".TrimStart();
+    var document = await CreateOpenAndWaitForResolve(source);
+    var diagnostics = await GetLastDiagnostics(document, DiagnosticSeverity.Error);
+    Assert.Empty(diagnostics);
+  }
+
   public RefinementTests(ITestOutputHelper output, LogLevel dafnyLogLevel = LogLevel.Information) : base(output, dafnyLogLevel) {
   }
 }

@@ -24,7 +24,7 @@ public static class TomlUtil {
   /// <summary>
   /// Reads a TOML document into a T, whose properties, in snake_case, are the document's top-level keys.
   /// Throws a TomlException if the text is not valid TOML, has a key that T does not have,
-  /// or has a value of the wrong type.
+  /// has a value of the wrong type, or lacks the key of a [TomlRequired] property.
   /// </summary>
   public static T Read<T>(string text, Func<string, string>? unknownKeyMessage = null) {
     // TomlSerializer by itself skips keys that T does not have, and does not check every rule of TOML:

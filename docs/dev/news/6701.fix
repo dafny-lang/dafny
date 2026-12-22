@@ -1,0 +1,1 @@
+Rust backend: Dafny prints rustc's errors again when the generated code does not compile, and says when `cargo` cannot be started, instead of exiting with code 3 and no message

@@ -129,7 +129,7 @@ public class FunctionCallExpr : Expression, IHasReferences, ICloneable<FunctionC
     OpenParen = original.OpenParen == null ? null : cloner.Origin(original.OpenParen);
     CloseParen = original.CloseParen;
     Bindings = new ActualBindings(cloner, original.Bindings);
-    AtLabel = original.AtLabel;
+    AtLabel = cloner.CloneLabel(original.AtLabel, true);
 
     if (cloner.CloneResolvedFields) {
       TypeApplication_AtEnclosingClass = original.TypeApplication_AtEnclosingClass;

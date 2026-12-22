@@ -1,0 +1,1 @@
+No longer crash when a datatype's constructor, discriminator or destructor is used in a `const` declared without a type, such as `const f := Foo.Foo(0)`, or in the constraint of a subset type or newtype declared without a base type
