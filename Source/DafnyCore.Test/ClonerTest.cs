@@ -74,4 +74,29 @@ public class ClonerTest {
     Assert.NotSame(original.SyntacticType, clone.SyntacticType);
     Assert.Same(clone.SyntacticType, clone.Type);
   }
+
+  [Fact]
+  public void ClonerPointsARevealAtTheClonedRequiresLabel() {
+    var label = new AssertLabel(Token.NoToken, "P");
+    var requires = new AttributedExpression(new LiteralExpr(Token.NoToken, true), label, null);
+    var reveal = new HideRevealStmt(Token.NoToken, [], Microsoft.Boogie.HideRevealCmd.Modes.Reveal) { LabeledAsserts = [label] };
+    var cloner = new Cloner(false, true);
+    var requiresClone = cloner.CloneAttributedExpr(requires);
+    var revealClone = new HideRevealStmt(cloner, reveal);
+    Assert.NotSame(label, requiresClone.Label);
+    Assert.Same(requiresClone.Label, Assert.Single(revealClone.LabeledAsserts));
+  }
+
+  [Fact]
+  public void ClonerPointsARevealAtTheClonedAssertionOfItsExpression() {
+    var label = new AssertLabel(Token.NoToken, "L");
+    var assertion = new AssertStmt(Token.NoToken, new LiteralExpr(Token.NoToken, true), label, null);
+    var reveal = new HideRevealStmt(Token.NoToken, [], Microsoft.Boogie.HideRevealCmd.Modes.Reveal) { LabeledAsserts = [label] };
+    var original = new StmtExpr(Token.NoToken, assertion, new StmtExpr(Token.NoToken, reveal, new LiteralExpr(Token.NoToken, 0)));
+    var clone = (StmtExpr)new Cloner(false, true).CloneExpr(original);
+    var assertionClone = (AssertStmt)clone.S;
+    var revealClone = (HideRevealStmt)((StmtExpr)clone.E).S;
+    Assert.NotSame(label, assertionClone.Label);
+    Assert.Same(assertionClone.Label, Assert.Single(revealClone.LabeledAsserts));
+  }
 }

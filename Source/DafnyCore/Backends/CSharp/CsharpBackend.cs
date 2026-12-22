@@ -153,7 +153,7 @@ public class CsharpBackend : ExecutableBackend {
 
     await using var sw = outputWriter.StatusWriter();
     await using var ew = outputWriter.ErrorWriter();
-    return await RunProcess(psi, sw, ew) == 0;
+    return await codeGenerator.Coverage.RunCollectingTallies(psi, program => RunProcess(program, sw, ew)) == 0;
   }
 
   public override void PopulateCoverageReport(CoverageReport coverageReport) {

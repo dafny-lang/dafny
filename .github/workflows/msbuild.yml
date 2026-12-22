@@ -37,6 +37,9 @@ jobs:
     - name: Check that it's possible to bump the version
       working-directory: dafny
       run: make bumpversion-test
+    - name: Test the release script and check the release notes
+      working-directory: dafny
+      run: python3 -m unittest discover --buffer --start-directory Scripts --pattern 'test_*.py'
     - name: Get Boogie Version
       run: |
         sudo apt-get update

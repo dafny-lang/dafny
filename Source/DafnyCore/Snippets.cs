@@ -45,13 +45,27 @@ public class Snippets {
     tw.WriteLine("");
   }
 
+  /// <summary>
+  /// Lets snippets of these files read them as Dafny does, which for a .doo file gives its program.
+  /// </summary>
+  internal static void RememberFiles(DafnyOptions options, IEnumerable<DafnyFile> files) {
+    if (!options.Get(ShowSnippets)) {
+      return;
+    }
+    var rememberedFiles = RememberedFiles.GetOrCreateValue(options);
+    foreach (var file in files) {
+      rememberedFiles[file.Uri] = file;
+    }
+  }
+
   private static string GetFileLine(DafnyOptions options, Uri uri, int lineIndex) {
     var fsCache = FsCaches.GetOrCreateValue(options)!;
     List<string> lines = fsCache.GetOrAdd(uri, key => {
       try {
-        // Note: This is not guaranteed to be the same file that Dafny parsed. To ensure that, Dafny should keep
-        // an in-memory version of each file it parses.
-        var file = DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance, new ErrorReporterSink(options), options, uri, Token.NoToken);
+        // Note: Unless Dafny parsed the file from memory, as it does a .doo file, this is not guaranteed to be the text
+        // Dafny parsed.
+        var file = RememberedFiles.GetOrCreateValue(options).GetValueOrDefault(uri) ??
+                   DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance, new ErrorReporterSink(options), options, uri, Token.NoToken);
         using var reader = file.GetContent().Reader;
         lines = Util.Lines(reader).ToList();
       } catch (Exception) {
@@ -65,5 +79,6 @@ public class Snippets {
     return null;
   }
 
+  private static readonly ConditionalWeakTable<DafnyOptions, ConcurrentDictionary<Uri, DafnyFile>> RememberedFiles = new();
   private static readonly ConditionalWeakTable<DafnyOptions, ConcurrentDictionary<Uri, List<string>>> FsCaches = new();
 }

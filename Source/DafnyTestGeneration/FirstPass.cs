@@ -98,7 +98,7 @@ public class FirstPass {
     Declaration? callableWithMaxTimeLimit = null;
     foreach (var declaration in Utils.AllMemberDeclarationsWithAttribute(program.DefaultModule, "timeLimit")) {
       if (declaration.HasUserAttribute("timeLimit", out var attribute) &&
-          uint.TryParse(attribute!.Args.First().ToString(), out uint timeLimit) &&
+          uint.TryParse(attribute.Args.First().ToString(), out uint timeLimit) &&
           timeLimit > maxTimeLimit) {
         maxTimeLimit = timeLimit;
         callableWithMaxTimeLimit = declaration;
@@ -121,8 +121,8 @@ public class FirstPass {
   private void CheckInlineAttributes(Program program) {
     foreach (var toInline in Utils
                .AllMemberDeclarationsWithAttribute(program.DefaultModule, TestGenerationOptions.TestInlineAttribute)) {
-      toInline.HasUserAttribute(TestGenerationOptions.TestInlineAttribute, out var attribute);
-      if (attribute!.Args.Count == 0 ||
+      if (!toInline.HasUserAttribute(TestGenerationOptions.TestInlineAttribute, out var attribute) ||
+          attribute.Args.Count == 0 ||
           (attribute.Args.Count == 1 && uint.TryParse(attribute.Args.First().ToString(), out uint result) && result > 0)) {
         continue;
       }
@@ -276,7 +276,7 @@ public class FirstPass {
             [$"Cannot find witness for type {userDefinedType}. Please consider adding a witness to the declaration"],
             ErrorLevel.Warning, new List<DafnyRelatedInformation>()));
         }
-        isSupported = TypeIsSupported(userDefinedType.AsNewtype.BaseType, testEntry);
+        isSupported = TypeIsSupported(userDefinedType.AsNewtype.BaseType!, testEntry);
       } else if (userDefinedType.AsSubsetType != null) {
         if (userDefinedType.AsSubsetType.Witness == null) {
           diagnostics.Add(new DafnyDiagnostic(MessageSource.TestGeneration, NoWitnessWarning, type.Origin.ReportingRange,
