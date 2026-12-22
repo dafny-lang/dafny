@@ -19,3 +19,13 @@ const casePattern := (d: D) => var Mk(x) := d; x
 datatype P = Ctor(x: int)
 datatype Q = Ctor(y: int)
 const matchPattern := (p: P) => match p { case Ctor(x) => x }
+
+// The constraint of a newtype without a base type, and a member const without a type, are also resolved before the
+// datatypes after them.
+newtype N = x | x < Late.Late(3).v
+datatype Late = Late(v: int)
+
+datatype Early = Early {
+  static const memberConst := (l: Later) => l.w
+}
+datatype Later = Later(w: int)
