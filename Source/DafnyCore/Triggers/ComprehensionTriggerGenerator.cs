@@ -35,10 +35,15 @@ namespace Microsoft.Dafny.Triggers {
       CollectAndShareTriggers(triggersCollector);
       TrimInvalidTriggers();
       BuildDependenciesGraph();
+      var asWritten = partWriters.ConvertAll(writer => writer.Comprehension);
       if (DetectAndFilterLoopingCandidates() && RewriteMatchingLoop(triggersCollector.ForModule)) {
         CollectWithoutShareTriggers(triggersCollector);
         TrimInvalidTriggers();
         DetectAndFilterLoopingCandidates();
+        // The rewrite's copies, which only the trigger generator sees, have selected the triggers of the parts as written
+        for (var i = 0; i < partWriters.Count; i++) {
+          partWriters[i].Comprehension = asWritten[i];
+        }
       }
       FilterWeakerTriggers();
       CombineSplitQuantifier();
@@ -135,17 +140,13 @@ namespace Microsoft.Dafny.Triggers {
     }
 
     private bool RewriteMatchingLoop(ModuleDefinition module) {
-      if (comprehension is QuantifierExpr unSplitQuantifier) {
-        bool rewritten = false;
+      bool rewritten = false;
+      if (comprehension is QuantifierExpr) {
         foreach (var triggerWriter in partWriters) {
           rewritten |= triggerWriter.RewriteMatchingLoop(reporter, module);
         }
-        if (rewritten) {
-          unSplitQuantifier.SplitQuantifier = partWriters.Select(q => (Expression)q.Comprehension).ToList();
-          return true;
-        }
       }
-      return false;
+      return rewritten;
     }
 
     void FilterWeakerTriggers() {
