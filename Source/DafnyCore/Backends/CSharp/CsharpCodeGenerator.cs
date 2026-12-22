@@ -3261,7 +3261,10 @@ namespace Microsoft.Dafny.Compilers {
 
     static bool IsDirectlyComparable(Type t) {
       Contract.Requires(t != null);
-      return t.IsBoolType || t.IsCharType || t.IsIntegerType || t.IsRealType || t.IsFloatingPointType || t.AsNewtype != null || t.IsBitVectorType || t.IsBigOrdinalType || t.IsRefType;
+      var runtimeType = t.GetRuntimeType();
+      return runtimeType.IsBoolType || runtimeType.IsCharType || runtimeType.IsIntegerType || runtimeType.IsRealType ||
+             runtimeType.IsFloatingPointType || runtimeType.AsNewtype is { NativeType: not null } ||
+             runtimeType.IsBitVectorType || runtimeType.IsBigOrdinalType || runtimeType.IsRefType;
     }
 
     protected override void CompileBinOp(BinaryExpr.ResolvedOpcode op,
