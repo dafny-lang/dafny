@@ -1967,6 +1967,22 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
         } else if (expr is ComprehensionExpr) {
           var e = (ComprehensionExpr)expr;
           if (e is QuantifierExpr q && q.PartsExpression() is { } parts) {
+            // The CanCall assumption of the parts' conjunction (disjunction for exists) guards each part's calls by the
+            // parts before it. If the parts interleave, each part's conjuncts are instead guarded by the other parts'
+            // conjuncts written before them: in a chain for those before the part, and in a copy of the part for those
+            // between its conjuncts, as Boogie terms, whose CanCalls would lack their own guards. With a heap, these
+            // terms only range over allocated values, and so must the copies.
+            var interleaved = Triggers.QuantifierSplitter.InterleavedParts(q,
+              part => new BoogieWrapper(TrExpr(part), Type.Bool), HeapExpr != null);
+            if (interleaved != null) {
+              Boogie.Expr chain = Boogie.Expr.True;
+              foreach (var (before, copy) in Enumerable.Reverse(interleaved)) {
+                var guard = before.Aggregate((Boogie.Expr)Boogie.Expr.True, (guards, conjunct) =>
+                  BplAnd(guards, q is ForallExpr ? TrExpr(conjunct) : Boogie.Expr.Not(TrExpr(conjunct))));
+                chain = BplImp(guard, BplAnd(CanCallAssumption(copy, cco), chain));
+              }
+              return chain;
+            }
             return CanCallAssumption(parts, cco);
           }
 

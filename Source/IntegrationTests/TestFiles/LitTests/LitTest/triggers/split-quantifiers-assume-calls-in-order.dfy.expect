@@ -1,0 +1,14 @@
+split-quantifiers-assume-calls-in-order.dfy(27,0): Error: a postcondition could not be proved on this return path
+split-quantifiers-assume-calls-in-order.dfy(26,10): Related location: this is the postcondition that could not be proved
+split-quantifiers-assume-calls-in-order.dfy(34,0): Error: a postcondition could not be proved on this return path
+split-quantifiers-assume-calls-in-order.dfy(33,10): Related location: this is the postcondition that could not be proved
+split-quantifiers-assume-calls-in-order.dfy(67,0): Error: a postcondition could not be proved on this return path
+split-quantifiers-assume-calls-in-order.dfy(66,10): Related location: this is the postcondition that could not be proved
+split-quantifiers-assume-calls-in-order.dfy(81,0): Error: a postcondition could not be proved on this return path
+split-quantifiers-assume-calls-in-order.dfy(80,10): Related location: this is the postcondition that could not be proved
+split-quantifiers-assume-calls-in-order.dfy(120,0): Error: a postcondition could not be proved on this return path
+split-quantifiers-assume-calls-in-order.dfy(119,10): Related location: this is the postcondition that could not be proved
+split-quantifiers-assume-calls-in-order.dfy(134,0): Error: a postcondition could not be proved on this return path
+split-quantifiers-assume-calls-in-order.dfy(133,10): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 13 verified, 6 errors
