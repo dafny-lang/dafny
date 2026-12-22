@@ -91,6 +91,36 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
     return a;
   }
 
+  /// <summary>
+  /// Returns whether evaluating "expr" cannot fail, as a division by a variable, a shift, a call, an index, the
+  /// initializer of a constant field, a conversion from a floating-point type or to a type other than "int", or
+  /// arithmetic that can overflow such a type, which some targets trap, can. A call can fail without a "requires" too,
+  /// where the type of a parameter is constrained or a "by method" body halts.
+  /// </summary>
+  internal static bool CannotFail(Expression expr) {
+    expr = expr.Resolved;
+    return expr switch {
+      LiteralExpr or IdentifierExpr or ThisExpr => true,
+      MemberSelectExpr { Member: Field and not DatatypeDestructor and not ConstantField { Rhs: not null } } select =>
+        CannotFail(select.Obj) && (!select.Obj.Type.IsRefType || select.Obj.Type.IsNonNullRefType),
+      UnaryOpExpr {
+        ResolvedOp: UnaryOpExpr.ResolvedOpcode.SeqLength or UnaryOpExpr.ResolvedOpcode.SetCard
+        or UnaryOpExpr.ResolvedOpcode.MultiSetCard or UnaryOpExpr.ResolvedOpcode.MapCard or UnaryOpExpr.ResolvedOpcode.BoolNot
+      } unary => CannotFail(unary.E),
+      ConversionExpr conversion => conversion.Type.IsIntegerType &&
+        !conversion.E.Type.IsNumericBased(Type.NumericPersuasion.Float) && CannotFail(conversion.E),
+      BinaryExpr { ResolvedOp: BinaryExpr.ResolvedOpcode.Div or BinaryExpr.ResolvedOpcode.Mod } binary =>
+        Expression.IsIntLiteral(binary.E1, out var divisor) &&
+        (binary.Type.IsIntegerType ? !divisor.IsZero : divisor.Sign > 0) && CannotFail(binary.E0),
+      BinaryExpr { ResolvedOp: BinaryExpr.ResolvedOpcode.Add or BinaryExpr.ResolvedOpcode.Sub or BinaryExpr.ResolvedOpcode.Mul } binary
+        when !binary.Type.IsIntegerType => false,
+      BinaryExpr { ResolvedOp: not (BinaryExpr.ResolvedOpcode.LeftShift or BinaryExpr.ResolvedOpcode.RightShift) } binary =>
+        CannotFail(binary.E0) && CannotFail(binary.E1),
+      ITEExpr ite => CannotFail(ite.Test) && CannotFail(ite.Thn) && CannotFail(ite.Els),
+      _ => false
+    };
+  }
+
   public static List<VT> MissingBounds<VT>(List<VT> vars, List<BoundedPool?>? bounds, PoolVirtues requiredVirtues) where VT : IVariable {
     Contract.Requires(bounds == null || vars.Count == bounds.Count);
     var missing = new List<VT>();

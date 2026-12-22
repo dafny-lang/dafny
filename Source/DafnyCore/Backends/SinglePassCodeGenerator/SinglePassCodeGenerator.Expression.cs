@@ -407,6 +407,11 @@ namespace Microsoft.Dafny.Compilers {
 
             // Compilation does not check whether a quantifier was split.
 
+            if (SplitOffGuard(e) is var (guard, unguarded)) {
+              EmitExpr(e is ForallExpr ? Expression.CreateImplies(guard, unguarded) : Expression.CreateAnd(guard, unguarded),
+                inLetExprBody, wr, wStmts);
+              break;
+            }
             wr = CaptureFreeVariables(quantifierExpr, true, out var su, inLetExprBody, wr, ref wStmts);
             var logicalBody = su.Substitute(e.LogicalBody(true));
 
@@ -415,9 +420,13 @@ namespace Microsoft.Dafny.Compilers {
             var n = e.BoundVars.Count;
             Contract.Assert(e.Bounds.Count == n);
             var wBody = wr;
+            var range = CheckedRange(e, logicalBody);
+            var pending = range == null ? [] : RangeConjuncts(range, e.BoundVars);
+            var enumerated = new HashSet<IVariable>();
             for (int i = 0; i < n; i++) {
               var bound = e.Bounds[i];
               var bv = e.BoundVars[i];
+              enumerated.Add(bv);
 
               var collectionElementType = CompileCollection(bound, bv, inLetExprBody, false, su, out var collection,
             out var newtypeConversionsWereExplicit, wStmts,
@@ -434,11 +443,14 @@ namespace Microsoft.Dafny.Compilers {
               EmitDowncastVariableAssignment(
                 IdName(bv), bv.Type, tmpVarName, collectionElementType, true, e.Origin, newWBody);
               newWBody = MaybeInjectSubsetConstraint(
-                bv, bv.Type, inLetExprBody, e.Origin, newWBody, newtypeConversionsWereExplicit, isReturning: true, elseReturnValue: e is ForallExpr);
+                bv, bv.Type, inLetExprBody, e.Origin, newWBody, newtypeConversionsWereExplicit, isReturning: true, elseReturnValue: e is ForallExpr,
+                guard: enumerated.Count < n ? CheckableConjuncts(pending, enumerated, e.Origin) : null);
               wBody = newWBody;
             }
 
-            EmitExpr(logicalBody, inLetExprBody, wBody, wStmts);
+            var remaining = range == null ? null : RemainingConjuncts(range, pending, enumerated);
+            EmitExpr(remaining == range ? logicalBody : e is ExistsExpr ? remaining
+              : Expression.CreateImplies(remaining, ((BinaryExpr)logicalBody.Resolved).E1, false), inLetExprBody, wBody, wStmts);
             break;
           }
         case SetComprehension comprehension: {
@@ -473,9 +485,7 @@ namespace Microsoft.Dafny.Compilers {
             var n = e.BoundVars.Count;
             Contract.Assert(e.Bounds.Count == n);
             var processedBounds = new HashSet<IVariable>();
-            List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = Expression.Conjuncts(e.Range)
-              .Select(conj => (conj, ModuleResolver.FreeVariables(conj))).ToList();
-            unusedConjuncts.ForEach(entry => entry.frees.IntersectWith(e.BoundVars));
+            var unusedConjuncts = RangeConjuncts(e.Range, e.BoundVars);
             wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
             for (var i = 0; i < n; i++) {
               var bound = e.Bounds[i];
@@ -527,9 +537,7 @@ namespace Microsoft.Dafny.Compilers {
             var n = e.BoundVars.Count;
             Contract.Assert(e.Bounds.Count == n);
             var processedBounds = new HashSet<IVariable>();
-            List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = Expression.Conjuncts(e.Range)
-              .Select(conj => (conj, ModuleResolver.FreeVariables(conj))).ToList();
-            unusedConjuncts.ForEach(entry => entry.frees.IntersectWith(e.BoundVars));
+            var unusedConjuncts = RangeConjuncts(e.Range, e.BoundVars);
             wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
             for (var i = 0; i < n; i++) {
               var bound = e.Bounds[i];
@@ -608,19 +616,7 @@ namespace Microsoft.Dafny.Compilers {
 
       ConcreteSyntaxTree EmitGuardFragment(List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts,
         HashSet<IVariable> processedBounds, ConcreteSyntaxTree wr) {
-        Expression localGuard = Expression.CreateBoolLiteral(expr.Origin, true);
-
-        foreach (var entry in unusedConjuncts.ToList().Where(entry => entry.frees.IsSubsetOf(processedBounds))) {
-          localGuard = Expression.CreateAnd(localGuard, entry.conj);
-          unusedConjuncts.Remove(entry);
-        }
-
-        if (!LiteralExpr.IsTrue(localGuard)) {
-          wr = EmitIf(out var guardWriter, false, wr);
-          EmitExpr(localGuard, inLetExprBody, guardWriter, wStmts);
-        }
-
-        return wr;
+        return EmitGuard(CheckableConjuncts(unusedConjuncts, processedBounds, expr.Origin), inLetExprBody, wr);
       }
     }
 
