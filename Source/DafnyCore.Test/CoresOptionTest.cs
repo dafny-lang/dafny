@@ -4,6 +4,8 @@ using Microsoft.Dafny;
 namespace DafnyCore.Test;
 
 public class CoresOptionTest {
+  private const string OutOfRange = "Number of cores to use must be between 1 and 2147483647";
+
   private static (uint Cores, string? Error) ParseCores(string value, CultureInfo culture) {
     var ambient = CultureInfo.CurrentCulture;
     CultureInfo.CurrentCulture = culture;
@@ -31,18 +33,20 @@ public class CoresOptionTest {
 
   // de-DE would read "50,5%" as 50.5%.
   [Theory]
-  [InlineData("50,5%")]
-  [InlineData("NaN%")]
-  [InlineData("-50%")]
-  [InlineData("2147483648")]
-  public void InvalidValueIsRejected(string value) {
-    Assert.NotNull(ParseCores(value, CultureInfo.GetCultureInfo("de-DE")).Error);
+  [InlineData("50,5%", "Could not parse percentage 50,5%")]
+  [InlineData("NaN%", OutOfRange)]
+  [InlineData("-50%", OutOfRange)]
+  [InlineData("2147483648", OutOfRange)]
+  [InlineData("99999999999999999999", OutOfRange)]
+  public void InvalidValueIsRejected(string value, string error) {
+    Assert.Equal(error, ParseCores(value, CultureInfo.GetCultureInfo("de-DE")).Error);
   }
 
-  // More cores than int.MaxValue, but fewer than uint.MaxValue, on any machine.
+  // The percentage gives more cores than int.MaxValue, but fewer than uint.MaxValue, on any machine.
   [Fact]
-  public void PercentageBeyondIntMaxValueCoresIsRejected() {
+  public void IntMaxValueIsTheLargestCount() {
+    Assert.Equal(((uint)int.MaxValue, (string?)null), ParseCores("2147483647", CultureInfo.InvariantCulture));
     var percentage = (1.5 * int.MaxValue / Environment.ProcessorCount * 100).ToString(CultureInfo.InvariantCulture);
-    Assert.NotNull(ParseCores($"{percentage}%", CultureInfo.InvariantCulture).Error);
+    Assert.Equal(OutOfRange, ParseCores($"{percentage}%", CultureInfo.InvariantCulture).Error);
   }
 }

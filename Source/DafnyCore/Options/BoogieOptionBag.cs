@@ -5,6 +5,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Transactions;
 using DafnyCore;
 using DafnyCore.Options;
@@ -32,18 +33,21 @@ public static class BoogieOptionBag {
           if (cores is >= 0 and <= int.MaxValue) {
             return Math.Max(1U, (uint)cores);
           }
+
+          result.AddError($"Number of cores to use must be between 1 and {int.MaxValue}");
+          return 1;
         }
 
         result.AddError($"Could not parse percentage {value}");
         return 1;
       }
 
-      if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) {
-        if (number > 0) {
+      if (BigInteger.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) {
+        if (number > 0 && number <= int.MaxValue) {
           return (uint)number;
         }
 
-        result.AddError($"Number of cores to use must be greater than 0");
+        result.AddError($"Number of cores to use must be between 1 and {int.MaxValue}");
         return 1;
       }
       result.AddError($"Could not parse number {value}");
