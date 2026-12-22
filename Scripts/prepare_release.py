@@ -15,8 +15,12 @@ from xml.etree import ElementTree
 from typing import Any, Callable, Dict, List, Optional, TypeVar, NamedTuple
 
 SKIP_ALL_CHECKS = False
+DRY_RUN = False
 
 class CannotReleaseError(Exception):
+    pass
+
+class DryRunStop(Exception):
     pass
 
 def progress(msg: str="", **kwargs) -> None:
@@ -48,6 +52,8 @@ def assert_one(msg: str, condition: Callable[[], Any]):
 
 def run_one(msg: str, operation: Callable[[], None]):
     assert msg.endswith("...")
+    if DRY_RUN:
+        raise DryRunStop()
     progress(msg + " ", end="")
     with_error(operation)
     progress("done.")
@@ -90,7 +96,7 @@ class NewsFragment(NamedTuple):
 
     @property
     def sortkey(self):
-        return self.pr, self.path
+        return self.pr is None, self.pr, self.path
 
 class NewsFragments:
     r"""A collection of release note entries.
@@ -161,7 +167,7 @@ class NewsFragments:
             for fr in sorted(self.fragments[ext], key=lambda f: f.sortkey):
                 contents = fr.contents.strip()
                 sep = "\n" if fr.link and "\n" in contents else " "
-                entry = indent(f"- {contents}{sep}{fr.link}", "  ").lstrip()
+                entry = indent(f"- {contents}{sep}{fr.link}".rstrip(), "  ").lstrip()
                 rendered.append(entry)
         return "\n\n".join(rendered)
 
@@ -199,6 +205,7 @@ class Version(NamedTuple):
 class Release:
     REMOTE = "origin"
     NEWSFRAGMENTS_PATH = "docs/dev/news"
+    DEEPTESTS_WORKFLOW = "release-branch-deep-tests.yml"
 
     def __init__(self, version: str, source_branch: str) -> None:
         self.version = version
@@ -214,9 +221,6 @@ class Release:
     @staticmethod
     def _in_git_root() -> bool:
         return Path(".git").exists()
-
-    def _has_origin(self) -> bool:
-        return git("remote", "url", self.REMOTE).returncode == 0
 
     @staticmethod
     def _has_git() -> bool:
@@ -268,14 +272,27 @@ class Release:
     def _is_release_branch(self) -> bool:
         return self._get_branch(check=False) in (self.source_branch_path, self.release_branch_path)
 
-    @staticmethod
-    def _is_repo_clean() -> bool:
-        return git("status", "--short", "--untracked-files=no").stdout.strip() == ""
-
     @classmethod
-    def _head_up_to_date(cls) -> bool:
-        git("fetch")
-        return "behind" not in git("status", "--short", "--branch").stdout
+    def _is_repo_clean(cls) -> bool:
+        return (git("status", "--short", "--untracked-files=no").stdout.strip() == ""
+                and git("ls-files", "--others", "--", cls.NEWSFRAGMENTS_PATH).stdout.strip() == "")
+
+    def _on_origin(self, ref: str) -> str:
+        return git("ls-remote", self.REMOTE, ref, check=True).stdout.split("\t")[0]
+
+    def _nowhere(self, ref: str) -> bool:
+        return git("rev-parse", "--quiet", "--verify", ref).returncode == 1 and self._on_origin(ref) == ""
+
+    def _head_up_to_date(self) -> bool:
+        branch = self._get_branch(check=True)
+        if there := self._on_origin(branch):
+            return there == git("rev-parse", "HEAD").stdout.strip()
+        if branch != self.release_branch_path:
+            return False
+        if git("merge-base", "--is-ancestor", self._on_origin(self.source_branch_path), "HEAD").returncode != 0:
+            progress(f"it must contain {self.REMOTE}'s `{self.source_branch_name}`;", end=" ")
+            return False
+        return True
 
     @staticmethod
     def _no_release_blocking_issues() -> bool:
@@ -293,10 +310,28 @@ class Release:
         return True
 
     def _no_release_branch(self) -> bool:
-        return git("rev-parse", "--quiet", "--verify", self.release_branch_path).returncode == 1
+        return self._nowhere(self.release_branch_path)
 
     def _no_release_tag(self) -> bool:
-        return git("tag", "--verify", self.tag).returncode == 1
+        return self._nowhere(f"refs/tags/{self.tag}")
+
+    def _release_branch_matches_origin(self) -> bool:
+        here = git("rev-parse", "--quiet", "--verify", self.release_branch_path).stdout.strip()
+        return here != "" and here == self._on_origin(self.release_branch_path)
+
+    def _deep_tests_passed(self) -> bool:
+        sha = git("rev-parse", "--verify", self.release_branch_path, check=True).stdout.strip()
+        endpoint = (f"https://api.github.com/repos/dafny-lang/dafny/actions/workflows/{self.DEEPTESTS_WORKFLOW}"
+                    f"/runs?head_sha={sha}&per_page=1")
+        with urlopen(endpoint) as fs:
+            runs = json.load(fs)["workflow_runs"]
+        if not runs:
+            progress("no run yet; ", end="")
+            return False
+        run = runs[0]
+        if run["conclusion"] != "success":
+            progress(f"{run['conclusion'] or run['status']} at <{run['html_url']}>; ", end="")
+        return run["conclusion"] == "success"
 
     def _update_build_props_file(self) -> None:
         vernum = Version.from_string(self.version)
@@ -331,7 +366,7 @@ class Release:
             check=True)
 
     def _push_release_branch(self):
-        git("push", "--force-with-lease", "--set-upstream",
+        git("push", "--set-upstream",
             self.REMOTE, f"{self.release_branch_path}:{self.release_branch_path}",
             check=True)
 
@@ -346,9 +381,6 @@ class Release:
                    self._version_number_is_fresh)
         run_one(f"Updating `{self.build_props_path}`...",
                 self._update_build_props_file)
-
-    # Still TODO:
-    # - Run deep test as part of release workflow
 
     def prepare(self):
         assert_one("Can we run `git`?",
@@ -375,7 +407,7 @@ class Release:
                    self._is_release_branch)
         assert_one("Is repo clean (all changes committed)?",
                    self._is_repo_clean)
-        assert_one("Is HEAD is up to date?",
+        assert_one("Is HEAD up to date?",
                    self._head_up_to_date)
         assert_one("Are all release-blocking issues closed in both dafny and ide-vscode?",
                    self._no_release_blocking_issues)
@@ -402,11 +434,11 @@ class Release:
         progress("Done!")
         progress()
 
-        DEEPTESTS_URL = "https://github.com/dafny-lang/dafny/actions/workflows/nightly-build.yml"
-        progress(f"Now, start a deep-tests workflow manually for branch {self.release_branch_name} at\n"
+        DEEPTESTS_URL = (f"https://github.com/dafny-lang/dafny/actions/workflows/{self.DEEPTESTS_WORKFLOW}"
+                         f"?query=branch%3A{self.release_branch_name}")
+        progress(f"Each push to {self.release_branch_name} runs its deep tests:\n"
                  f"<{DEEPTESTS_URL}>\n"
-                 f"To do so, click Run workflow, use workflow from {self.release_branch_name},\n"
-                 f"Once it completes, just re-run this script as `./Scripts/prepare_release.py {self.version} release` to tag the branch and push it to trigger the release.")
+                 f"Once they pass on its last commit, re-run this script as `./Scripts/prepare_release.py {self.version} release` to tag the branch and push the tag, which triggers the release.")
         progress()
 
     def _tag_release(self):
@@ -418,6 +450,10 @@ class Release:
             capture_output=False).check_returncode()
 
     def release(self):
+        assert_one(f"Is `{self.release_branch_name}` the same here and on {self.REMOTE}?",
+                   self._release_branch_matches_origin)
+        assert_one(f"Did the deep tests pass on the last commit of `{self.release_branch_name}`?",
+                   self._deep_tests_passed)
         run_one("Tagging release...",
                 self._tag_release)
         run_one("Pushing tag...",
@@ -430,29 +466,9 @@ class Release:
         progress("You can merge this branch by opening a PR at\n"
                  f"<{PR_URL}>.")
 
-class DryRunRelease(Release):
-    def _create_release_branch(self):
-        pass
-    def _consolidate_news_fragments(self):
-        pass
-    def _delete_news_fragments(self):
-        pass
-    def _commit_changes(self):
-        pass
-    def _push_release_branch(self):
-        pass
-    def _create_release_branch(self):
-        pass
-    def _tag_release(self):
-        pass
-    def _push_release_tag(self):
-        pass
-    def _push_release_tag(self):
-        pass
-
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Dafny release helper")
-    parser.add_argument("--dry-run", help="Do not make any modifications (no file updates, no git commands).",
+    parser.add_argument("--dry-run", help="Run only the checks.",
                         action="store_true")
     parser.add_argument("--source-branch", help="Which branch to release from (optional, defaults to 'master')", default="master")
     parser.add_argument("version", help="Version number for this release (A.B.C-xyz)")
@@ -461,12 +477,16 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 def main() -> None:
+    global DRY_RUN # pylint: disable=global-statement
     args = parse_arguments()
+    DRY_RUN = args.dry_run
     try:
-        release = (DryRunRelease if args.dry_run else Release)(args.version, args.source_branch)
+        release = Release(args.version, args.source_branch)
         {"prepare": release.prepare,
          "set-next-version": release.set_next_version,
          "release": release.release}[args.action]()
+    except DryRunStop:
+        progress("Dry run: every check passed; stopping before the first change.")
     except CannotReleaseError:
         sys.exit(1)
 
