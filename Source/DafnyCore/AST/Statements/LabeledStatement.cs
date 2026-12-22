@@ -8,7 +8,7 @@ public class LabeledStatement : Statement, ICloneable<LabeledStatement> {
 
   public LabeledStatement(Cloner cloner, LabeledStatement original) : base(cloner, original) {
     Labels = original.Labels.Where(l => l.Name != null || cloner.CloneResolvedFields).
-      Select(l => new Label(cloner.Origin(l.Tok), l.Name)).ToList();
+      Select(l => cloner.CloneLabel(l, false)).ToList();
   }
 
   [SyntaxConstructor]

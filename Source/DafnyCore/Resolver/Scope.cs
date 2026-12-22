@@ -1,6 +1,8 @@
 #nullable disable
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 
 namespace Microsoft.Dafny;
 
@@ -26,6 +28,8 @@ public class Scope<Thing> where Thing : class {
 
   public List<string> Names => names;
 
+  protected int Count => names.Count;
+
   public bool AllowInstance {
     get { return scopeSizeWhereInstancesWereDisallowed == -1; }
     set {
@@ -49,6 +53,28 @@ public class Scope<Thing> where Thing : class {
     }
     names.RemoveRange(n, names.Count - n);
     things.RemoveRange(n, things.Count - n);
+    if (names.Count < scopeSizeWhereInstancesWereDisallowed) {
+      scopeSizeWhereInstancesWereDisallowed = -1;
+    }
+  }
+
+  /// <summary>
+  /// Returns the things pushed after the first "start" entries.
+  /// </summary>
+  protected IEnumerable<Thing> ThingsAfter(int start) {
+    return things.Skip(start).Where(thing => thing != null);
+  }
+
+  /// <summary>
+  /// Removes the entries after the first "start" ones whose things satisfy "remove", keeping all markers.
+  /// </summary>
+  protected void RemoveAfter(int start, Func<Thing, bool> remove) {
+    for (var i = names.Count - 1; start <= i; i--) {
+      if (things[i] != null && remove(things[i])) {
+        names.RemoveAt(i);
+        things.RemoveAt(i);
+      }
+    }
     if (names.Count < scopeSizeWhereInstancesWereDisallowed) {
       scopeSizeWhereInstancesWereDisallowed = -1;
     }

@@ -209,7 +209,7 @@ public class MemberSelectExpr : Expression, IHasReferences, ICloneable<MemberSel
 
     if (cloner.CloneResolvedFields) {
       Member = cloner.CloneMember(original.Member, true);
-      AtLabel = original.AtLabel;
+      AtLabel = cloner.CloneLabel(original.AtLabel, true);
       InCompiledContext = original.InCompiledContext;
       TypeApplicationAtEnclosingClass = original.TypeApplicationAtEnclosingClass;
       TypeApplicationJustMember = original.TypeApplicationJustMember;
