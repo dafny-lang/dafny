@@ -199,6 +199,7 @@ class Version(NamedTuple):
 class Release:
     REMOTE = "origin"
     NEWSFRAGMENTS_PATH = "docs/dev/news"
+    DEEPTESTS_WORKFLOW = "release-branch-deep-tests.yml"
 
     def __init__(self, version: str, source_branch: str) -> None:
         self.version = version
@@ -297,6 +298,20 @@ class Release:
 
     def _no_release_tag(self) -> bool:
         return git("tag", "--verify", self.tag).returncode == 1
+
+    def _deep_tests_passed(self) -> bool:
+        sha = git("rev-parse", "--verify", self.release_branch_path, check=True).stdout.strip()
+        endpoint = (f"https://api.github.com/repos/dafny-lang/dafny/actions/workflows/{self.DEEPTESTS_WORKFLOW}"
+                    f"/runs?head_sha={sha}&per_page=1")
+        with urlopen(endpoint) as fs:
+            runs = json.load(fs)["workflow_runs"]
+        if not runs:
+            progress("no run yet; ", end="")
+            return False
+        run = runs[0]
+        if run["conclusion"] != "success":
+            progress(f"{run['conclusion'] or run['status']} at <{run['html_url']}>; ", end="")
+        return run["conclusion"] == "success"
 
     def _update_build_props_file(self) -> None:
         vernum = Version.from_string(self.version)
@@ -399,7 +414,7 @@ class Release:
         progress("Done!")
         progress()
 
-        DEEPTESTS_URL = ("https://github.com/dafny-lang/dafny/actions/workflows/release-branch-deep-tests.yml"
+        DEEPTESTS_URL = (f"https://github.com/dafny-lang/dafny/actions/workflows/{self.DEEPTESTS_WORKFLOW}"
                          f"?query=branch%3A{self.release_branch_name}")
         progress(f"Each push to {self.release_branch_name} runs its deep tests:\n"
                  f"<{DEEPTESTS_URL}>\n"
@@ -415,6 +430,8 @@ class Release:
             capture_output=False).check_returncode()
 
     def release(self):
+        assert_one(f"Did the deep tests pass on the last commit of `{self.release_branch_name}`?",
+                   self._deep_tests_passed)
         run_one("Tagging release...",
                 self._tag_release)
         run_one("Pushing tag...",

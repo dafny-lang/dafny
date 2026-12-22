@@ -28,9 +28,10 @@
    minor or major version, see [VERSIONBUMP.md](VERSIONBUMP.md)
 
 1. Wait for the "Release branch deep tests" run on the release branch's last
-   commit to pass; `prepare` prints a link to the runs. Each push to the branch
-   starts a run of the tests that the release tag will have to pass. If the
-   run fails, re-run its failed jobs, or push fixes to the release branch.
+   commit to pass; `prepare` prints a link to the runs, and `release` refuses
+   to tag until it passes. Each push to the branch starts a run of the tests
+   that the release tag will have to pass. If the run fails, re-run its failed
+   jobs, or push fixes to the release branch.
 
 1. Run `./Scripts/prepare_release.py $VER
    release` from the root of the repository. The script will tag the
