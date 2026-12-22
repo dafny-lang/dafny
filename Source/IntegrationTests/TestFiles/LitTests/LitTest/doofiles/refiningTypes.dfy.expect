@@ -12,8 +12,21 @@ abstract module A {
 module B refines A {
   newtype N = x: int
     | 0 <= x
+  {
+    predicate IsZero()
+      decreases this
+    {
+      this == 0
+    }
+  }
 
-  datatype D = X | Y
+  datatype D = X | Y {
+    predicate IsX()
+      decreases this
+    {
+      this.X?
+    }
+  }
 }
 
 Dafny program verifier did not attempt verification

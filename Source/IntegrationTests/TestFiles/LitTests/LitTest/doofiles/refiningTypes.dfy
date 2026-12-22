@@ -8,6 +8,10 @@ abstract module A {
 }
 
 module B refines A {
-  newtype N ...
-  datatype D ...
+  newtype N ... {
+    predicate IsZero() { this == 0 }
+  }
+  datatype D ... {
+    predicate IsX() { this.X? }
+  }
 }
