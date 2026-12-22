@@ -68,7 +68,6 @@ module {:disableNonlinearArithmetic} Std.Arithmetic.Power2 {
     }
   }
 
-  @ResourceLimit("5e7")
   lemma Lemma2To64()
     ensures Pow2(0) == 0x1
     ensures Pow2(1) == 0x2
@@ -110,8 +109,7 @@ module {:disableNonlinearArithmetic} Std.Arithmetic.Power2 {
     assert Pow2(16) == 0x10000;
     assert Pow2(24) == 0x1000000;
     assert Pow2(32) == 0x100000000;
-    LemmaPowAdds(2, 32, 32);
-    assert Pow2(64) == Pow2(32) * Pow2(32);
+    assert Pow2(64) == Pow2(32) * Pow2(32) by { LemmaPowAdds(2, 32, 32); }
   }
 
 }
