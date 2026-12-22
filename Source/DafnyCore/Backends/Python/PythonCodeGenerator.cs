@@ -892,7 +892,7 @@ namespace Microsoft.Dafny.Compilers {
                 }
 
               case NewtypeDecl td:
-                if (td.Witness != null) {
+                if (td.WitnessKind == SubsetTypeDecl.WKind.Compiled) {
                   return TypeName_UDT(FullName(cl), udt, wr, udt.Origin) + ".default()";
                 } else {
                   return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);

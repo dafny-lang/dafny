@@ -210,6 +210,8 @@ a collection type or a possibly-null reference type, then the default expression
 type, cast to the first native newtype in the chain if there is one, because that value is what the verifier
 checks; a witness of a base type may not satisfy the type's constraint. With any other ancestor type, the type
 does not verify, and its default expression is that of the base type.
+A type with a `ghost witness` clause gets the default expression it would get without a `witness` clause,
+which no verified program observes, since such a type doesn't support auto-initialization.
 
 ## Newtypes
 

@@ -1,0 +1,1 @@
+Newtypes with a `ghost witness` clause now compile to C#, Java, Go and C++, and subset types with one to Java.
