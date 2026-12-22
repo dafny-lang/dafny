@@ -3,4 +3,7 @@ LabeledAssertsScope.dfy(15,9): Error: unresolved identifier: B
 LabeledAssertsScope.dfy(16,9): Error: unresolved identifier: C
 LabeledAssertsScope.dfy(27,9): Error: unresolved identifier: E
 LabeledAssertsScope.dfy(39,9): Error: unresolved identifier: G
-5 resolution/type errors detected in LabeledAssertsScope.dfy
+LabeledAssertsScope.dfy(57,9): Error: no label 'H' in scope at this time
+LabeledAssertsScope.dfy(58,9): Error: no label 'I' in scope at this time
+LabeledAssertsScope.dfy(59,14): Error: no label 'J' in scope at this time
+8 resolution/type errors detected in LabeledAssertsScope.dfy

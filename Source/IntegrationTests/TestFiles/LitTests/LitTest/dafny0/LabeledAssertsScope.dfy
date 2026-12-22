@@ -38,3 +38,23 @@ method NestedBreak(x: int, c: bool) {
   }
   reveal G;  // error: G is not in scope here
 }
+
+class Cell { var f: int }
+
+twostate predicate Same(c: Cell) reads c { old(c.f) == c.f }
+
+method StatementLabels(c: Cell, b: bool) {
+  forall i | 0 <= i < 1 ensures true {
+    label H: assert true;
+  }
+  assert true by {
+    label I: assert true;
+  }
+  label B: {
+    if b { break B; }
+    label J: assert true;
+  }
+  assert old@H(c.f) == c.f;  // error: H is not in scope here
+  assert old@I(c.f) == c.f;  // error: I is not in scope here
+  assert Same@J(c);  // error: J is not in scope here
+}
