@@ -1,0 +1,1 @@
+Dafny no longer crashes when a type synonym or subset type with fewer type parameters than the generic newtype it stands for, like `type Same<X> = Pairs<X, X>`, must support equality but does not. The hint of any error that a type must support equality, which suggests declaring a type parameter or abstract type `(==)`, now looks through type synonyms and subset types.
