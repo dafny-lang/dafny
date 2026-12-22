@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -12,22 +11,25 @@ namespace Microsoft.Dafny;
 public abstract class TopLevelDecl : Declaration, TypeParameter.ParentType {
   public abstract string WhatKind { get; }
   public string WhatKindAndName => $"{WhatKind} '{Name}'";
+  // Null for type parameters and the outermost module's declaration, which most code reading it can rule out.
+#nullable disable
   public ModuleDefinition EnclosingModuleDefinition;
+#nullable restore
   public List<TypeParameter> TypeArgs;
   [ContractInvariantMethod]
   void ObjectInvariant() {
     Contract.Invariant(Cce.NonNullElements(TypeArgs));
   }
 
-  protected TopLevelDecl(Cloner cloner, TopLevelDecl original, ModuleDefinition enclosingModule) : base(cloner, original) {
+  protected TopLevelDecl(Cloner cloner, TopLevelDecl original, ModuleDefinition? enclosingModule) : base(cloner, original) {
     TypeArgs = original.TypeArgs.ConvertAll(cloner.CloneTypeParam);
     EnclosingModuleDefinition = enclosingModule;
   }
 
   [SyntaxConstructor]
   protected TopLevelDecl(IOrigin origin, Name nameNode,
-    [BackEdge] ModuleDefinition enclosingModuleDefinition,
-    List<TypeParameter> typeArgs, Attributes attributes)
+    [BackEdge] ModuleDefinition? enclosingModuleDefinition,
+    List<TypeParameter> typeArgs, Attributes? attributes)
     : base(origin, nameNode, attributes) {
     EnclosingModuleDefinition = enclosingModuleDefinition;
     TypeArgs = typeArgs;
@@ -106,7 +108,6 @@ public abstract class TopLevelDecl : Declaration, TypeParameter.ParentType {
   /// If "includeTypeBounds" is "true", then for a type parameter, ParentTypes() returns the type bounds.
   /// </summary>
   public virtual List<Type> ParentTypes(List<Type> typeArgs, bool includeTypeBounds) {
-    Contract.Requires(typeArgs != null);
     Contract.Requires(this.TypeArgs.Count == typeArgs.Count);
     return [];
   }
