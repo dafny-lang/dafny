@@ -1,10 +1,13 @@
 """Tests for `prepare_release.py`, and for the release notes of this repository."""
 
+import io
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 
 from pathlib import Path
 from unittest import mock
@@ -36,6 +39,9 @@ class ThisRepositoryTest(unittest.TestCase):
     def test_a_release_keeps_the_news_directory(self) -> None:
         self.assertTrue((self.ROOT / self.NEWS / "README.md").is_file(),
                         "A release deletes every note, and Git does not keep an empty directory.")
+
+    def test_release_names_an_existing_deep_tests_workflow(self) -> None:
+        self.assertTrue((self.ROOT / ".github/workflows" / Release.DEEPTESTS_WORKFLOW).is_file())
 
 class ReleaseTest(unittest.TestCase):
     """Runs `Release` in a throwaway repository shaped like this one."""
@@ -113,6 +119,34 @@ class ReleaseTest(unittest.TestCase):
         with self.assertRaises(prepare_release.CannotReleaseError):
             Release("4.12.0", "master").prepare()
         self.assertEqual(git("branch", "--show-current", cwd=self.repo), "master")
+
+    def deep_tests(self, *runs: dict) -> mock.MagicMock:
+        """Answer the query for the deep-test runs with `runs`, newest first."""
+        response = io.BytesIO(json.dumps({"workflow_runs": list(runs)}).encode())
+        patcher = mock.patch.object(prepare_release, "urlopen", return_value=response)
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def test_release_tags_only_a_branch_whose_deep_tests_passed(self) -> None:
+        git("branch", "release-4.12.0", cwd=self.repo)
+        git("commit", "--quiet", "--allow-empty", "--message=Not on the release branch", cwd=self.repo)
+        tested = git("rev-parse", "release-4.12.0", cwd=self.repo)
+        for runs in ([], [{"status": "in_progress", "conclusion": None, "html_url": "u"}],
+                     [{"status": "completed", "conclusion": "failure", "html_url": "u"}]):
+            urlopen = self.deep_tests(*runs)
+            with self.assertRaises(prepare_release.CannotReleaseError):
+                Release("4.12.0", "master").release()
+            self.assertIn(f"head_sha={tested}&", urlopen.call_args.args[0])
+        error = urllib.error.HTTPError("u", 403, "rate limit exceeded", {}, None)
+        with mock.patch.object(prepare_release, "urlopen", side_effect=error), \
+             self.assertRaises(prepare_release.CannotReleaseError):
+            Release("4.12.0", "master").release()
+        self.assertEqual(git("tag", cwd=self.repo), "")
+
+        self.deep_tests({"status": "completed", "conclusion": "success", "html_url": "u"})
+        with mock.patch.object(Release, "_push_release_tag"):
+            Release("4.12.0", "master").release()
+        self.assertEqual(git("rev-parse", "v4.12.0^{commit}", cwd=self.repo), tested)
 
 if __name__ == "__main__":
     unittest.main()

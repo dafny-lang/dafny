@@ -199,6 +199,7 @@ class Version(NamedTuple):
 class Release:
     REMOTE = "origin"
     NEWSFRAGMENTS_PATH = "docs/dev/news"
+    DEEPTESTS_WORKFLOW = "release-branch-deep-tests.yml"
 
     def __init__(self, version: str, source_branch: str) -> None:
         self.version = version
@@ -298,6 +299,20 @@ class Release:
     def _no_release_tag(self) -> bool:
         return git("tag", "--verify", self.tag).returncode == 1
 
+    def _deep_tests_passed(self) -> bool:
+        sha = git("rev-parse", "--verify", self.release_branch_path, check=True).stdout.strip()
+        endpoint = (f"https://api.github.com/repos/dafny-lang/dafny/actions/workflows/{self.DEEPTESTS_WORKFLOW}"
+                    f"/runs?head_sha={sha}&per_page=1")
+        with urlopen(endpoint) as fs:
+            runs = json.load(fs)["workflow_runs"]
+        if not runs:
+            progress("no run yet; ", end="")
+            return False
+        run = runs[0]
+        if run["conclusion"] != "success":
+            progress(f"{run['conclusion'] or run['status']} at <{run['html_url']}>; ", end="")
+        return run["conclusion"] == "success"
+
     def _update_build_props_file(self) -> None:
         vernum = Version.from_string(self.version)
         assert vernum
@@ -346,9 +361,6 @@ class Release:
                    self._version_number_is_fresh)
         run_one(f"Updating `{self.build_props_path}`...",
                 self._update_build_props_file)
-
-    # Still TODO:
-    # - Run deep test as part of release workflow
 
     def prepare(self):
         assert_one("Can we run `git`?",
@@ -402,11 +414,11 @@ class Release:
         progress("Done!")
         progress()
 
-        DEEPTESTS_URL = "https://github.com/dafny-lang/dafny/actions/workflows/nightly-build.yml"
-        progress(f"Now, start a deep-tests workflow manually for branch {self.release_branch_name} at\n"
+        DEEPTESTS_URL = (f"https://github.com/dafny-lang/dafny/actions/workflows/{self.DEEPTESTS_WORKFLOW}"
+                         f"?query=branch%3A{self.release_branch_name}")
+        progress(f"Each push to {self.release_branch_name} runs its deep tests:\n"
                  f"<{DEEPTESTS_URL}>\n"
-                 f"To do so, click Run workflow, use workflow from {self.release_branch_name},\n"
-                 f"Once it completes, just re-run this script as `./Scripts/prepare_release.py {self.version} release` to tag the branch and push it to trigger the release.")
+                 f"Once they pass on its last commit, re-run this script as `./Scripts/prepare_release.py {self.version} release` to tag the branch and push the tag, which triggers the release.")
         progress()
 
     def _tag_release(self):
@@ -418,6 +430,8 @@ class Release:
             capture_output=False).check_returncode()
 
     def release(self):
+        assert_one(f"Did the deep tests pass on the last commit of `{self.release_branch_name}`?",
+                   self._deep_tests_passed)
         run_one("Tagging release...",
                 self._tag_release)
         run_one("Pushing tag...",
