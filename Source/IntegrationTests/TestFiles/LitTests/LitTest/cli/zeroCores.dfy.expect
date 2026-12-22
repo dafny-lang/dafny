@@ -1,4 +1,4 @@
-Number of cores to use must be greater than 0
+Number of cores to use must be between 1 and 2147483647
 
 Could not parse number earga
 
