@@ -1,0 +1,1 @@
+A module that refines or replaces a failed import, such as ``import X = A`E`` when `A` has no export set `E`, no longer crashes Dafny or shows an internal error in the IDE
