@@ -13,6 +13,23 @@ method AsHolder(h: Holder<int ~> int>) returns (g: Holder<int ~> nat>) {
   g := h as Holder<int ~> nat>; // error: h.t may return a negative number
 }
 
+datatype Shared<T> = Shared(a: array<T>)
+
+method AsShared(s: Shared<nat>) returns (t: Shared<int>) {
+  t := s as Shared<int>; // error: t.a[0] := -1 would store a negative number in an array<nat>
+}
+
+datatype List<T> = Nil | Cons(head: T, tail: List<T>)
+datatype CoList<+T> = CoNil | CoCons(head: T, tail: CoList<T>)
+
+method AsList(xs: List<nat>) returns (ys: List<int>) {
+  ys := xs as List<int>; // error: the type parameter of List is not covariant
+}
+
+method AsCoList(xs: CoList<nat>) returns (ys: CoList<int>) {
+  ys := xs as CoList<int>;
+}
+
 type NonZero = x: int | x != 0 witness 5
 newtype Wrap<T> = x: T | true witness *
 type SubWrap<T> = w: Wrap<T> | true witness *
