@@ -15,7 +15,7 @@ public class LetExpr : Expression, IAttributeBearingDeclaration, IBoundVarsBeari
   string IAttributeBearingDeclaration.WhatKind => "let expression";
 
   // null for Exact=true and for when expression is in a ghost context
-  [FilledInDuringResolution] public List<BoundedPool>? Constraint_Bounds;
+  [FilledInDuringResolution] public List<BoundedPool?>? Constraint_Bounds;
   // invariant Constraint_Bounds == null || Constraint_Bounds.Count == BoundVars.Count;
 
   // filled in during translation, lazily; to be accessed only via Translation.LetDesugaring; always null when Exact==true

@@ -3764,12 +3764,14 @@ namespace Microsoft.Dafny.Compilers {
 namespace DafnyProfiling {
   public class CodeCoverage {
     static uint[] tallies;
-    static string talliesFileName;
-    public static void Setup(int size, string theTalliesFileName) {
+    public static void Setup(int size) {
       tallies = new uint[size];
-      talliesFileName = theTalliesFileName;
     }
     public static void TearDown() {
+      var talliesFileName = System.Environment.GetEnvironmentVariable(""" + CoverageInstrumenter.TalliesFileVariable + @""");
+      if (talliesFileName == null) {
+        return;
+      }
       using TextWriter talliesWriter = new StreamWriter(
         new FileStream(talliesFileName, FileMode.Create));
       for (var i = 0; i < tallies.Length; i++) {

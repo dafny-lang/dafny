@@ -394,7 +394,7 @@ namespace Dafny {
   }
 
   public class MultiSet<T> : IMultiSet<T> {
-    readonly ImmutableDictionary<T, BigInteger> dict;
+    readonly ImmutableDictionary<T, BigInteger> dict;  // every multiplicity is positive
     readonly BigInteger occurrencesOfNull;  // stupidly, a Dictionary in .NET cannot use "null" as a key
     MultiSet(ImmutableDictionary<T, BigInteger>.Builder d, BigInteger occurrencesOfNull) {
       dict = d.ToImmutable();
@@ -558,14 +558,8 @@ namespace Dafny {
         return false;
       }
       foreach (T t in a.dict.Keys) {
-        if (b.dict.ContainsKey(t)) {
-          if (b.dict[t] < a.dict[t]) {
-            return false;
-          }
-        } else {
-          if (a.dict[t] != BigInteger.Zero) {
-            return false;
-          }
+        if (!b.dict.ContainsKey(t) || b.dict[t] < a.dict[t]) {
+          return false;
         }
       }
       return true;
@@ -601,7 +595,11 @@ namespace Dafny {
         return new MultiSet<T>(r, i);
       } else {
         var r = dict.ToBuilder();
-        r[(T)(object)t] = i;
+        if (i == 0) {
+          r.Remove((T)(object)t);
+        } else {
+          r[(T)(object)t] = i;
+        }
         return new MultiSet<T>(r, occurrencesOfNull);
       }
     }
@@ -700,9 +698,7 @@ namespace Dafny {
           yield return default(T);
         }
         foreach (var key in dict.Keys) {
-          if (dict[key] != 0) {
-            yield return key;
-          }
+          yield return key;
         }
       }
     }

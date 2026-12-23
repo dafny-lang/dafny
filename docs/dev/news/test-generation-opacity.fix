@@ -1,0 +1,1 @@
+`dafny generate-tests` and `dafny find-dead-code` see the definitions of opaque functions and constants, so that generated tests take the branches they were generated for and meet the preconditions of the methods they test. They also no longer fail on a program that puts a built-in `@`-attribute, such as `@IsolateAssertions`, on a function.

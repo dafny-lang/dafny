@@ -1,6 +1,6 @@
-// RUN: %baredafny doc --use-basename-for-filename "%s" > "%t"
-// RUN: %diff "%S"/docs-expected/index.html ./docs/index.html 
-// RUN: %diff "%S"/docs-expected/TestModule_214638566.html ./docs/TestModule_214638566.html 
+// RUN: %baredafny doc --use-basename-for-filename --output "%t.docs" "%s" > "%t"
+// RUN: %diff "%S"/docs-expected/index.html "%t.docs"/index.html
+// RUN: %diff "%S"/docs-expected/TestModule_214638566.html "%t.docs"/TestModule_214638566.html
 
 /** Test module. More about this test module. */
 module {:options "--function-syntax:4"} TestModule {

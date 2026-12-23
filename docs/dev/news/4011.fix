@@ -1,0 +1,1 @@
+C# backend: sets, maps and multisets no longer treat a multiset updated with `m[x := 0]` as different from an equal multiset, which could make a map lookup throw `KeyNotFoundException`.

@@ -1,0 +1,1 @@
+`--coverage-report` no longer leaves files in the temporary directory, and no longer crashes with an `OverflowException` when a branch is taken more than 2,147,483,647 times

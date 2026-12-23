@@ -85,15 +85,18 @@ public static class TokenExtensions {
       return token.Filepath ?? "unknown";
     }
 
-    var currentDirectory = Directory.GetCurrentDirectory();
-    string filename = token.Uri.Scheme switch {
+    return token.Uri.Scheme switch {
       "stdin" => "<stdin>",
       "transcript" => Path.GetFileName(token.Filepath),
-      _ => options.UseBaseNameForFileName
-        ? Path.GetFileName(token.Filepath)
-        : (token.Filepath.StartsWith(currentDirectory) ? Path.GetRelativePath(currentDirectory, token.Filepath) : token.Filepath).Replace('\\', '/')
+      _ => GetRelativeFilename(options, token.Filepath)
     };
-    return filename;
+  }
+
+  public static string GetRelativeFilename(DafnyOptions options, string filepath) {
+    var currentDirectory = Directory.GetCurrentDirectory();
+    return options.UseBaseNameForFileName
+      ? Path.GetFileName(filepath)
+      : (filepath.StartsWith(currentDirectory) ? Path.GetRelativePath(currentDirectory, filepath) : filepath).Replace('\\', '/');
   }
 
   public static string RangeToFileString(this TokenRange range) {

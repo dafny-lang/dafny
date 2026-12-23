@@ -37,5 +37,7 @@ TriggersForSuchThat.dfy(210,6): Error: cannot establish the existence of LHS val
 TriggersForSuchThat.dfy(214,6): Error: cannot establish the existence of LHS values that satisfy the such-that predicate
 TriggersForSuchThat.dfy(229,4): Error: cannot establish the existence of LHS values that satisfy the such-that predicate. Note, no trigger was found for the such-that predicate, which may be the reason the proof failed. To give a trigger explicitly, use the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
 TriggersForSuchThat.dfy(234,4): Error: cannot establish the existence of LHS values that satisfy the such-that predicate
+TriggersForSuchThat.dfy(248,12): Error: cannot establish the existence of LHS values that satisfy the such-that predicate. Note, no trigger was found for the such-that predicate, which may be the reason the proof failed. To give a trigger explicitly, use the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
+TriggersForSuchThat.dfy(254,12): Error: cannot establish the existence of LHS values that satisfy the such-that predicate. Note, no trigger was found for the such-that predicate, which may be the reason the proof failed. To give a trigger explicitly, use the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
 
-Dafny program verifier finished with 11 verified, 22 errors
+Dafny program verifier finished with 11 verified, 24 errors
