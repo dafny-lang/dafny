@@ -82,7 +82,7 @@ namespace DafnyPipeline.Test {
           Assert.Equal(expectedProgram, reprinted);
         }
 
-        // The IDE formats a copy of the program made before resolution, usually once resolution is done
+        // The IDE formats a copy made right after parsing, usually once the original has been resolved
         var clonedProgram = new Program(new Cloner(true), dafnyProgram);
         DafnyMain.Resolve(dafnyProgram);
         Assert.Same(firstToken, clonedProgram.GetFirstTokenForUri(uri));
