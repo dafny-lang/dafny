@@ -1,0 +1,1 @@
+Fix a crash on an `if case` in a function or lambda whose guard, such as `x :| P(x) || (Q(x) && Q(x + 1))`, Dafny splits into parts for its triggers.

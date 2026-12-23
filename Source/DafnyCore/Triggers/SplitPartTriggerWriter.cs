@@ -24,7 +24,6 @@ class SplitPartTriggerWriter {
 
   private bool AllowsLoops {
     get {
-      Contract.Requires(!(Comprehension is QuantifierExpr) || ((QuantifierExpr)Comprehension).SplitQuantifier == null); // Don't call this on a quantifier with a Split clause: it's not a real quantifier
       // This is different from nowarn: it won't remove loops at all, even if another trigger is available.
       return Attributes.Contains(Comprehension.Attributes, "matchingloop");
     }
@@ -294,7 +293,9 @@ class SplitPartTriggerWriter {
       var example = $"{(binder is ForallExpr ? "forall" : "exists")} " +
                     $"{string.Join(", ", binder.BoundVars.Select(variable => variable.Name))}, {name} | " +
                     $"{(binder.Range == null ? "" : "... && ")}{name} == {termText}";
-      var conjuncts = binder.SplitQuantifier?.ConvertAll(part => ((QuantifierExpr)part).Term) ?? [binder.Term];
+      var conjuncts = QuantifierSplitter.AllowsSplitting(binder)
+        ? QuantifierSplitter.Conjuncts(binder).ConvertAll(part => part.Term)
+        : [binder.Term];
       var how = conjuncts.TrueForAll(conjunct =>
         conjunct.AllSubExpressions(false, false).Any(e => ExprExtensions.ExpressionEq(e, term)))
         ? $"replace '{termText}' with a new variable bound alongside '{innerText}'"
