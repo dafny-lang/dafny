@@ -26,6 +26,19 @@ method Main() {
   var scaled := set i: int, j: int, k: int {:nowarn} | 0 <= j < 5 && 0 <= i < 10 - 2 * j && 0 <= k < i :: (i, j, k);
   print |cascade|, " ", |scaled|, "\n";
 
+  // A product of nonnegative factors grows with them, so k's lower bound gives one for k * k, which breaks the cycle of
+  // j's and k's bounds, while low, which can be negative, gives none for j * j. Where j is nonnegative, j's upper
+  // bound gives one for j * j, so the binding guard keeps its declared order and picks i = 0, and k's upper bound gives
+  // one for the u64 products (k + 1) * (k + 1) and (k as u64) * (k as u64), without which i would run up to 2^64.
+  var cycle := set i: int, j: int, k: int {:nowarn} | 0 <= k <= j < (i - 1) * (i - 1) + 1 && k * k <= i < 3 :: (i, j, k);
+  var low := -5;
+  var floored := set i: int, j: int {:nowarn} | 0 <= j < 3 && low <= j && j * j <= i < 10 :: (i, j);
+  var squares := set i: u64, k: u64 {:nowarn} | k < 3 && i < (k + 1) * (k + 1) :: (i, k);
+  var convertedSquares := set i: u64, k: u8 {:nowarn} | k < 3 && i < (k as u64) * (k as u64) :: (i, k);
+  if i: int, j: int :| 0 <= j < 5 && 0 <= i < j * j && Id(i) + Id(j) == 3 {
+    print |cycle|, " ", |floored|, " ", |squares|, " ", |convertedSquares|, " ", i, " ", j, "\n";
+  }
+
   // Bounds that neither grow nor shrink with a later variable, which neither this order nor its reverse can use, the
   // second time with a k that needs only one of its two bounds. Where the declared order bounds every variable, it is
   // kept, as another order can compute a bound before a conjunct it relies on, like c's 100 / limit before g < limit.
@@ -109,13 +122,15 @@ method Main() {
   var x: int, y: int :| 0 <= y < 1 && 0 <= x < 10 - y && x * x == 81;
   print count, " ", x, " ", y, " ", Root(), "\n";
 
-  // 9 - j at j's bound 10 is -1, which u8 and u64 do not hold, and j's bound top + 1 is 2^64, which u64 does not hold,
-  // under a division.
+  // 9 - j at j's bound 10 is -1, which u8 and u64 do not hold, and j's bounds top + 1 and e + 1 are 2^64 and 256,
+  // which u64 and u8 do not hold either, under a division and a product.
   var lowered := set i: u8, j: u8 {:nowarn} | j <= 9 && 9 - j <= i < 20 :: (i, j);
   var lowered64 := set i: u64, j: u64 {:nowarn} | j <= 9 && 9 - j <= i < 20 :: (i, j);
   var top: u64 := 0xFFFF_FFFF_FFFF_FFFF;
   var topHalves := set i: u64, j: u64 {:nowarn} | top - 5 <= j <= top && i < j / 0x8000_0000_0000_0000 :: (i, j);
-  print |lowered|, " ", |lowered64|, " ", |topHalves|, "\n";
+  var e: u8 := 255;
+  var squared := set i: int, j: u8 {:nowarn} | j <= e && 0 <= i < (j as int) * (j as int) && i < 300 && i + 1 == (j as int) * (j as int) :: j;
+  print |lowered|, " ", |lowered64|, " ", |topHalves|, " ", |squared|, "\n";
 
   // Either of j's two upper bounds can be the tighter one.
   var huge: u64, ten: u64 := 0x100_0000_0000, 10;
