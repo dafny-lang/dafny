@@ -1,4 +1,3 @@
-#nullable disable
 using Microsoft.Boogie;
 
 namespace Microsoft.Dafny;

@@ -1,4 +1,3 @@
-#nullable disable
 using Microsoft.Extensions.Logging;
 
 namespace Microsoft.Dafny;
