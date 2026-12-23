@@ -1966,7 +1966,7 @@ pub type DafnyStringUTF16 = Sequence<DafnyCharUTF16>;
 
 impl Default for DafnyCharUTF16 {
     fn default() -> Self {
-        Self('a' as u16)
+        Self('D' as u16) // See CharType.DefaultValue in Dafny source code
     }
 }
 
@@ -2042,7 +2042,7 @@ pub type DafnyString = Sequence<DafnyChar>;
 
 impl Default for DafnyChar {
     fn default() -> Self {
-        Self('a')
+        Self('D') // See CharType.DefaultValue in Dafny source code
     }
 }
 
