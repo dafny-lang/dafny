@@ -11,7 +11,8 @@ namespace Microsoft.Dafny;
 public abstract class TopLevelDecl : Declaration, TypeParameter.ParentType {
   public abstract string WhatKind { get; }
   public string WhatKindAndName => $"{WhatKind} '{Name}'";
-  // Null for type parameters and the outermost module's declaration, which most code reading it can rule out.
+  // Null for type parameters and the outermost module's declaration. Left oblivious because
+  // declaring it nullable would flag many readers that can rule both cases out.
 #nullable disable
   public ModuleDefinition EnclosingModuleDefinition;
 #nullable restore
