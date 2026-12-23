@@ -4,9 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
-
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -15,9 +12,6 @@ public class SetBoundedPool : CollectionBoundedPool {
 
   public SetBoundedPool(Expression set, Type bvType, Type collectionElementType, bool isFiniteCollection)
     : base(bvType, collectionElementType, isFiniteCollection) {
-    Contract.Requires(set != null);
-    Contract.Requires(bvType != null);
-    Contract.Requires(collectionElementType != null);
     Set = set;
   }
 

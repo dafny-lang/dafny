@@ -4,9 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
-
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -14,7 +11,6 @@ public class DatatypeBoundedPool : BoundedPool {
   public readonly DatatypeDecl Decl;
 
   public DatatypeBoundedPool(DatatypeDecl d) {
-    Contract.Requires(d != null);
     Decl = d;
   }
   public override PoolVirtues Virtues =>
