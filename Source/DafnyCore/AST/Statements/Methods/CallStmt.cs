@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -26,17 +25,15 @@ public class CallStmt : Statement, ICloneable<CallStmt> {
   public MemberSelectExpr MethodSelect;
   public ActualBindings Bindings;
   public List<Expression> Args => Bindings.Arguments;
-  public Expression OriginalInitialLhs = null;
+  public Expression? OriginalInitialLhs = null;
 
   public Expression Receiver => MethodSelect.Obj;
   public MethodOrConstructor Method => (MethodOrConstructor)MethodSelect.Member;
 
   public CallStmt(IOrigin rangeOrigin, List<Expression> lhs, MemberSelectExpr memSel, List<ActualBinding> args,
-      TokenRange overrideToken = null)
+      TokenRange? overrideToken = null)
     : base(overrideToken == null ? rangeOrigin : new OverrideCenter(rangeOrigin, overrideToken)) {
-    Contract.Requires(rangeOrigin != null);
     Contract.Requires(Cce.NonNullElements(lhs));
-    Contract.Requires(memSel != null);
     Contract.Requires(memSel.Member is MethodOrConstructor);
     Contract.Requires(Cce.NonNullElements(args));
 
@@ -60,7 +57,7 @@ public class CallStmt : Statement, ICloneable<CallStmt> {
   /// This constructor is intended to be used when constructing a resolved CallStmt. The "args" are expected
   /// to be already resolved, and are all given positionally.
   /// </summary>
-  public CallStmt(IOrigin rangeOrigin, List<Expression> lhs, MemberSelectExpr memSel, List<Expression> args, TokenRange overrideToken = null)
+  public CallStmt(IOrigin rangeOrigin, List<Expression> lhs, MemberSelectExpr memSel, List<Expression> args, TokenRange? overrideToken = null)
     : this(rangeOrigin, lhs, memSel, args.ConvertAll(e => new ActualBinding(null, e)), overrideToken) {
     Bindings.AcceptArgumentExpressionsAsExactParameterList();
   }
@@ -79,7 +76,7 @@ public class CallStmt : Statement, ICloneable<CallStmt> {
   }
 
   public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
-    ICodeContext codeContext, string proofContext,
+    ICodeContext codeContext, string? proofContext,
     bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
     var callee = this.Method;
     Contract.Assert(callee != null);  // follows from the invariant of CallStmt

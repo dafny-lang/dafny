@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -9,10 +7,9 @@ namespace Microsoft.Dafny;
 /// merge.
 /// </summary>
 public class RefinedWhileStmt : WhileStmt {
-  public RefinedWhileStmt(IOrigin origin, Expression guard,
+  public RefinedWhileStmt(IOrigin origin, Expression? guard,
     List<AttributedExpression> invariants, Specification<Expression> decreases, Specification<FrameExpression> mod,
-    BlockStmt body)
+    BlockStmt? body)
     : base(origin, guard, invariants, decreases, mod, body) {
-    Contract.Requires(body != null);
   }
 }

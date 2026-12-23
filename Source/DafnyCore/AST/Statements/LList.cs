@@ -1,16 +1,15 @@
-#nullable disable
 namespace Microsoft.Dafny;
 
 public class LList<T> {
   public T Data;
-  public LList<T> Next;
+  public LList<T>? Next;
 
-  public LList(T d, LList<T> next) {
+  public LList(T d, LList<T>? next) {
     Data = d;
     Next = next;
   }
 
-  public static LList<T> Append(LList<T> a, LList<T> b) {
+  public static LList<T>? Append(LList<T>? a, LList<T>? b) {
     if (a == null) {
       return b;
     }
@@ -18,7 +17,7 @@ public class LList<T> {
     return new LList<T>(a.Data, Append(a.Next, b));
     // pretend this is ML
   }
-  public static int Count(LList<T> n) {
+  public static int Count(LList<T>? n) {
     int count = 0;
     while (n != null) {
       count++;

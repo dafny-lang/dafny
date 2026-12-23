@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Linq;
 
@@ -52,7 +51,7 @@ public class VarDeclPattern : Statement, ICloneable<VarDeclPattern>, ICanFormat 
 
   public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
     ICodeContext codeContext,
-    string proofContext,
+    string? proofContext,
     bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
     if (mustBeErasable) {
       foreach (var local in LocalVars) {

@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -15,7 +14,7 @@ public abstract class ConcreteAssignStatement : Statement, ICanFormat {
     Lhss = original.Lhss.Select(cloner.CloneExpr).ToList();
   }
 
-  public ConcreteAssignStatement(IOrigin origin, List<Expression> lhss, Attributes attributes = null)
+  public ConcreteAssignStatement(IOrigin origin, List<Expression> lhss, Attributes? attributes = null)
     : base(origin, attributes) {
     Contract.Requires(Cce.NonNullElements(lhss));
     Lhss = lhss;
