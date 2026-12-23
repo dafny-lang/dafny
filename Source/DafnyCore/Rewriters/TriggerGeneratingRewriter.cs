@@ -14,11 +14,12 @@ public class TriggerGeneratingRewriter : IRewriter {
     var finder = new Triggers.QuantifierCollector(Reporter);
 
     foreach (var decl in ModuleDefinition.AllCallablesIncludingPrefixDeclarations(definition.TopLevelDecls)) {
+      finder.InPrefixDeclaration = decl is PrefixPredicate or PrefixLemma;
       finder.Visit(decl, null);
     }
 
     var triggersCollector = new Triggers.TriggersCollector(finder.exprsInOldContext, Reporter.Options, definition);
-    foreach (var quantifierCollection in finder.quantifierCollections) {
+    foreach (var quantifierCollection in finder.QuantifierCollections()) {
       quantifierCollection.ComputeTriggers(triggersCollector);
       quantifierCollection.CommitTriggers(systemModuleManager);
     }

@@ -890,7 +890,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
           } else {
             wr.Write(" ");
           }
-        } else if (!(a is UserSuppliedAtAttribute) && !atAttributes &&
+        } else if (!(a is UserSuppliedAtAttribute) && !atAttributes && !Triggers.QuantifierSplitter.IsPartAttribute(a) &&
                    !(printMode == PrintModes.Serialization && a.Name.StartsWith("_"))) {
           wr.Write(" ");
           PrintOneAttribute(a);

@@ -32,6 +32,14 @@ lemma OtherConjunct(n: int)
 {
 }
 
+// The advice only replaces the term if the trigger generator does not split the nested quantifier
+lemma OtherConjunctUnsplit(n: int)
+  requires forall i :: F(i) <= 0 || (forall j {:split false} :: P(j) ==> F(i + j) > 1 && Q(i, j))
+  requires F(n) > 0 && P(1)
+  ensures Q(n, 1)
+{
+}
+
 // Following it breaks the loop and keeps the proof
 lemma OtherConjunctFixed(n: int)
   requires forall i :: F(i) <= 0 || ((forall j, t | t == i + j :: P(j) ==> F(t) > 1) && (forall j :: P(j) ==> Q(i, j)))
