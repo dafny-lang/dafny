@@ -141,6 +141,7 @@ newtype FiveWithMembers = x: int | true witness 5 {
 }
 type Sevens = x: Five | x % 7 == 0
 type Evens = x: Five | x % 2 == 0 witness 6
+type SevensOverMembers = x: FiveWithMembers | x % 7 == 0
 newtype ErasedSevens = x: FiveWithMembers | x % 7 == 0
 newtype SevensWithMembers = x: FiveWithMembers | x % 7 == 0 {
   const seven := 7
@@ -148,6 +149,7 @@ newtype SevensWithMembers = x: FiveWithMembers | x % 7 == 0 {
 type Upper = c: char | 'A' <= c <= 'Z'
 const sevens: Sevens
 const evens: Evens
+const sevensOverMembers: SevensOverMembers
 const erasedSevens: ErasedSevens
 const sevensWithMembers: SevensWithMembers
 const upper: Upper
@@ -164,6 +166,7 @@ method Main(){
   print DChar as uint32, "\n";
   expect sevens == 0;
   expect evens == 6;
+  expect sevensOverMembers == 0;
   expect erasedSevens == 0;
   expect sevensWithMembers == 0;
   expect upper == 'D';
