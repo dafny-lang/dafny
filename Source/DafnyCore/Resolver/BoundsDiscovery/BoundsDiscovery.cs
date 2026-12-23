@@ -67,7 +67,8 @@ namespace Microsoft.Dafny {
 
       protected override bool VisitOneStatement(Statement stmt, BoundsDiscoveryContext context) {
         if (stmt is ForallStmt forallStmt) {
-          forallStmt.Bounds = DiscoverBestBounds_MultipleVars(forallStmt.BoundVars, forallStmt.Range, true);
+          forallStmt.Bounds = DiscoverBestBounds_MultipleVars_AllowReordering(forallStmt.BoundVars, forallStmt.Range, true,
+            out forallStmt.EnumerationOrder);
           if (forallStmt.Body == null) {
             Reporter.Warning(MessageSource.Resolver, ErrorRegistry.NoneId, forallStmt.Origin, "this forall statement has no body");
           }
@@ -78,7 +79,8 @@ namespace Microsoft.Dafny {
               var ide = (IdentifierExpr)lhs.Resolved;  // successful resolution implies all LHS's are IdentifierExpr's
               varLhss.Add(ide.Var);
             }
-            assignSuchThatStmt.Bounds = DiscoverBestBounds_MultipleVars(varLhss, assignSuchThatStmt.Expr, true);
+            assignSuchThatStmt.Bounds = DiscoverBestBounds_MultipleVars_AllowReordering(varLhss, assignSuchThatStmt.Expr, true,
+              out assignSuchThatStmt.EnumerationOrder);
           }
         } else if (stmt is OneBodyLoopStmt oneBodyLoopStmt) {
           oneBodyLoopStmt.ComputeBodySurrogate(Reporter);
@@ -194,7 +196,8 @@ namespace Microsoft.Dafny {
             Contract.Assert(false);  // otherwise, unexpected ComprehensionExpr
           }
           if (whereToLookForBounds != null) {
-            e.Bounds = DiscoverBestBounds_MultipleVars_AllowReordering(e.BoundVars, whereToLookForBounds, polarity);
+            e.Bounds = DiscoverBestBounds_MultipleVars_AllowReordering(e.BoundVars, whereToLookForBounds, polarity,
+              out e.EnumerationOrder);
             if (!context.AllowedToDependOnAllocationState) {
               foreach (var bv in BoundedPool.MissingBounds(e.BoundVars, e.Bounds, BoundedPool.PoolVirtues.IndependentOfAlloc)) {
                 var how = Attributes.Contains(e.Attributes, "_reads") ? "(implicitly by using a function in a reads clause) " : "";
@@ -239,26 +242,31 @@ namespace Microsoft.Dafny {
     /// </summary>
     public static List<BoundedPool?> DiscoverBestBounds_MultipleVars<VT>(List<VT> bvars, Expression expr,
       bool polarity) where VT : IVariable {
+      return DiscoverAllBounds_Aux_MultipleVars(bvars, WithTypeConstraints(bvars, expr, polarity), polarity);
+    }
+
+    static Expression WithTypeConstraints<VT>(List<VT> bvars, Expression expr, bool polarity) where VT : IVariable {
       foreach (var bv in bvars) {
         var c = GetImpliedTypeConstraint(bv, bv.Type);
         expr = polarity ? Expression.CreateAnd(c, expr, false) : Expression.CreateImplies(c, expr, false);
       }
-      var bests = DiscoverAllBounds_Aux_MultipleVars(bvars, expr, polarity);
-      return bests;
+      return expr;
     }
 
+    /// <summary>
+    /// Like "DiscoverBestBounds_MultipleVars", but also returns in "order" the order in which to enumerate "bvars", as
+    /// indices into it, or null to enumerate them in the order given. The returned bounds are those of "bvars" in the
+    /// order given, but each may mention the variables enumerated before it. Only the compiler follows "order".
+    /// </summary>
     public static List<BoundedPool?> DiscoverBestBounds_MultipleVars_AllowReordering<VT>(List<VT> bvars, Expression expr,
-      bool polarity) where VT : IVariable {
+      bool polarity, out List<int>? order) where VT : IVariable {
+      order = null;
       var bounds = DiscoverBestBounds_MultipleVars(bvars, expr, polarity);
       if (bvars.Count > 1) {
-        // It may be helpful to try all permutations (or, better yet, to use an algorithm that keeps track of the dependencies
-        // and discovers good bounds more efficiently). However, all permutations would be expensive. Therefore, we try just one
-        // other permutation, namely the reversal "bvars". This covers the important case where there are two bound variables
-        // that work out in the opposite order. It also covers one more case for the (probably rare) case of there being more
-        // than two bound variables.
-        var bvarsMissyElliott = new List<VT>(bvars);  // make a copy
-        bvarsMissyElliott.Reverse();  // and then flip it and reverse it, Ti esrever dna ti pilf nwod gnaht ym tup I
-        var boundsMissyElliott = DiscoverBestBounds_MultipleVars(bvarsMissyElliott, expr, polarity);
+        // First try just one other permutation, namely the reversal "bvars". This covers the important case where there
+        // are two bound variables that work out in the opposite order.
+        var orderMissyElliott = Enumerable.Range(0, bvars.Count).Reverse().ToList(); // flip it and reverse it, Ti esrever dna ti pilf nwod gnaht ym tup I
+        var boundsMissyElliott = DiscoverBestBounds_MultipleVars(orderMissyElliott.ConvertAll(i => bvars[i]), expr, polarity);
         // Figure out which one seems best
         var meBetter = 0;
         for (int i = 0; i < bvars.Count; i++) {
@@ -277,12 +285,87 @@ namespace Microsoft.Dafny {
         }
         if (meBetter > 0) {
           // yes, this reordering seems to have been better
-          bvars.Reverse();
-          return boundsMissyElliott;
+          order = orderMissyElliott;
+          bounds = Unpermuted(orderMissyElliott, boundsMissyElliott);
+        }
+        // Where neither order bounds every variable, enumerate each after the variables that its bounds mention.
+        if (bvars.Count > 2 && !bounds.TrueForAll(FiniteAndEnumerable) && DependencyOrder(bvars, expr, polarity) is { } dependencyOrder) {
+          var dependencyBounds = Unpermuted(dependencyOrder,
+            DiscoverBestBounds_MultipleVars(dependencyOrder.ConvertAll(i => bvars[i]), expr, polarity));
+          if (dependencyBounds.TrueForAll(FiniteAndEnumerable)) {
+            order = dependencyOrder;
+            bounds = dependencyBounds;
+          }
         }
       }
       return bounds;
     }
+
+    /// <summary>
+    /// Returns the bounds that "permuted" lists for the variables at the indices "order", in the order of the indices.
+    /// </summary>
+    static List<BoundedPool?> Unpermuted(List<int> order, List<BoundedPool?> permuted) {
+      var bounds = new BoundedPool?[order.Count];
+      for (var k = 0; k < order.Count; k++) {
+        bounds[order[k]] = permuted[k];
+      }
+      return bounds.ToList();
+    }
+
+    static bool FiniteAndEnumerable(BoundedPool? pool) =>
+      pool != null && pool.Virtues.HasFlag(BoundedPool.PoolVirtues.Finite | BoundedPool.PoolVirtues.Enumerable);
+
+    /// <summary>
+    /// Returns an order of "bvars", as indices, in which each one comes after the variables that its best bounds mention
+    /// when all the others come before it, keeping the given order where possible. Where each remaining variable waits for
+    /// another, as when a variable needs only some of the bounds it has, one that the variables placed so far already
+    /// bound finitely comes next. Returns null if there is no such order.
+    /// </summary>
+    static List<int>? DependencyOrder<VT>(List<VT> bvars, Expression expr, bool polarity) where VT : IVariable {
+      expr = WithTypeConstraints(bvars, expr, polarity);
+      var noKnownBounds = bvars.ConvertAll(_ => (BoundedPool?)null);
+      // The best bounds of "bvars[i]" when the variables "before" come before it and all others after it
+      BoundedPool? BestBounds(int i, List<int> before) {
+        var ordered = before.Append(i).Concat(Enumerable.Range(0, bvars.Count).Where(k => k != i && !before.Contains(k))).ToList();
+        return BoundedPool.GetBest(DiscoverAllBounds_Aux_SingleVar(ordered.ConvertAll(k => bvars[k]), before.Count, expr, polarity,
+          noKnownBounds, out _));
+      }
+      var dependencies = new List<List<int>>();
+      for (var i = 0; i < bvars.Count; i++) {
+        var others = Enumerable.Range(0, bvars.Count).Where(k => k != i).ToList();
+        var pool = BestBounds(i, others);
+        if (!FiniteAndEnumerable(pool)) {
+          return null;
+        }
+        var mentioned = new HashSet<IVariable>(PoolExpressions(pool).SelectMany(FreeVariables));
+        dependencies.Add(others.Where(k => mentioned.Contains(bvars[k])).ToList());
+      }
+      var order = new List<int>();
+      var unplaced = Enumerable.Range(0, bvars.Count).ToList();
+      while (unplaced.Count != 0) {
+        var next = unplaced.FirstOrDefault(i => dependencies[i].All(order.Contains), -1);
+        if (next < 0) {
+          next = unplaced.FirstOrDefault(i => FiniteAndEnumerable(BestBounds(i, order)), -1);
+        }
+        if (next < 0) {
+          return null;
+        }
+        order.Add(next);
+        unplaced.Remove(next);
+      }
+      return order;
+    }
+
+    static IEnumerable<Expression> PoolExpressions(BoundedPool? pool) => pool switch {
+      IntBoundedPool p => p.LowerBounds.Concat(p.UpperBounds),
+      SetBoundedPool p => [p.Set],
+      MultiSetBoundedPool p => [p.MultiSet],
+      MapBoundedPool p => [p.Map],
+      SeqBoundedPool p => [p.Seq],
+      SubSetBoundedPool p => [p.UpperBound],
+      ExactBoundedPool p => [p.E],
+      _ => []
+    };
 
     private static List<BoundedPool?> DiscoverAllBounds_Aux_MultipleVars<VT>(List<VT> bvars, Expression expr,
       bool polarity) where VT : IVariable {

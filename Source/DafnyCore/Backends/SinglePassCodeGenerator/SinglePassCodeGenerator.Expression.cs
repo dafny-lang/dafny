@@ -389,7 +389,7 @@ namespace Microsoft.Dafny.Compilers {
                 }
 
                 TrAssignSuchThat(new List<IVariable>(e.BoundVars).ConvertAll(bv => (IVariable)bv), e.RHSs[0],
-                  e.Constraint_Bounds, w, inLetExprBody);
+                  e.Constraint_Bounds, e.Constraint_EnumerationOrder, w, inLetExprBody);
                 EmitReturnExpr(e.Body, e.Body.Type, true, w);
               }
             }
@@ -423,7 +423,7 @@ namespace Microsoft.Dafny.Compilers {
             var range = CheckedRange(e, logicalBody);
             var pending = range == null ? [] : RangeConjuncts(range, e.BoundVars);
             var enumerated = new HashSet<IVariable>();
-            for (int i = 0; i < n; i++) {
+            foreach (var i in Enumeration(e.EnumerationOrder, n)) {
               var bound = e.Bounds[i];
               var bv = e.BoundVars[i];
               enumerated.Add(bv);
@@ -486,7 +486,7 @@ namespace Microsoft.Dafny.Compilers {
             var processedBounds = new HashSet<IVariable>();
             var unusedConjuncts = RangeConjuncts(e.Range, e.BoundVars);
             wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
-            for (var i = 0; i < n; i++) {
+            foreach (var i in Enumeration(e.EnumerationOrder, n)) {
               var bound = e.Bounds[i];
               var bv = e.BoundVars[i];
               processedBounds.Add(bv);
@@ -538,7 +538,7 @@ namespace Microsoft.Dafny.Compilers {
             var processedBounds = new HashSet<IVariable>();
             var unusedConjuncts = RangeConjuncts(e.Range, e.BoundVars);
             wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
-            for (var i = 0; i < n; i++) {
+            foreach (var i in Enumeration(e.EnumerationOrder, n)) {
               var bound = e.Bounds[i];
               var bv = e.BoundVars[i];
               processedBounds.Add(bv);
