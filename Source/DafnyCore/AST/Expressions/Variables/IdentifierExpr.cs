@@ -1,26 +1,20 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.Linq;
 
 namespace Microsoft.Dafny;
 
 public class IdentifierExpr : Expression, IHasReferences, ICloneable<IdentifierExpr> {
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(Name != null);
-  }
-
   public string Name;
+  // Left oblivious because most of its many readers run after resolution has set it.
+#nullable disable
   [FilledInDuringResolution] public IVariable Var;
+#nullable restore
 
   public string DafnyName => Origin.line > 0 ? EntireRange.PrintOriginal() : Name;
 
   [SyntaxConstructor]
   public IdentifierExpr(IOrigin origin, string name)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(name != null);
     Name = name;
   }
   /// <summary>
@@ -28,8 +22,6 @@ public class IdentifierExpr : Expression, IHasReferences, ICloneable<IdentifierE
   /// </summary>
   public IdentifierExpr(IOrigin origin, IVariable v)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(v != null);
     Name = v.Name;
     Var = v;
     Type = v.Type;

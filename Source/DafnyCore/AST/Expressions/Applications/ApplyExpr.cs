@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 
 namespace Microsoft.Dafny;
@@ -19,7 +18,7 @@ public class ApplyExpr : Expression, ICloneable<ApplyExpr> {
     }
   }
 
-  public Token CloseParen;
+  public Token? CloseParen;
 
   public ApplyExpr(Cloner cloner, ApplyExpr original) : base(cloner, original) {
     Function = cloner.CloneExpr(original.Function);
@@ -27,7 +26,7 @@ public class ApplyExpr : Expression, ICloneable<ApplyExpr> {
     CloseParen = original.CloseParen;
   }
 
-  public ApplyExpr(IOrigin origin, Expression fn, List<Expression> args, Token closeParen)
+  public ApplyExpr(IOrigin origin, Expression fn, List<Expression> args, Token? closeParen)
     : base(origin) {
     Function = fn;
     Args = args;

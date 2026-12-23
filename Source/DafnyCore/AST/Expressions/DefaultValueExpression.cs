@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -26,19 +25,16 @@ namespace Microsoft.Dafny;
 /// </summary>
 public abstract class DefaultValueExpression : ConcreteSyntaxExpression {
   private Formal formal;
-  private Expression receiver;
+  private Expression? receiver;
   private Dictionary<IVariable, Expression> substMap;
 
   protected abstract Dictionary<TypeParameter, Type> GetTypeMap();
 
   public enum WorkProgress { BeingVisited, Done }
 
-  protected DefaultValueExpression(IOrigin origin, Formal formal, Expression/*?*/ receiver, Dictionary<IVariable, Expression> substMap)
+  protected DefaultValueExpression(IOrigin origin, Formal formal, Expression? receiver, Dictionary<IVariable, Expression> substMap)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(formal != null);
     Contract.Requires(formal.DefaultValue != null);
-    Contract.Requires(substMap != null);
     this.formal = formal;
     this.receiver = receiver;
     this.substMap = substMap;
@@ -71,7 +67,7 @@ public abstract class DefaultValueExpression : ConcreteSyntaxExpression {
     visited.Add(this, WorkProgress.BeingVisited);
     var typeMap = GetTypeMap();
     var s = new DefaultValueSubstituter(resolver, visited, this.receiver, this.substMap, typeMap);
-    this.ResolvedExpression = s.Substitute(this.formal.DefaultValue);
+    this.ResolvedExpression = s.Substitute(this.formal.DefaultValue!);
     visited[this] = WorkProgress.Done;
   }
 
@@ -79,10 +75,8 @@ public abstract class DefaultValueExpression : ConcreteSyntaxExpression {
     private ModuleResolver resolver;
     private Dictionary<DefaultValueExpression, DefaultValueExpression.WorkProgress> visited;
     public DefaultValueSubstituter(ModuleResolver resolver, Dictionary<DefaultValueExpression, DefaultValueExpression.WorkProgress> visited,
-      Expression /*?*/ receiverReplacement, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap)
+      Expression? receiverReplacement, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap)
       : base(receiverReplacement, substMap, typeMap) {
-      Contract.Requires(resolver != null);
-      Contract.Requires(visited != null);
       this.resolver = resolver;
       this.visited = visited;
     }
@@ -101,7 +95,7 @@ public class DefaultValueExpressionType : DefaultValueExpression, ICloneable<Def
   private Dictionary<TypeParameter, Type> typeMap;
 
   public DefaultValueExpressionType(IOrigin origin, Formal formal,
-    Expression/*?*/ receiver, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap)
+    Expression? receiver, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap)
     : base(origin, formal, receiver, substMap) {
     this.typeMap = typeMap;
   }
@@ -123,7 +117,7 @@ public class DefaultValueExpressionPreType : DefaultValueExpression, ICloneable<
   private Dictionary<TypeParameter, PreType> preTypeMap;
 
   public DefaultValueExpressionPreType(IOrigin origin, Formal formal,
-    Expression/*?*/ receiver, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, PreType> preTypeMap)
+    Expression? receiver, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, PreType> preTypeMap)
     : base(origin, formal, receiver, substMap) {
     this.preTypeMap = preTypeMap;
   }

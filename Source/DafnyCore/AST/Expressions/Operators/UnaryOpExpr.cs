@@ -1,4 +1,3 @@
-#nullable disable
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
@@ -67,8 +66,6 @@ public class UnaryOpExpr : UnaryExpr, ICloneable<UnaryOpExpr> {
   [SyntaxConstructor]
   public UnaryOpExpr(IOrigin origin, Opcode op, Expression e)
     : base(origin, e) {
-    Contract.Requires(origin != null);
-    Contract.Requires(e != null);
     Contract.Requires(op != Opcode.Fresh || this is FreshExpr);
     this.Op = op;
   }
