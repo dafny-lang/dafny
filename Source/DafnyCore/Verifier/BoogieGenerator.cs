@@ -3007,7 +3007,8 @@ namespace Microsoft.Dafny {
         // the type constructor for "Tuple2" is in DafnyPrelude.bpl
         func = this.Predef.Tuple2TypeConstructor;
       } else {
-        var inner_name = GetClass(td).TypedIdent.Name;
+        var namedDecl = td is InternalTypeSynonymDecl synonym ? ((UserDefinedType)synonym.Rhs).ResolvedClass : td;
+        var inner_name = GetClass(namedDecl).TypedIdent.Name;
         string name = "T" + inner_name;
 
         Bpl.Variable tyVarOut = BplFormalVar(null, Predef.Ty, false);
