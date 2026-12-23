@@ -220,6 +220,8 @@ method Main(){
   expect x == 3;
   var bb := 1 as bv8;
   expect !bb == 254;
+  var s: Short<char> := "ab";
+  expect s == ['a', 'b'];
   var ab: CharShort := "ab";
   expect ab == ['a', 'b'];
 }
