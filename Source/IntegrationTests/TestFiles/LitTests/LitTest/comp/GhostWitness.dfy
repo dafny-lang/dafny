@@ -1,9 +1,10 @@
-// RUN: %testDafnyForEachCompiler "%s" -- --allow-deprecation --unicode-char false
+// RUN: %testDafnyForEachCompiler "%s"
 
-newtype Pos = x: int | 0 < x < 100 ghost witness 1
+newtype R = r: real | 0.0 < r ghost witness 1.0
 type Yes = b: bool | b ghost witness true
-datatype Pair = Pair(p: Pos, y: Yes)
 
 method Main() {
-  print Pair(2, true), "\n";
+  var r: R := 2.5;
+  var y: Yes := true;
+  print r, " ", y, "\n";
 }
