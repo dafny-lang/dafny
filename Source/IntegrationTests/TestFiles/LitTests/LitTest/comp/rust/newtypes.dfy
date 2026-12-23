@@ -18,6 +18,8 @@ newtype {:nativeType  "ulong"}  NewNat = n:nat | n <= -(1 as bv64) as nat
 
 newtype {:rust_erase false} uint32_noterased = x: int | 0 <= x < 0x1_00000000
 newtype another_int = x: int | true
+newtype Short<T> = s: seq<T> | |s| <= 5
+type CharShort = Short<char>
 
 newtype uint32WithMethods = x: int | 0 <= x < 0x1_00000000 {
   static const zero: uint32WithMethods := 0 as uint32WithMethods
@@ -218,4 +220,8 @@ method Main(){
   expect x == 3;
   var bb := 1 as bv8;
   expect !bb == 254;
+  var s: Short<char> := "ab";
+  expect s == ['a', 'b'];
+  var ab: CharShort := "ab";
+  expect ab == ['a', 'b'];
 }

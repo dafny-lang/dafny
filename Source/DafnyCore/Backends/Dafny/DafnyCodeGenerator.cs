@@ -1716,7 +1716,7 @@ namespace Microsoft.Dafny.Compilers {
 
         if (e is not StaticReceiverExpr) {
           if (e.Type.AsNewtype != null) {
-            baseExpr = (DAST.Expression)DAST.Expression.create_Convert(baseExpr, GenType(EraseNewtypeLayers(e.Type.AsNewtype)),
+            baseExpr = (DAST.Expression)DAST.Expression.create_Convert(baseExpr, GenType(e.Type.NormalizeToAncestorType()),
               GenType(e.Type));
           } else if (e.Type.AsSubsetType != null) {
             baseExpr = (DAST.Expression)DAST.Expression.create_Convert(baseExpr, GenType(e.Type),
