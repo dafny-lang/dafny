@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Linq;
 using OmniSharp.Extensions.LanguageServer.Protocol;
@@ -8,8 +7,7 @@ namespace Microsoft.Dafny;
 
 public static class DiagnosticUtil {
   public static Diagnostic ToLspDiagnostic(this DafnyDiagnostic dafnyDiagnostic) {
-    return new Diagnostic {
-      Code = dafnyDiagnostic.ErrorId,
+    var diagnostic = new Diagnostic {
       Severity = ToSeverity(dafnyDiagnostic.Level),
       Message = dafnyDiagnostic.Message,
       Range = dafnyDiagnostic.Range.ToLspRange(),
@@ -19,10 +17,13 @@ public static class DiagnosticUtil {
           Location = CreateLocation(r.Range),
           Message = r.Message
         }).ToList(),
-      CodeDescription = dafnyDiagnostic.ErrorId == null
-        ? null
-        : new CodeDescription { Href = new Uri("https://dafny.org/dafny/HowToFAQ/Errors#" + dafnyDiagnostic.ErrorId) },
     };
+    return dafnyDiagnostic.HasErrorId()
+      ? diagnostic with {
+        Code = dafnyDiagnostic.ErrorId,
+        CodeDescription = new CodeDescription { Href = new Uri("https://dafny.org/dafny/HowToFAQ/Errors#" + dafnyDiagnostic.ErrorId) }
+      }
+      : diagnostic;
   }
 
   public static Location CreateLocation(TokenRange range) {
