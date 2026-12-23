@@ -1538,6 +1538,32 @@ namespace Microsoft.Dafny.Compilers {
       }
       );
     }
+
+    /// <summary>
+    /// Emits a bound of an integer range for "EmitIntegerRange": the largest of "bounds" if "isLower", else the
+    /// smallest, each computed in "int" (see "IntBoundedPool.ExactIntegerRangeBound").
+    /// </summary>
+    void EmitIntegerRangeBound(List<Expression> bounds, bool isLower, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
+      // Each comparison repeats both of its operands, so each bound gets a name, and the comparisons form a balanced tree.
+      var exact = bounds.ConvertAll(IntBoundedPool.ExactIntegerRangeBound);
+      for (var i = 0; exact.Count != 1 && i < exact.Count; i++) {
+        if (exact[i] is not (LiteralExpr or IdentifierExpr)) {
+          var name = new BoundVar(exact[i].Origin, $"_bound_{GetUniqueAstNumber(exact[i])}", Type.Int);
+          wr = CreateIIFE_ExprBody(IdName(name), Type.Int, name.Origin, exact[i], inLetExprBody, Type.Int, name.Origin, wr, ref wStmts);
+          exact[i] = new IdentifierExpr(name.Origin, name);
+        }
+      }
+      Expression Tightest(List<Expression> operands) {
+        if (operands.Count == 1) {
+          return operands[0];
+        }
+        var a = Tightest(operands.GetRange(0, operands.Count / 2));
+        var b = Tightest(operands.GetRange(operands.Count / 2, operands.Count - operands.Count / 2));
+        return new ITEExpr(b.Origin, false, isLower ? Expression.CreateLess(a, b) : Expression.CreateLess(b, a), b, a) { Type = Type.Int };
+      }
+      EmitExpr(Tightest(exact), inLetExprBody, wr, wStmts);
+    }
+
     protected abstract void EmitSingleValueGenerator(Expression e, bool inLetExprBody, string type,
       ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts);
     protected virtual void FinishModule() { }
@@ -3438,7 +3464,7 @@ namespace Microsoft.Dafny.Compilers {
         var bv = bvs[i];
         var tmpVar = ProtectedFreshId("_guard_loop_");
         var wStmtsLoop = wr.Fork();
-        var elementType = CompileCollection(bound, bv, false, false, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop, bounds, bvs, i);
+        var elementType = CompileCollection(bound, bv, false, false, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop);
         wr = CreateGuardedForeachLoop(tmpVar, elementType, bv, newtypeConversionsWereExplicit, true, false, range.Origin, collection, wr);
         enumerated.Add(bv);
         if (enumerated.Count < n) {
@@ -3550,10 +3576,8 @@ namespace Microsoft.Dafny.Compilers {
     /// </summary>
     Type CompileCollection(BoundedPool bound, IVariable bv, bool inLetExprBody, bool includeDuplicates,
         Substituter/*?*/ su, out Action<ConcreteSyntaxTree> collectionWriter, out bool newtypeConversionsWereExplicit,
-        ConcreteSyntaxTree wStmts,
-        List<BoundedPool>/*?*/ bounds = null, List<BoundVar>/*?*/ boundVars = null, int boundIndex = 0) {
+        ConcreteSyntaxTree wStmts) {
       Contract.Requires(bound != null);
-      Contract.Requires(bounds == null || (boundVars != null && bounds.Count == boundVars.Count && 0 <= boundIndex && boundIndex < bounds.Count));
 
       wStmts = wStmts.Fork();
 
@@ -3572,22 +3596,16 @@ namespace Microsoft.Dafny.Compilers {
       } else if (bound is IntBoundedPool) {
         var b = (IntBoundedPool)bound;
         var res = EmitIntegerRange(bv.Type, wLo => {
-          if (b.LowerBound == null) {
+          if (b.LowerBounds.Count == 0) {
             EmitNull(bv.Type, wLo);
-          } else if (bounds != null) {
-            var low = SubstituteBound(b, bounds, boundVars, boundIndex, true);
-            EmitExpr(su.Substitute(low), inLetExprBody, wLo, wStmts);
           } else {
-            EmitExpr(su.Substitute(b.LowerBound), inLetExprBody, wLo, wStmts);
+            EmitIntegerRangeBound(b.LowerBounds.Select(su.Substitute).ToList(), true, inLetExprBody, wLo, wStmts);
           }
         }, wHi => {
-          if (b.UpperBound == null) {
+          if (b.UpperBounds.Count == 0) {
             EmitNull(bv.Type, wHi);
-          } else if (bounds != null) {
-            var high = SubstituteBound(b, bounds, boundVars, boundIndex, false);
-            EmitExpr(su.Substitute(high), inLetExprBody, wHi, wStmts);
           } else {
-            EmitExpr(su.Substitute(b.UpperBound), inLetExprBody, wHi, wStmts);
+            EmitIntegerRangeBound(b.UpperBounds.Select(su.Substitute).ToList(), false, inLetExprBody, wHi, wStmts);
           }
         });
 
@@ -3681,29 +3699,6 @@ namespace Microsoft.Dafny.Compilers {
 
     protected virtual void EmitDatatypeBoundedPool(IVariable bv, string propertySuffix, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       wr.Write("{0}.AllSingletonConstructors{1}", TypeName_Companion(bv.Type, wr, bv.Origin, null), propertySuffix);
-    }
-
-    private Expression SubstituteBound(IntBoundedPool b, List<BoundedPool> bounds, List<BoundVar> boundVars, int index, bool lowBound) {
-      Contract.Requires(b != null);
-      Contract.Requires((lowBound ? b.LowerBound : b.UpperBound) != null);
-      Contract.Requires(bounds != null);
-      Contract.Requires(boundVars != null);
-      Contract.Requires(bounds.Count == boundVars.Count);
-      Contract.Requires(0 <= index && index < boundVars.Count);
-      // if the outer bound is dependent on the inner boundvar, we need to
-      // substitute the inner boundvar with its bound.
-      var bnd = lowBound ? b.LowerBound : b.UpperBound;
-      var sm = new Dictionary<IVariable, Expression>();
-      for (int i = index + 1; i < boundVars.Count; i++) {
-        var bound = bounds[i];
-        if (bound is IntBoundedPool) {
-          var ib = (IntBoundedPool)bound;
-          var bv = boundVars[i];
-          sm[bv] = lowBound ? ib.LowerBound : ib.UpperBound;
-        }
-      }
-      var su = new Substituter(null, sm, new Dictionary<TypeParameter, Type>());
-      return su.Substitute(bnd);
     }
 
     private void IntroduceAndAssignBoundVars(ExistsExpr exists, ConcreteSyntaxTree wr) {
