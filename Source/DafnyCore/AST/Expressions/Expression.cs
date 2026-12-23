@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -8,16 +7,14 @@ using System.Numerics;
 namespace Microsoft.Dafny;
 
 public abstract class Expression : NodeWithOrigin {
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(Origin != null);
-  }
-
   [System.Diagnostics.Contracts.Pure]
   public bool WasResolved() {
     return PreType != null || Type != null;
   }
 
+  // Null for concrete syntax that resolution has not resolved. Left oblivious because declaring it nullable would flag
+  // many readers that only see resolved expressions.
+#nullable disable
   public Expression Resolved {
     get {
       Contract.Requires(WasResolved());  // should be called only on resolved expressions; this approximates that precondition
@@ -37,9 +34,10 @@ public abstract class Expression : NodeWithOrigin {
       }
     }
   }
+#nullable restore
 
 
-  public PreType PreType;
+  public PreType? PreType;
 
   public virtual IEnumerable<Expression> TerminalExpressions {
     get {
@@ -47,7 +45,11 @@ public abstract class Expression : NodeWithOrigin {
     }
   }
 
-  [FilledInDuringResolution] protected Type type;
+  [FilledInDuringResolution] protected Type? type;
+
+  // Null until resolution assigns it. Left oblivious because declaring it nullable would flag many readers that only
+  // see resolved expressions.
+#nullable disable
   public Type Type {
     get {
       Contract.Ensures(type != null || Contract.Result<Type>() == null);  // useful in conjunction with postcondition of constructor
@@ -61,6 +63,7 @@ public abstract class Expression : NodeWithOrigin {
       type = value.Normalize();
     }
   }
+#nullable restore
 
   /// <summary>
   /// The new type inference includes a "type refinement" phase, which determines the best subset types for a program. This phase works
@@ -69,7 +72,7 @@ public abstract class Expression : NodeWithOrigin {
   /// un-normalized type stored in each AST node, which is what the "UnnormalizedType" property does. This property should only be used
   /// during the type refinement phase. After type inference is complete, use ".Type" instead.
   /// </summary>
-  public Type UnnormalizedType {
+  public Type? UnnormalizedType {
     get {
       return type;
     }
@@ -89,14 +92,12 @@ public abstract class Expression : NodeWithOrigin {
 #if TEST_TYPE_SYNONYM_TRANSPARENCY
     public void DebugTest_ChangeType(Type ty) {
       Contract.Requires(WasResolved());  // we're here to set it again
-      Contract.Requires(ty != null);
       type = ty;
     }
 #endif
 
   [SyntaxConstructor]
   protected Expression(IOrigin origin) : base(origin) {
-    Contract.Requires(origin != null);
     Contract.Ensures(type == null);  // we would have liked to have written Type==null, but that's not admissible or provable
   }
 
@@ -179,7 +180,6 @@ public abstract class Expression : NodeWithOrigin {
   }
 
   public static IEnumerable<Expression> Conjuncts(Expression expr) {
-    Contract.Requires(expr != null);
     Contract.Requires(expr.Type.IsBoolType);
     Contract.Ensures(Cce.NonNullElements(Contract.Result<IEnumerable<Expression>>()));
 
@@ -206,7 +206,6 @@ public abstract class Expression : NodeWithOrigin {
   }
 
   public static IEnumerable<Expression> Disjuncts(Expression expr) {
-    Contract.Requires(expr != null);
     Contract.Requires(expr.Type.IsBoolType);
     Contract.Ensures(Cce.NonNullElements(Contract.Result<IEnumerable<Expression>>()));
 
@@ -244,13 +243,10 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "e0 + e1"
   /// </summary>
   public static Expression CreateAdd(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null);
-    Contract.Requires(e1 != null);
     Contract.Requires(
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Int) && e1.Type.IsNumericBased(Type.NumericPersuasion.Int)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Real) && e1.Type.IsNumericBased(Type.NumericPersuasion.Real)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Float) && e1.Type.IsNumericBased(Type.NumericPersuasion.Float)));
-    Contract.Ensures(Contract.Result<Expression>() != null);
     return new BinaryExpr(e0.Origin, BinaryExpr.Opcode.Add, e0, e1) {
       ResolvedOp = BinaryExpr.ResolvedOpcode.Add,
       Type = e0.Type.NormalizeExpand()
@@ -261,13 +257,10 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "e0 * e1"
   /// </summary>
   public static Expression CreateMul(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null);
-    Contract.Requires(e1 != null);
     Contract.Requires(
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Int) && e1.Type.IsNumericBased(Type.NumericPersuasion.Int)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Real) && e1.Type.IsNumericBased(Type.NumericPersuasion.Real)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Float) && e1.Type.IsNumericBased(Type.NumericPersuasion.Float)));
-    Contract.Ensures(Contract.Result<Expression>() != null);
     return new BinaryExpr(e0.Origin, BinaryExpr.Opcode.Mul, e0, e1) {
       ResolvedOp = BinaryExpr.ResolvedOpcode.Mul,
       Type = e0.Type.NormalizeExpand()
@@ -279,15 +272,12 @@ public abstract class Expression : NodeWithOrigin {
   /// e0.Type is an integer-based numeric type) or "real" (if e0.Type is a real-based numeric type).
   /// </summary>
   public static Expression CreateSubtract_TypeConvert(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null);
-    Contract.Requires(e1 != null);
     Contract.Requires(
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Int) && e1.Type.IsNumericBased(Type.NumericPersuasion.Int)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Real) && e1.Type.IsNumericBased(Type.NumericPersuasion.Real)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Float) && e1.Type.IsNumericBased(Type.NumericPersuasion.Float)) ||
       (e0.Type.IsBitVectorType && e1.Type.IsBitVectorType) ||
       (e0.Type.IsCharType && e1.Type.IsCharType));
-    Contract.Ensures(Contract.Result<Expression>() != null);
 
     Type toType;
     if (e0.Type.IsNumericBased(Type.NumericPersuasion.Int)) {
@@ -319,16 +309,11 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "e0 - e1"
   /// </summary>
   public static Expression CreateSubtract(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null);
-    Contract.Requires(e0.Type != null);
-    Contract.Requires(e1 != null);
-    Contract.Requires(e1.Type != null);
     Contract.Requires(
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Int) && e1.Type.IsNumericBased(Type.NumericPersuasion.Int)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Real) && e1.Type.IsNumericBased(Type.NumericPersuasion.Real)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Float) && e1.Type.IsNumericBased(Type.NumericPersuasion.Float)) ||
       (e0.Type.IsBigOrdinalType && e1.Type.IsBigOrdinalType));
-    Contract.Ensures(Contract.Result<Expression>() != null);
     return new BinaryExpr(e0.Origin, BinaryExpr.Opcode.Sub, e0, e1) {
       ResolvedOp = BinaryExpr.ResolvedOpcode.Sub,
       Type = e0.Type.NormalizeExpand()
@@ -340,12 +325,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Optimization: If either "e0" or "e1" is the literal denoting the empty set, then just return "e0".
   /// </summary>
   public static Expression CreateSetDifference(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null);
-    Contract.Requires(e0.Type != null);
-    Contract.Requires(e1 != null);
-    Contract.Requires(e1.Type != null);
     Contract.Requires(e0.Type.AsSetType != null && e1.Type.AsSetType != null);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     if (LiteralExpr.IsEmptySet(e0) || LiteralExpr.IsEmptySet(e1)) {
       return e0;
     }
@@ -360,12 +340,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Optimization: If either "e0" or "e1" is the literal denoting the empty multiset, then just return "e0".
   /// </summary>
   public static Expression CreateMultisetDifference(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null);
-    Contract.Requires(e0.Type != null);
-    Contract.Requires(e1 != null);
-    Contract.Requires(e1.Type != null);
     Contract.Requires(e0.Type.AsMultiSetType != null && e1.Type.AsMultiSetType != null);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     if (LiteralExpr.IsEmptyMultiset(e0) || LiteralExpr.IsEmptyMultiset(e1)) {
       return e0;
     }
@@ -379,10 +354,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "|e|"
   /// </summary>
   public static Expression CreateCardinality(Expression e, SystemModuleManager systemModuleManager) {
-    Contract.Requires(e != null);
-    Contract.Requires(e.Type != null);
     Contract.Requires(e.Type.AsSetType != null || e.Type.AsMultiSetType != null || e.Type.AsSeqType != null);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     return new UnaryOpExpr(e.Origin, UnaryOpExpr.Opcode.Cardinality, e) {
       Type = systemModuleManager.Nat()
     };
@@ -392,11 +364,8 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "e + n"
   /// </summary>
   public static Expression CreateIncrement(Expression e, int n) {
-    Contract.Requires(e != null);
-    Contract.Requires(e.Type != null);
     Contract.Requires(e.Type.IsNumericBased(Type.NumericPersuasion.Int));
     Contract.Requires(0 <= n);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     if (n == 0) {
       return e;
     }
@@ -407,11 +376,9 @@ public abstract class Expression : NodeWithOrigin {
   /// <summary>
   /// Create a resolved expression of the form "e - n"
   /// </summary>
-  public static Expression CreateDecrement(Expression e, int n, Type ty = null) {
-    Contract.Requires(e != null);
+  public static Expression CreateDecrement(Expression e, int n, Type? ty = null) {
     Contract.Requires(e.Type.IsNumericBased(Type.NumericPersuasion.Int));
     Contract.Requires(0 <= n);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     if (n == 0) {
       return e;
     }
@@ -422,8 +389,7 @@ public abstract class Expression : NodeWithOrigin {
   /// <summary>
   /// Create a resolved expression of the form "n" when n is nonnegative
   /// </summary>
-  public static LiteralExpr CreateIntLiteralNonnegative(IOrigin tok, int n, Type ty = null) {
-    Contract.Requires(tok != null);
+  public static LiteralExpr CreateIntLiteralNonnegative(IOrigin tok, int n, Type? ty = null) {
     Contract.Requires(0 <= n);
     return new LiteralExpr(tok, n) {
       Type = ty ?? Type.Int
@@ -433,8 +399,7 @@ public abstract class Expression : NodeWithOrigin {
   /// <summary>
   /// Create a resolved expression of the form "n"
   /// </summary>
-  public static Expression CreateIntLiteral(IOrigin tok, int n, Type ty = null) {
-    Contract.Requires(tok != null);
+  public static Expression CreateIntLiteral(IOrigin tok, int n, Type? ty = null) {
     Contract.Requires(n != int.MinValue);
     if (0 <= n) {
       return CreateIntLiteralNonnegative(tok, n, ty);
@@ -447,7 +412,6 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "x"
   /// </summary>
   public static Expression CreateRealLiteral(IOrigin tok, BaseTypes.BigDec x) {
-    Contract.Requires(tok != null);
     return new LiteralExpr(tok, x) {
       Type = Type.Real
     };
@@ -457,7 +421,6 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "n", for either type "int" or type "ORDINAL".
   /// </summary>
   public static Expression CreateNatLiteral(IOrigin tok, int n, Type ty) {
-    Contract.Requires(tok != null);
     Contract.Requires(0 <= n);
     Contract.Requires(ty.IsNumericBased(Type.NumericPersuasion.Int) || ty is BigOrdinalType);
     return new LiteralExpr(tok, n) {
@@ -469,7 +432,6 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression for a bool b
   /// </summary>
   public static LiteralExpr CreateBoolLiteral(IOrigin tok, bool b) {
-    Contract.Requires(tok != null);
     return new LiteralExpr(tok, b) {
       Type = Type.Bool
     };
@@ -479,8 +441,6 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression for a string s
   /// </summary>
   public static LiteralExpr CreateStringLiteral(IOrigin tok, string s) {
-    Contract.Requires(tok != null);
-    Contract.Requires(s != null);
     return new StringLiteralExpr(tok, s, true) {
       Type = new SeqType(new CharType())
     };
@@ -515,8 +475,7 @@ public abstract class Expression : NodeWithOrigin {
     }
   }
 
-  public static ThisExpr AsThis(Expression expr) {
-    Contract.Requires(expr != null);
+  public static ThisExpr? AsThis(Expression expr) {
     return StripParens(expr) as ThisExpr;
   }
 
@@ -526,7 +485,6 @@ public abstract class Expression : NodeWithOrigin {
   /// This method can be called before resolution.
   /// </summary>
   public static bool IsBoolLiteral(Expression expr, out bool value) {
-    Contract.Requires(expr != null);
     var e = StripParens(expr) as LiteralExpr;
     if (e != null && e.Value is bool) {
       value = (bool)e.Value;
@@ -543,7 +501,6 @@ public abstract class Expression : NodeWithOrigin {
   /// This method can be called before resolution.
   /// </summary>
   public static bool IsIntLiteral(Expression expr, out BigInteger value) {
-    Contract.Requires(expr != null);
     var e = StripParensAndCasts(expr) as LiteralExpr;
     if (e is { Value: int x }) {
       value = new BigInteger(x);
@@ -562,7 +519,6 @@ public abstract class Expression : NodeWithOrigin {
   /// This method can be called before resolution.
   /// </summary>
   public static bool IsEmptySetOrMultiset(Expression expr) {
-    Contract.Requires(expr != null);
     expr = StripParens(expr);
     return (expr is SetDisplayExpr && ((SetDisplayExpr)expr).Elements.Count == 0) ||
            (expr is MultiSetDisplayExpr && ((MultiSetDisplayExpr)expr).Elements.Count == 0);
@@ -576,8 +532,7 @@ public abstract class Expression : NodeWithOrigin {
   }
 
   public static Expression CreateNot(IOrigin tok, Expression e) {
-    Contract.Requires(tok != null);
-    Contract.Requires(e != null && e.Type != null && e.Type.IsBoolType);
+    Contract.Requires(e.Type.IsBoolType);
 
     e = StripParens(e);
     if (e is UnaryOpExpr unary && unary.Op == UnaryOpExpr.Opcode.Not) {
@@ -638,8 +593,6 @@ public abstract class Expression : NodeWithOrigin {
   /// Works for integers, reals, bitvectors, chars, and ORDINALs.
   /// </summary>
   public static Expression CreateLess(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null && e0.Type != null);
-    Contract.Requires(e1 != null && e1.Type != null);
     Contract.Requires(
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Int) && e1.Type.IsNumericBased(Type.NumericPersuasion.Int)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Real) && e1.Type.IsNumericBased(Type.NumericPersuasion.Real)) ||
@@ -647,7 +600,6 @@ public abstract class Expression : NodeWithOrigin {
       (e0.Type.IsBitVectorType && e1.Type.IsBitVectorType) ||
       (e0.Type.IsCharType && e1.Type.IsCharType) ||
       (e0.Type.IsBigOrdinalType && e1.Type.IsBigOrdinalType));
-    Contract.Ensures(Contract.Result<Expression>() != null);
     return new BinaryExpr(e0.Origin, BinaryExpr.Opcode.Lt, e0, e1) {
       ResolvedOp = e0.Type.IsCharType ? BinaryExpr.ResolvedOpcode.LtChar : BinaryExpr.ResolvedOpcode.Lt,
       Type = Type.Bool
@@ -659,8 +611,6 @@ public abstract class Expression : NodeWithOrigin {
   /// Works for integers, reals, bitvectors, chars, and ORDINALs.
   /// </summary>
   public static Expression CreateAtMost(Expression e0, Expression e1) {
-    Contract.Requires(e0 != null && e0.Type != null);
-    Contract.Requires(e1 != null && e1.Type != null);
     Contract.Requires(
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Int) && e1.Type.IsNumericBased(Type.NumericPersuasion.Int)) ||
       (e0.Type.IsNumericBased(Type.NumericPersuasion.Real) && e1.Type.IsNumericBased(Type.NumericPersuasion.Real)) ||
@@ -668,7 +618,6 @@ public abstract class Expression : NodeWithOrigin {
       (e0.Type.IsBitVectorType && e1.Type.IsBitVectorType) ||
       (e0.Type.IsCharType && e1.Type.IsCharType) ||
       (e0.Type.IsBigOrdinalType && e1.Type.IsBigOrdinalType));
-    Contract.Ensures(Contract.Result<Expression>() != null);
     return new BinaryExpr(e0.Origin, BinaryExpr.Opcode.Le, e0, e1) {
       ResolvedOp = e0.Type.IsCharType ? BinaryExpr.ResolvedOpcode.LeChar : BinaryExpr.ResolvedOpcode.Le,
       Type = Type.Bool
@@ -676,9 +625,6 @@ public abstract class Expression : NodeWithOrigin {
   }
 
   public static Expression CreateEq(Expression e0, Expression e1, Type ty) {
-    Contract.Requires(e0 != null);
-    Contract.Requires(e1 != null);
-    Contract.Requires(ty != null);
     var eq = new BinaryExpr(e0.Origin, BinaryExpr.Opcode.Eq, e0, e1);
     if (ty is SetType) {
       eq.ResolvedOp = BinaryExpr.ResolvedOpcode.SetEq;
@@ -699,10 +645,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "e0 && e1"
   /// </summary>
   public static Expression CreateAnd(Expression a, Expression b, bool allowSimplification = true) {
-    Contract.Requires(a != null);
-    Contract.Requires(b != null);
     Contract.Requires(a.Type.IsBoolType && b.Type.IsBoolType);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     if (allowSimplification) {
       if (LiteralExpr.IsTrue(a) || LiteralExpr.IsFalse(b)) {
         return b;
@@ -721,10 +664,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "e0 ==> e1"
   /// </summary>
   public static Expression CreateImplies(Expression a, Expression b, bool allowSimplification = true) {
-    Contract.Requires(a != null);
-    Contract.Requires(b != null);
     Contract.Requires(a.Type.IsBoolType && b.Type.IsBoolType);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     if (allowSimplification) {
       if (LiteralExpr.IsTrue(a) || LiteralExpr.IsTrue(b)) {
         return b;
@@ -743,10 +683,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "e0 || e1"
   /// </summary>
   public static Expression CreateOr(Expression a, Expression b, bool allowSimplification = true) {
-    Contract.Requires(a != null);
-    Contract.Requires(b != null);
     Contract.Requires(a.Type.IsBoolType && b.Type.IsBoolType);
-    Contract.Ensures(Contract.Result<Expression>() != null);
     if (allowSimplification) {
       if (LiteralExpr.IsFalse(a) || LiteralExpr.IsTrue(b)) {
         return b;
@@ -765,11 +702,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved expression of the form "if test then e0 else e1"
   /// </summary>
   public static Expression CreateITE(Expression test, Expression e0, Expression e1) {
-    Contract.Requires(test != null);
-    Contract.Requires(e0 != null);
-    Contract.Requires(e1 != null);
     Contract.Requires(test.Type.IsBoolType && e0.Type.Equals(e1.Type));
-    Contract.Ensures(Contract.Result<Expression>() != null);
     return new ITEExpr(test.Origin, false, test, e0, e1) {
       Type = e0.Type
     };
@@ -833,7 +766,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Wrap the resolved MemberSelectExpr in the usual unresolved structure, in case the expression is cloned and re-resolved.
   /// </summary>
   public static Expression WrapResolvedMemberSelect(MemberSelectExpr memberSelectExpr) {
-    List<Type> optTypeArguments = memberSelectExpr.TypeApplicationJustMember.Count == 0 ? null : memberSelectExpr.TypeApplicationJustMember;
+    List<Type>? optTypeArguments = memberSelectExpr.TypeApplicationJustMember.Count == 0 ? null : memberSelectExpr.TypeApplicationJustMember;
     return new ExprDotName(memberSelectExpr.Origin, memberSelectExpr.Obj, memberSelectExpr.MemberNameNode, optTypeArguments) {
       ResolvedExpression = memberSelectExpr,
       Type = memberSelectExpr.Type
@@ -856,10 +789,6 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved case expression for a match expression
   /// </summary>
   public static MatchCaseExpr CreateMatchCase(MatchCaseExpr old_case, Expression new_body) {
-    Contract.Requires(old_case != null);
-    Contract.Requires(new_body != null);
-    Contract.Ensures(Contract.Result<MatchCaseExpr>() != null);
-
     var cloner = new Cloner(false, true);
     var newVars = old_case.Arguments.ConvertAll(bv => cloner.CloneBoundVar(bv, false));
     new_body = VarSubstituter(old_case.Arguments.ConvertAll<NonglobalVariable>(x => (NonglobalVariable)x), newVars, new_body);
@@ -884,10 +813,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a let expression with a resolved type and fresh variables
   /// </summary>
   public static Expression CreateLet(IOrigin tok, List<CasePattern<BoundVar>> LHSs, List<Expression> RHSs, Expression body, bool exact) {
-    Contract.Requires(tok != null);
-    Contract.Requires(LHSs != null && RHSs != null);
     Contract.Requires(LHSs.Count == RHSs.Count);
-    Contract.Requires(body != null);
 
     var cloner = new Cloner(false, true);
     var newLHSs = LHSs.ConvertAll(cloner.CloneCasePattern);
@@ -907,9 +833,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a quantifier expression with a resolved type and fresh variables
   /// Optionally replace the old body with the supplied argument
   /// </summary>
-  public static Expression CreateQuantifier(QuantifierExpr expr, bool forall, Expression body = null) {
-    Contract.Requires(expr != null);
-
+  public static Expression CreateQuantifier(QuantifierExpr expr, bool forall, Expression? body = null) {
     var cloner = new Cloner(false, true);
     var newVars = expr.BoundVars.ConvertAll(bv => cloner.CloneBoundVar(bv, false));
 
@@ -934,15 +858,13 @@ public abstract class Expression : NodeWithOrigin {
   /// Create a resolved IdentifierExpr (whose token is that of the variable)
   /// </summary>
   public static Expression CreateIdentExpr(IVariable v) {
-    Contract.Requires(v != null);
     return new IdentifierExpr(v.Origin, v.Name) {
       Var = v,
       type = v.Type
     };
   }
 
-  public static Expression VarSubstituter(List<NonglobalVariable> oldVars, List<BoundVar> newVars, Expression e, Dictionary<TypeParameter, Type> typeMap = null) {
-    Contract.Requires(oldVars != null && newVars != null);
+  public static Expression VarSubstituter(List<NonglobalVariable> oldVars, List<BoundVar> newVars, Expression e, Dictionary<TypeParameter, Type>? typeMap = null) {
     Contract.Requires(oldVars.Count == newVars.Count);
 
     Dictionary<IVariable, Expression/*!*/> substMap = new Dictionary<IVariable, Expression>();
@@ -965,7 +887,7 @@ public abstract class Expression : NodeWithOrigin {
   /// Returns the string literal underlying an actual string literal (not as a sequence display of characters)
   /// </summary>
   /// <returns></returns>
-  public string AsStringLiteral() {
+  public string? AsStringLiteral() {
     var le = this as StringLiteralExpr;
     return le == null ? null : le.Value as string;
   }
