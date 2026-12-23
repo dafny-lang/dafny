@@ -263,6 +263,9 @@ namespace Microsoft.Dafny {
       }
     }
 
+    // The display being checked as the set of a membership test, see ExpressionTranslator.MembershipDisplay
+    private DisplayExpression membershipDisplay;
+
     /// <summary>
     /// Check the well-formedness of "expr" (but don't leave hanging around any assumptions that affect control flow)
     /// </summary>
@@ -332,12 +335,17 @@ namespace Microsoft.Dafny {
           }
         case DisplayExpression expression: {
             DisplayExpression e = expression;
+            var isMembershipSet = e == membershipDisplay;
             var type = e.Type.NormalizeToAncestorType();
             Contract.Assert(type is CollectionType);
             var elementType = ((CollectionType)type).Arg;
             foreach (Expression el in e.Elements) {
               CheckWellformed(el, wfOptions, locals, builder, etran);
               CheckSubrange(el.Origin, etran.TrExpr(el), el.Type, elementType, el, builder);
+            }
+            var orderAssumption = isMembershipSet ? Bpl.Expr.True : etran.DisplayOrderAssumption(e);
+            if (orderAssumption != Bpl.Expr.True) {
+              builder.Add(TrAssumeCmd(e.Origin, orderAssumption));
             }
             break;
           }
@@ -1339,7 +1347,10 @@ namespace Microsoft.Dafny {
                 }
                 break;
               default:
+                var outerMembershipDisplay = membershipDisplay;
+                membershipDisplay = ExpressionTranslator.MembershipDisplay(e);
                 CheckWellformed(e.E1, wfOptions, locals, builder, etran);
+                membershipDisplay = outerMembershipDisplay;
                 break;
             }
             break;

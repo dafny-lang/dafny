@@ -695,6 +695,8 @@ axiom (forall s: Set ::
 
 function Set#UnionOne(s: Set, o: Box) : Set;
 
+function Set#Canonical(s: Set, o: Box) : Set;
+
 axiom (forall a: Set, x: Box, o: Box ::
   { Set#IsMember(Set#UnionOne(a, x), o) }
   Set#IsMember(Set#UnionOne(a, x), o) <==> o == x || Set#IsMember(a, o));
@@ -836,6 +838,8 @@ axiom (forall s: Set, bx: Box ::
   ISet#FromSet(s)[bx] == Set#IsMember(s, bx));
 
 function ISet#UnionOne(ISet, Box): ISet;
+// ISet#UnionOne without axioms: the verifier equates an iset display with it chained over the sorted elements
+function ISet#Canonical(ISet, Box): ISet;
 axiom (forall a: ISet, x: Box, o: Box :: { ISet#UnionOne(a,x)[o] }
   ISet#UnionOne(a,x)[o] <==> o == x || a[o]);
 axiom (forall a: ISet, x: Box :: { ISet#UnionOne(a, x) }
@@ -971,6 +975,8 @@ axiom (forall r: Box ::
   MultiSet#Singleton(r) == MultiSet#UnionOne(MultiSet#Empty(), r));
 
 function MultiSet#UnionOne(m: MultiSet, o: Box) : MultiSet;
+
+function MultiSet#Canonical(m: MultiSet, o: Box) : MultiSet;
 
 axiom (forall a: MultiSet, x: Box, o: Box ::
   { MultiSet#Multiplicity(MultiSet#UnionOne(a, x), o) }

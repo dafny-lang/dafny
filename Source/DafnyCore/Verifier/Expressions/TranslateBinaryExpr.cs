@@ -615,6 +615,16 @@ public partial class BoogieGenerator {
     }
 
 
+    /// <summary>
+    /// The set or multiset display of a membership test like `x in {a, b}`, which TrInSet and TrInMultiSet translate as
+    /// `x == a || x == b`, without the display's term, so its order assumption would only cost.
+    /// </summary>
+    public static DisplayExpression MembershipDisplay(BinaryExpr expr) {
+      return expr.ResolvedOp is BinaryExpr.ResolvedOpcode.InSet or BinaryExpr.ResolvedOpcode.NotInSet
+        or BinaryExpr.ResolvedOpcode.InMultiSet or BinaryExpr.ResolvedOpcode.NotInMultiSet
+        && RewriteInExpr(expr.E1, false) ? expr.E1.Resolved as DisplayExpression : null;
+    }
+
     private Expr BinaryExprCanCallAssumption(BinaryExpr expr, CanCallOptions cco) {
       // The short-circuiting boolean operators &&, ||, and ==> end up duplicating their
       // left argument. Therefore, we first try to re-associate the expression to make
@@ -625,7 +635,7 @@ public partial class BoogieGenerator {
       }
 
       var t0 = CanCallAssumption(expr.E0, cco);
-      var t1 = CanCallAssumption(expr.E1, cco);
+      var t1 = MembershipDisplay(expr) is { } display ? CanCallAssumption(display.Elements, cco) : CanCallAssumption(expr.E1, cco);
       switch (expr.ResolvedOp) {
         case BinaryExpr.ResolvedOpcode.And:
         case BinaryExpr.ResolvedOpcode.Imp:

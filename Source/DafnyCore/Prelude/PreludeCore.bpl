@@ -699,6 +699,8 @@ axiom (forall s: Set, bx: Box ::
   ISet#FromSet(s)[bx] == Set#IsMember(s, bx));
 
 function ISet#UnionOne(ISet, Box): ISet;
+// ISet#UnionOne without axioms: the verifier equates an iset display with it chained over the sorted elements
+function ISet#Canonical(ISet, Box): ISet;
 axiom (forall a: ISet, x: Box, o: Box :: { ISet#UnionOne(a,x)[o] }
   ISet#UnionOne(a,x)[o] <==> o == x || a[o]);
 axiom (forall a: ISet, x: Box :: { ISet#UnionOne(a, x) }
