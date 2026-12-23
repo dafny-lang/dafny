@@ -240,6 +240,8 @@ namespace Microsoft.Dafny {
         if (BoogieGenerator.CurrentDeclaration is Function f) {
           // Unlike the function's own axioms, this one does not hold only under the function's CanCall, and the
           // parameters are not in scope here, so a lambda in the constraint takes none of the function's CanCalls.
+          // The axiom is made once, when the :| is first desugared, so soundness relies on a :| in a function's
+          // specification being first desugared while that function, or an override of it, is being translated.
           etranCC.SetSelfCallAllowance(new CanCallOptions(false, f, f.OverriddenFunction != null, anyArguments: true));
         }
         Bpl.Expr typeAntecedents; // later ignored
