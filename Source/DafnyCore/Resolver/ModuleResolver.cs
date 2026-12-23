@@ -875,7 +875,7 @@ namespace Microsoft.Dafny {
       if (d is AbstractModuleDecl abstractDecl) {
         var sig = MakeAbstractSignature(abstractDecl.OriginalSignature, name + "." + abstractDecl.Name, abstractDecl.Height, mods);
         var result = new AbstractModuleDecl(abstractDecl.Options, abstractDecl.Origin, abstractDecl.QId, abstractDecl.NameNode, abstractDecl.Attributes,
-          newParent, abstractDecl.Opened, abstractDecl.Exports, Guid.NewGuid()) {
+          newParent, abstractDecl.Opened, abstractDecl.Exports) {
           Signature = sig,
           OriginalSignature = abstractDecl.OriginalSignature
         };
