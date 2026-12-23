@@ -16,11 +16,14 @@ public class Token : IOrigin {
 
   public Token() : this(0, 0) { }
 
+  public Token(int line, int col) : this(line, col, 0, "") { }
+
   [SyntaxConstructor]
-  public Token(int line, int col) {
+  public Token(int line, int col, int pos, string val) {
     this.line = line;
     this.col = col;
-    this.val = "";
+    this.pos = pos;
+    this.val = val;
   }
 
   public bool IsSourceToken => this != NoToken;

@@ -198,15 +198,7 @@ public class ProgramParser {
 
   public static void MoveModuleContents(ModuleDefinition sourceModule, ModuleDefinition targetModule) {
     foreach (var declToMove in sourceModule.DefaultClasses.Concat(sourceModule.SourceDecls)) {
-      SetEnclosingModule(declToMove, targetModule);
-      if (declToMove is LiteralModuleDecl literalModuleDecl) {
-        literalModuleDecl.ModuleDef.EnclosingModule = targetModule;
-      }
-
-      if (declToMove is ClassLikeDecl { NonNullTypeDecl: { } nonNullTypeDecl }) {
-        SetEnclosingModule(nonNullTypeDecl, targetModule);
-      }
-
+      targetModule.Adopt(declToMove);
       if (declToMove is DefaultClassDecl defaultClassDecl) {
         foreach (var member in defaultClassDecl.Members) {
           targetModule.DefaultClass.Members.Add(member);
@@ -215,14 +207,6 @@ public class ProgramParser {
       } else {
         targetModule.SourceDecls.Add(declToMove);
       }
-    }
-  }
-
-  private static void SetEnclosingModule(TopLevelDecl decl, ModuleDefinition module) {
-    decl.EnclosingModuleDefinition = module;
-    // A trait gets its self-synonym during resolution, after this move, with the module it has then.
-    if (decl is RevealableTypeDecl { SynonymInfo: { } synonymInfo }) {
-      synonymInfo.SelfSynonymDecl.EnclosingModuleDefinition = module;
     }
   }
 
@@ -300,11 +284,13 @@ public class ProgramParser {
       return ParseFile(options, fileSnapshot.Version, text, uri, cancellationToken);
     }
 
-    var syntaxDeserializer = new SyntaxDeserializer(new TextDecoder(reader.ReadToEnd()));
+    var syntaxDeserializer = new SyntaxDeserializer(new TextDecoder(reader.ReadToEnd()), options);
     var filesContainer = syntaxDeserializer.ReadFilesContainer();
     var filesModule = new FileModuleDefinition(SourceOrigin.NoToken);
     filesModule.SourceDecls.AddRange(
       filesContainer.Files.SelectMany(f => f.TopLevelDecls));
+    filesModule.PrefixNamedModules.AddRange(
+      filesContainer.Files.SelectMany(f => f.PrefixNamedModules));
 
     return new DfyParseFileResult(null, uri,
       filesContainer.Files.Where(f => !f.IsLibrary).Select(f => DafnyFile.CreateCrossPlatformUri(f.Uri)).ToList(),

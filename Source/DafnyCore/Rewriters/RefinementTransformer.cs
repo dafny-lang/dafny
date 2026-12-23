@@ -1629,7 +1629,7 @@ namespace Microsoft.Dafny {
         ModuleExportDecl dex = d as ModuleExportDecl;
         if (dex.IsDefault && d.Name != newParent.Name) {
           ddex = new ModuleExportDecl(ddex.Options, dex.Origin, d.NameNode, d.Attributes, newParent, dex.Exports, dex.Extends,
-            dex.ProvideAll, dex.RevealAll, false, true, Guid.NewGuid());
+            dex.ProvideAll, dex.RevealAll, false, true);
         }
         ddex.SetupDefaultSignature();
         dd = ddex;
