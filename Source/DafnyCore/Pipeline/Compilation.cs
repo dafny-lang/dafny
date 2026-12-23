@@ -172,7 +172,7 @@ public class Compilation : IDisposable {
     }
 
     if (!HasErrors && !result.Any()) {
-      errorReporter.Error(MessageSource.Project, GeneratorErrors.ErrorId.None, Project.StartingToken,
+      errorReporter.Error(MessageSource.Project, ErrorRegistry.NoneId, Project.StartingToken,
         "no Dafny source files were specified as input");
     }
 

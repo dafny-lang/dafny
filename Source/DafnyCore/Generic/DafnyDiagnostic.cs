@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -13,6 +14,9 @@ public record DafnyDiagnostic(MessageSource Source, string? ErrorId, TokenRange 
   IReadOnlyList<DafnyRelatedInformation> RelatedInformation) : IComparable<DafnyDiagnostic> {
 
   public string Message => MessageFromParts(ErrorId, MessageParts);
+
+  [MemberNotNullWhen(true, nameof(ErrorId))]
+  public bool HasErrorId() => !string.IsNullOrEmpty(ErrorId) && ErrorId != ErrorRegistry.NoneId;
 
   private static readonly IDictionary<string, string> MessageIdToMessage = new Dictionary<string, string>();
 
