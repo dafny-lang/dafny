@@ -1702,6 +1702,11 @@ public partial class BoogieGenerator {
       // already checked that BigOrdinal is integral
     }
 
+    if (toTypeFamily.TypeArgs.Count != 0 && !Type.IsSupertype(toTypeFamily, fromTypeFamily)) {
+      PutSourceIntoLocal();
+      CheckSubrange(tok, o, fromType, toTypeFamily, expr, builder, errorMsgPrefix);
+    }
+
     if (toType.NormalizeExpandKeepConstraints().AsRedirectingType != null) {
       PutSourceIntoLocal();
       Bpl.Expr be;
@@ -1736,13 +1741,14 @@ public partial class BoogieGenerator {
       baseType = ((SubsetTypeDecl)rdt).RhsWithArgument(udt.TypeArgs);
       kind = "subset type";
     } else if (rdt is NewtypeDecl) {
-      baseType = ((NewtypeDecl)rdt).BaseType;
+      baseType = ((NewtypeDecl)rdt).ConcreteBaseType(udt.TypeArgs);
       kind = "newtype";
     } else {
       baseType = ((TypeSynonymDecl)rdt).RhsWithArgument(udt.TypeArgs);
       kind = "type synonym";
     }
 
+    baseType = baseType.NormalizeExpandKeepConstraints();
     if (baseType.AsRedirectingType != null) {
       CheckResultToBeInType_Aux(tok, boogieExpr, origExpr, baseType, builder, etran, errorMsgPrefix);
     }

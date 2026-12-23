@@ -1226,7 +1226,8 @@ public abstract class Type : NodeWithOrigin {
     } else if (a is ArrowType) {
       var asuper = (ArrowType)a;
       var asub = b as ArrowType;
-      return asub != null && asuper.Arity == asub.Arity;
+      return asub != null && asuper.Arity == asub.Arity &&
+             asuper.TypeArgs.Zip(asub.TypeArgs).All(args => Equal_Improved(args.First, args.Second));
     } else if (a is UserDefinedType) {
       var udtA = (UserDefinedType)a;
       Contract.Assert(udtA.ResolvedClass != null);

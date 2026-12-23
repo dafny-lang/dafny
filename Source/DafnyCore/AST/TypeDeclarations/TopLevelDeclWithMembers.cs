@@ -83,7 +83,7 @@ public abstract class TopLevelDeclWithMembers : TopLevelDecl, IHasSymbolChildren
   }
 
   [SyntaxConstructor]
-  protected TopLevelDeclWithMembers(IOrigin origin, Name nameNode, ModuleDefinition enclosingModuleDefinition,
+  protected TopLevelDeclWithMembers(IOrigin origin, Name nameNode, ModuleDefinition? enclosingModuleDefinition,
     List<TypeParameter> typeArgs, List<MemberDecl> members, Attributes? attributes,
     List<Type> traits)
     : base(origin, nameNode, enclosingModuleDefinition, typeArgs, attributes) {
