@@ -14,7 +14,7 @@ public class DefaultClassDecl : TopLevelDeclWithMembers, RevealableTypeDecl {
 
   [SyntaxConstructor]
   public DefaultClassDecl(IOrigin origin, Name nameNode, Attributes? attributes,
-    List<TypeParameter> typeArgs, ModuleDefinition enclosingModuleDefinition,
+    List<TypeParameter> typeArgs, ModuleDefinition? enclosingModuleDefinition,
     List<MemberDecl> members, List<Type> traits)
     : base(origin, nameNode, enclosingModuleDefinition, typeArgs, members, attributes, traits) {
     SynonymInfo = new TypeDeclSynonymInfo(this);

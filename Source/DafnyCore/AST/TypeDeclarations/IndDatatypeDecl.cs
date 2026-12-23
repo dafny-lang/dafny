@@ -33,12 +33,9 @@ public class IndDatatypeDecl : DatatypeDecl {
   public ES EqualitySupport = ES.NotYetComputed;
 
   [SyntaxConstructor]
-  public IndDatatypeDecl(IOrigin origin, Name nameNode, ModuleDefinition enclosingModuleDefinition, List<TypeParameter> typeArgs,
+  public IndDatatypeDecl(IOrigin origin, Name nameNode, ModuleDefinition? enclosingModuleDefinition, List<TypeParameter> typeArgs,
     [Captured] List<DatatypeCtor> ctors, List<Type> traits, List<MemberDecl> members, Attributes? attributes, bool isRefining)
     : base(origin, nameNode, enclosingModuleDefinition, typeArgs, ctors, traits, members, attributes, isRefining) {
-    Contract.Requires(origin != null);
-    Contract.Requires(nameNode != null);
-    Contract.Requires(enclosingModuleDefinition != null);
     Contract.Requires(Cce.NonNullElements(typeArgs));
     Contract.Requires(Cce.NonNullElements(ctors));
     Contract.Requires(Cce.NonNullElements(members));

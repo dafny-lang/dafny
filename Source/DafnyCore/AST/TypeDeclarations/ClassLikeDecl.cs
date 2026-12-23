@@ -26,12 +26,9 @@ public abstract class ClassLikeDecl : TopLevelDeclWithMembers, RevealableTypeDec
 
   [SyntaxConstructor]
   protected ClassLikeDecl(IOrigin origin, Name nameNode, Attributes? attributes,
-    List<TypeParameter> typeArgs, ModuleDefinition enclosingModuleDefinition,
+    List<TypeParameter> typeArgs, ModuleDefinition? enclosingModuleDefinition,
     [Captured] List<MemberDecl> members, List<Type> traits)
     : base(origin, nameNode, enclosingModuleDefinition, typeArgs, members, attributes, traits) {
-    Contract.Requires(origin != null);
-    Contract.Requires(nameNode != null);
-    Contract.Requires(enclosingModuleDefinition != null);
     Contract.Requires(Cce.NonNullElements(typeArgs));
     Contract.Requires(Cce.NonNullElements(members));
   }
