@@ -1,10 +1,12 @@
 git-issue-6783.dfy(9,2): Error: a postcondition could not be proved on this return path
 git-issue-6783.dfy(8,58): Related location: this is the postcondition that could not be proved
 git-issue-6783.dfy(13,2): Error: a postcondition could not be proved on this return path
-git-issue-6783.dfy(12,90): Related location: this is the postcondition that could not be proved
+git-issue-6783.dfy(12,71): Related location: this is the postcondition that could not be proved
 git-issue-6783.dfy(17,2): Error: a postcondition could not be proved on this return path
-git-issue-6783.dfy(16,71): Related location: this is the postcondition that could not be proved
-git-issue-6783.dfy(21,11): Error: the function must provide an equal or more detailed postcondition than in its parent trait
-git-issue-6783.dfy(22,11): Error: the function must provide an equal or more detailed postcondition than in its parent trait
+git-issue-6783.dfy(16,90): Related location: this is the postcondition that could not be proved
+git-issue-6783.dfy(21,2): Error: a postcondition could not be proved on this return path
+git-issue-6783.dfy(20,71): Related location: this is the postcondition that could not be proved
+git-issue-6783.dfy(25,11): Error: the function must provide an equal or more detailed postcondition than in its parent trait
+git-issue-6783.dfy(26,11): Error: the function must provide an equal or more detailed postcondition than in its parent trait
 
-Dafny program verifier finished with 4 verified, 5 errors
+Dafny program verifier finished with 4 verified, 6 errors

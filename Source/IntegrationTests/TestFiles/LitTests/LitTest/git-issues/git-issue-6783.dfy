@@ -8,6 +8,10 @@ function Lambda(n: int): int
   ensures ((x: int) requires Lambda(n) == 0 => x).requires(0)  // error
 { 1 }
 
+function SameValue(n: int): int
+  ensures ((x: int) requires x == n && SameValue(x) == 0 => x).requires(n)  // error
+{ 1 }
+
 function SuchThat(n: int): int
   ensures var h: int --> int :| h == ((x: int) requires SuchThat(n) == 0 => x); h.requires(0)  // error
 { 1 }
