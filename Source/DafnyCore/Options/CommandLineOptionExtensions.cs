@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.CommandLine;
 using System.Reflection;
@@ -33,7 +32,7 @@ public static class CommandLineOptionExtensions {
   /// <summary>
   /// The value of an option whose type is only known at run time, converted to that type.
   /// </summary>
-  public static object GetValue(this ParseResult result, Option option) {
+  public static object? GetValue(this ParseResult result, Option option) {
     return GenericGetValue.MakeGenericMethod(option.ValueType)
       .Invoke(result, BindingFlags.DoNotWrapExceptions, null, [option], null);
   }

@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
@@ -221,7 +220,8 @@ Note that quantifier variable domains (<- <Domain>) are available in both syntax
           case "3": return QuantifierSyntaxOptions.Version3;
           case "4": return QuantifierSyntaxOptions.Version4;
           default:
-            result.AddError($"{value} is not a valid argument to {QuantifierSyntax.NameWithoutDashes()}");
+            // The parser runs only once the field is set.
+            result.AddError($"{value} is not a valid argument to {QuantifierSyntax!.NameWithoutDashes()}");
             return default;
         }
       }
@@ -544,8 +544,8 @@ features like traits or co-inductive types.".TrimStart(), "cs");
         datatype Record = Record(x: int)
     is transformed into just 'int' in the target code.".TrimStart(), defaultValue: true);
 
-    DafnyOptions.RegisterLegacyUi(VerificationLogFormat, DafnyOptions.ParseStringElement, "Verification options", "verificationLogger");
-    DafnyOptions.RegisterLegacyUi(Output, DafnyOptions.ParseFileInfo, "Compilation options", "out");
+    DafnyOptions.RegisterLegacyUi<IList<string>>(VerificationLogFormat, DafnyOptions.ParseStringElement, "Verification options", "verificationLogger");
+    DafnyOptions.RegisterLegacyUi<FileInfo>(Output, DafnyOptions.ParseFileInfo, "Compilation options", "out");
     DafnyOptions.RegisterLegacyUi(UnicodeCharacters, DafnyOptions.ParseBoolean, "Language feature selection", "unicodeChar", @"
 0 - The char type represents any UTF-16 code unit.
 1 (default) - The char type represents any Unicode scalar value.".TrimStart(), defaultValue: true);
@@ -572,11 +572,11 @@ full - (don't use; not yet completely supported) A trait is a reference type onl
 See https://github.com/dafny-lang/dafny/blob/master/Source/DafnyStandardLibraries/README.md for more information.
 Not compatible with the /unicodeChar:0 option.".TrimStart(), defaultValue: false);
     DafnyOptions.RegisterLegacyUi(PluginOption, DafnyOptions.ParseStringElement, "Plugins", defaultValue: new List<string>());
-    DafnyOptions.RegisterLegacyUi(Prelude, DafnyOptions.ParseFileInfo, "Input configuration", "dprelude");
+    DafnyOptions.RegisterLegacyUi<FileInfo>(Prelude, DafnyOptions.ParseFileInfo, "Input configuration", "dprelude");
 
     DafnyOptions.RegisterLegacyUi(Libraries, DafnyOptions.ParseFileInfoElement, "Compilation options", defaultValue: new List<FileInfo>());
-    DafnyOptions.RegisterLegacyUi(DeveloperOptionBag.ResolvedPrint, DafnyOptions.ParseString, "Overall reporting and printing", "rprint");
-    DafnyOptions.RegisterLegacyUi(DeveloperOptionBag.PrintOption, DafnyOptions.ParseString, "Overall reporting and printing", "dprint");
+    DafnyOptions.RegisterLegacyUi<string>(DeveloperOptionBag.ResolvedPrint, DafnyOptions.ParseString, "Overall reporting and printing", "rprint");
+    DafnyOptions.RegisterLegacyUi<string>(DeveloperOptionBag.PrintOption, DafnyOptions.ParseString, "Overall reporting and printing", "dprint");
 
     DafnyOptions.RegisterLegacyUi(Snippets.ShowSnippets, DafnyOptions.ParseBoolean, "Overall reporting and printing", "showSnippets", @"
 0 (default) - Don't show source code snippets for Dafny messages.
