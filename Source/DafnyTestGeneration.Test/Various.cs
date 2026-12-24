@@ -857,6 +857,16 @@ module M {
     }
 
     [Fact]
+    public async Task AVerboseRunNotesAWitnessOnce() {
+      var writer = new StringWriter();
+      var options = GetDafnyOptions([], writer);
+      options.Verbose = true;
+      const string source = "module M { type Pos = x: int | x > 0 witness 1 method {:testEntry} m() {} }";
+      await TestGenerator.GetTestClassForProgram(new StringReader(source), null, options).ToListAsync();
+      Assert.Single(writer.ToString().Split('\n'), line => line.StartsWith("// Unconstrained values of type M.Pos"));
+    }
+
+    [Fact]
     public async Task AFailingRunDoesNotFailARunInProgress() {
       const string passing = "module M { method {:testEntry} m(b: bool) {} }";
       const string failing = "module M { method {:testEntry} m() requires false {} }";
