@@ -1,0 +1,1 @@
+Verification no longer fails with "boolean operators are not allowed in triggers" when `!=#[k]` would be selected as a trigger.

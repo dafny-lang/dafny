@@ -99,7 +99,8 @@ internal class TriggersCollector {
         expr is DisplayExpression ||
         expr is MapDisplayExpr ||
         expr is DatatypeValue ||
-        expr is TernaryExpr ||
+        // !=# is translated to a negation, which Boogie doesn't allow in a trigger
+        expr is TernaryExpr { Op: TernaryExpr.Opcode.PrefixEqOp } ||
         TranslateToFunctionCall(expr)) {
       return true;
     } else if (expr is BinaryExpr) {
