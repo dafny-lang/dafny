@@ -1451,6 +1451,8 @@ namespace Dafny {
     public static readonly TypeDescriptor<Rune> RUNE = new TypeDescriptor<Rune>(new Rune('D'));  // See CharType.DefaultValue in Dafny source code
     public static readonly TypeDescriptor<BigInteger> INT = new TypeDescriptor<BigInteger>(BigInteger.Zero);
     public static readonly TypeDescriptor<BigRational> REAL = new TypeDescriptor<BigRational>(BigRational.ZERO);
+    public static readonly TypeDescriptor<float> FP32 = new TypeDescriptor<float>(0.0f);
+    public static readonly TypeDescriptor<double> FP64 = new TypeDescriptor<double>(0.0);
     public static readonly TypeDescriptor<byte> UINT8 = new TypeDescriptor<byte>(0);
     public static readonly TypeDescriptor<ushort> UINT16 = new TypeDescriptor<ushort>(0);
     public static readonly TypeDescriptor<uint> UINT32 = new TypeDescriptor<uint>(0);
