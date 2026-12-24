@@ -1711,35 +1711,19 @@ namespace Microsoft.Dafny.Compilers {
       AddUnsupported(Token.NoToken, "<i>EmitStringLiteral</i>");
     }
 
-    /// <summary>
-    /// Produce a DAST expression masking the high bits of <paramref name="value"/> so that it respects
-    /// the modulo-2^Width semantics of the bit-vector type <paramref name="bvType"/>.
-    /// Only call this when the native representation is strictly wider than the bit-vector type
-    /// (for example, bv7 backed by u8); when the widths are equal, wrapping arithmetic already
-    /// produces in-range values and no mask is needed.
-    /// </summary>
-    private DAST.Expression BitvectorMask(DAST.Expression value, BitvectorType bvType) {
-      var type = GenType(bvType);
-      var mask = (BigInteger.One << bvType.Width) - BigInteger.One;
-      var maskLiteral = (DAST.Expression)DAST.Expression.create_Literal(DAST.Literal.create_IntLiteral(
-        Sequence<Rune>.UnicodeFromString(mask.ToString()), type));
-      return (DAST.Expression)DAST.Expression.create_BinOp(
-        DAST.TypedBinOp.create_TypedBinOp(DAST.BinOp.create_BitwiseAnd(), type, type, type),
-        value, maskLiteral, new BinaryOpFormat_NoFormat());
-    }
-
     protected override ConcreteSyntaxTree EmitBitvectorTruncation(BitvectorType bvType, [CanBeNull] NativeType nativeType,
       bool surroundByUnchecked, ConcreteSyntaxTree wr) {
       if (nativeType != null && bvType.Width == nativeType.Bitwidth) {
-        // The native representation is exactly as wide as the bit-vector type,
-        // so wrapping arithmetic on the native type already produces in-range values.
         return wr;
       }
 
       if (nativeType != null && bvType.Width < nativeType.Bitwidth && GetExprBuilder(wr, out var builder)) {
-        // The native representation is wider than the bit-vector type (for example, bv7 backed by u8):
-        // mask the high bits away so that results respect the bit-vector's modulo-2^Width semantics.
-        var masked = builder.Builder.Wrapper(value => BitvectorMask(value, bvType));
+        var type = GenType(bvType);
+        var mask = (DAST.Expression)DAST.Expression.create_Literal(DAST.Literal.create_IntLiteral(
+          Sequence<Rune>.UnicodeFromString(((BigInteger.One << bvType.Width) - 1).ToString()), type));
+        var masked = builder.Builder.Wrapper(value => (DAST.Expression)DAST.Expression.create_BinOp(
+          DAST.TypedBinOp.create_TypedBinOp(DAST.BinOp.create_BitwiseAnd(), type, type, type),
+          value, mask, new BinaryOpFormat_NoFormat()));
         return new BuilderSyntaxTree<ExprContainer>(masked, this);
       }
 
