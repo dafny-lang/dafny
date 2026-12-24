@@ -1,5 +1,3 @@
-#nullable disable
-using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -19,27 +17,25 @@ public class AliasModuleDecl : ModuleDecl, ICanFormat {
   public AliasModuleDecl(Cloner cloner, AliasModuleDecl original, ModuleDefinition enclosingModule)
     : base(cloner, original, enclosingModule) {
     Opened = original.Opened;
-    if (original.TargetQId != null) { // TODO is this null check necessary?
-      TargetQId = new ModuleQualifiedId(cloner, original.TargetQId);
+    TargetQId = new ModuleQualifiedId(cloner, original.TargetQId);
 
-      /*
-       * Refinement cloning happens in PreResolver, which is after the ModuleQualifiedId.Root fields are set,
-       * so this field must be copied as part of refinement cloning.
-       * However, letting refinement cloning set CloneResolvedFields==true causes exceptions for an uninvestigated reason,
-       * so we will clone this field even when !CloneResolvedFields.
-       */
-      TargetQId.Root = original.TargetQId.Root;
-    }
+    /*
+     * Refinement cloning happens in PreResolver, which is after the ModuleQualifiedId.Root fields are set,
+     * so this field must be copied as part of refinement cloning.
+     * However, letting refinement cloning set CloneResolvedFields==true causes exceptions for an uninvestigated reason,
+     * so we will clone this field even when !CloneResolvedFields.
+     */
+    TargetQId.Root = original.TargetQId.Root;
     Exports = original.Exports;
   }
 
-  public AliasModuleDecl(DafnyOptions options, SourceOrigin origin, ModuleQualifiedId path, Name name, Attributes attributes,
-    ModuleDefinition enclosingModule, bool opened, List<IOrigin> exports, Guid cloneId)
-    : base(options, origin, name, attributes, enclosingModule, cloneId) {
-    Contract.Requires(path != null && path.Path.Count > 0);
-    Contract.Requires(exports != null);
-    Contract.Requires(exports.Count == 0 || path.Path.Count == 1);
-    TargetQId = path;
+  [SyntaxConstructor]
+  public AliasModuleDecl(DafnyOptions options, IOrigin origin, ModuleQualifiedId targetQId, Name nameNode,
+    Attributes? attributes, ModuleDefinition? enclosingModuleDefinition, bool opened, List<IOrigin> exports)
+    : base(options, origin, nameNode, attributes, enclosingModuleDefinition) {
+    Contract.Requires(targetQId.Path.Count > 0);
+    Contract.Requires(exports.Count == 0 || targetQId.Path.Count == 1);
+    TargetQId = targetQId;
     Opened = opened;
     Exports = exports;
   }

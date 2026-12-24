@@ -97,4 +97,8 @@ module Module1 {
     | Same0(x: int, y: int, x: int)  // error: duplicate destructor name in the same constructor
     | Same1(y: int, y: int)  // error: duplicate destructor name in the same constructor
     | Same2(z: int, ghost z: bool)  // error: duplicate destructor name in the same constructor
+
+  datatype Fn =
+    | Fn0(f: int ~> nat)
+    | Fn1(f: int ~> int)  // error: duplicated destructors must agree on the type
 }

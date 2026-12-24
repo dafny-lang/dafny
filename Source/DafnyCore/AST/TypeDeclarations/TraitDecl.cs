@@ -29,7 +29,7 @@ public class TraitDecl : ClassLikeDecl {
   /// to call SetUpAsReferenceType, which sets .NonNullTypeDecl (if necessary) and calls NewSelfSynonym().
   /// </summary>
   [SyntaxConstructor]
-  public TraitDecl(IOrigin origin, Name nameNode, ModuleDefinition enclosingModuleDefinition,
+  public TraitDecl(IOrigin origin, Name nameNode, ModuleDefinition? enclosingModuleDefinition,
     List<TypeParameter> typeArgs, [Captured] List<MemberDecl> members, Attributes? attributes, bool isRefining, List<Type> traits)
     : base(origin, nameNode, attributes, typeArgs, enclosingModuleDefinition, members, traits) {
     IsRefining = isRefining;

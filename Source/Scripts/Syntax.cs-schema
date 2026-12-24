@@ -12,6 +12,8 @@ class Token
 {
     Int32 line;
     Int32 col;
+    Int32 pos;
+    String val;
 }
 
 class SourceOrigin : IOrigin
@@ -36,6 +38,13 @@ class FileHeader
     String uri;
     Boolean isLibrary;
     List<TopLevelDecl> topLevelDecls;
+    List<PrefixNameModule> prefixNamedModules;
+}
+
+class PrefixNameModule
+{
+    IReadOnlyList<IOrigin> Parts;
+    LiteralModuleDecl Module;
 }
 
 abstract class Node
@@ -1026,7 +1035,24 @@ class DefaultClassDecl : TopLevelDeclWithMembers
 
 abstract class ModuleDecl : Declaration
 {
-    String cloneId;
+}
+
+class ModuleExportDecl : ModuleDecl
+{
+    List<ExportSignature> exports;
+    List<IOrigin> extends;
+    Boolean provideAll;
+    Boolean revealAll;
+    Boolean isDefault;
+    Boolean isRefining;
+}
+
+class ExportSignature : NodeWithOrigin
+{
+    IOrigin? classIdTok;
+    String? classId;
+    String id;
+    Boolean opaque;
 }
 
 class LiteralModuleDecl : ModuleDecl
@@ -1041,7 +1067,9 @@ class ModuleDefinition : NodeWithOrigin
     ModuleKindEnum moduleKind;
     Implements? implements;
     Attributes? attributes;
+    DefaultClassDecl? defaultClass;
     List<TopLevelDecl> sourceDecls;
+    List<PrefixNameModule> prefixNamedModules;
 }
 
 class Implements
@@ -1061,4 +1089,18 @@ enum ModuleKindEnum
     Concrete,
     Abstract,
     Replaceable
+}
+
+class AliasModuleDecl : ModuleDecl
+{
+    ModuleQualifiedId targetQId;
+    Boolean opened;
+    List<IOrigin> exports;
+}
+
+class AbstractModuleDecl : ModuleDecl
+{
+    ModuleQualifiedId qId;
+    Boolean opened;
+    List<IOrigin> exports;
 }

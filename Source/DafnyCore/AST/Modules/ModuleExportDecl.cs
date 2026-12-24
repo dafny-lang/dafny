@@ -1,7 +1,4 @@
-#nullable disable
-using System;
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.Linq;
 
 namespace Microsoft.Dafny;
@@ -21,7 +18,7 @@ public class ModuleExportDecl : ModuleDecl, ICanFormat {
 
   public VisibilityScope ThisScope;
 
-  public ModuleDefinition EffectiveModule = null;
+  public ModuleDefinition EffectiveModule = null!;
 
   public ModuleExportDecl(Cloner cloner, ModuleExportDecl original, ModuleDefinition enclosingModule)
     : base(cloner, original, enclosingModule) {
@@ -37,11 +34,11 @@ public class ModuleExportDecl : ModuleDecl, ICanFormat {
 
   public override bool IsRefining { get; }
 
-  public ModuleExportDecl(DafnyOptions options, IOrigin origin, Name name, Attributes attributes, ModuleDefinition enclosingModule,
-    List<ExportSignature> exports, List<IOrigin> extends,
-    bool provideAll, bool revealAll, bool isDefault, bool isRefining, Guid cloneId)
-    : base(options, origin, name, attributes, enclosingModule, cloneId) {
-    Contract.Requires(exports != null);
+  [SyntaxConstructor]
+  public ModuleExportDecl(DafnyOptions options, IOrigin origin, Name nameNode, Attributes? attributes,
+    ModuleDefinition? enclosingModuleDefinition, List<ExportSignature> exports, List<IOrigin> extends,
+    bool provideAll, bool revealAll, bool isDefault, bool isRefining)
+    : base(options, origin, nameNode, attributes, enclosingModuleDefinition) {
     IsDefault = isDefault;
     Exports = exports;
     Extends = extends;
@@ -53,10 +50,10 @@ public class ModuleExportDecl : ModuleDecl, ICanFormat {
   }
 
   public void SetupDefaultSignature() {
-    Contract.Requires(this.Signature == null);
     var sig = new ModuleSignature();
     sig.ModuleDef = this.EnclosingModuleDefinition;
-    sig.IsAbstract = this.EnclosingModuleDefinition.ModuleKind == ModuleKindEnum.Abstract;
+    // The syntax deserializer creates an export set without a module, and the module that adopts it sets this up again
+    sig.IsAbstract = this.EnclosingModuleDefinition?.ModuleKind == ModuleKindEnum.Abstract;
     sig.VisibilityScope = new VisibilityScope();
     sig.VisibilityScope.Augment(ThisScope);
     this.Signature = sig;
@@ -100,7 +97,7 @@ public class ModuleExportDecl : ModuleDecl, ICanFormat {
     return true;
   }
 
-  public override string GetTriviaContainingDocstring() {
+  public override string? GetTriviaContainingDocstring() {
     if (GetStartTriviaDocstring(out var triviaFound)) {
       return triviaFound;
     }

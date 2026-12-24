@@ -1,0 +1,1 @@
+C# backend: arrays of a `char`- or collection-based newtype without a `witness` clause, allocated with `new T[n]`, now start out with the newtype's default value, such as `'D'` or an empty sequence, instead of `'\0'` or `null`.
