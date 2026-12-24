@@ -186,10 +186,11 @@ method InitiateInt(x: bool, y: bool) returns (j8: int)
   j8 := 1;
 }
 
-// s and a are initialized with the witnesses of their types. ShortAll's witness passes a T to a member of ShortAll,
-// which takes it by reference in Rust even when T is bool, as for a.
-method GenericWitnesses() returns (s: ShortSub<int>, a: ShortAll<bool>) {
-  s, a := [1], [true];
+// shortSub, s and a are initialized with the witnesses of their types, s at the method's type parameter. ShortAll's
+// witness passes a T to a member of ShortAll, which takes it by reference in Rust even when T is bool, as for a.
+const shortSub: ShortSub<int>
+method GenericWitnesses<U>(u: U) returns (s: ShortSub<U>, a: ShortAll<bool>) {
+  s, a := [u], [true];
 }
 
 method Main() {
@@ -236,7 +237,7 @@ method Main() {
   expect x == 3;
   x := InitiateInt(false, false);
   expect x == 1;
-  var s, a := GenericWitnesses();
-  expect s == [1] && a == [true];
+  var s, a := GenericWitnesses(1);
+  expect s == [1] && a == [true] && shortSub == [];
   print "Everything ok";
 }
