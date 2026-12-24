@@ -1,0 +1,9 @@
+# RUN: %server "%s" > "%t"
+# RUN: %diff "%s.expect" "%t"
+# class C<T(0)> {
+#   var x: T
+#   var next: C?<T>
+# }
+symbols
+eyJhcmdzIjpbXSwiZmlsZW5hbWUiOiJ0eXBlUGFyYW1ldGVyRmllbGQuZGZ5Iiwic291cmNlIjoiY2xhc3MgQzxUKDApPiB7XG4gIHZhciB4OiBUXG4gIHZhciBuZXh0OiBDPzxUPlxufVxuIiwic291cmNlSXNGaWxlIjpmYWxzZX0=
+[[DAFNY-CLIENT: EOM]]
