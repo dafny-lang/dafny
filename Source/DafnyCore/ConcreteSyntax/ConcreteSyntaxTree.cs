@@ -1,7 +1,5 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.IO;
 using System.Linq;
 using JetBrains.Annotations;
@@ -54,23 +52,22 @@ namespace Microsoft.Dafny {
 
     public T Append<T>(T node)
       where T : ICanRender {
-      Contract.Requires(node != null);
       _nodes.Add(node);
       return node;
     }
 
-    public ConcreteSyntaxTree Write(string value) {
+    public ConcreteSyntaxTree Write(string? value) {
       _nodes.Add(new LineSegment(value));
       return this;
     }
 
     [StringFormatMethod("format")]
-    public ConcreteSyntaxTree WriteLine(string format, params object[] args) {
+    public ConcreteSyntaxTree WriteLine(string format, params object?[] args) {
       WriteLine(string.Format(format, args));
       return this;
     }
 
-    public ConcreteSyntaxTree WriteLine(string value) {
+    public ConcreteSyntaxTree WriteLine(string? value) {
       Write(value);
       WriteLine();
       return this;
@@ -107,7 +104,7 @@ namespace Microsoft.Dafny {
     }
 
     [StringFormatMethod("format")]
-    public ConcreteSyntaxTree Write(string format, params object[] args) {
+    public ConcreteSyntaxTree Write(string format, params object?[] args) {
       Write(string.Format(format, args));
       return this;
     }
@@ -130,7 +127,7 @@ namespace Microsoft.Dafny {
       // Template string processing logic can be found here: https://github.com/dotnet/runtime/blob/ae5ee8f02d6fc99469e1f194be45b5f649c2da1a/src/libraries/System.Private.CoreLib/src/System/Text/ValueStringBuilder.AppendFormat.cs#L60
       var formatArguments = Enumerable.Range(0, input.ArgumentCount).
         Select(index => {
-          object argument = input.GetArgument(index)!;
+          object? argument = input.GetArgument(index);
           if (argument is ICanRender treeArg) {
             anchorValues.Add(treeArg);
             return $"{anchorUUID}{anchorValues.Count - 1}";
@@ -169,28 +166,25 @@ namespace Microsoft.Dafny {
       return result;
     }
 
-    public virtual ConcreteSyntaxTree NewBlock(string header = "", string footer = "",
+    public virtual ConcreteSyntaxTree NewBlock(string header = "", string? footer = "",
       BlockStyle open = BlockStyle.SpaceBrace,
       BlockStyle close = BlockStyle.NewlineBrace) {
-      Contract.Requires(header != null);
       Append(ConcreteSyntaxTreeUtils.Block(out ConcreteSyntaxTree result, header: header, footer: footer, open: open,
         close: close));
       return result;
     }
 
     [StringFormatMethod("headerFormat")]
-    public ConcreteSyntaxTree NewNamedBlock(string headerFormat, params object[] headerArgs) {
-      Contract.Requires(headerFormat != null);
+    public ConcreteSyntaxTree NewNamedBlock(string headerFormat, params object?[] headerArgs) {
       return NewBlock(string.Format(headerFormat, headerArgs), null);
     }
 
     [StringFormatMethod("headerFormat")]
-    public ConcreteSyntaxTree NewExprBlock(string headerFormat, params object[] headerArgs) {
-      Contract.Requires(headerFormat != null);
+    public ConcreteSyntaxTree NewExprBlock(string headerFormat, params object?[] headerArgs) {
       return NewBigExprBlock(string.Format(headerFormat, headerArgs), null);
     }
 
-    public ConcreteSyntaxTree NewBigExprBlock(string header = "", string /*?*/ footer = "") {
+    public ConcreteSyntaxTree NewBigExprBlock(string header = "", string? footer = "") {
       return NewBlock(header, footer, BlockStyle.SpaceBrace, BlockStyle.Brace);
     }
 
