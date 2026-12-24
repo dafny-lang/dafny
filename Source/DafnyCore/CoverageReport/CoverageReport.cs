@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -15,10 +14,6 @@ public class CoverageReport {
 
   public string Suffix { get; }
 
-  public string ActualPath { get; private set; }
-
-  public string ActualIndexPath { get; private set; }
-
   /// <summary>
   /// Generate a new empty coverage report for a given program.
   /// If not null, scan the <param name="program"></param> for the list of files it consists of and populate the
@@ -26,7 +21,7 @@ public class CoverageReport {
   /// <param name="units"></param> are the units of coverage this report uses (to be displayed in the index HTML file),
   /// <param name="suffix"></param> is the suffix to add to files that are part of this coverage report. 
   /// </summary>
-  public CoverageReport(string name, string units, string suffix, Program program) {
+  public CoverageReport(string name, string units, string suffix, Program? program) {
     Name = name;
     Units = units;
     this.Suffix = suffix;

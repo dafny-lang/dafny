@@ -1,0 +1,1 @@
+DafnyCore drops `CoverageReport.ActualPath` and `ActualIndexPath`, which were never set, and the `IComparable<CoverageSpan>` implementation, which nothing in Dafny used: to order spans as it did, sort them by `Span.StartToken`.
