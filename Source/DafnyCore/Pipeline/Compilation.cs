@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Reactive;
 using System.Reactive.Subjects;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
@@ -50,6 +51,16 @@ public class Compilation : IDisposable {
 
   private readonly ConcurrentDictionary<ICanVerify, Unit> verifyingOrVerifiedSymbols = new();
   private readonly LazyConcurrentDictionary<ICanVerify, IReadOnlyList<IVerificationTask>> tasksPerVerifiable = new();
+  private readonly ConcurrentDictionary<IVerificationTask, IReadOnlyList<IVerificationTask>> isolatedRerunTasks = new();
+
+  private sealed record IsolatedAssertionOutcome(IToken Token, SolverOutcome Outcome);
+
+  private sealed record IsolatedRerunResult(
+    IReadOnlyList<IsolatedAssertionOutcome> ProblematicAssertions,
+    IReadOnlyList<IsolatedAssertionOutcome> FailedAssertions,
+    bool AllVerifiedIndividually);
+
+  private static readonly ConditionalWeakTable<VerificationRunResult, IsolatedRerunResult> IsolatedRerunResults = new();
 
   public DafnyOptions Options => Input.Options;
   public CompilationInput Input { get; }
@@ -466,6 +477,10 @@ public class Compilation : IDisposable {
     statusUpdates.Subscribe(
       update => {
         try {
+          if (update is Completed completed && ShouldRerunWithIsolateAssertions(task, completed.Result)) {
+            _ = RerunWithIsolateAssertionsAndReportAsync(canVerify, task, completed);
+            return;
+          }
           HandleStatusUpdate(canVerify, task, update);
         } catch (Exception e) {
           logger.LogError(e, "Caught exception in statusUpdates OnNext.");
@@ -480,6 +495,156 @@ public class Compilation : IDisposable {
     );
   }
 
+  private bool ShouldRerunWithIsolateAssertions(IVerificationTask task, VerificationRunResult result) {
+    if (result.Outcome is not (SolverOutcome.TimeOut or SolverOutcome.OutOfResource)) {
+      return false;
+    }
+
+    if (cancellationSource.IsCancellationRequested) {
+      return false;
+    }
+
+    if (Options.VcsSplitOnEveryAssert) {
+      return false;
+    }
+
+    if (task is not VerificationTask) {
+      return false;
+    }
+
+    if (task.Split.Token is IsolatedAssertionOrigin) {
+      return false;
+    }
+
+    var splitOnEveryAssert = false;
+    if (task.Split.Implementation.CheckBooleanAttribute("vcs_split_on_every_assert", ref splitOnEveryAssert) &&
+        splitOnEveryAssert) {
+      return false;
+    }
+
+    return true;
+  }
+
+  private async Task RerunWithIsolateAssertionsAndReportAsync(
+    ICanVerify canVerify,
+    IVerificationTask originalTask,
+    Completed originalCompleted) {
+    try {
+      var rerunResult = await RerunWithIsolateAssertionsAsync((VerificationTask)originalTask, cancellationSource.Token);
+      if (rerunResult != null) {
+        IsolatedRerunResults.AddOrUpdate(originalCompleted.Result, rerunResult);
+      }
+    } catch (OperationCanceledException) {
+      // If verification was cancelled while rerunning, still report the original result or exit cleanly.
+    } catch (Exception e) {
+      logger.LogError(e, "Caught exception while rerunning verification with {{:isolate_assertions}}.");
+    }
+
+    HandleStatusUpdate(canVerify, originalTask, originalCompleted);
+  }
+
+  private async Task<IsolatedRerunResult?> RerunWithIsolateAssertionsAsync(
+    VerificationTask originalTask,
+    CancellationToken cancellationToken) {
+    var isolatedOptions = new DafnyOptions(Options, useNullWriters: true) {
+      VcsSplitOnEveryAssert = true
+    };
+    var originalSplit = originalTask.Split;
+    var originalRun = originalSplit.Run;
+
+    var isolatedSplits = ManualSplitFinder.GetParts(isolatedOptions, originalRun, (origin, blocks) =>
+      new ManualSplit(isolatedOptions, () => blocks, originalSplit.parent, originalRun, origin, originalSplit.RandomSeed)).ToList();
+
+    if (originalSplit.Token is not ImplementationRootOrigin) {
+      var originalAssertTokens = originalSplit.Blocks
+        .SelectMany(b => b.Cmds)
+        .OfType<AssertCmd>()
+        .Select(a => a.tok)
+        .ToHashSet();
+      isolatedSplits = isolatedSplits.Where(split =>
+        split.Blocks.SelectMany(b => b.Cmds).OfType<AssertCmd>().Any(a => originalAssertTokens.Contains(a.tok))).ToList();
+    }
+
+    if (isolatedSplits.Count <= 1) {
+      return null;
+    }
+
+    for (var i = 0; i < isolatedSplits.Count; i++) {
+      isolatedSplits[i].SplitIndex = i;
+    }
+
+    var modelViewInfo = new ModelViewInfo(originalTask.ProcessedProgram.Program, originalSplit.Implementation);
+    var isolatedTasks = isolatedSplits
+      .Select(split => (IVerificationTask)new VerificationTask(boogieEngine, originalTask.ProcessedProgram, split, modelViewInfo))
+      .ToList();
+
+    isolatedRerunTasks[originalTask] = isolatedTasks;
+    try {
+      var runTasks = isolatedTasks.Select(t => RunIsolatedTaskAsync(t, cancellationToken)).ToList();
+      var completedResults = await Task.WhenAll(runTasks);
+
+      var validResults = completedResults.Where(r => r != null).Select(r => r!.Value).ToList();
+      if (validResults.Count == 0) {
+        return null;
+      }
+
+      var problematic = validResults
+        .Where(r => r.Result.Outcome is SolverOutcome.TimeOut or SolverOutcome.OutOfResource)
+        .Select(r => new IsolatedAssertionOutcome(r.Task.Token, r.Result.Outcome))
+        .OrderBy(r => BoogieGenerator.ToDafnyToken(r.Token).ReportingRange.StartToken)
+        .DistinctBy(r => (BoogieGenerator.ToDafnyToken(r.Token).ReportingRange.StartToken, r.Outcome))
+        .ToList();
+
+      var failed = validResults
+        .Where(r => r.Result.Outcome == SolverOutcome.Invalid)
+        .Select(r => new IsolatedAssertionOutcome(r.Task.Token, r.Result.Outcome))
+        .OrderBy(r => BoogieGenerator.ToDafnyToken(r.Token).ReportingRange.StartToken)
+        .DistinctBy(r => BoogieGenerator.ToDafnyToken(r.Token).ReportingRange.StartToken)
+        .ToList();
+
+      var allVerified = validResults.Count == isolatedTasks.Count &&
+                        validResults.All(r => r.Result.Outcome is SolverOutcome.Valid or SolverOutcome.Bounded);
+
+      return new IsolatedRerunResult(problematic, failed, allVerified);
+    }
+    finally {
+      isolatedRerunTasks.TryRemove(originalTask, out _);
+    }
+  }
+
+  private static async Task<(IVerificationTask Task, VerificationRunResult Result)?> RunIsolatedTaskAsync(
+    IVerificationTask task,
+    CancellationToken cancellationToken) {
+    if (cancellationToken.IsCancellationRequested) {
+      return null;
+    }
+
+    var statusUpdates = task.TryRun();
+    if (statusUpdates == null) {
+      if (task.CacheStatus is Completed completedCache) {
+        return (task, completedCache.Result);
+      }
+      return null;
+    }
+
+    var tcs = new TaskCompletionSource<(IVerificationTask, VerificationRunResult)?>(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var registration = cancellationToken.Register(() => {
+      task.Cancel();
+      tcs.TrySetResult(null);
+    });
+
+    using var subscription = statusUpdates.Subscribe(
+      update => {
+        if (update is Completed completed) {
+          tcs.TrySetResult((task, completed.Result));
+        }
+      },
+      _ => tcs.TrySetResult(null),
+      () => tcs.TrySetResult(null));
+
+    return await tcs.Task;
+  }
+
   public async Task Cancel(FilePosition filePosition) {
     var resolution = await Resolution;
     if (resolution == null) {
@@ -492,6 +657,11 @@ public class Compilation : IDisposable {
         ? implementationsPerName! : Enumerable.Empty<IVerificationTask>();
       foreach (var view in implementations) {
         view.Cancel();
+        if (isolatedRerunTasks.TryGetValue(view, out var rerunTasks)) {
+          foreach (var rerunTask in rerunTasks) {
+            rerunTask.Cancel();
+          }
+        }
       }
       verifyingOrVerifiedSymbols.TryRemove(canVerify, out _);
     }
@@ -511,6 +681,11 @@ public class Compilation : IDisposable {
     foreach (var (_, tasks) in tasksPerVerifiable) {
       foreach (var task in tasks) {
         task.Cancel();
+      }
+    }
+    foreach (var (_, rerunTasks) in isolatedRerunTasks) {
+      foreach (var rerunTask in rerunTasks) {
+        rerunTask.Cancel();
       }
     }
   }
@@ -587,7 +762,8 @@ public class Compilation : IDisposable {
       }
     }
 
-    var outcomeError = ReportOutcome(options, outcome, name, token, timeLimit, result.CounterExamples);
+    IsolatedRerunResults.TryGetValue(result, out var isolatedRerunResult);
+    var outcomeError = ReportOutcome(options, outcome, name, token, timeLimit, result.CounterExamples, isolatedRerunResult);
     if (outcomeError != null) {
       errorReporter.ReportBoogieError(outcomeError, null, false);
     }
@@ -595,7 +771,8 @@ public class Compilation : IDisposable {
 
   private static ErrorInformation? ReportOutcome(DafnyOptions options,
       VcOutcome vcOutcome, string name,
-      IToken token, uint timeLimit, List<Counterexample> errors) {
+      IToken token, uint timeLimit, List<Counterexample> errors,
+      IsolatedRerunResult? isolatedRerunResult = null) {
     ErrorInformation? errorInfo = null;
 
     switch (vcOutcome) {
@@ -647,12 +824,19 @@ public class Compilation : IDisposable {
             errorInfo.AddAuxInfo(tok, auxMsg, "Unverified check due to timeout");
           }
 
+          if (isolatedRerunResult != null) {
+            AppendIsolatedRerunDiagnostics(errorInfo, isolatedRerunResult);
+          }
+
           break;
         }
       case VcOutcome.OutOfResource: {
           var dafnyToken = BoogieGenerator.ToDafnyToken(token);
           string msg = "Verification out of resource (" + name + ")";
           errorInfo = ErrorInformation.Create(dafnyToken.ReportingRange.StartToken, msg);
+          if (isolatedRerunResult != null) {
+            AppendIsolatedRerunDiagnostics(errorInfo, isolatedRerunResult);
+          }
         }
         break;
       case VcOutcome.OutOfMemory: {
@@ -674,6 +858,44 @@ public class Compilation : IDisposable {
     }
 
     return errorInfo;
+  }
+
+  private static void AppendIsolatedRerunDiagnostics(ErrorInformation errorInfo, IsolatedRerunResult isolatedRerunResult) {
+    if (isolatedRerunResult.ProblematicAssertions.Count > 0) {
+      var count = isolatedRerunResult.ProblematicAssertions.Count;
+      var hasTimeout = isolatedRerunResult.ProblematicAssertions.Any(a => a.Outcome == SolverOutcome.TimeOut);
+      var hasOutOfResource = isolatedRerunResult.ProblematicAssertions.Any(a => a.Outcome == SolverOutcome.OutOfResource);
+      var reasonPhrase = (hasTimeout, hasOutOfResource) switch {
+        (true, true) => "timed out or ran out of resources",
+        (true, false) => "timed out",
+        _ => "ran out of resources"
+      };
+      var assertionWord = count == 1 ? "assertion" : "assertions";
+      var targetPhrase = count == 1 ? "this assertion" : "these assertions";
+      errorInfo.Msg +=
+        $"\nRerunning with {{:isolate_assertions}} pinpointed {count} {assertionWord} that {reasonPhrase}. " +
+        $"Consider adding {{:isolate}} to {targetPhrase} to help improve and debug performance.";
+
+      foreach (var item in isolatedRerunResult.ProblematicAssertions) {
+        var itemReason = item.Outcome == SolverOutcome.TimeOut ? "timed out" : "ran out of resources";
+        errorInfo.AddAuxInfo(item.Token, $"this assertion {itemReason}; consider adding {{:isolate}}", "Related location");
+      }
+    } else if (isolatedRerunResult.FailedAssertions.Count > 0) {
+      var count = isolatedRerunResult.FailedAssertions.Count;
+      var assertionWord = count == 1 ? "assertion" : "assertions";
+      var targetPhrase = count == 1 ? "this assertion" : "these assertions";
+      errorInfo.Msg +=
+        $"\nRerunning with {{:isolate_assertions}} found {count} {assertionWord} that could not be verified. " +
+        $"Consider adding {{:isolate}} to {targetPhrase} to help improve and debug performance.";
+
+      foreach (var item in isolatedRerunResult.FailedAssertions) {
+        errorInfo.AddAuxInfo(item.Token, "this assertion could not be verified when isolated; consider adding {:isolate}", "Related location");
+      }
+    } else if (isolatedRerunResult.AllVerifiedIndividually) {
+      errorInfo.Msg +=
+        "\nRerunning with {:isolate_assertions} verified all assertions individually. " +
+        "Consider adding {:isolate_assertions} or {:isolate} to help improve and debug performance.";
+    }
   }
 
   private static void AddAssertedExprToCounterExampleErrorInfo(

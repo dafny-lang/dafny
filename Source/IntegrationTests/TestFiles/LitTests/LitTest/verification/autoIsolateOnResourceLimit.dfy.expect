@@ -1,0 +1,7 @@
+autoIsolateOnResourceLimit.dfy(8,33): Error: Verification out of resource (AutoIsolateMultiple)
+ Rerunning with {:isolate_assertions} pinpointed 2 assertions that ran out of resources. Consider adding {:isolate} to these assertions to help improve and debug performance.
+autoIsolateOnResourceLimit.dfy(10,18): Related location: this assertion ran out of resources; consider adding {:isolate}
+autoIsolateOnResourceLimit.dfy(12,18): Related location: this assertion ran out of resources; consider adding {:isolate}
+autoIsolateOnResourceLimit.dfy(17,18): Error: Verification out of resource (AlreadyIsolated)
+
+Dafny program verifier finished with 4 verified, 0 errors, 2 out of resource

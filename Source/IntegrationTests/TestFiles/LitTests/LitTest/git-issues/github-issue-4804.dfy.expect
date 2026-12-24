@@ -1,3 +1,5 @@
 github-issue-4804.dfy(19,8): Error: Verification out of resource (Power.LemmaPowSubAddCancel)
+ Rerunning with {:isolate_assertions} pinpointed 1 assertion that ran out of resources. Consider adding {:isolate} to this assertion to help improve and debug performance.
+github-issue-4804.dfy(22,41): Related location: this assertion ran out of resources; consider adding {:isolate}
 
 Dafny program verifier finished with 3 verified, 0 errors, 1 out of resource

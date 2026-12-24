@@ -1,3 +1,5 @@
 git-issue106.dfy(6,32): Error: Verification out of resource (L)
+ Rerunning with {:isolate_assertions} pinpointed 1 assertion that ran out of resources. Consider adding {:isolate} to this assertion to help improve and debug performance.
+git-issue106.dfy(8,18): Related location: this assertion ran out of resources; consider adding {:isolate}
 
 Dafny program verifier finished with 1 verified, 0 errors, 1 out of resource

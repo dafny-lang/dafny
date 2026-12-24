@@ -269,6 +269,36 @@ function HasResolutionError(): int {
     }
 
     [Fact]
+    public async Task AutoIsolateAssertionsOnResourceLimitPinpointsAssertions() {
+      var source = @"
+ghost function f(i: nat, j: nat): int {
+  if i == 0 then 0 else f(i - 1, i * j + 1) + f(i - 1, 2 * i * j)
+}
+
+lemma {:resource_limit 10000000} L() {
+  assert true;
+  assert f(10, 5) == 0;
+  assert true;
+  assert f(10, 6) == 0;
+}".TrimStart();
+      var documentItem = CreateTestDocument(source, "AutoIsolateAssertionsOnResourceLimit.dfy");
+      await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
+      var diagnostics = await GetLastDiagnostics(documentItem);
+      Assert.Single(diagnostics);
+      var diagnostic = diagnostics[0];
+      Assert.Contains("Verification out of resource", diagnostic.Message.String);
+      Assert.Contains("{:isolate_assertions}", diagnostic.Message.String);
+      Assert.Contains("{:isolate}", diagnostic.Message.String);
+      Assert.NotNull(diagnostic.RelatedInformation);
+      var related = diagnostic.RelatedInformation!.ToList();
+      Assert.Equal(2, related.Count);
+      Assert.Equal(6, related[0].Location.Range.Start.Line);
+      Assert.Contains("{:isolate}", related[0].Message);
+      Assert.Equal(8, related[1].Location.Range.Start.Line);
+      Assert.Contains("{:isolate}", related[1].Message);
+    }
+
+    [Fact]
     public async Task NoFlickeringWhenMixingCorrectAndErrorBatches() {
       var source = @"
 method {:isolate_assertions} Foo(x: int) {
