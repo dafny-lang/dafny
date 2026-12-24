@@ -20,7 +20,6 @@ public abstract class SyntaxAstVisitor {
   /// When serializing, we may map some types to other types
   /// </summary>
   protected static readonly Dictionary<Type, Type> MappedTypes = new() {
-    { typeof(Guid), typeof(string) },
     { typeof(Uri), typeof(string) }
   };
 

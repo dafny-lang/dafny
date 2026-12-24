@@ -4,9 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
-
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -15,9 +12,6 @@ public class SeqBoundedPool : CollectionBoundedPool {
 
   public SeqBoundedPool(Expression seq, Type bvType, Type collectionElementType)
     : base(bvType, collectionElementType, true) {
-    Contract.Requires(seq != null);
-    Contract.Requires(bvType != null);
-    Contract.Requires(collectionElementType != null);
     Seq = seq;
   }
 

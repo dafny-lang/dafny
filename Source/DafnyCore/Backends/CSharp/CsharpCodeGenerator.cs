@@ -1709,9 +1709,9 @@ namespace Microsoft.Dafny.Compilers {
         return "BigInteger.Zero";
       } else if (xType is RealType) {
         return "Dafny.BigRational.ZERO";
-      } else if (xType.IsFp32Type) {
+      } else if (xType is Fp32Type) {
         return "0.0f";
-      } else if (xType.IsFp64Type) {
+      } else if (xType is Fp64Type) {
         return "0.0";
       } else if (xType is BitvectorType) {
         var t = (BitvectorType)xType;
@@ -1733,12 +1733,10 @@ namespace Microsoft.Dafny.Compilers {
         return FormatDefaultTypeParameterValue(opaque);
       } else if (cl is NewtypeDecl) {
         var td = (NewtypeDecl)cl;
-        if (td.Witness != null) {
+        if (td.WitnessKind == SubsetTypeDecl.WKind.Compiled) {
           return TypeName_UDT(FullTypeName(udt), udt, wr, udt.Origin) + ".Witness";
-        } else if (td.NativeType != null) {
-          return "0";
         } else {
-          return TypeInitializationValue(td.ConcreteBaseType(udt.TypeArgs), wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
+          return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
         }
       } else if (cl is SubsetTypeDecl) {
         var td = (SubsetTypeDecl)cl;
@@ -1765,7 +1763,7 @@ namespace Microsoft.Dafny.Compilers {
             return $"default({TypeName(xType, wr, udt.Origin)})";
           }
         } else {
-          return TypeInitializationValue(td.RhsWithArgument(udt.TypeArgs), wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
+          return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
         }
       } else if (cl is ClassLikeDecl or ArrowTypeDecl) {
         return $"(({TypeName(xType, wr, udt.Origin)})null)";
@@ -1838,6 +1836,10 @@ namespace Microsoft.Dafny.Compilers {
         return "Dafny.Helpers.INT";
       } else if (type is RealType) {
         return "Dafny.Helpers.REAL";
+      } else if (type is Fp32Type) {
+        return "Dafny.Helpers.FP32";
+      } else if (type is Fp64Type) {
+        return "Dafny.Helpers.FP64";
       } else if (type is BitvectorType) {
         var t = (BitvectorType)type;
         if (t.NativeType != null) {
@@ -2223,7 +2225,7 @@ namespace Microsoft.Dafny.Compilers {
         // Okay, so '\0' _is_ a value of type "char", but it's so unpleasant to deal with in test files, etc.
         // By returning false here, a different value will be chosen.
         return false;
-      } else if (t is BoolType or IntType or BigOrdinalType or RealType or BitvectorType or Fp64Type) {
+      } else if (t is BoolType or IntType or BigOrdinalType or RealType or BitvectorType or Fp32Type or Fp64Type) {
         return true;
       } else if (t is CollectionType) {
         return false;
@@ -2234,7 +2236,7 @@ namespace Microsoft.Dafny.Compilers {
       Contract.Assert(cl != null);
       if (cl is NewtypeDecl) {
         var td = (NewtypeDecl)cl;
-        return td.WitnessKind == SubsetTypeDecl.WKind.CompiledZero;
+        return td.WitnessKind == SubsetTypeDecl.WKind.CompiledZero && HasSimpleZeroInitializer(udt.NormalizeToAncestorType());
       } else if (cl is ClassLikeDecl { IsReferenceTypeDecl: true }) {
         return true; // null is a value of this type
       } else {

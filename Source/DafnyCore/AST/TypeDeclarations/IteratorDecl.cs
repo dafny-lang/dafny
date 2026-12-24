@@ -34,7 +34,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   public LocalVariable YieldCountVariable;
 
   [SyntaxConstructor]
-  public IteratorDecl(IOrigin origin, Name nameNode, ModuleDefinition enclosingModuleDefinition, List<TypeParameter> typeArgs,
+  public IteratorDecl(IOrigin origin, Name nameNode, ModuleDefinition? enclosingModuleDefinition, List<TypeParameter> typeArgs,
     List<Formal> ins, List<Formal> outs,
     Specification<FrameExpression> reads, Specification<FrameExpression> modifies, Specification<Expression> decreases,
     List<AttributedExpression> requires,

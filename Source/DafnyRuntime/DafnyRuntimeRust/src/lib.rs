@@ -1871,6 +1871,7 @@ macro_rules! dafny_print_function_loop {
 // Emit functions till 32 parameters
 dafny_print_function_loop! { A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A13 A14 A15 A16
 A17 A18 A19 A20 A21 A22 A23 A24 A25 A26 A27 A28 A29 A30 A31 A32 }
+dafny_print_function! {}
 
 pub struct FunctionWrapper<A: ?Sized>(pub A);
 impl<A> DafnyPrint for FunctionWrapper<A> {
@@ -1966,7 +1967,7 @@ pub type DafnyStringUTF16 = Sequence<DafnyCharUTF16>;
 
 impl Default for DafnyCharUTF16 {
     fn default() -> Self {
-        Self('a' as u16)
+        Self('D' as u16) // See CharType.DefaultValue in Dafny source code
     }
 }
 
@@ -2042,7 +2043,7 @@ pub type DafnyString = Sequence<DafnyChar>;
 
 impl Default for DafnyChar {
     fn default() -> Self {
-        Self('a')
+        Self('D') // See CharType.DefaultValue in Dafny source code
     }
 }
 

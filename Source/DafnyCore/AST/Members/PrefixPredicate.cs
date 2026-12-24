@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
@@ -15,11 +14,9 @@ public class PrefixPredicate : Function {
   public PrefixPredicate(IOrigin rangeOrigin, Name nameNode, bool hasStaticKeyword,
     List<TypeParameter> typeArgs, Formal k, List<Formal> ins,
     List<AttributedExpression> req, Specification<FrameExpression> reads, List<AttributedExpression> ens, Specification<Expression> decreases,
-    Expression body, Attributes attributes, ExtremePredicate extremePred)
+    Expression? body, Attributes? attributes, ExtremePredicate extremePred)
     : base(rangeOrigin, nameNode, hasStaticKeyword, true, false, typeArgs, ins, null, Type.Bool, req, reads, ens, decreases, body, null, null, attributes, null) {
-    Contract.Requires(k != null);
-    Contract.Requires(extremePred != null);
-    Contract.Requires(ins != null && 1 <= ins.Count && ins[0] == k);
+    Contract.Requires(1 <= ins.Count && ins[0] == k);
     K = k;
     ExtremePred = extremePred;
   }

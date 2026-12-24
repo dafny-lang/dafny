@@ -31,6 +31,14 @@ datatype FunWrap<!T, +R> = FunWrap(
   fn: int -> Tuple2<T, R>)
 
 datatype Tuple2<+A, +B> = Tuple2(A, B)
+
+class Thunk {
+  var f: () -> int
+  constructor() {
+    f := () => 1;
+  }
+}
+
 method Main() {
   var x := new Y(3);
   var y := new Y.Two();
@@ -40,5 +48,7 @@ method Main() {
   var w := z.0;
   var fw := FunWrap<Y, Y>.FunWrap((z: int) => Tuple2(x, y));
   var fx: FunWrap<Y, object> := fw;
+  var t := new Thunk();
+  expect t.f() == 1;
   print "Everything is ok.";
 }

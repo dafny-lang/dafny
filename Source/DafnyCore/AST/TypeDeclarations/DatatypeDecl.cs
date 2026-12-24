@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -11,7 +10,7 @@ public abstract class DatatypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl
   public override bool CanBeRevealed() { return true; }
   public List<DatatypeCtor> Ctors;
 
-  [FilledInDuringResolution] public Dictionary<string, DatatypeCtor> ConstructorsByName { get; set; }
+  [FilledInDuringResolution] public Dictionary<string, DatatypeCtor>? ConstructorsByName { get; set; }
   [ContractInvariantMethod]
   void ObjectInvariant() {
     Contract.Invariant(Cce.NonNullElements(Ctors));
@@ -23,18 +22,15 @@ public abstract class DatatypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl
   public override IEnumerable<INode> PreResolveChildren => Ctors.Concat(base.PreResolveChildren);
 
   [SyntaxConstructor]
-  protected DatatypeDecl(IOrigin origin, Name nameNode, ModuleDefinition enclosingModuleDefinition, List<TypeParameter> typeArgs,
-    [Captured] List<DatatypeCtor> ctors, List<Type> traits, List<MemberDecl> members, Attributes attributes, bool isRefining)
+  protected DatatypeDecl(IOrigin origin, Name nameNode, ModuleDefinition? enclosingModuleDefinition, List<TypeParameter> typeArgs,
+    [Captured] List<DatatypeCtor> ctors, List<Type> traits, List<MemberDecl> members, Attributes? attributes, bool isRefining)
     : base(origin, nameNode, enclosingModuleDefinition, typeArgs, members, attributes, traits) {
-    Contract.Requires(origin != null);
-    Contract.Requires(nameNode != null);
-    Contract.Requires(enclosingModuleDefinition != null);
     Contract.Requires(Cce.NonNullElements(typeArgs));
     Contract.Requires(Cce.NonNullElements(ctors));
     Contract.Requires(Cce.NonNullElements(members));
     Contract.Requires((isRefining && ctors.Count == 0) || (!isRefining && 1 <= ctors.Count));
     Ctors = ctors;
-    this.NewSelfSynonym();
+    SynonymInfo = new TypeDeclSynonymInfo(this);
     IsRefining = isRefining;
   }
 
@@ -185,7 +181,7 @@ public abstract class DatatypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl
     return true;
   }
 
-  public string GetTriviaContainingDocstring() {
+  public string? GetTriviaContainingDocstring() {
     if (GetStartTriviaDocstring(out var triviaFound)) {
       return triviaFound;
     }

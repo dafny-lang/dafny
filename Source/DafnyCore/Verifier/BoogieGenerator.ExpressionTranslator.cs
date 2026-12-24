@@ -206,11 +206,13 @@ namespace Microsoft.Dafny {
         return new ExpressionTranslator(BoogieGenerator, Predef, heapAt, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, modifiesFrame, stripLits, selfCallAllowance);
       }
 
-      ExpressionTranslator WithLambdaHeap(Boogie.Expr heap, CanCallOptions allowance) {
+      // The self-call allowance holds inside lambdas too: proving a lambda's precondition would otherwise assume the
+      // CanCalls it leaves out. The function's axioms, which hold only under those CanCalls, need no allowance.
+      ExpressionTranslator WithLambdaHeap(Boogie.Expr heap) {
         var et = HeapExpr == null
           ? new ExpressionTranslator(this, heap)
           : new ExpressionTranslator(BoogieGenerator, Predef, heap, Old.HeapExpr, scope);
-        et.SetSelfCallAllowance(allowance);
+        et.SetSelfCallAllowance(selfCallAllowance);
         return et;
       }
 
@@ -1381,9 +1383,7 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
           return new KeyValuePair<IVariable, Expression>(bv, new BoogieWrapper(unboxy, bv.Type));
         }).ToDictionary(x => x.Key, x => x.Value);
         var su = new Substituter(null, subst, new Dictionary<TypeParameter, Type>());
-        // Without the self-call allowance, so that the lambda denotes the same handle in a function's own
-        // specification as in the axioms translated from it.
-        var et = WithLambdaHeap(heap, null);
+        var et = WithLambdaHeap(heap);
         var lvars = new List<Boogie.Variable>();
         var ly = BplBoundVar(varNameGen.FreshId("#ly#"), Predef.LayerType, lvars);
         et = et.WithLayer(ly);
@@ -1756,6 +1756,9 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
 
       public Expression MakeAllowance(FunctionCallExpr e, CanCallOptions cco = null) {
         Expression allowance = Expression.CreateBoolLiteral(e.Origin, true);
+        if (cco is { AnyArguments: true }) {
+          return allowance;
+        }
         if (!e.Function.IsStatic) {
           var formalThis = new ThisExpr(cco == null ? e.Function : cco.EnclosingFunction);
           allowance = Expression.CreateAnd(allowance, Expression.CreateEq(e.Receiver, formalThis, e.Receiver.Type));
@@ -1935,7 +1938,7 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
           var varNameGen = BoogieGenerator.CurrentIdGenerator.NestedFreshIdGenerator("$l#");
 
           Boogie.Expr heap; var hVar = BplBoundVar(varNameGen.FreshId("#heap#"), BoogieGenerator.Predef.HeapType, out heap);
-          var et = WithLambdaHeap(heap, selfCallAllowance);
+          var et = WithLambdaHeap(heap);
 
           Dictionary<IVariable, Expression> subst = new Dictionary<IVariable, Expression>();
           foreach (var bv in e.BoundVars) {
@@ -2073,18 +2076,20 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
 
       public readonly Function EnclosingFunction; // self-call allowance is applied to the enclosing function
       public readonly bool SelfCallAllowanceAlsoForOverride;
+      public readonly bool AnyArguments;
 
       public bool MakeAllowance(Function f) {
         return f == EnclosingFunction || (SelfCallAllowanceAlsoForOverride && f == EnclosingFunction.OverriddenFunction);
       }
 
-      public CanCallOptions(bool skipIsA, Function enclosingFunction, bool selfCallAllowanceAlsoForOverride = false) {
+      public CanCallOptions(bool skipIsA, Function enclosingFunction, bool selfCallAllowanceAlsoForOverride = false, bool anyArguments = false) {
         Contract.Assert(!selfCallAllowanceAlsoForOverride ||
                         (enclosingFunction.OverriddenFunction != null &&
                          enclosingFunction.Ins.Count == enclosingFunction.OverriddenFunction.Ins.Count));
         this.SkipIsA = skipIsA;
         this.EnclosingFunction = enclosingFunction;
         this.SelfCallAllowanceAlsoForOverride = selfCallAllowanceAlsoForOverride;
+        this.AnyArguments = anyArguments;
       }
     }
   }

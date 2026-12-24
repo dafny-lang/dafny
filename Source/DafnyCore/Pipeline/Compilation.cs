@@ -172,7 +172,7 @@ public class Compilation : IDisposable {
     }
 
     if (!HasErrors && !result.Any()) {
-      errorReporter.Error(MessageSource.Project, GeneratorErrors.ErrorId.None, Project.StartingToken,
+      errorReporter.Error(MessageSource.Project, ErrorRegistry.NoneId, Project.StartingToken,
         "no Dafny source files were specified as input");
     }
 
@@ -530,10 +530,6 @@ public class Compilation : IDisposable {
       return null;
     }
 
-    // Make sure that we capture the legacy include tokens
-    while (firstToken.Prev is { line: >= 1, Filepath: var filePath } && filePath == firstToken.Filepath) {
-      firstToken = firstToken.Prev;
-    }
     var result = Formatting.__default.ReindentProgramFromFirstToken(firstToken,
       IndentationFormatter.ForProgram(program, firstToken.Uri));
 

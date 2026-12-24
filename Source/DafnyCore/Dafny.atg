@@ -346,7 +346,7 @@ ModuleDefinition<DeclModifierData dmod, ModuleDefinition parent, out ModuleDecl 
    | Ident<out iderr> (. SemErr(ErrorId.p_bad_module_decl, t, $"expected either a '{{' or a 'refines' keyword here, found {iderr.val}"); .)
    ]
    (. module = new ModuleDefinition(SourceOrigin.NoToken, name, prefixIds, GetModuleKind(dmod), 
-                                        idRefined == null ? null : new Implements(implementationKind, new ModuleQualifiedId(idRefined)), parent, dmod.Attributes, []);
+                                        idRefined == null ? null : new Implements(implementationKind, new ModuleQualifiedId(idRefined)), parent, dmod.Attributes, null, [], []);
    .)
    SYNC
    "{"                                 (. module.BodyStartTok = t; .)
@@ -376,17 +376,17 @@ ModuleImport<ModuleDefinition parent, out ModuleDecl submodule>
       ":"
       QualifiedModuleExport<out var namePath, out idExports>
           (. submodule = new AbstractModuleDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), new ModuleQualifiedId(namePath),
-                                               name, null, parent, opened, idExports, Guid.NewGuid()); .)
+                                               name, null, parent, opened, idExports); .)
     | IF(lookAhead == _singleeq)
       ModuleName<out var name>
       "="
       QualifiedModuleExport<out var namePath, out idExports>
           (. submodule = new AliasModuleDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), new ModuleQualifiedId(namePath),
-                                               name, null, parent, opened, idExports, Guid.NewGuid()); .)
+                                               name, null, parent, opened, idExports); .)
     |
       QualifiedModuleExport<out var namePath, out idExports>
           (. submodule = new AliasModuleDecl(theOptions, new SourceOrigin(startToken, t), new ModuleQualifiedId(namePath),
-                                         new Name(SourceOrigin.NoToken, namePath[^1].Value), null, parent, opened, idExports, Guid.NewGuid());
+                                         new Name(SourceOrigin.NoToken, namePath[^1].Value), null, parent, opened, idExports);
           .)
     )
     .
@@ -461,7 +461,7 @@ ModuleExport<ModuleDefinition parent, out ModuleDecl submodule>
      } else {
        name = new Name(exportId);
      }
-     submodule = new ModuleExportDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), name, null, parent, exports, extends, provideAll, revealAll, isDefault, isRefining, Guid.NewGuid());
+     submodule = new ModuleExportDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), name, null, parent, exports, extends, provideAll, revealAll, isDefault, isRefining);
   .)
   // LL Warning: 'least' and 'greatest' are not keywords. They can be the identifier that is the last ExportId of the ModuleExport.
   // Those words can also be the first word of a declaration (e.g. least predicate) that follows the MOduleExport.

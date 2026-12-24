@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
@@ -10,16 +9,13 @@ public class ArrowTypeDecl : ValuetypeDecl {
   public Function Requires;
   public Function Reads;
 
-  public ArrowTypeDecl(List<TypeParameter> tps, Function req, Function reads, ModuleDefinition enclosingModule, Attributes attributes)
+  public ArrowTypeDecl(List<TypeParameter> tps, Function req, Function reads, ModuleDefinition enclosingModule, Attributes? attributes)
     : base(ArrowType.ArrowTypeName(tps.Count - 1), enclosingModule, tps,
       [req, reads], attributes,
       ty =>
         ty.NormalizeExpandKeepConstraints() is UserDefinedType { ResolvedClass: ArrowTypeDecl arrowTypeDecl } && arrowTypeDecl.Arity == tps.Count - 1,
       null) {
-    Contract.Requires(tps != null && 1 <= tps.Count);
-    Contract.Requires(req != null);
-    Contract.Requires(reads != null);
-    Contract.Requires(enclosingModule != null);
+    Contract.Requires(1 <= tps.Count);
     Arity = tps.Count - 1;
     Requires = req;
     Reads = reads;
