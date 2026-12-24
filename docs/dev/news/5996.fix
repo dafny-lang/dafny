@@ -1,0 +1,1 @@
+Rust backend: zero-arity function values such as `() => 1` no longer fail to compile when printed or used as type arguments, as in `[() => 1]`.
