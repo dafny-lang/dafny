@@ -71,7 +71,7 @@ public class SourceToBinary {
     var types = typeDeclarations.Select(t => semanticModel.GetDeclaredSymbol(t)!).ToList();
 
     var filesContainer = new FilesContainer(parseResult.Program.Files.Select(f =>
-      new FileHeader(f.Origin.Uri.LocalPath, isLibrary, f.TopLevelDecls.ToList())).ToList());
+      new FileHeader(f.Origin.Uri.LocalPath, isLibrary, f.TopLevelDecls.ToList(), f.PrefixNamedModules)).ToList());
     new Serializer(textEncoder, types).Serialize(filesContainer);
     await outputFile.WriteAsync(output);
     await outputFile.FlushAsync();

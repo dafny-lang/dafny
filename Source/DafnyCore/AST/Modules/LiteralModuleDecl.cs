@@ -46,8 +46,8 @@ public class LiteralModuleDecl : ModuleDecl, ICanFormat, IHasSymbolChildren {
 
   [SyntaxConstructor]
   public LiteralModuleDecl(DafnyOptions options, IOrigin origin, Name nameNode, Attributes? attributes,
-    ModuleDefinition enclosingModuleDefinition, string cloneId, ModuleDefinition moduleDef)
-    : base(options, origin, nameNode, attributes, enclosingModuleDefinition, cloneId) {
+    ModuleDefinition? enclosingModuleDefinition, ModuleDefinition moduleDef)
+    : base(options, origin, nameNode, attributes, enclosingModuleDefinition) {
     ModuleDef = moduleDef;
     BodyStartTok = moduleDef.BodyStartTok;
     moduleDef.EnclosingLiteralModuleDecl = this;

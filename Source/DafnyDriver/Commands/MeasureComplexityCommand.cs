@@ -97,7 +97,8 @@ static class MeasureComplexityCommand {
       var proofDependenciesReported = VerifyCommand.ReportProofDependencies(compilation, resolution, verificationResults);
       var verificationResultsLogged = VerifyCommand.LogVerificationResults(compilation, resolution, verificationResults);
 
-      await RunVerificationIterations(options, compilation, verificationResults);
+      await RunVerificationIterations(options, compilation, resolution.ResolvedProgram.ProofDependencyManager,
+        verificationResults);
       await summaryReported;
       await brittlenessReported;
       await verificationResultsLogged;
@@ -250,13 +251,18 @@ static class MeasureComplexityCommand {
   }
 
   private static async Task RunVerificationIterations(DafnyOptions options, CliCompilation compilation,
-    IObserver<CanVerifyResult> verificationResultsObserver) {
+    ProofDependencyManager proofDependencyManager, IObserver<CanVerifyResult> verificationResultsObserver) {
     int iterationSeed = (int)options.Get(RandomSeed);
     var random = new Random(iterationSeed);
     var iterations = (int)options.Get(Mutations);
     foreach (var mutation in Enumerable.Range(0, iterations)) {
       await options.OutputWriter.Status(
         $"Starting verification of mutation {mutation + 1}/{iterations} with seed {iterationSeed}");
+      if (mutation > 0) {
+        // Each mutation translates the program again, which registers new proof dependencies.
+        // Without this, the ones from earlier mutations look unused and cause spurious warnings.
+        proofDependencyManager.ClearPotentialDependencies();
+      }
       try {
         await foreach (var result in compilation.VerifyAllLazily(iterationSeed)) {
           verificationResultsObserver.OnNext(result);

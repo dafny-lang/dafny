@@ -1012,7 +1012,7 @@ namespace Microsoft.Dafny.Compilers {
         var targetType = DatatypeWrapperEraser.SimplifyTypeAndTrimSubsetTypes(Options, enclosingTypeWithItsOwnTypeArguments);
         var targetTypeIgnoringConstraints = DatatypeWrapperEraser.SimplifyType(Options, enclosingTypeWithItsOwnTypeArguments).GetRuntimeType();
         targetTypeName = BoxedTypeName(targetTypeIgnoringConstraints, wr, enclosingTypeDecl.Origin);
-        var w = (enclosingTypeDecl as RedirectingTypeDecl)?.Witness != null ? "Witness" : null;
+        var w = (enclosingTypeDecl as RedirectingTypeDecl)?.WitnessKind == SubsetTypeDecl.WKind.Compiled ? "Witness" : null;
         switch (AsJavaNativeType(targetType)) {
           case JavaNativeType.Byte:
             typeDescriptorExpr = $"{DafnyTypeDescriptor}.byteWithDefault({w ?? "(byte)0"})";
@@ -1196,7 +1196,7 @@ namespace Microsoft.Dafny.Compilers {
       wr.Write($"{CastIfSmallNativeType(nt)}{intValue}{literalSuffix}");
     }
 
-    protected string GetNativeDefault(NativeType nt) {
+    protected override string NativeZero(NativeType nt) {
       switch (AsJavaNativeType(nt)) {
         case JavaNativeType.Byte: return "(byte) 0";
         case JavaNativeType.Short: return "(short) 0";
@@ -3212,12 +3212,10 @@ namespace Microsoft.Dafny.Compilers {
         return FormatDefaultTypeParameterValueName(opaque.GetCompileName(Options));
       } else if (cl is NewtypeDecl) {
         var td = (NewtypeDecl)cl;
-        if (td.Witness != null) {
+        if (td.WitnessKind == SubsetTypeDecl.WKind.Compiled) {
           return FullTypeName(udt) + ".Witness";
-        } else if (td.NativeType != null) {
-          return GetNativeDefault(td.NativeType);
         } else {
-          return TypeInitializationValue(td.ConcreteBaseType(udt.TypeArgs), wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
+          return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
         }
       } else if (cl is SubsetTypeDecl) {
         var td = (SubsetTypeDecl)cl;
@@ -3262,7 +3260,7 @@ namespace Microsoft.Dafny.Compilers {
             return "null";
           }
         } else {
-          return TypeInitializationValue(td.RhsWithArgument(udt.TypeArgs), wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
+          return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
         }
       } else if (cl is ClassLikeDecl or ArrowTypeDecl) {
         return $"({BoxedTypeName(xType, wr, udt.Origin)}) null";
@@ -3709,6 +3707,18 @@ namespace Microsoft.Dafny.Compilers {
       } else {
         return $"{DafnyHelpersClass}.toInt({s})";
       }
+    }
+
+    protected override ConcreteSyntaxTree ExprToInt(Type fromType, ConcreteSyntaxTree wr) {
+      var nt = AsNativeType(fromType);
+      if (nt == null) {
+        return wr;
+      }
+
+      wr.Write(IsUnsignedJavaNativeType(nt)
+        ? $"{DafnyHelpersClass}.unsignedToBigInteger"
+        : "java.math.BigInteger.valueOf");
+      return wr.ForkInParens();
     }
 
     // if checkRange is false, msg is ignored

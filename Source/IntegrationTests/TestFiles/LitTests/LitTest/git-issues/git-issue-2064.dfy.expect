@@ -1,9 +1,9 @@
 git-issue-2064.dfy(13,9): Error: to be a refinement of abstract type 'UnitTestParent.T' declared with (!new), type synonym 'OpaqueType.T' must contain no references
-git-issue-2064.dfy(14,9): Error: to be a refinement of abstract type 'UnitTestParent.U' declared with (==), type synonym 'OpaqueType.U' must support equality
+git-issue-2064.dfy(14,9): Error: to be a refinement of abstract type 'UnitTestParent.U' declared with (==), type synonym 'OpaqueType.U' must support equality (perhaps try declaring abstract type 'A' on line 12 as 'A(==)', which says it can only be instantiated with a type that supports equality)
 git-issue-2064.dfy(15,9): Error: to be a refinement of abstract type 'UnitTestParent.V' declared with (0), type synonym 'OpaqueType.V' must support auto-initialization
 git-issue-2064.dfy(16,9): Error: to be a refinement of abstract type 'UnitTestParent.W' declared with (00), type synonym 'OpaqueType.W' must be nonempty
 git-issue-2064.dfy(35,9): Error: to be a refinement of abstract type 'UnitTestParent.T' declared with (!new), type synonym 'OpaqueTypeMixedUp.T' must contain no references
-git-issue-2064.dfy(36,9): Error: to be a refinement of abstract type 'UnitTestParent.U' declared with (==), type synonym 'OpaqueTypeMixedUp.U' must support equality
+git-issue-2064.dfy(36,9): Error: to be a refinement of abstract type 'UnitTestParent.U' declared with (==), type synonym 'OpaqueTypeMixedUp.U' must support equality (perhaps try declaring abstract type 'A' on line 31 as 'A(==)', which says it can only be instantiated with a type that supports equality)
 git-issue-2064.dfy(37,9): Error: to be a refinement of abstract type 'UnitTestParent.V' declared with (0), type synonym 'OpaqueTypeMixedUp.V' must support auto-initialization
 git-issue-2064.dfy(51,9): Error: to be a refinement of abstract type 'UnitTestParent.T' declared with (!new), type synonym 'Arrow.T' must contain no references
 git-issue-2064.dfy(52,9): Error: to be a refinement of abstract type 'UnitTestParent.U' declared with (==), type synonym 'Arrow.U' must support equality

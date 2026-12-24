@@ -75,11 +75,10 @@ module Std.ZonedDateTime {
     ensures |result| == 9 && LDT.IsValidComponentRange(result[2..9]) &&
             MIN_OFFSET_MINUTES as int32 <= result[1] <= MAX_OFFSET_MINUTES as int32
 
-  // Helper method to create ZonedDateTime from components
-  function {:extern "ZonedDateTimeImpl.__default", "NowZoned"} {:axiom} NowZonedImpl(): seq<int32>
-    ensures |NowZonedImpl()| == 8 &&
-            LDT.IsValidComponentRange(NowZonedImpl()[1..8]) &&
-            MIN_OFFSET_MINUTES as int32 <= NowZonedImpl()[0] <= MAX_OFFSET_MINUTES as int32
+  method {:extern "ZonedDateTimeImpl.__default", "NowZoned"} {:axiom} NowZonedImpl() returns (components: seq<int32>)
+    ensures |components| == 8 &&
+            LDT.IsValidComponentRange(components[1..8]) &&
+            MIN_OFFSET_MINUTES as int32 <= components[0] <= MAX_OFFSET_MINUTES as int32
 
   function {:extern "ZonedDateTimeImpl.__default", "GetNowZoneId"} {:axiom} GetNowZoneIdImpl(): seq<char>
     ensures |GetNowZoneIdImpl()| > 0
@@ -231,6 +230,7 @@ module Std.ZonedDateTime {
   function {:extern "DateTimeImpl.__default", "FromEpochTimeMilliseconds"} {:axiom} FromEpochTimeMillisecondsFunc(epochMillis: int, offsetMinutes: int16): seq<int32>
     ensures |FromEpochTimeMillisecondsFunc(epochMillis, offsetMinutes)| == 7
     ensures var components := FromEpochTimeMillisecondsFunc(epochMillis, offsetMinutes);
+            LDT.IsValidComponentRange(components) &&
             DTUtils.IsValidDateTime(components[0],
                                     components[1] as uint8,
                                     components[2] as uint8,

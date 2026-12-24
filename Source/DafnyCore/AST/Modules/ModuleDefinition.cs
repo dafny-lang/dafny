@@ -159,8 +159,38 @@ Generate module names in the older A_mB_mC style instead of the current A.B.C sc
   [SyntaxConstructor]
   public ModuleDefinition(IOrigin origin, Name nameNode, List<IOrigin> prefixIds, ModuleKindEnum moduleKind,
     Implements? implements, [BackEdge] ModuleDefinition? enclosingModule, Attributes? attributes,
-    List<TopLevelDecl> sourceDecls)
+    DefaultClassDecl? defaultClass, List<TopLevelDecl> sourceDecls, List<PrefixNameModule> prefixNamedModules)
     : this(origin, nameNode, prefixIds, moduleKind, false, implements, enclosingModule, attributes, sourceDecls) {
+    if (defaultClass != null) {
+      DefaultClass = defaultClass;
+    }
+    PrefixNamedModules = prefixNamedModules;
+    foreach (var decl in TopLevelDecls) {
+      Adopt(decl);
+    }
+  }
+
+  /// <summary>
+  /// Makes this module the enclosing module of a declaration that was created for another module, or for none as the
+  /// syntax deserializer does, together with the parts of the declaration that were set up for that module.
+  /// </summary>
+  public void Adopt(TopLevelDecl decl) {
+    decl.EnclosingModuleDefinition = this;
+    // A trait gets its self-synonym during resolution, after its module adopts it, with the module it has then.
+    if (decl is RevealableTypeDecl { SynonymInfo: { } synonymInfo }) {
+      synonymInfo.SelfSynonymDecl.EnclosingModuleDefinition = this;
+    }
+    switch (decl) {
+      case ClassLikeDecl { NonNullTypeDecl: { } nonNullTypeDecl }:
+        Adopt(nonNullTypeDecl);
+        break;
+      case LiteralModuleDecl literalModuleDecl:
+        literalModuleDecl.ModuleDef.EnclosingModule = this;
+        break;
+      case ModuleExportDecl exportDecl:
+        exportDecl.SetupDefaultSignature();
+        break;
+    }
   }
 
   public ModuleDefinition(IOrigin origin, Name nameNode, List<IOrigin> prefixIds, ModuleKindEnum moduleKind, bool isFacade,

@@ -1,10 +1,8 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using Microsoft.Dafny.Plugins;
 
 namespace Microsoft.Dafny;
@@ -36,7 +34,7 @@ public class NoExecutableBackend : IExecutableBackend {
   }
 
   public override Task<(bool Success, object CompilationResult)> CompileTargetProgram(string dafnyProgramName,
-    string targetProgramText, string callToMain,
+    string targetProgramText, string? callToMain,
     string targetFilename,
     ReadOnlyCollection<string> otherFileNames, bool runAfterCompile, IDafnyOutputWriter outputWriter) {
     throw new NotSupportedException();
@@ -53,6 +51,6 @@ public class NoExecutableBackend : IExecutableBackend {
     throw new NotSupportedException();
   }
 
-  public NoExecutableBackend([NotNull] DafnyOptions options) : base(options) {
+  public NoExecutableBackend(DafnyOptions options) : base(options) {
   }
 }

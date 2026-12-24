@@ -141,7 +141,7 @@ namespace Microsoft.Dafny {
 
     internal override void PreResolve(ModuleDefinition m) {
 
-      if (m.Implements?.Target.Decl == null) {
+      if (m.Implements?.Target.Def == null) {
         // do this also for non-refining modules
         CheckSuperfluousRefiningMarks(m.TopLevelDecls, []);
         AddDefaultBaseTypeToUnresolvedNewtypes(m.TopLevelDecls);
@@ -151,7 +151,7 @@ namespace Microsoft.Dafny {
         if (m.Implements.Kind == ImplementationKind.Refinement && refinementTarget.Def.ModuleKind == ModuleKindEnum.Replaceable) {
           Reporter.Error(MessageSource.RefinementTransformer, "refineReplaceable", refinementTarget.Origin,
             "replaceable module cannot be refined");
-
+          AddDefaultBaseTypeToUnresolvedNewtypes(m.TopLevelDecls);
           return;
         }
         RefinedSig = refinementTarget.Sig;
@@ -1629,7 +1629,7 @@ namespace Microsoft.Dafny {
         ModuleExportDecl dex = d as ModuleExportDecl;
         if (dex.IsDefault && d.Name != newParent.Name) {
           ddex = new ModuleExportDecl(ddex.Options, dex.Origin, d.NameNode, d.Attributes, newParent, dex.Exports, dex.Extends,
-            dex.ProvideAll, dex.RevealAll, false, true, Guid.NewGuid());
+            dex.ProvideAll, dex.RevealAll, false, true);
         }
         ddex.SetupDefaultSignature();
         dd = ddex;

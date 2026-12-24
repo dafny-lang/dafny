@@ -1,0 +1,1 @@
+A subset type or newtype without a `witness` clause no longer defaults to a base type's witness, which may not satisfy the type's constraint, but to the zero the verifier checks (`false`, `'D'`, `0` or an empty collection). For a Rust `const`, see #6830.

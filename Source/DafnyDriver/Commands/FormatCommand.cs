@@ -78,8 +78,7 @@ Use '--print' to output the content of the formatted files instead of overwritin
     var doPrint = options.DafnyPrintFile == "-";
     options.DafnyPrintFile = null;
     var neededFormatting = 0;
-    foreach (var file in dafnyFiles) {
-      var dafnyFile = file;
+    foreach (var dafnyFile in dafnyFiles) {
       if (dafnyFile.Uri.Scheme == "stdin" && !doCheck && !doPrint) {
         await errorWriter.WriteLineAsync("Please use the '--check' and/or '--print' option as stdin cannot be formatted in place.");
         exitValue = ExitValue.PREPROCESSING_ERROR;
@@ -91,15 +90,9 @@ Use '--print' to output the content of the formatted files instead of overwritin
         continue;
       }
 
-      string? tempFileName = null;
-      if (dafnyFile.Uri.Scheme == "stdin") {
-        tempFileName = Path.GetTempFileName() + ".dfy";
-        SynchronousCliCompilation.WriteFile(tempFileName, await Console.In.ReadToEndAsync());
-        dafnyFile = DafnyFile.HandleDafnyFile(OnDiskFileSystem.Instance, new ConsoleErrorReporter(options), options, new Uri(tempFileName), Token.NoToken);
-      }
-
-      var content = dafnyFile!.GetContent();
-      var originalText = await content.Reader.ReadToEndAsync();
+      var content = dafnyFile.GetContent();
+      // Standard input keeps a byte order mark, which a file's reader drops and the formatted text never has
+      var originalText = (await content.Reader.ReadToEndAsync()).TrimStart('\uFEFF');
       content.Reader.Close(); // Manual closing because we want to overwrite
       dafnyFile.GetContent = () => content with { Reader = new StringReader(originalText) };
       // Might not be totally optimized but let's do that for now
@@ -109,11 +102,11 @@ Use '--print' to output the content of the formatted files instead of overwritin
         await errorWriter.WriteLineAsync(err);
         failedToParseFiles.Add(dafnyFile.BaseName);
       } else {
-        var firstToken = dafnyProgram.GetFirstTokenForUri(file.Uri);
+        var firstToken = dafnyProgram.GetFirstTokenForUri(dafnyFile.Uri);
         var result = originalText;
         if (firstToken != null) {
           result = Formatting.__default.ReindentProgramFromFirstToken(firstToken,
-            IndentationFormatter.ForProgram(dafnyProgram, file.Uri));
+            IndentationFormatter.ForProgram(dafnyProgram, dafnyFile.Uri));
           if (result != originalText) {
             neededFormatting += 1;
             if (doCheck) {
@@ -140,10 +133,6 @@ Use '--print' to output the content of the formatted files instead of overwritin
         if (doPrint) {
           await options.OutputWriter.Code(result);
         }
-      }
-
-      if (tempFileName != null) {
-        File.Delete(tempFileName);
       }
     }
 

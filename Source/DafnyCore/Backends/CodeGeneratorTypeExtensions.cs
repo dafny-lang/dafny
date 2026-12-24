@@ -14,10 +14,11 @@ public static class CompilerTypeExtensions {
   /// The method differs from Type.NormalizeToAncestorType() in that GetRuntimeType() stops at native types.
   /// </summary>
   public static Type GetRuntimeType(this Type typ) {
+    typ = typ.NormalizeExpand();
     while (typ.AsNewtype is { NativeType: null } newtypeDecl) {
-      typ = newtypeDecl.ConcreteBaseType(typ.TypeArgs);
+      typ = newtypeDecl.ConcreteBaseType(typ.TypeArgs).NormalizeExpand();
     }
-    return typ.NormalizeExpand();
+    return typ;
   }
 
 }

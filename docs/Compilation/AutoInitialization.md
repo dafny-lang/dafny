@@ -163,8 +163,7 @@ type                                             | default-valued expression
 `char`                                           | `D` (because `\0` is not visible when printed as part of a string, so `D` leads to fewer surprises)
 bitvectors                                       | `0` or `BigInteger.Zero`
 `ORDINAL`                                        | `BigInteger.Zero`
-integer-based `newtype` without `witness` clause | same as for base type, cast appropriately
-real-based `newtype` without `witness` clause    | same as for base type, cast appropriately
+`newtype` without `witness` clause               | same as for ancestor type, cast appropriately (see below)
 `newtype` `NT` with `witness` clause             | `NT.Witness`
 possibly-null reference types                    | `null`
 non-null array types                             | array of the appropriate type with every dimension having length 0
@@ -173,7 +172,7 @@ collection type `C<TT>`                          | `C<TT>.Empty`
 datatype or co-datatype `D<TT>`                  | `D<TT>.Default(E, ...)`
 `TT ~> U`                                        | `null`
 `TT --> U`                                       | `null`
-subset type without `witness` clause             | same as for base type
+subset type without `witness` clause             | same as for ancestor type, cast appropriately (see below)
 subset type `S<TT>` with `witness` clause        | `S<TT>.Default()`
 
 Other types do not have default-valued expressions.
@@ -204,9 +203,15 @@ public static B Default() {
 }
 ```
 
-Note that a witness is used as the default value only if the type has a `witness` clause; if
-the type has no `witness` clause or if it has a `ghost witness` clause, then the default expression
-is that of the base type.
+Note that a witness is used as the default value only if the type has a `witness` clause. If
+the type has no `witness` clause and its ancestor type (the type that its chain of subset types and
+newtypes is ultimately based on) is a basic type (`bool`, `char`, a numeric or bit-vector type, `ORDINAL`),
+a collection type or a possibly-null reference type, then the default expression is that of the ancestor
+type, cast to the first native newtype in the chain if there is one, because that value is what the verifier
+checks; a witness of a base type may not satisfy the type's constraint. With any other ancestor type, the type
+does not verify, and its default expression is that of the base type.
+A type with a `ghost witness` clause gets the default expression it would get without a `witness` clause,
+which no verified program observes, since such a type doesn't support auto-initialization.
 
 ## Newtypes
 
