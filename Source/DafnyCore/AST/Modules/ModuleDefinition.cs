@@ -481,7 +481,7 @@ Generate module names in the older A_mB_mC style instead of the current A.B.C sc
     foreach (var d in TopLevelDecls) {
       if (d is AliasModuleDecl importDecl) {
         var importSig = importDecl.TargetQId.Root != null ? importDecl.TargetQId.Root.Signature : importDecl.Signature;
-        if (importSig is not { ModuleDef: { SuccessfullyResolved: true } }) {
+        if (importSig is not { ModuleDef: { SuccessfullyResolved: true } } || ImportedModule(importDecl) == null) {
           return false;
         }
       } else if (d is AbstractModuleDecl abstractImportDecl) {
@@ -531,20 +531,8 @@ Generate module names in the older A_mB_mC style instead of the current A.B.C sc
     // Build the AccessibleMembers dictionary
     foreach (var d in TopLevelDecls) {
       if (d is AliasModuleDecl || d is AbstractModuleDecl) {
-        ModuleSignature importSig;
-        if (d is AliasModuleDecl alias) {
-          if (alias.TargetQId.Decl is not null) {
-            importSig = alias.TargetQId.Decl.Signature;
-          } else if (alias.TargetQId.Root is not null) {
-            importSig = alias.TargetQId.Root.Signature;
-          } else {
-            importSig = alias.Signature;
-          }
-        } else {
-          importSig = ((AbstractModuleDecl)d).OriginalSignature;
-        }
-
-        var origMod = importSig.ModuleDef;
+        // The start of this method returns unless every import has a module.
+        var origMod = ImportedModule(d)!;
 
         var exports = d is AliasModuleDecl ? ((AliasModuleDecl)d).Exports : ((AbstractModuleDecl)d).Exports;
         var exportSet = exports.Any() ? exports.First().val : null;
@@ -591,6 +579,17 @@ Generate module names in the older A_mB_mC style instead of the current A.B.C sc
     }
 
     return true;
+  }
+
+  private static ModuleDefinition? ImportedModule(TopLevelDecl import) {
+    var signature = import switch {
+      AliasModuleDecl { TargetQId.Decl: { } target } => target.Signature,
+      AliasModuleDecl { TargetQId.Root: { } root } => root.Signature,
+      AliasModuleDecl alias => alias.Signature,
+      AbstractModuleDecl abstractImport => abstractImport.OriginalSignature,
+      _ => null
+    };
+    return signature?.ModuleDef;
   }
 
   private static NameSegment TopLevelDeclToNameSegment(TopLevelDecl decl, IOrigin tok) {

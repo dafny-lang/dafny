@@ -1,0 +1,1 @@
+An import of an import that failed to resolve, such as `import X = M.B` when `M` declares `import B = A.Nope`, no longer crashes Dafny

@@ -42,7 +42,7 @@ public class AliasModuleDecl : ModuleDecl, ICanFormat {
 
   public override bool Opened { get; }
 
-  public override ModuleDefinition Dereference() { return Signature.ModuleDef; }
+  public override ModuleDefinition? Dereference() { return Signature.ModuleDef; }
 
   public bool SetIndent(int indentBefore, TokenNewIndentCollector formatter) {
     if (OwnedTokens.FirstOrDefault() is { } theToken) {
