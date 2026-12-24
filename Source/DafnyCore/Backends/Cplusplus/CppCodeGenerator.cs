@@ -1090,7 +1090,7 @@ namespace Microsoft.Dafny.Compilers {
         }
       } else if (cl is NewtypeDecl) {
         var td = (NewtypeDecl)cl;
-        if (td.Witness != null) {
+        if (td.WitnessKind == SubsetTypeDecl.WKind.Compiled) {
           return td.EnclosingModuleDefinition.GetCompileName(Options) + "::" + clName(td) + "::Witness";
         } else {
           return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
