@@ -8,4 +8,7 @@ module Consumer {
   function MaybeInt(): Option<int> {
     Some(42)
   }
+
+  // Resolves only if this file keeps its project's function syntax when projectAsLibrary.dfy passes --function-syntax 3.
+  const C := MaybeInt()
 }

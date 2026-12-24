@@ -1,6 +1,6 @@
-// Invalid value gives error and stops compilation
+// Invalid value gives error and stops compilation, and snippets show the project file
 // RUN: echo '1' >> %t
-// RUN: ! %resolve --warn-shadowing=true %S/broken/invalidValue.toml &> "%t"
+// RUN: ! %resolve --warn-shadowing=true --show-snippets:true %S/broken/invalidValue.toml &> "%t"
 // RUN: echo '2' >> %t
 // A project file can specify input files and configure options
 // RUN: ! %resolve "%S/dfyconfig.toml" &>> "%t"

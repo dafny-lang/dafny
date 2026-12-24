@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using DafnyCore.Generic;
 using DafnyCore.Options;
 using Microsoft.Dafny;
+using Tomlyn.Serialization;
 
 namespace DafnyCore;
 
@@ -23,13 +24,16 @@ public class DooFile {
 
   public class ManifestData {
     public const string CurrentDooFileVersion = "1.0";
+    [TomlRequired]
     public string DooFileVersion { get; set; }
 
+    [TomlRequired]
     public string DafnyVersion { get; set; }
 
     public string? SolverIdentifier { get; set; }
     public string? SolverVersion { get; set; }
 
+    [TomlRequired]
     public Dictionary<string, object> Options { get; set; }
 
     public ManifestData() {

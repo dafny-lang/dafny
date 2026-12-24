@@ -78,7 +78,7 @@ using BinaryExprOpcode = Microsoft.Dafny.BinaryExpr.Opcode;
     VisitParameters(type, (index, parameter) => {
       var parameterType = parameter.ParameterType;
       if (ExcludedTypes.Contains(parameterType)) {
-        statements.AppendLine($"{parameterType} parameter{index} = null;");
+        statements.AppendLine($"{parameterType} parameter{index} = options;");
         return;
       }
 

@@ -12,7 +12,28 @@ public abstract class MemberDecl : Declaration, ISymbol {
   public abstract bool HasStaticKeyword { get; }
   public virtual bool IsStatic => HasStaticKeyword || EnclosingClass is DefaultClassDecl;
 
-  public virtual bool IsOpaque => false;
+  protected bool isOpaque;
+  public bool IsOpaque => isOpaque;
+
+  /// <summary>
+  /// Makes the verifier treat the member as if it had been declared without `opaque` or `{:opaque}`.
+  /// </summary>
+  public void MakeTransparent() {
+    isOpaque = false;
+    Attributes = RemoveOpaque(Attributes);
+  }
+
+  private static Attributes? RemoveOpaque(Attributes? attributes) {
+    if (attributes == null) {
+      return null;
+    }
+    var prev = RemoveOpaque(attributes.Prev);
+    if (attributes.Name == "opaque") {
+      return prev;
+    }
+    attributes.Prev = prev;
+    return attributes;
+  }
 
   protected bool isGhost;
   public bool IsGhost { get { return isGhost; } }
@@ -58,6 +79,7 @@ public abstract class MemberDecl : Declaration, ISymbol {
   protected MemberDecl(Cloner cloner, MemberDecl original) : base(cloner, original) {
     this.EnclosingClass = original.EnclosingClass;
     this.isGhost = original.isGhost;
+    this.isOpaque = original.isOpaque;
   }
 
   [SyntaxConstructor]

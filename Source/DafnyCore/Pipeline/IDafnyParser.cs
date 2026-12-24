@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 
 namespace Microsoft.Dafny {

@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -13,15 +11,11 @@ public class AbstractTypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl, ICa
   }
 
   public AbstractTypeDecl(IOrigin origin, Name nameNode, ModuleDefinition enclosingModule, TypeParameterCharacteristics characteristics,
-    List<TypeParameter> typeArgs, List<Type> parentTraits, List<MemberDecl> members, Attributes attributes, bool isRefining)
+    List<TypeParameter> typeArgs, List<Type> parentTraits, List<MemberDecl> members, Attributes? attributes, bool isRefining)
     : base(origin, nameNode, enclosingModule, typeArgs, members, attributes, parentTraits) {
-    Contract.Requires(origin != null);
-    Contract.Requires(nameNode != null);
-    Contract.Requires(enclosingModule != null);
-    Contract.Requires(typeArgs != null);
     IsRefining = isRefining;
     Characteristics = characteristics;
-    this.NewSelfSynonym();
+    SynonymInfo = new TypeDeclSynonymInfo(this);
   }
 
   public override bool IsRefining { get; }
@@ -91,11 +85,11 @@ public class AbstractTypeDecl : TopLevelDeclWithMembers, RevealableTypeDecl, ICa
     return true;
   }
 
-  public string GetTriviaContainingDocstring() {
+  public string? GetTriviaContainingDocstring() {
     if (GetStartTriviaDocstring(out var triviaFound)) {
       return triviaFound;
     }
-    Token openingBlock = null;
+    Token? openingBlock = null;
     foreach (var token in OwnedTokens) {
       if (token.val == "{") {
         openingBlock = token;

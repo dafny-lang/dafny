@@ -69,9 +69,6 @@ Source/.vs
 node_modules/
 package.json
 package-lock.json
-docs/dev/*.fix
-docs/dev/*.feat
-docs/dev/*.break
 
 Source/IntegrationTests/TestFiles/LitTests/LitTest/server/*.bvd
 /Source/IntegrationTests/TestFiles/LitTests/LitTest/separate-verification/Inputs/wrappers3.doo
@@ -82,8 +79,6 @@ Source/IntegrationTests/TestFiles/LitTests/LitTest/server/*.bvd
 Source/IntegrationTests/TestFiles/LitTests/LitTest/logger/*.html
 Source/IntegrationTests/TestFiles/LitTests/LitTest/comp/**/*.html
 Source/IntegrationTests/TestFiles/LitTests/LitTest/**/*.dtr
-/Source/IntegrationTests/TestFiles/LitTests/LitTest/cli/projectFile/libs/usesLibrary-lib
-/Source/IntegrationTests/TestFiles/LitTests/LitTest/cli/projectFile/libs/usesLibrary.doo
 Source/IntegrationTests/TestFiles/LitTests/LitTest/**/*.deps.json
 Source/IntegrationTests/TestFiles/LitTests/LitTest/**/*.csproj
 /Source/IntegrationTests/TestFiles/LitTests/LitTest/pythonmodule/multimodule/PythonModule2
@@ -92,3 +87,4 @@ Source/IntegrationTests/TestFiles/LitTests/LitTest/**/*.csproj
 /Source/DafnyCore/Prelude/Sequences.bpl
 /venv
 /Source/DafnyCore/Prelude/Output
+__pycache__/

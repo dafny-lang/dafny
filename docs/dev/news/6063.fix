@@ -1,0 +1,1 @@
+No longer crash on `assigned(x)` when `x` needs no definite-assignment check, such as an in-parameter or a variable initialized at its declaration; `assigned(x)` now holds for such an `x`

@@ -88,7 +88,7 @@ public class JsonVerificationLogger : IVerificationResultFormatLogger {
     var result = new JsonObject {
       ["name"] = scope.Name,
       ["outcome"] = SerializeOutcome(results.Aggregate(VcOutcome.Correct, (o, r) => MergeOutcomes(o, r.Result.Outcome))),
-      ["runTime"] = SerializeTimeSpan(TimeSpan.FromSeconds(results.Sum(r => r.Result.RunTime.Seconds))),
+      ["runTime"] = SerializeTimeSpan(results.Aggregate(TimeSpan.Zero, (a, r) => a + r.Result.RunTime)),
       ["resourceCount"] = results.Sum(r => (long)r.Result.ResourceCount),
       ["vcResults"] = new JsonArray(results.Select(r => SerializeVcResult(dependencyManager, potentialDependencies, r)).ToArray())
     };

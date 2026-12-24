@@ -1,0 +1,4 @@
+inputFormatExports.dfy(25,4): Error: assertion could not be proved
+inputFormatExports.dfy(33,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 1 verified, 2 errors

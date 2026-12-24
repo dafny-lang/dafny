@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using DafnyAssembly;
 using DafnyCore;
 using DafnyCore.Options;
+using Tomlyn;
 
 namespace Microsoft.Dafny;
 
@@ -236,7 +237,7 @@ public class DafnyFile {
 
       try {
         dooFile = await DooFile.Read(filePath);
-      } catch (InvalidDataException) {
+      } catch (Exception e) when (e is InvalidDataException or TomlException) {
         reporter.Error(MessageSource.Project, origin, $"malformed doo file {options.GetPrintPath(filePath)}");
         yield break;
       } catch (ArgumentException e) {

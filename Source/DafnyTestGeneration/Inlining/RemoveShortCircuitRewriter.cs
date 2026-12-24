@@ -1,9 +1,9 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Microsoft.Boogie;
 using Microsoft.Dafny;
@@ -71,16 +71,15 @@ public class RemoveShortCircuitingRewriter : Cloner {
 
   private void Visit(MethodOrConstructor method) {
     ResetVariableIds();
-    if (method.Body != null) {
-      if (method is Constructor constructor) {
-        method.SetBody(CloneDividedBlockStmt(constructor.Body));
-      } else {
-        method.SetBody(CloneBlockStmt(((Method)method).Body));
-      }
+    if (method is Constructor { Body: { } constructorBody }) {
+      method.SetBody(CloneDividedBlockStmt(constructorBody));
+    } else if (method is Method { Body: { } methodBody }) {
+      method.SetBody(CloneBlockStmt(methodBody));
     }
   }
 
-  public override BlockStmt CloneBlockStmt(BlockStmt blockStatement) {
+  [return: NotNullIfNotNull(nameof(blockStatement))]
+  public override BlockStmt? CloneBlockStmt(BlockStmt? blockStatement) {
     if (blockStatement == null) {
       return null;
     }
@@ -118,7 +117,8 @@ public class RemoveShortCircuitingRewriter : Cloner {
     return result;
   }
 
-  public override Statement CloneStmt(Statement statement, bool isReference) {
+  [return: NotNullIfNotNull(nameof(statement))]
+  public override Statement? CloneStmt(Statement? statement, bool isReference) {
     if (statement == null) {
       return null;
     }
@@ -150,53 +150,47 @@ public class RemoveShortCircuitingRewriter : Cloner {
     }
   }
 
-  private List<AssignmentRhs> CloneRhss(List<AssignmentRhs> rhss, bool processingRhs) {
+  [return: NotNullIfNotNull(nameof(rhss))]
+  private List<AssignmentRhs>? CloneRhss(List<AssignmentRhs>? rhss, bool processingRhs) {
     if (rhss == null) {
       return null;
     }
     List<AssignmentRhs> newRhss = [];
     foreach (var rhs in rhss) {
-      if (rhs is TypeRhs) {
+      if (rhs is not ExprRhs exprRhs) {
         newRhss.Add(rhs);
         continue;
       }
-      var noCircuits = RemoveShortCircuit((rhs as ExprRhs)?.Expr, processingRhs);
-      if (noCircuits.stmts != null) {
-        newStmtStack.Last().AddRange(noCircuits.stmts);
-      }
-      newRhss.Add(new ExprRhs(noCircuits.expr, rhs.Attributes));
+      var expr = RemoveShortCircuit(exprRhs.Expr, processingRhs, out var stmts);
+      newStmtStack.Last().AddRange(stmts);
+      newRhss.Add(new ExprRhs(expr, rhs.Attributes));
     }
     return newRhss;
   }
 
-  private List<Expression> CloneExpressionList(List<Expression> expressions) {
+  [return: NotNullIfNotNull(nameof(expressions))]
+  private List<Expression>? CloneExpressionList(List<Expression>? expressions) {
     if (expressions == null) {
       return null;
     }
     List<Expression> newExpressions = [];
     foreach (var expression in expressions) {
-      var noCircuits = RemoveShortCircuit(expression, true);
-      if (noCircuits.stmts != null) {
-        newStmtStack.Last().AddRange(noCircuits.stmts);
-      }
-      newExpressions.Add(noCircuits.expr);
+      var expr = RemoveShortCircuit(expression, true, out var stmts);
+      newStmtStack.Last().AddRange(stmts);
+      newExpressions.Add(expr);
     }
     return newExpressions;
   }
 
   private Statement CloneIfStmt(IfStmt ifStatement) {
     // A guard may be null when using an asterisk for non-deterministic choices.
-    Expression guard = null;
-    BlockStmt thn = null;
-    Statement els = null;
+    Expression? guard = null;
+    Statement? els = null;
     if (ifStatement.Guard != null) {
-      var noCircuits = RemoveShortCircuit(ifStatement.Guard, false);
-      guard = noCircuits.expr;
-      newStmtStack.Last().AddRange(noCircuits.stmts);
+      guard = RemoveShortCircuit(ifStatement.Guard, false, out var stmts);
+      newStmtStack.Last().AddRange(stmts);
     }
-    if (ifStatement.Thn != null) {
-      thn = CloneBlockStmt(ifStatement.Thn);
-    }
+    var thn = CloneBlockStmt(ifStatement.Thn);
     if (ifStatement.Els != null) {
       els = ProcessStmtToStmt(ifStatement.Els);
     }
@@ -208,13 +202,11 @@ public class RemoveShortCircuitingRewriter : Cloner {
   }
 
   private Statement CloneAssignOrReturnStmt(AssignOrReturnStmt assignOrReturnStmt) {
-    ExprRhs rhs = null;
+    ExprRhs? rhs = null;
     if (assignOrReturnStmt.Rhs != null) {
-      var noCircuits = RemoveShortCircuit(assignOrReturnStmt.Rhs.Expr, true);
-      if (noCircuits.stmts != null) {
-        newStmtStack.Last().AddRange(noCircuits.stmts);
-      }
-      rhs = new ExprRhs(noCircuits.expr, assignOrReturnStmt.Rhs.Attributes);
+      var expr = RemoveShortCircuit(assignOrReturnStmt.Rhs.Expr, true, out var stmts);
+      newStmtStack.Last().AddRange(stmts);
+      rhs = new ExprRhs(expr, assignOrReturnStmt.Rhs.Attributes);
     }
     return new AssignOrReturnStmt(assignOrReturnStmt.Origin, CloneExpressionList(assignOrReturnStmt.Lhss), rhs,
       assignOrReturnStmt.KeywordToken, CloneRhss(assignOrReturnStmt.Rhss, true));
@@ -229,13 +221,13 @@ public class RemoveShortCircuitingRewriter : Cloner {
   }
 
   private Statement CloneNestedMatchStmt(NestedMatchStmt nestedMatchStatement) {
-    var noCircuits = RemoveShortCircuit(nestedMatchStatement.Source, false);
-    newStmtStack.Last().AddRange(noCircuits.stmts);
+    var source = RemoveShortCircuit(nestedMatchStatement.Source, false, out var stmts);
+    newStmtStack.Last().AddRange(stmts);
     var newCases = new List<NestedMatchCaseStmt>();
     foreach (var nestedMatchCase in nestedMatchStatement.Cases) {
       newCases.Add(new NestedMatchCaseStmt(nestedMatchCase.Origin, nestedMatchCase.Pat, ProcessStmtList(nestedMatchCase.Body)));
     }
-    return new NestedMatchStmt(nestedMatchStatement.Origin, noCircuits.expr, newCases, nestedMatchStatement.UsesOptionalBraces, nestedMatchStatement.Attributes);
+    return new NestedMatchStmt(nestedMatchStatement.Origin, source, newCases, nestedMatchStatement.UsesOptionalBraces, nestedMatchStatement.Attributes);
   }
 
   private Statement ClonePrintStmt(PrintStmt printStatement) {
@@ -243,20 +235,24 @@ public class RemoveShortCircuitingRewriter : Cloner {
   }
 
   private Statement CloneWhileStmt(WhileStmt whileStmt) {
-    var noCircuits = RemoveShortCircuit(whileStmt.Guard, false);
-    newStmtStack.Last().AddRange(noCircuits.stmts);
+    if (whileStmt.Body == null) {
+      // A loop without a body has no place to evaluate its guard again in each iteration
+      return whileStmt;
+    }
+    var guard = RemoveShortCircuit(whileStmt.Guard, false, out var stmts);
+    newStmtStack.Last().AddRange(stmts);
     var newBody = CloneBlockStmt(whileStmt.Body);
-    newBody.Body.AddRange(ProcessStmtList(noCircuits.stmts.Where(stmt => stmt is not VarDeclStmt).ToList()));
-    return new WhileStmt(whileStmt.Origin, noCircuits.expr, whileStmt.Invariants, whileStmt.Decreases, whileStmt.Mod, newBody);
+    newBody.Body.AddRange(ProcessStmtList(stmts.Where(stmt => stmt is not VarDeclStmt).ToList()));
+    return new WhileStmt(whileStmt.Origin, guard, whileStmt.Invariants, whileStmt.Decreases, whileStmt.Mod, newBody);
   }
 
   private Statement CloneForLoopStmt(ForLoopStmt forLoopStmt) {
-    var start = RemoveShortCircuit(forLoopStmt.Start, false);
-    newStmtStack.Last().AddRange(start.stmts);
-    var end = RemoveShortCircuit(forLoopStmt.End, false);
-    newStmtStack.Last().AddRange(end.stmts);
+    var start = RemoveShortCircuit(forLoopStmt.Start, false, out var startStmts);
+    newStmtStack.Last().AddRange(startStmts);
+    var end = RemoveShortCircuit(forLoopStmt.End, false, out var endStmts);
+    newStmtStack.Last().AddRange(endStmts);
     var newBody = CloneBlockStmt(forLoopStmt.Body);
-    return new ForLoopStmt(forLoopStmt.Origin, forLoopStmt.LoopIndex, start.expr, end.expr, forLoopStmt.GoingUp,
+    return new ForLoopStmt(forLoopStmt.Origin, forLoopStmt.LoopIndex, start, end, forLoopStmt.GoingUp,
       forLoopStmt.Invariants, forLoopStmt.Decreases, forLoopStmt.Mod, newBody, forLoopStmt.Labels, forLoopStmt.Attributes);
   }
 
@@ -276,7 +272,8 @@ public class RemoveShortCircuitingRewriter : Cloner {
     return result;
   }
 
-  private (List<Statement> stmts, Expression expr) RemoveShortCircuit(Expression expr, bool processingRhs) {
+  [return: NotNullIfNotNull(nameof(expr))]
+  private Expression? RemoveShortCircuit(Expression? expr, bool processingRhs, out List<Statement> stmts) {
     var newStmts = new List<Statement>();
     newStmtStack.Add([]);
     this.processingRhs = processingRhs;
@@ -284,23 +281,24 @@ public class RemoveShortCircuitingRewriter : Cloner {
     newStmts.AddRange(newStmtStack.Last());
     newStmtStack.RemoveAt(newStmtStack.Count - 1);
     if (newStmts.Count == 0) {
-      return (newStmts, result);
+      stmts = newStmts;
+      return result;
     }
 
-    var resultTmp = RemoveShortCircuit(result, processingRhs);
-    newStmts.AddRange(resultTmp.stmts);
+    var resultTmp = RemoveShortCircuit(result, processingRhs, out var tmpStmts);
+    newStmts.AddRange(tmpStmts);
 
-    var statements = ProcessStmtList(newStmts);
-    return (statements, resultTmp.expr);
+    stmts = ProcessStmtList(newStmts);
+    return resultTmp;
   }
 
-  private Expression RemoveOneShortCircuit(Expression expr) {
+  private Expression? RemoveOneShortCircuit(Expression? expr) {
     foundShortCircuit = false;
     var newExpr = CloneExpr(expr);
     return newExpr;
   }
 
-  private Expression CreateIf(string tmpVarName, Type typ, Expression initialExpr, Expression testExpr,
+  private Expression CreateIf(string tmpVarName, Type? typ, Expression? initialExpr, Expression testExpr,
     Expression thenExpr, Expression elseExpr, Expression original) {
     var thenToken = thenExpr.StartToken.WithVal("#thenBranch");
     var elseToken = elseExpr.StartToken.WithVal("#elseBranch");
@@ -329,7 +327,7 @@ public class RemoveShortCircuitingRewriter : Cloner {
     return identifierExpr;
   }
 
-  public override Expression CloneExpr(Expression expr) {
+  public override Expression? CloneExpr(Expression? expr) {
     if (expr == null) {
       return null;
     }
@@ -384,6 +382,10 @@ public class RemoveShortCircuitingRewriter : Cloner {
         newStmtStack.Last().Add(matchStmt);
         return identifierExpr;
       case LetOrFailExpr { Lhs: not null } letOrFailExpr:
+        if (letOrFailExpr.Lhs.Var == null) {
+          // A `:-` statement binds variables, not a pattern such as the one in `var (a, b) :- E; F`
+          return base.CloneExpr(expr);
+        }
         newStmtStack.Last().Add(varDecl);
         var boundIdentifierExpr = new IdentifierExpr(letOrFailExpr.Rhs.StartToken, letOrFailExpr.Lhs.Var.Name);
         var assignOrReturn = new AssignOrReturnStmt(letOrFailExpr.Rhs.Origin, [boundIdentifierExpr], new ExprRhs(letOrFailExpr.Rhs), null,

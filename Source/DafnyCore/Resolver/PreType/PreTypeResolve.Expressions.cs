@@ -443,7 +443,11 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.E, resolutionContext);
             e.AtLabel = ResolveDominatingLabelInExpr(freshExpr.Origin, e.At, "fresh", resolutionContext);
             // the type of e.E must be either an object or a set/seq of objects
-            AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, e.E.PreType, e.E.Origin, "the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})");
+            Constraints.AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, e.E.PreType, e.E.Origin, () => {
+              var element = e.E.PreType.Normalize() is DPreType dp ? PreTypeConstraints.FreshableElement(dp) : null;
+              return NonReferenceTraitError("a fresh expression", element?.Decl) ??
+                     ["the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})", e.E.PreType];
+            });
             ConstrainTypeExprBool(e, "result of 'fresh' is boolean, but is used as if it had type {0}");
             break;
           }
@@ -810,7 +814,9 @@ namespace Microsoft.Dafny {
         case StmtExpr stmtExpr: {
             var e = stmtExpr;
             int prevErrorCount = ErrorCount;
+            DominatingStatementLabels.PushMarker();
             ResolveStatement(e.S, resolutionContext);
+            AssertStmt.PushLabel(this, e.S);
             if (ErrorCount == prevErrorCount) {
               if (e.S is AssignStatement updateStmt && updateStmt.ResolvedStatements.Count == 1) {
                 var call = (CallStmt)updateStmt.ResolvedStatements[0];
@@ -820,6 +826,7 @@ namespace Microsoft.Dafny {
               }
             }
             ResolveExpression(e.E, resolutionContext);
+            DominatingStatementLabels.PopMarker();
             stmtExpr.PreType = e.E.PreType;
             break;
           }
@@ -1825,8 +1832,6 @@ namespace Microsoft.Dafny {
         }
       }
 
-      ResolveDeclarationSignature(datatypeDecl);
-
       var rr = new DatatypeValue(expr.Origin, datatypeDecl.Name, name, args ?? []);
       var ok = ResolveDatatypeValue(resolutionContext, rr, datatypeDecl, null, complain);
       if (!ok) {
@@ -2539,6 +2544,7 @@ namespace Microsoft.Dafny {
             ReportError(pat.Origin, "pattern for constructor {0} has wrong number of formals (found {1}, expected {2})", pat.Id, pat.Arguments.Count, ctor.Formals.Count);
           }
         }
+        ResolvePreTypeSignature(dtd);
         // build the type-parameter substitution map for this use of the datatype
         Contract.Assert(dtd.TypeArgs.Count == sourceTypeArguments.Count);  // follows from the type previously having been successfully resolved
         var subst = PreType.PreTypeSubstMap(dtd.TypeArgs, sourceTypeArguments);
@@ -2571,6 +2577,7 @@ namespace Microsoft.Dafny {
       Contract.Requires(datatypeDecl != null);
       Contract.Requires(ty == null || (ty.Decl == datatypeDecl && ty.Arguments.Count == datatypeDecl.TypeArgs.Count));
 
+      ResolvePreTypeSignature(datatypeDecl);
       var ok = true;
       List<PreType> gt;
       if (ty == null) {

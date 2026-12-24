@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
@@ -17,11 +16,9 @@ public class PrefixLemma : Method {
     List<TypeParameter> typeArgs, Formal k, List<Formal> ins, List<Formal> outs,
     List<AttributedExpression> req, [Captured] Specification<FrameExpression> reads,
     Specification<FrameExpression> mod, List<AttributedExpression> ens, Specification<Expression> decreases,
-    BlockStmt body, Attributes attributes, ExtremeLemma extremeLemma)
+    BlockStmt? body, Attributes? attributes, ExtremeLemma extremeLemma)
     : base(origin, nameNode, attributes, hasStaticKeyword, true, typeArgs, ins, req, ens, reads, decreases, outs, mod, body, null) {
-    Contract.Requires(k != null);
-    Contract.Requires(ins != null && 1 <= ins.Count && ins[0] == k);
-    Contract.Requires(extremeLemma != null);
+    Contract.Requires(1 <= ins.Count && ins[0] == k);
     K = k;
     ExtremeLemma = extremeLemma;
   }

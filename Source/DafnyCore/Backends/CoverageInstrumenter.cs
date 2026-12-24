@@ -1,5 +1,7 @@
 #nullable disable
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.Contracts;
 using System.IO;
 using System.Linq;
@@ -8,19 +10,20 @@ using System.Threading.Tasks;
 namespace Microsoft.Dafny.Compilers;
 
 public class CoverageInstrumenter {
+  /// <summary>
+  /// The environment variable that names the file the instrumented program writes its tallies to.
+  /// </summary>
+  public const string TalliesFileVariable = "DAFNY_COVERAGE_TALLIES";
+
   private readonly SinglePassCodeGenerator codeGenerator;
   private List<(IOrigin, string)>/*?*/ legend;  // non-null implies options.CoverageLegendFile is non-null
-  private string talliesFilePath;
+  private uint[] tallies = [];
 
   public CoverageInstrumenter(SinglePassCodeGenerator codeGenerator) {
     this.codeGenerator = codeGenerator;
     if (codeGenerator.Options?.CoverageLegendFile != null
         || codeGenerator.Options?.Get(CommonOptionBag.ExecutionCoverageReport) != null) {
       legend = [];
-    }
-
-    if (codeGenerator.Options?.Get(CommonOptionBag.ExecutionCoverageReport) != null) {
-      talliesFilePath = Path.GetTempFileName();
     }
   }
 
@@ -64,11 +67,7 @@ public class CoverageInstrumenter {
   public void EmitSetup(ConcreteSyntaxTree wr) {
     Contract.Requires(wr != null);
     if (legend != null) {
-      wr.Write("DafnyProfiling.CodeCoverage.Setup({0}", legend.Count);
-      if (talliesFilePath != null) {
-        wr.Write($", @\"{talliesFilePath}\"");
-      }
-      wr.Write(")");
+      wr.Write("DafnyProfiling.CodeCoverage.Setup({0})", legend.Count);
       codeGenerator.EndStmt(wr);
     }
   }
@@ -99,10 +98,33 @@ public class CoverageInstrumenter {
     legend = null;
   }
 
+  /// <summary>
+  /// Runs the instrumented program with a new file to write its tallies to when its Main returns, then reads them and
+  /// deletes the file.
+  /// </summary>
+  public async Task<int> RunCollectingTallies(ProcessStartInfo program, Func<ProcessStartInfo, Task<int>> run) {
+    if (codeGenerator.Options?.Get(CommonOptionBag.ExecutionCoverageReport) == null) {
+      return await run(program);
+    }
+    var talliesFile = Path.GetTempFileName();
+    program.Environment[TalliesFileVariable] = talliesFile;
+    try {
+      var exitCode = await run(program);
+      tallies = File.ReadLines(talliesFile).Select(uint.Parse).ToArray();
+      return exitCode;
+    }
+    finally {
+      try {
+        File.Delete(talliesFile);
+      } catch (IOException) {
+        // On Windows, another process, such as a virus scanner, may still have the file open.
+      }
+    }
+  }
+
   public void PopulateCoverageReport(CoverageReport coverageReport) {
     var coverageReportDir = codeGenerator.Options?.Get(CommonOptionBag.ExecutionCoverageReport);
     if (coverageReportDir != null) {
-      var tallies = File.ReadLines(talliesFilePath).Select(int.Parse).ToArray();
       foreach (var ((token, _), tally) in legend.Zip(tallies)) {
         var label = tally == 0 ? CoverageLabel.NotCovered : CoverageLabel.FullyCovered;
         // For now we only identify branches at the line granularity,

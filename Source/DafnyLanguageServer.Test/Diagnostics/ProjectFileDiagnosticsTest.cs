@@ -49,6 +49,7 @@ includes = [""doesNotExist.dfy""]
     var diagnostics = await GetLastDiagnostics(project);
     Assert.Single(diagnostics);
     Assert.Contains("no Dafny source files were specified as input", diagnostics[0].Message.String);
+    Assert.Null(diagnostics[0].Code);
   }
 
   [Fact]

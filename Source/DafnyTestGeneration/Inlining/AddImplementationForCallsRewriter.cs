@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
@@ -24,13 +23,13 @@ public class AddImplementationsForCallsRewriter : ReadOnlyVisitor {
   private readonly DafnyOptions options;
   private List<Implementation> implsToAdd = [];
 
-  private Program /*?*/ program;
+  private Program? program;
 
   public AddImplementationsForCallsRewriter(DafnyOptions options) {
     this.options = options;
   }
 
-  public override Procedure /*?*/ VisitProcedure(Procedure /*?*/ node) {
+  public override Procedure? VisitProcedure(Procedure? node) {
     if (node == null || !node.Name.StartsWith(BoogieGenerator.CallPrefix + BoogieGenerator.NameSeparator) ||
         node.Name.EndsWith(ProgramModifier.CtorPostfix)) {
       return node;
@@ -40,7 +39,7 @@ public class AddImplementationsForCallsRewriter : ReadOnlyVisitor {
     var calleeName = $"{ProgramModifier.ImplPrefix}{node.Name.Split("$").Last()}";
     var calleeProc = program?.Procedures
       .Where(f => f.Name == calleeName)
-      .FirstOrDefault((Procedure)null);
+      .FirstOrDefault((Procedure?)null);
     if (calleeProc == null) {
       return node; // Can happen if included modules are not verified
     }

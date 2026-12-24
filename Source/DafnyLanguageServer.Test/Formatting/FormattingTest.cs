@@ -32,7 +32,39 @@ include ""empty.dfy""
 module Main {
 }
 ";
-    await FormattingWorksFor(source, target, Path.Combine(Directory.GetCurrentDirectory(), "Formatting/TestFiles/FormattingWorksFor.dfy"));
+    await FormattingWorksFor(source, target, PathNextToEmptyDfy);
+  }
+
+  [Fact]
+  public async Task IncludeFileNameOnItsOwnLine() {
+    var source = @"
+include
+""empty.dfy""
+
+module Main {
+}
+";
+    var target = @"
+include
+  ""empty.dfy""
+
+module Main {
+}
+";
+    await FormattingWorksFor(source, target, PathNextToEmptyDfy);
+  }
+
+  [Fact]
+  public async Task OnlyIncludes() {
+    var source = @"
+include
+""empty.dfy""
+";
+    var target = @"
+include
+  ""empty.dfy""
+";
+    await FormattingWorksFor(source, target, PathNextToEmptyDfy);
   }
 
   [Fact]
@@ -145,6 +177,9 @@ module A {
 }";
     await FormattingWorksFor(source);
   }
+
+  private static string PathNextToEmptyDfy =>
+    Path.Combine(Directory.GetCurrentDirectory(), "Formatting/TestFiles/FormattingWorksFor.dfy");
 
   private async Task<List<TextEdit>> RequestFormattingAsync(TextDocumentItem documentItem) {
     var editList = await client.RequestDocumentFormatting(

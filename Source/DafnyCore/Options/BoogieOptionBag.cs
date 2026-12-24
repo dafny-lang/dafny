@@ -2,8 +2,10 @@
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Transactions;
 using DafnyCore;
 using DafnyCore.Options;
@@ -24,20 +26,28 @@ public static class BoogieOptionBag {
 
       var value = result.Tokens[^1].Value;
       if (value.EndsWith('%')) {
-        if (double.TryParse(value.Substring(0, value.Length - 1), out var percentage)) {
-          return Math.Max(1U, (uint)(percentage / 100.0 * Environment.ProcessorCount));
+        // Float, unlike the default style, rejects thousands separators, so "50,5%" is not read as 505%.
+        if (double.TryParse(value.Substring(0, value.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out var percentage)) {
+          var cores = percentage / 100.0 * Environment.ProcessorCount;
+          // NaN fails this too. Above int.MaxValue, VcsCores overflows.
+          if (cores is >= 0 and <= int.MaxValue) {
+            return Math.Max(1U, (uint)cores);
+          }
+
+          result.AddError($"Number of cores to use must be between 1 and {int.MaxValue}");
+          return 1;
         }
 
         result.AddError($"Could not parse percentage {value}");
         return 1;
       }
 
-      if (uint.TryParse(value, out var number)) {
-        if (number > 0) {
-          return number;
+      if (BigInteger.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) {
+        if (number > 0 && number <= int.MaxValue) {
+          return (uint)number;
         }
 
-        result.AddError($"Number of cores to use must be greater than 0");
+        result.AddError($"Number of cores to use must be between 1 and {int.MaxValue}");
         return 1;
       }
       result.AddError($"Could not parse number {value}");

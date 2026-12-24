@@ -1,5 +1,13 @@
 invalidValue.toml(3,13): Error: Unexpected token `NoIncludes` for a value
+  |
+3 | print-mode = NoIncludes
+  |              ^
+
 invalidValue.toml(1,0): Warning: only Dafny project files named dfyconfig.toml are recognised by the Dafny IDE.
+  |
+1 | includes = ["../src/input.dfy"]
+  | ^
+
 2
 input.dfy(6,8): Warning: Shadowed local-variable name: x
 Compilation failed because warnings were found and --allow-warnings is false
