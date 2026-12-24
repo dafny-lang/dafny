@@ -179,7 +179,7 @@ public class CliCompilation {
 
       if (ev is BoogieException boogieException) {
         var canVerifyResult = canVerifyResults[boogieException.CanVerify];
-        canVerifyResult.Finished.SetException(boogieException.Exception);
+        canVerifyResult.Finished.TrySetException(boogieException.Exception);
       }
 
       if (ev is BoogieUpdate { BoogieStatus: Completed completed } boogieUpdate) {
@@ -281,7 +281,7 @@ public class CliCompilation {
         } catch (Exception e) {
           Compilation.Reporter.Error(MessageSource.Verifier, ResolutionErrors.ErrorId.none, canVerify.Origin,
             $"Internal error occurred during verification: {e.Message}\n{e.StackTrace}");
-          throw;
+          yield break;
         }
 
         yield return new CanVerifyResult(canVerify,
