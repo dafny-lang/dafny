@@ -168,7 +168,7 @@ public class CliCompilation {
         }
 
         if (canVerifyResult.CompletedParts.Count == canVerifyResult.TaskCount) {
-          canVerifyResult.Finished.SetResult();
+          canVerifyResult.Finished.TrySetResult();
         }
       }
       if (ev is InternalCompilationException internalCompilationException) {
