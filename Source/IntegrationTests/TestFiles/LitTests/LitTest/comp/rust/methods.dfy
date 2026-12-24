@@ -3,6 +3,12 @@
 // RUN: %diff "%s.expect" "%t"
 
 newtype NativeNotZero = x: int | 1 <= x < 255 witness 1
+type ShortSub<T> = s: seq<T> | |s| <= 5 witness []
+newtype {:rust_erased true} ShortAll<T(==)> = s: seq<T> | |s| <= 5
+  witness if forall x <- [] :: ShortAll<T>.Ok(x) then [] else []
+{
+  static predicate Ok(x: T) { true }
+}
 
 // k0 is initialized using var_init!<T>
 // A tracker starts before the second if to determine if k needs to be cleaned up
@@ -180,6 +186,12 @@ method InitiateInt(x: bool, y: bool) returns (j8: int)
   j8 := 1;
 }
 
+// s and a are initialized with the witnesses of their types. ShortAll's witness passes a T to a member of ShortAll,
+// which takes it by reference in Rust even when T is bool, as for a.
+method GenericWitnesses() returns (s: ShortSub<int>, a: ShortAll<bool>) {
+  s, a := [1], [true];
+}
+
 method Main() {
   TestResourceCleanup(true, false, 1);
   TestResourceCleanup(false, true, 1);
@@ -224,5 +236,7 @@ method Main() {
   expect x == 3;
   x := InitiateInt(false, false);
   expect x == 1;
+  var s, a := GenericWitnesses();
+  expect s == [1] && a == [true];
   print "Everything ok";
 }
