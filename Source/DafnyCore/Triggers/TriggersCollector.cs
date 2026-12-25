@@ -99,8 +99,7 @@ internal class TriggersCollector {
         expr is DisplayExpression ||
         expr is MapDisplayExpr ||
         expr is DatatypeValue ||
-        // !=# is translated to a negation, which Boogie doesn't allow in a trigger
-        expr is TernaryExpr { Op: TernaryExpr.Opcode.PrefixEqOp } ||
+        expr is TernaryExpr ||
         TranslateToFunctionCall(expr)) {
       return true;
     } else if (expr is BinaryExpr) {
@@ -340,6 +339,11 @@ internal class TriggersCollector {
             };
           }
         }
+      } else if (expr is TernaryExpr { Op: TernaryExpr.Opcode.PrefixNeqOp } ternary) {
+        expr = new TernaryExpr(ternary.Origin, TernaryExpr.Opcode.PrefixEqOp, ternary.E0, ternary.E1, ternary.E2) {
+          Type = ternary.Type
+        };
+        isKiller = true; // [a !=#[k] b] translates as [!(a ==#[k] b)], which is a trigger killer
       }
     } while (ret != expr);
 
