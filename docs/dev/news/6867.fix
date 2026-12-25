@@ -1,0 +1,1 @@
+The verifier now substitutes in the reads clause of a lambda expression also when nothing else in the lambda expression changes.
