@@ -32,27 +32,22 @@ public class LiteralExpr : Expression, ICloneable<LiteralExpr> {
 
   [System.Diagnostics.Contracts.Pure]
   public static bool IsTrue(Expression e) {
-    Contract.Requires(e != null);
     return Expression.IsBoolLiteral(e, out var value) && value;
   }
 
   public static bool IsFalse(Expression e) {
-    Contract.Requires(e != null);
     return Expression.IsBoolLiteral(e, out var value) && !value;
   }
 
   public static bool IsEmptySet(Expression e) {
-    Contract.Requires(e != null);
     return StripParens(e) is SetDisplayExpr display && display.Elements.Count == 0;
   }
 
   public static bool IsEmptyMultiset(Expression e) {
-    Contract.Requires(e != null);
     return StripParens(e) is MultiSetDisplayExpr display && display.Elements.Count == 0;
   }
 
   public static bool IsEmptySequence(Expression e) {
-    Contract.Requires(e != null);
     return StripParens(e) is SeqDisplayExpr display && display.Elements.Count == 0;
   }
 
