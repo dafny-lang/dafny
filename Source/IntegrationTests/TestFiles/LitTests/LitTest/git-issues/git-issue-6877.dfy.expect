@@ -1,0 +1,11 @@
+git-issue-6877.dfy(14,23): Error: cannot prove termination; try supplying a decreases clause
+git-issue-6877.dfy(18,12): Error: possible division by zero
+git-issue-6877.dfy(22,12): Error: function precondition could not be proved
+git-issue-6877.dfy(6,13): Related location: this proposition could not be proved
+git-issue-6877.dfy(26,6): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing function specification for resolution
+git-issue-6877.dfy(30,8): Error: possible division by zero
+git-issue-6877.dfy(34,15): Error: possible division by zero
+git-issue-6877.dfy(39,6): Error: possible division by zero
+git-issue-6877.dfy(45,11): Error: possible division by zero
+
+Dafny program verifier finished with 4 verified, 8 errors
