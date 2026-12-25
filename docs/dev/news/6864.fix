@@ -1,0 +1,1 @@
+After an opaque block that comes before `new;` in a constructor, the verifier no longer assumes that the fields assigned in the block keep their old values.
