@@ -1,13 +1,7 @@
-defaultTimeLimit.dfy(5,7): Error: Verification of 'Foo' timed out after <redacted> seconds. (the limit can be increased using --verification-time-limit)
- Rerunning with {:isolate_assertions} pinpointed 1 assertion that timed out. Consider adding {:isolate} to this assertion to help improve and debug performance.
+defaultTimeLimit.dfy(5,7): Error: Verification of 'Foo' timed out after <redacted> seconds. (the limit can be increased using --verification-time-limit; consider adding {:isolate_assertions} to 'Foo' to verify its assertions individually)
   |
 5 | method Foo() {
   |        ^^^
-
-defaultTimeLimit.dfy(7,19): Related location: this assertion timed out; consider adding {:isolate}
-  |
-7 |   assert Ack(4, 2) == 1;
-  |                    ^^
 
 
 Dafny program verifier finished with 1 verified, 0 errors, 1 time out
