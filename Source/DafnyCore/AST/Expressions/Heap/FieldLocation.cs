@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System.Diagnostics.Contracts;
+﻿using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 

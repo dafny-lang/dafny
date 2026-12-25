@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -46,8 +44,6 @@ public abstract class SuffixExpr : ConcreteSyntaxExpression {
   [SyntaxConstructor]
   protected SuffixExpr(IOrigin origin, Expression lhs)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(lhs != null);
     Lhs = lhs;
   }
 

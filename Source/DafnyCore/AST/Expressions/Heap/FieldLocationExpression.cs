@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using JetBrains.Annotations;
 
 namespace Microsoft.Dafny;
@@ -14,7 +13,7 @@ public class FieldLocationExpression : SuffixExpr, ICloneable<FieldLocationExpre
   public Name Name { get; }
 
   [FilledInDuringResolution]
-  public Field ResolvedField { get; set; }
+  public Field? ResolvedField { get; set; }
 
   public Token Backtick { get; }
 

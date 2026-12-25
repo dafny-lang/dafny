@@ -365,8 +365,8 @@ namespace Microsoft.Dafny {
               GetLiteralExpression(datatypeValue.Arguments.First(), type)!);
           case "/":
             return new BinaryExpr(Token.NoToken, BinaryExpr.Opcode.Div,
-              GetLiteralExpression(datatypeValue.Arguments[0], type),
-              GetLiteralExpression(datatypeValue.Arguments[1], type));
+              GetLiteralExpression(datatypeValue.Arguments[0], type)!,
+              GetLiteralExpression(datatypeValue.Arguments[1], type)!);
         }
       }
 

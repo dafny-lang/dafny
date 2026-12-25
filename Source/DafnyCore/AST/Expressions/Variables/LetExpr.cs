@@ -95,7 +95,7 @@ public class LetExpr : Expression, IAttributeBearingDeclaration, IBoundVarsBeari
       foreach (var e in Body.TerminalExpressions) {
         if (Exact) {
           for (var i = 0; i < LHSs.Count; i++) {
-            if (LHSs[i].Var != null && IdentifierExpr.Is(e, LHSs[i].Var)) {
+            if (LHSs[i].Var is { } variable && IdentifierExpr.Is(e, variable)) {
               if (!rhsUsed[i]) {
                 foreach (var ee in RHSs[i].TerminalExpressions) {
                   yield return ee;
