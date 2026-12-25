@@ -286,7 +286,7 @@ lemma {:resource_limit 10000000} {:isolate_assertions} Isolated() {
 }".TrimStart();
       var documentItem = CreateTestDocument(source, "OutOfResourceSuggestsIsolateAssertions.dfy");
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
-      var diagnostics = await GetLastDiagnostics(documentItem);
+      var diagnostics = (await GetLastDiagnostics(documentItem)).OrderBy(d => d.Range.Start).ToArray();
       Assert.Equal(2, diagnostics.Length);
       Assert.Equal(
         "Verification out of resource (L); consider adding @IsolateAssertions to 'L' to verify its assertions individually",
