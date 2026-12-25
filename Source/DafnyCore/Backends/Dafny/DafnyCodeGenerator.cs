@@ -442,6 +442,12 @@ namespace Microsoft.Dafny.Compilers {
     }
 
     private DAST.Type GenType(Type typ) {
+      if (witnessTypeArguments is { } typeArguments) {
+        witnessTypeArguments = null;
+        var instantiatedType = GenType(typ.Subst(typeArguments));
+        witnessTypeArguments = typeArguments;
+        return instantiatedType;
+      }
       // TODO(shadaj): this is leaking Rust types into the AST, but we do need native types
       var xType = DatatypeWrapperEraser.SimplifyTypeAndTrimSubsetTypes(Options, typ);
 
@@ -853,6 +859,10 @@ namespace Microsoft.Dafny.Compilers {
     // And its statements here
     _IOption<List<DAST.Statement>> bufferedInitializationStmts = null;
 
+    // GenType substitutes these while a witness is compiled for an instance of its type: a copy of the witness with them
+    // substituted (Substituter) would lose what compiling it needs, such as which bound variables are ghost.
+    private Dictionary<TypeParameter, Type> witnessTypeArguments;
+
     protected override string TypeInitializationValue(Type type, ConcreteSyntaxTree wr, IOrigin tok,
         bool usePlaceboValue, bool constructTypeParameterDefaultsFromTypeDescriptors) {
       if (bufferedInitializationValue != null) {
@@ -865,17 +875,21 @@ namespace Microsoft.Dafny.Compilers {
         } else {
           if (type is UserDefinedType { ResolvedClass: NewtypeDecl { WitnessKind: SubsetTypeDecl.WKind.Compiled } newType }) {
             var bufStmt = new StatementBuffer();
+            witnessTypeArguments = TypeParameter.SubstitutionMap(newType.TypeArgs, type.TypeArgs);
             bufferedInitializationValue = Option<DAST._IExpression>.create_Some(
               DAST.Expression.create_Convert(
               ConvertExpression(newType.Witness, new BuilderSyntaxTree<StatementContainer>(bufStmt, this)),
                   GenType(newType.BaseType),
               GenType(UserDefinedType.FromTopLevelDecl(newType.Witness.Origin, newType))
               ));
+            witnessTypeArguments = null;
             bufferedInitializationStmts = Option<List<DAST.Statement>>.create_Some(bufStmt.PopAll());
           } else if (type.AsSubsetType != null && type.AsSubsetType.WitnessKind == SubsetTypeDecl.WKind.Compiled) {
             var bufStmt = new StatementBuffer();
+            witnessTypeArguments = TypeParameter.SubstitutionMap(type.AsSubsetType.TypeArgs, type.TypeArgs);
             bufferedInitializationValue = Option<DAST._IExpression>.create_Some(
               ConvertExpression(type.AsSubsetType.Witness, new BuilderSyntaxTree<StatementContainer>(bufStmt, this)));
+            witnessTypeArguments = null;
             bufferedInitializationStmts = Option<List<DAST.Statement>>.create_Some(bufStmt.PopAll());
           } else {
             bufferedInitializationValue = Option<DAST._IExpression>.create_Some(
@@ -1124,12 +1138,15 @@ namespace Microsoft.Dafny.Compilers {
     }
 
     private Sequence<DAST.Formal> GetParameters(MethodOrFunction method, out Sequence<DAST.Formal> inheritedParameters, out MemberDecl inheritedMethod) {
+      var typeArguments = witnessTypeArguments; // a witness can call its type's members, whose signatures stay generic
+      witnessTypeArguments = null;
       var parameters = GenFormals(method.Ins);
       inheritedMethod = GetTopMostOverriddenMemberDeclIfDifferent(method);
       var oldThisContext = thisContext;
       thisContext = null;
       inheritedParameters = inheritedMethod is MethodOrFunction m ? GenFormals(m.Ins) : parameters;
       thisContext = oldThisContext;
+      witnessTypeArguments = typeArguments;
       return parameters;
     }
 
