@@ -2873,7 +2873,7 @@ namespace Microsoft.Dafny {
     private string GetClassTyCon(TopLevelDecl dl) {
       Contract.Requires(dl != null);
       if (dl is InternalTypeSynonymDecl isyn) {
-        dl = ((UserDefinedType)isyn.Rhs).ResolvedClass;
+        dl = isyn.UnderlyingDecl;
       }
       string name;
       if (classConstants.TryGetValue(dl, out name)) {
@@ -3007,7 +3007,8 @@ namespace Microsoft.Dafny {
         // the type constructor for "Tuple2" is in DafnyPrelude.bpl
         func = this.Predef.Tuple2TypeConstructor;
       } else {
-        var inner_name = GetClass(td).TypedIdent.Name;
+        // GetClass adds the "?" of a nullable type to the name of its declaration, not of its synonym.
+        var inner_name = GetClass(td is InternalTypeSynonymDecl synonym ? synonym.UnderlyingDecl : td).TypedIdent.Name;
         string name = "T" + inner_name;
 
         Bpl.Variable tyVarOut = BplFormalVar(null, Predef.Ty, false);
