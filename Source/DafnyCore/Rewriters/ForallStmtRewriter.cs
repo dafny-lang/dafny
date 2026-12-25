@@ -18,6 +18,12 @@ public class ForallStmtRewriter : IRewriter {
     foreach (var decl in ModuleDefinition.AllCallablesIncludingPrefixDeclarations(m.TopLevelDecls)) {
       forallVisitor.Visit(decl, true);
     }
+    // The body of an iterator belongs to none of its members.
+    foreach (var decl in m.TopLevelDecls) {
+      if (decl is IteratorDecl { Body: { } body }) {
+        forallVisitor.Visit(body, true);
+      }
+    }
   }
 
   internal class ForAllStmtVisitor : TopDownVisitor<bool> {

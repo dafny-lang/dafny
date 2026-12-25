@@ -1,0 +1,1 @@
+Verifying an iterator no longer crashes on a `forall` statement with `ensures` clauses in its body, and knows the values that a `forall` statement in its body assigns
