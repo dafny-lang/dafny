@@ -594,7 +594,7 @@ public class Compilation : IDisposable {
   }
 
   private static string IsolationHint(string name, int assertionCount) =>
-    assertionCount > 1 ? $"; consider adding {{:isolate_assertions}} to '{name}' to verify its assertions individually" : "";
+    assertionCount > 1 ? $"; consider adding @IsolateAssertions to '{name}' to verify its assertions individually" : "";
 
   private static ErrorInformation? ReportOutcome(DafnyOptions options,
       VcOutcome vcOutcome, string name,

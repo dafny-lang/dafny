@@ -289,7 +289,7 @@ lemma {:resource_limit 10000000} {:isolate_assertions} Isolated() {
       var diagnostics = await GetLastDiagnostics(documentItem);
       Assert.Equal(2, diagnostics.Length);
       Assert.Equal(
-        "Verification out of resource (L); consider adding {:isolate_assertions} to 'L' to verify its assertions individually",
+        "Verification out of resource (L); consider adding @IsolateAssertions to 'L' to verify its assertions individually",
         diagnostics[0].Message.String);
       Assert.Equal("Verification out of resource (Isolated)", diagnostics[1].Message.String);
     }
