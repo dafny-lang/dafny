@@ -31,10 +31,11 @@ namespace DafnyTestGeneration {
     private readonly Dictionary<string, (IVariable variable, Expression expr)> conditionForType = new();
     // the scopes that the tests see, which find-dead-code widens to the default export scopes of all top-level modules
     private readonly List<VisibilityScope> scopes;
-    public bool SetNonZeroExitCode = false;
+    private readonly Modifications modifications;
 
-    public DafnyInfo(Program program) {
+    public DafnyInfo(Program program, Modifications modifications) {
       Options = program.Options;
+      this.modifications = modifications;
       subsetToSuperset["_System.string"] = new(
         [],
         new SeqType(new CharType()));
@@ -68,6 +69,11 @@ namespace DafnyTestGeneration {
       visitor.Visit(program);
     }
 
+    private void ReportFailedLookup(string what) {
+      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify {what}");
+      modifications.Failed = true;
+    }
+
     public IList<Type> GetReturnTypes(string callable) {
       if (methods.ContainsKey(callable)) {
         return methods[callable].Outs.Select(arg =>
@@ -78,9 +84,7 @@ namespace DafnyTestGeneration {
           { Utils.UseFullName(functions[callable].ResultType) };
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return new List<Type>();
     }
 
@@ -92,9 +96,7 @@ namespace DafnyTestGeneration {
         return functions[callable].TypeArgs;
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return [];
     }
 
@@ -108,9 +110,7 @@ namespace DafnyTestGeneration {
         result.AddRange(functions[callable].TypeArgs);
         clazz = functions[callable].EnclosingClass;
       } else {
-        Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"callable {callable}");
         return result;
       }
       result.AddRange(clazz.TypeArgs);
@@ -127,9 +127,7 @@ namespace DafnyTestGeneration {
           Utils.UseFullName(arg.Type)).ToList(); ;
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return new List<Type>();
     }
 
@@ -141,9 +139,7 @@ namespace DafnyTestGeneration {
         return functions[callable].IsStatic;
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return true;
     }
 
@@ -249,9 +245,7 @@ namespace DafnyTestGeneration {
           .OfType<Expression>();
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callableName}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callableName}");
       return new List<Expression>();
     }
 
@@ -274,9 +268,7 @@ namespace DafnyTestGeneration {
           .OfType<Expression>();
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callableName}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callableName}");
       return new List<Expression>();
     }
 
@@ -293,10 +285,7 @@ namespace DafnyTestGeneration {
 
     public List<(string name, Type type, bool mutable, string? defValue)> GetNonGhostFields(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return [];
       }
 
@@ -325,10 +314,7 @@ namespace DafnyTestGeneration {
 
     public bool IsTrait(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return false;
       }
       return classes[type.Name] is TraitDecl;
@@ -343,10 +329,7 @@ namespace DafnyTestGeneration {
 
     public bool IsExtern(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return false;
       }
       return classes[type.Name].IsExtern(Options, out _, out _);
@@ -354,10 +337,7 @@ namespace DafnyTestGeneration {
 
     public Constructor? GetConstructor(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return null;
       }
       return classes[type.Name].Members.OfType<Constructor>()
