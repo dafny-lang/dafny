@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -11,21 +10,21 @@ namespace Microsoft.Dafny;
 /// </summary>
 public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuchThatStmt>, ICanResolveNewAndOld {
   public Expression Expr;
-  public AttributedToken AssumeToken;
+  public AttributedToken? AssumeToken;
 
   public override IEnumerable<INode> PreResolveChildren =>
     Lhss.Concat<Node>(new List<Node>() { Expr });
 
-  [FilledInDuringResolution] public List<BoundedPool> Bounds;  // null for an assume statement; an entry is null for a variable that nothing bounds
+  [FilledInDuringResolution] public List<BoundedPool?>? Bounds;  // null for an assume statement; an entry is null for a variable that nothing bounds
   // invariant Bounds == null || Bounds.Count == Lhss.Count;
-  [FilledInDuringResolution] public List<IVariable> MissingBounds;  // remains "null" if bounds can be found
+  [FilledInDuringResolution] public List<IVariable>? MissingBounds;  // remains "null" if bounds can be found
   // invariant Bounds == null || MissingBounds == null;
   /// <summary>
   /// Attributes and the triggers that the trigger generator selected, with their arguments in resolved form.
   /// A refining module copies Attributes and resolves them again, which it could not do with these.
   /// Null where the trigger generator did not visit the statement; the verifier then reads Attributes.
   /// </summary>
-  [FilledInDuringResolution] public Attributes TriggerAttributes;
+  [FilledInDuringResolution] public Attributes? TriggerAttributes;
   public class WiggleWaggleBound : BoundedPool {
     public override PoolVirtues Virtues => PoolVirtues.Enumerable | PoolVirtues.IndependentOfAlloc | PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc;
     public override int Preference() => 1;
@@ -59,12 +58,10 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
   /// "assumeToken" is allowed to be "null", in which case the verifier will check that a RHS value exists.
   /// If "assumeToken" is non-null, then it should denote the "assume" keyword used in the statement.
   /// </summary>
-  public AssignSuchThatStmt(IOrigin origin, List<Expression> lhss, Expression expr, AttributedToken assumeToken, Attributes attributes)
+  public AssignSuchThatStmt(IOrigin origin, List<Expression> lhss, Expression expr, AttributedToken? assumeToken, Attributes? attributes)
     : base(origin, lhss, attributes) {
-    Contract.Requires(origin != null);
     Contract.Requires(Cce.NonNullElements(lhss));
     Contract.Requires(lhss.Count != 0);
-    Contract.Requires(expr != null);
     Expr = expr;
     if (assumeToken != null) {
       AssumeToken = assumeToken;
@@ -78,9 +75,6 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
   }
 
   public override void GenResolve(INewOrOldResolver resolver, ResolutionContext resolutionContext) {
-    Contract.Requires(this != null);
-    Contract.Requires(resolutionContext != null);
-
     if (!resolutionContext.IsGhost && resolver.Options.ForbidNondeterminism) {
       resolver.Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_assign_such_that_forbidden, Origin,
         "assign-such-that statement forbidden by the --enforce-determinism option");
@@ -121,7 +115,7 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
 
   public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
     ICodeContext codeContext,
-    string proofContext, bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
+    string? proofContext, bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
     IsGhost = mustBeErasable || AssumeToken != null || Lhss.Any(SingleAssignStmt.LhsIsToGhost);
     if (mustBeErasable && !codeContext.IsGhost) {
       foreach (var lhs in Lhss) {

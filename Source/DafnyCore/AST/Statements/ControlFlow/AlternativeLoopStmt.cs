@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.Linq;
 
 namespace Microsoft.Dafny;
@@ -8,10 +6,6 @@ namespace Microsoft.Dafny;
 public class AlternativeLoopStmt : LoopStmt, ICloneable<AlternativeLoopStmt>, ICanFormat {
   public bool UsesOptionalBraces;
   public List<GuardedAlternative> Alternatives;
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(Alternatives != null);
-  }
 
   public new AlternativeLoopStmt Clone(Cloner cloner) {
     return new AlternativeLoopStmt(cloner, this);
@@ -26,16 +20,13 @@ public class AlternativeLoopStmt : LoopStmt, ICloneable<AlternativeLoopStmt>, IC
     List<AttributedExpression> invariants, Specification<Expression> decreases, Specification<FrameExpression> mod,
     List<GuardedAlternative> alternatives, bool usesOptionalBraces)
     : base(origin, invariants, decreases, mod) {
-    Contract.Requires(alternatives != null);
     this.Alternatives = alternatives;
     this.UsesOptionalBraces = usesOptionalBraces;
   }
   public AlternativeLoopStmt(IOrigin origin,
     List<AttributedExpression> invariants, Specification<Expression> decreases, Specification<FrameExpression> mod,
-    List<GuardedAlternative> alternatives, bool usesOptionalBraces, List<Label> labels, Attributes attributes)
+    List<GuardedAlternative> alternatives, bool usesOptionalBraces, List<Label> labels, Attributes? attributes)
     : base(origin, invariants, decreases, mod, labels, attributes) {
-    Contract.Requires(origin != null);
-    Contract.Requires(alternatives != null);
     this.Alternatives = alternatives;
     this.UsesOptionalBraces = usesOptionalBraces;
   }
@@ -76,7 +67,7 @@ public class AlternativeLoopStmt : LoopStmt, ICloneable<AlternativeLoopStmt>, IC
         formatter.SetAttributedExpressionIndentation(ens, indentBefore + formatter.SpaceTab);
       }
 
-      foreach (var dec in Decreases.Expressions) {
+      foreach (var dec in Decreases.Expressions!) {
         formatter.SetDecreasesExpressionIndentation(dec, indentBefore + formatter.SpaceTab);
       }
 
@@ -88,7 +79,7 @@ public class AlternativeLoopStmt : LoopStmt, ICloneable<AlternativeLoopStmt>, IC
   }
 
   public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
-    ICodeContext codeContext, string proofContext,
+    ICodeContext codeContext, string? proofContext,
     bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
 
     var s = this;
@@ -100,7 +91,7 @@ public class AlternativeLoopStmt : LoopStmt, ICloneable<AlternativeLoopStmt>, IC
     if (!mustBeErasable && s.IsGhost) {
       reporter.Info(MessageSource.Resolver, s.Origin, "ghost while");
     }
-    if (s.IsGhost && s.Decreases.Expressions.Exists(e => e is WildcardExpr)) {
+    if (s.IsGhost && s.Decreases.Expressions!.Exists(e => e is WildcardExpr)) {
       reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_decreases_forbidden_on_ghost_loops, s, "'decreases *' is not allowed on ghost loops");
     }
     if (s.IsGhost && s.Mod.Expressions != null) {
@@ -110,7 +101,7 @@ public class AlternativeLoopStmt : LoopStmt, ICloneable<AlternativeLoopStmt>, IC
     s.Alternatives.ForEach(alt => alt.Body.ForEach(ss =>
       ss.ResolveGhostness(resolver, reporter, s.IsGhost, codeContext,
       proofContext, allowAssumptionVariables, inConstructorInitializationPhase)));
-    s.IsGhost = s.IsGhost || (!s.Decreases.Expressions.Exists(e => e is WildcardExpr) && s.Alternatives.All(alt => alt.Body.All(ss => ss.IsGhost)));
+    s.IsGhost = s.IsGhost || (!s.Decreases.Expressions!.Exists(e => e is WildcardExpr) && s.Alternatives.All(alt => alt.Body.All(ss => ss.IsGhost)));
     if (!s.IsGhost) {
       // If there were features in the guards that are treated differently in ghost and non-ghost
       // contexts, make sure they get treated for non-ghost use.

@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
@@ -13,8 +12,6 @@ public abstract class LoopStmt : LabeledStatement, IHasNavigationToken {
   [ContractInvariantMethod]
   void ObjectInvariant() {
     Contract.Invariant(Cce.NonNullElements(Invariants));
-    Contract.Invariant(Decreases != null);
-    Contract.Invariant(Mod != null);
   }
 
   protected LoopStmt(Cloner cloner, LoopStmt original) : base(cloner, original) {
@@ -29,10 +26,7 @@ public abstract class LoopStmt : LabeledStatement, IHasNavigationToken {
 
   protected LoopStmt(IOrigin origin, List<AttributedExpression> invariants, Specification<Expression> decreases, Specification<FrameExpression> mod)
     : base(origin, [], null) {
-    Contract.Requires(origin != null);
     Contract.Requires(Cce.NonNullElements(invariants));
-    Contract.Requires(decreases != null);
-    Contract.Requires(mod != null);
 
     this.Invariants = invariants;
     this.Decreases = decreases;
@@ -41,12 +35,9 @@ public abstract class LoopStmt : LabeledStatement, IHasNavigationToken {
 
   [SyntaxConstructor]
   protected LoopStmt(IOrigin origin, List<AttributedExpression> invariants, Specification<Expression> decreases,
-    Specification<FrameExpression> mod, List<Label> labels, Attributes attributes)
+    Specification<FrameExpression> mod, List<Label> labels, Attributes? attributes)
     : base(origin, labels, attributes) {
-    Contract.Requires(origin != null);
     Contract.Requires(Cce.NonNullElements(invariants));
-    Contract.Requires(decreases != null);
-    Contract.Requires(mod != null);
 
     this.Invariants = invariants;
     this.Decreases = decreases;
