@@ -1,0 +1,4 @@
+git-issue-6863.dfy(13,2): Error: modified object in opaque block could not be proved to be in the current modifies clause
+git-issue-6863.dfy(34,2): Error: modified object in opaque block could not be proved to be in the current modifies clause
+
+Dafny program verifier finished with 8 verified, 2 errors

@@ -12,6 +12,17 @@ public static class OpaqueBlockVerifier {
     Variables locals, BoogieGenerator.ExpressionTranslator etran, IMethodCodeContext codeContext) {
 
     generator.CheckFrameWellFormed(generator.StatementWFOptions(etran), block.Modifies.Expressions, locals, builder, etran);
+    if (block.Modifies.Expressions.Any()) {
+      // The body can change what the modifies clause denotes, so check the clause before the body
+      generator.CheckFrameSubset(
+        block.Origin, block.Modifies.Expressions,
+        null, null, etran, etran.ModifiesFrame(block.Origin), builder, new ModifyFrameSubset(
+          "opaque block",
+          block.Modifies.Expressions,
+          codeContext.Modifies.Expressions
+        ), null);
+    }
+
     var blockBuilder = new BoogieStmtListBuilder(generator, builder.Options, builder.Context);
 
     var bodyTranslator = GetBodyTranslator(generator, block, locals, etran, blockBuilder);
@@ -46,17 +57,6 @@ public static class OpaqueBlockVerifier {
 
     BoogieGenerator.ExpressionTranslator beforeBlockExpressionTranslator;
     if (block.Modifies.Expressions.Any()) {
-      var context = new OpaqueBlockContext(codeContext, block);
-      if (context is IMethodCodeContext methodCodeContext) {
-        generator.CheckFrameSubset(
-          block.Origin, block.Modifies.Expressions,
-          null, null, etran, etran.ModifiesFrame(block.Origin), blockBuilder, new ModifyFrameSubset(
-            "opaque block",
-            block.Modifies.Expressions,
-            methodCodeContext.Modifies.Expressions
-          ), null);
-      }
-
       var uniqueId = generator.CurrentIdGenerator.FreshId("$Heap_before_opaque");
       var heapAtVariable = locals.GetOrAdd(new Boogie.LocalVariable(block.Origin,
         new TypedIdent(block.Origin, uniqueId, generator.Predef.HeapType)));
@@ -99,20 +99,5 @@ public static class OpaqueBlockVerifier {
 
     public override string ShortDescription => "opaque block ensure clause";
     public override bool IsImplicit => false;
-  }
-
-  class OpaqueBlockContext : CallableWrapper, IMethodCodeContext {
-    private readonly IMethodCodeContext callable;
-    private readonly OpaqueBlock opaqueBlock;
-
-    public OpaqueBlockContext(IMethodCodeContext callable, OpaqueBlock opaqueBlock)
-      : base(callable, callable.IsGhost) {
-      this.callable = callable;
-      this.opaqueBlock = opaqueBlock;
-    }
-
-    public List<Formal> Outs => callable.Outs;
-
-    public Specification<FrameExpression> Modifies => opaqueBlock.Modifies;
   }
 }
