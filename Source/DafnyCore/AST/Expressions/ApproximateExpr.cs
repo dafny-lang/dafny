@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -14,8 +12,6 @@ public class ApproximateExpr : ConcreteSyntaxExpression, ICloneable<ApproximateE
 
   [SyntaxConstructor]
   public ApproximateExpr(IOrigin origin, Expression expr) : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(expr != null);
     Expr = expr;
   }
 

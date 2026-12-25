@@ -1,0 +1,1 @@
+Rust backend: an out-parameter, or a variable or `const` without an initializer, of a generic newtype or subset type with a `witness`, such as `Short<int>` for `newtype Short<T> = s: seq<T> | |s| <= 5 witness []`, no longer fails to compile with errors such as ``cannot find type `T` in this scope``

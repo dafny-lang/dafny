@@ -105,7 +105,7 @@ namespace DafnyTestGeneration {
         cache.Failed = true;
         return new List<ProgramModification>();
       }
-      dafnyInfo = new DafnyInfo(program);
+      dafnyInfo = new DafnyInfo(program, cache);
       // Create modifications of the program with assertions for each block\path
       ProgramModifier programModifier =
         options.TestGenOptions.Mode == TestGenerationOptions.Modes.Path
@@ -244,7 +244,7 @@ namespace DafnyTestGeneration {
       }
       await foreach (var method in GetTestMethodsForProgram(program, cache)) {
         if (methodsGenerated == 0) {
-          dafnyInfo = new DafnyInfo(program);
+          dafnyInfo = method.DafnyInfo;
           foreach (var module in dafnyInfo.ToImport) {
             yield return $"import {module}";
           }

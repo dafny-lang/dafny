@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,11 +15,14 @@ public abstract class ConcreteSyntaxExpression : Expression {
     }
   }
 
+  // Left oblivious because most of its many readers run after resolution has set it.
+#nullable disable
   /// <summary>
   /// // after resolution, manipulation of "this" should proceed as with manipulating "this.ResolvedExpression"
   /// </summary>
   [FilledInDuringResolution]
   public Expression ResolvedExpression { get; set; }
+#nullable restore
 
   [SyntaxConstructor]
   protected ConcreteSyntaxExpression(IOrigin origin)

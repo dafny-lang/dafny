@@ -3862,7 +3862,7 @@ namespace Microsoft.Dafny {
             var target = LoopStack[LoopStack.Count - s.BreakAndContinueCount];
             if (!target.Labels.Any()) {
               // make sure there is a label, because the compiler and translator will want to see a unique ID
-              target.Labels = [new Label(target.Origin, null)];
+              target.Labels = [new Label(target.Origin)];
             }
             s.TargetStmt = target;
           }

@@ -1,8 +1,5 @@
-using System.Diagnostics.Contracts;
-
 namespace Microsoft.Dafny;
 
-[ContractClass(typeof(IVariableContracts))]
 public interface IVariable : ISymbol {
   string Name {
     get;

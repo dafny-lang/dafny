@@ -202,12 +202,9 @@ public class RemoveShortCircuitingRewriter : Cloner {
   }
 
   private Statement CloneAssignOrReturnStmt(AssignOrReturnStmt assignOrReturnStmt) {
-    ExprRhs? rhs = null;
-    if (assignOrReturnStmt.Rhs != null) {
-      var expr = RemoveShortCircuit(assignOrReturnStmt.Rhs.Expr, true, out var stmts);
-      newStmtStack.Last().AddRange(stmts);
-      rhs = new ExprRhs(expr, assignOrReturnStmt.Rhs.Attributes);
-    }
+    var expr = RemoveShortCircuit(assignOrReturnStmt.Rhs.Expr, true, out var stmts);
+    newStmtStack.Last().AddRange(stmts);
+    var rhs = new ExprRhs(expr, assignOrReturnStmt.Rhs.Attributes);
     return new AssignOrReturnStmt(assignOrReturnStmt.Origin, CloneExpressionList(assignOrReturnStmt.Lhss), rhs,
       assignOrReturnStmt.KeywordToken, CloneRhss(assignOrReturnStmt.Rhss, true));
   }

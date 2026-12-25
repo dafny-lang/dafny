@@ -41,6 +41,7 @@ public class InternalTypeSynonymDecl : TypeSynonymDeclBase {
   }
 
   public override Type Rhs { get; }
+  public TopLevelDecl UnderlyingDecl => ((UserDefinedType)Rhs).ResolvedClass;
 
   public override SymbolKind? Kind => SymbolKind.Class;
   public override string GetDescription(DafnyOptions options) {

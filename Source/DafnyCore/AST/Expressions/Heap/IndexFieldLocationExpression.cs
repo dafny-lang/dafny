@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
@@ -30,7 +29,6 @@ public class IndexFieldLocationExpression : SuffixExpr, ICloneable<IndexFieldLoc
   }
 
   public IndexFieldLocationExpression(Cloner cloner, IndexFieldLocationExpression original) : base(cloner, original) {
-    Contract.Requires(original != null);
     Contract.Ensures(type == null);
     this.Indices = original.Indices.Select(cloner.CloneExpr).ToList();
     this.OpenParen = original.OpenParen;

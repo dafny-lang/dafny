@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -24,20 +22,9 @@ public class ITEExpr : Expression, ICanFormat, ICloneable<ITEExpr> {
   };
   public ITECompilation HowToCompile = ITECompilation.CompileBothBranches; // updated by CheckIsCompilable during resolution
 
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(Test != null);
-    Contract.Invariant(Thn != null);
-    Contract.Invariant(Els != null);
-  }
-
   [SyntaxConstructor]
   public ITEExpr(IOrigin origin, bool isBindingGuard, Expression test, Expression thn, Expression els)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(test != null);
-    Contract.Requires(thn != null);
-    Contract.Requires(els != null);
     this.IsBindingGuard = isBindingGuard;
     this.Test = test;
     this.Thn = thn;
@@ -66,7 +53,7 @@ public class ITEExpr : Expression, ICanFormat, ICloneable<ITEExpr> {
   public bool SetIndent(int indentBefore, TokenNewIndentCollector formatter) {
     var lineThen = 0;
     var colThen = 0;
-    Token thenToken = null;
+    Token? thenToken = null;
     foreach (var token in OwnedTokens) {
       switch (token.val) {
         case "if": {

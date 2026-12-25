@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -244,8 +243,6 @@ public class BinaryExpr : Expression, ICloneable<BinaryExpr>, ICanFormat {
   }
 
   public static string OpcodeString(Opcode op) {
-    Contract.Ensures(Contract.Result<string>() != null);
-
     switch (op) {
       case Opcode.Iff:
         return "<==>";
@@ -306,12 +303,6 @@ public class BinaryExpr : Expression, ICloneable<BinaryExpr>, ICanFormat {
   public AccumulationOperand AccumulatesForTailRecursion = AccumulationOperand.None; // set by Resolver
   [FilledInDuringResolution] public bool InCompiledContext;
 
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(E0 != null);
-    Contract.Invariant(E1 != null);
-  }
-
   public BinaryExpr Clone(Cloner cloner) {
     return new BinaryExpr(cloner, this);
   }
@@ -329,9 +320,6 @@ public class BinaryExpr : Expression, ICloneable<BinaryExpr>, ICanFormat {
   [SyntaxConstructor]
   public BinaryExpr(IOrigin origin, Opcode op, Expression e0, Expression e1)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(e0 != null);
-    Contract.Requires(e1 != null);
     this.Op = op;
     this.E0 = e0;
     this.E1 = e1;
