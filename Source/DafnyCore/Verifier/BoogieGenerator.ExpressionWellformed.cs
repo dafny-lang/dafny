@@ -487,7 +487,9 @@ namespace Microsoft.Dafny {
               }
             }
 
-            checkResultType = !e.SelectOne;
+            // A multiplicity can be any natural number, but if the type of the multiset is a newtype, then the type of the
+            // multiplicity can be any integer newtype
+            checkResultType = !e.SelectOne || (eSeqType is MultiSetType && e.Type.AsNewtype != null);
             break;
           }
         case MultiSelectExpr selectExpr: {
