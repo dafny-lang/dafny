@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
@@ -13,7 +12,7 @@ public static class OpaqueBlockVerifier {
     Variables locals, BoogieGenerator.ExpressionTranslator etran, IMethodCodeContext codeContext) {
 
     generator.CheckFrameWellFormed(generator.StatementWFOptions(etran), block.Modifies.Expressions, locals, builder, etran);
-    if (block.Modifies.Expressions.Any()) {
+    if (block.Modifies.Expressions!.Any()) {
       // Before the body, which can change what the clause denotes or exit the block early
       var desc = new ModifyFrameSubset("opaque block", block.Modifies.Expressions, codeContext.Modifies.Expressions);
       generator.CheckFrameSubset(block.Origin, block.Modifies.Expressions, null, null, etran, etran.ModifiesFrame(block.Origin),
@@ -56,7 +55,7 @@ public static class OpaqueBlockVerifier {
     }
 
     BoogieGenerator.ExpressionTranslator beforeBlockExpressionTranslator;
-    if (block.Modifies.Expressions.Any()) {
+    if (block.Modifies.Expressions!.Any()) {
       var uniqueId = generator.CurrentIdGenerator.FreshId("$Heap_before_opaque");
       var heapAtVariable = locals.GetOrAdd(new Boogie.LocalVariable(block.Origin,
         new TypedIdent(block.Origin, uniqueId, generator.Predef.HeapType)));
@@ -100,7 +99,7 @@ public static class OpaqueBlockVerifier {
   private static BoogieGenerator.ExpressionTranslator GetBodyTranslator(BoogieGenerator generator, OpaqueBlock block, Variables locals,
     BoogieGenerator.ExpressionTranslator etran, BoogieStmtListBuilder blockBuilder) {
     BoogieGenerator.ExpressionTranslator bodyTranslator;
-    if (block.Modifies.Expressions.Any()) {
+    if (block.Modifies.Expressions!.Any()) {
       string modifyFrameName = BoogieGenerator.FrameVariablePrefix + generator.CurrentIdGenerator.FreshId("opaque#");
       generator.DefineFrame(block.Origin, etran.ModifiesFrame(block.Origin), block.Modifies.Expressions, blockBuilder, locals, modifyFrameName);
       bodyTranslator = etran.WithModifiesFrame(modifyFrameName);
