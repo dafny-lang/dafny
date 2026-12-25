@@ -866,7 +866,9 @@ namespace Microsoft.Dafny {
                 var calleeSCCLookup = e.IsByMethodCall ? (ICallable)e.Function.ByMethodDecl : e.Function;
                 Contract.Assert(calleeSCCLookup != null);
                 if (ModuleDefinition.InSameSCC(calleeSCCLookup, codeContext)) {
-                  if (wfOptions.DoOnlyCoarseGrainedTerminationChecks) {
+                  // "wfOptions" doesn't reach the statements in a default-value expression, so also test for a datatype, which has
+                  // no decreases clause.
+                  if (wfOptions.DoOnlyCoarseGrainedTerminationChecks || codeContext is DatatypeDecl) {
                     builder.Add(Assert(GetToken(expr), Bpl.Expr.False, new IsNonRecursive(), builder.Context));
                   } else {
                     if (e.Function == wfOptions.SelfCallsAllowance) {
@@ -1411,12 +1413,12 @@ namespace Microsoft.Dafny {
 
                   // Check frame WF and that it read covers itself
                   var delayer = new ReadsCheckDelayer(comprehensionEtran, wfOptions.SelfCallsAllowance, locals, builder, newBuilder);
-                  delayer.DoWithDelayedReadsChecks(false, wfo => {
+                  delayer.DoWithDelayedReadsChecks(wfOptions.DoOnlyCoarseGrainedTerminationChecks, wfo => {
                     CheckFrameWellFormed(wfo, reads, locals, newBuilder, comprehensionEtran);
                   });
 
                   // continue doing reads checks, but don't delay them
-                  newOptions = new WFOptions(wfOptions.SelfCallsAllowance, true, false);
+                  newOptions = new WFOptions(wfOptions.SelfCallsAllowance, true, false, wfOptions.DoOnlyCoarseGrainedTerminationChecks);
                 }
 
                 // check requires/range
