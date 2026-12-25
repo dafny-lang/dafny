@@ -1,1 +1,1 @@
-Verification timeout and out-of-resource errors now suggest adding `{:isolate_assertions}` when the failing batch contains multiple assertions.
+In `dafny verify` and the IDE, verification timeout and out-of-resource errors now suggest adding `{:isolate_assertions}` when the failing batch has more than one assertion.
