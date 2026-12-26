@@ -1,0 +1,6 @@
+git-issue-6866-frames.dfy(17,55): Error: insufficient reads clause to read field; Consider adding 'reads e' in the enclosing lambda specification for resolution
+git-issue-6866-frames.dfy(29,2): Error: assertion could not be proved
+git-issue-6866-frames.dfy(38,6): Error: modified field could not be proved to be in the current modifies clause
+git-issue-6866-frames.dfy(55,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 4 verified, 4 errors
