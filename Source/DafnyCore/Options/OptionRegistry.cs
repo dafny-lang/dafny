@@ -62,7 +62,12 @@ public class OptionRegistry {
     AllowRepetition(option);
     OptionScopes[option] = scope;
   }
-  public static void RegisterGlobalOption(Option option, GlobalOptionCheck check) {
+
+  // These options' values are never null, as DooFile needs: a list option without values gets an empty list.
+  public static void RegisterGlobalOption(Option<bool> option, GlobalOptionCheck check) => RegisterGlobal(option, check);
+  public static void RegisterGlobalOption(Option<IEnumerable<string>> option, GlobalOptionCheck check) => RegisterGlobal(option, check);
+
+  private static void RegisterGlobal(Option option, GlobalOptionCheck check) {
     AllowRepetition(option);
     OptionScopes[option] = OptionScope.Global;
     GlobalOptionChecks[option] = check;

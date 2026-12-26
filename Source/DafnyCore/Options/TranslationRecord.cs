@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
@@ -43,7 +42,7 @@ public class TranslationRecord {
         continue;
       }
 
-      Dictionary<string, object> values = new();
+      Dictionary<string, object?> values = new();
       foreach (var option in OptionRegistry.TranslationOptions) {
         var optionValue = program.Options.Get((dynamic)option);
         values.Add(option.NameWithoutDashes(), optionValue);
@@ -67,6 +66,9 @@ public class TranslationRecord {
 
   public TranslationRecord() {
     // Only for TOML deserialization!
+    FileFormatVersion = null!;
+    DafnyVersion = null!;
+    OptionsByModule = null!;
   }
 
   public static void ReadValidateAndMerge(Program program, string filePath, IOrigin origin) {
@@ -123,7 +125,7 @@ public class TranslationRecord {
     return true;
   }
 
-  public object Get(ErrorReporter reporter, string moduleName, Option option) {
+  public object? Get(ErrorReporter reporter, string moduleName, Option option) {
     if (OptionsByModule.TryGetValue(moduleName, out var moduleOptions)) {
       if (moduleOptions.TryGetValue(option.NameWithoutDashes(), out var manifestValue)) {
         if (TomlUtil.TryGetValueFromToml(reporter, Token.NoToken, null,
