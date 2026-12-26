@@ -68,7 +68,7 @@ method Vacuity(c: Cell)
   assert false; // error: must not be provable
 }
 
-// ORDINAL is boxed as itself, so set membership here relies on its own inverse axiom.
+// The elements of a set are boxes; relating them to ORDINALs needs the inverse axiom for ORDINAL.
 lemma Subset(s: set<ORDINAL>, t: set<ORDINAL>)
   requires forall o :: o in s ==> o in t
   ensures s <= t
