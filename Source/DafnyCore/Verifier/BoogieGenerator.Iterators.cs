@@ -112,7 +112,8 @@ namespace Microsoft.Dafny {
             if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule)) {
               // this postcondition was inherited into this module, so just ignore it
             } else {
-              ens.Add(Ensures(split.Tok, split.IsOnlyFree, p.E, split.E, null, null, comment));
+              // AddEnsures counts the proof obligation. Otherwise, AddIteratorImpl omits an implementation without other obligations.
+              AddEnsures(ens, Ensures(split.Tok, split.IsOnlyFree, p.E, split.E, null, null, comment));
               comment = null;
             }
           }

@@ -15,7 +15,7 @@
 // RUN: %testDafnyForEachCompiler --refresh-exit-code=0 "%s"
 
 iterator EmptyIterator() yields (r: bool) 
-  ensures false
+  ensures rs == []
 {}
 
 method Main() {
