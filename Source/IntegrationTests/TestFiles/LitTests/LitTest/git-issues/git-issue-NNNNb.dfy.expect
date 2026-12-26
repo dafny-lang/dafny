@@ -1,3 +1,0 @@
-git-issue-NNNNb.dfy(6,65): Error: a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating
-git-issue-NNNNb.dfy(7,61): Error: a call to a possibly non-terminating method is allowed only if the calling method is also declared (with 'decreases *') to be possibly non-terminating
-2 resolution/type errors detected in git-issue-NNNNb.dfy
