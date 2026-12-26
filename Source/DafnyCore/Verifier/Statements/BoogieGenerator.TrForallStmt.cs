@@ -469,7 +469,7 @@ public partial class BoogieGenerator {
     Bpl.Trigger tr = null;
     var argsEtran = etran.WithNoLits();
     foreach (var aa in attributes.AsEnumerable()) {
-      if (aa.Name == "trigger") {
+      if (aa.Name == "trigger" && aa.Args.Count != 0) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in aa.Args) {
           if (arg == lhs) {

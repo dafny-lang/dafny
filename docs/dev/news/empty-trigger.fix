@@ -1,0 +1,1 @@
+No longer crash on an empty `{:trigger}` on some `forall` statements, such as those that assign, on quantifiers outside methods and functions, or with `--manual-triggers`
