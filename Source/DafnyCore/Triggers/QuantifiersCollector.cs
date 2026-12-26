@@ -9,14 +9,19 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 using Action = System.Action;
-using JetBrains.Annotations;
 
 namespace Microsoft.Dafny.Triggers {
   internal class QuantifierCollector : TopDownVisitor<OldExpr/*?*/> {
     readonly ErrorReporter reporter;
     private readonly HashSet<Expression> quantifiers = [];
+    // The trigger generator selects the triggers of a quantifier whose attributes allow splitting part by part, except
+    // for a binding guard of an if statement or expression, an existential made for a :|, and one in a prefix
+    // declaration. A binding guard can occur elsewhere too, as in the precondition that {:autoReq} adds for it, so the
+    // collector decides once it has visited every declaration.
+    private readonly HashSet<Expression> unsplit = [];
+    private readonly List<(ComprehensionExpr Comprehension, bool MaySplit)> comprehensions = [];
+    internal bool InPrefixDeclaration { get; set; }
     internal readonly Dictionary<Expression, HashSet<OldExpr>> exprsInOldContext = new Dictionary<Expression, HashSet<OldExpr>>();
-    internal readonly List<ComprehensionTriggerGenerator> quantifierCollections = [];
 
     private readonly List<Action> ActionsOnSelectedTriggers = new();
 
@@ -31,18 +36,23 @@ namespace Microsoft.Dafny.Triggers {
       }
     }
 
-    public void AddComprehension(ComprehensionExpr comprehensionExpr, [CanBeNull] List<Expression> splitQuantifier) {
+    private void AddComprehension(ComprehensionExpr comprehensionExpr, bool maySplit) {
       quantifiers.Add(comprehensionExpr);
-      if (splitQuantifier != null) {
-        var collection = splitQuantifier.OfType<ComprehensionExpr>();
-        quantifierCollections.Add(new ComprehensionTriggerGenerator(comprehensionExpr, collection, reporter));
-        quantifiers.UnionWith(splitQuantifier);
-      } else {
-        quantifierCollections.Add(new ComprehensionTriggerGenerator(comprehensionExpr, Enumerable.Repeat(comprehensionExpr, 1), reporter));
-      }
+      comprehensions.Add((comprehensionExpr, maySplit));
+    }
+
+    internal List<ComprehensionTriggerGenerator> QuantifierCollections() {
+      return comprehensions.ConvertAll(c => new ComprehensionTriggerGenerator(c.Comprehension,
+        c.MaySplit && !unsplit.Contains(c.Comprehension)
+          ? QuantifierSplitter.Conjuncts((QuantifierExpr)c.Comprehension)
+          : [c.Comprehension],
+        reporter));
     }
 
     protected override bool VisitOneExpr(Expression expr, ref OldExpr/*?*/ enclosingOldContext) {
+      if (expr is ITEExpr { IsBindingGuard: true } iteExpr) {
+        unsplit.Add(iteExpr.Test);
+      }
       if (expr is LetExpr { Exact: false } letExpr) {
         // create a corresponding exists quantifier
         Contract.Assert(letExpr.RHSs.Count == 1); // let-such-that expressions have exactly 1 RHS
@@ -56,15 +66,18 @@ namespace Microsoft.Dafny.Triggers {
         ActionsOnSelectedTriggers.Add(() => {
           letExpr.Attributes = existsExpr.Attributes;
         });
+        unsplit.Add(existsExpr);
         expr = existsExpr;
       }
 
-      // only consider quantifiers that are not empty (Bound.Vars.Count > 0)
-      if (expr is ComprehensionExpr e && e.BoundVars.Count > 0 && !quantifiers.Contains(e)) {
+      // only consider quantifiers that are not empty (Bound.Vars.Count > 0), and none whose parts another module
+      // selected triggers for, as in a copy that {:autoReq} or a forall statement makes
+      if (expr is ComprehensionExpr e && e.BoundVars.Count > 0 && !quantifiers.Contains(e) &&
+          !(e is QuantifierExpr selected && QuantifierSplitter.HasParts(selected))) {
         if (e is SetComprehension or MapComprehension) {
-          AddComprehension(e, null);
+          AddComprehension(e, false);
         } else if (e is QuantifierExpr quantifier) {
-          AddComprehension(quantifier, quantifier.SplitQuantifier);
+          AddComprehension(quantifier, !InPrefixDeclaration && QuantifierSplitter.AllowsSplitting(quantifier));
         }
       }
 
@@ -85,6 +98,9 @@ namespace Microsoft.Dafny.Triggers {
     }
 
     protected override bool VisitOneStmt(Statement stmt, ref OldExpr/*?*/ st) {
+      if (stmt is IfStmt { IsBindingGuard: true } ifStmt) {
+        unsplit.Add(ifStmt.Guard);
+      }
       if (stmt is ForallStmt { EffectiveEnsuresClauses: { } effectiveEnsuresClauses }) {
         foreach (var expr in effectiveEnsuresClauses) {
           VisitOneExpr(expr, ref st);
@@ -116,6 +132,7 @@ namespace Microsoft.Dafny.Triggers {
           assignSuchThatStmt.TriggerAttributes = substituteFrom.SubstAttributes(existsExpr.Attributes);
         });
 
+        unsplit.Add(existsExpr);
         VisitOneExpr(existsExpr, ref st);
       }
 

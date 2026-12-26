@@ -1,9 +1,8 @@
 // RUN: %exits-with 4 %verify "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
-// The following program previously showed an unsoundness in the Dafny 4.10 / Boogie / Z3 4.12.1
-// tool stack. The soundness bug was fixed in Z3 4.16.0, so this program now correctly fails
-// to verify (as expected).
+// With Z3 4.12.1, Dafny proved false here, as the matching-loop rewrite of the third invariant assumed lsb's CanCall
+// for every j.
 
 function lsb(i: nat): nat
   requires i > 0

@@ -815,7 +815,15 @@ public partial class BoogieGenerator {
     Expression b = Expression.CreateBoolLiteral(expression.Origin, false);
     var seenDisjunctsWithoutVariables = false;
     var seenDisjunctsWithVariables = false;
-    foreach (var disjunct in Expression.Disjuncts(expression)) {
+    // The parts of a split existential, and those of a split universal under a negation, are disjuncts too
+    IEnumerable<Expression> PartDisjuncts(Expression disjunct) => disjunct switch {
+      ExistsExpr exists when exists.PartsExpression() is { } parts => Expression.Disjuncts(parts),
+      UnaryOpExpr { Op: UnaryOpExpr.Opcode.Not, E: ForallExpr forall } when forall.PartsExpression() is { } parts =>
+        Expression.Disjuncts(Expression.CreateNot(disjunct.Origin, parts)),
+      _ => [disjunct]
+    };
+    var disjuncts = Expression.Disjuncts(expression).SelectMany(PartDisjuncts);
+    foreach (var disjunct in disjuncts) {
       if (!seenDisjunctsWithVariables && !vars.Any(x => FreeVariablesUtil.ContainsFreeVariable(disjunct, false, x))) {
         a = Expression.CreateOr(a, disjunct);
         seenDisjunctsWithoutVariables = true;
