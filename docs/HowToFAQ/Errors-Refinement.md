@@ -996,3 +996,24 @@ _Refining statements are no longer supported in Dafny._
 
 _Refining statements are no longer supported in Dafny._
 
+## **Error: the type of local variable '_name_' (_type_) differs from its type in the inherited declaration that it refines (_type_)** {#ref_mismatched_local_variable_type}
+
+```dafny
+abstract module A {
+  method NonNeg() returns (r: int)
+    ensures r >= 0
+  {
+    var x: nat :| true;
+    r := x;
+  }
+}
+module B refines A {
+  method NonNeg() returns (r: int) {
+    var x: int := -1;
+  }
+}
+```
+
+The body of a refining method is merged with the body that it inherits. A refining method can give a value to a variable
+that the inherited body declares without one, but the variable must keep its type, since the inherited code may rely on it.
+Either omit the type, to use the inherited type, or repeat it.

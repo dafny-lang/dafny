@@ -1,0 +1,1 @@
+A local variable of a refined method keeps its type when the refining method gives it a value; a different type is now an error

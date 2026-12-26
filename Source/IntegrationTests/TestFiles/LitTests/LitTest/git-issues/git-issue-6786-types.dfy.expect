@@ -1,0 +1,29 @@
+git-issue-6786-types.dfy(65,8): Error: the type of local variable 'x' (int) differs from its type in the inherited declaration that it refines (nat)
+git-issue-6786-types.dfy(70,8): Error: the type of local variable 'x' (nat) differs from its type in the inherited declaration that it refines (int)
+git-issue-6786-types.dfy(73,8): Error: the type of local variable 'x' (bv1) differs from its type in the inherited declaration that it refines (int)
+git-issue-6786-types.dfy(76,8): Error: the type of local variable 'x' (bv2) differs from its type in the inherited declaration that it refines (int)
+git-issue-6786-types.dfy(79,8): Error: the type of local variable 'x' (C?) differs from its type in the inherited declaration that it refines (C)
+git-issue-6786-types.dfy(82,8): Error: the type of local variable 'x' (seq<int>) differs from its type in the inherited declaration that it refines (seq<nat>)
+git-issue-6786-types.dfy(85,8): Error: the type of local variable 'x' (nat) differs from its type in the inherited declaration that it refines (T)
+git-issue-6786-types.dfy(88,8): Error: the type of local variable 'x' (int) differs from its type in the inherited declaration that it refines (E)
+git-issue-6786-types.dfy(91,16): Error: the type of local variable 'y' (int) differs from its type in the inherited declaration that it refines (nat)
+9 resolution/type errors detected in git-issue-6786-types.dfy
+git-issue-6786-types.dfy(65,8): Error: the type of local variable 'x' (int) differs from its type in the inherited declaration that it refines (nat)
+git-issue-6786-types.dfy(70,8): Error: the type of local variable 'x' (nat) differs from its type in the inherited declaration that it refines (int)
+git-issue-6786-types.dfy(73,8): Error: the type of local variable 'x' (bv1) differs from its type in the inherited declaration that it refines (int)
+git-issue-6786-types.dfy(76,8): Error: the type of local variable 'x' (bv2) differs from its type in the inherited declaration that it refines (int)
+git-issue-6786-types.dfy(79,8): Error: the type of local variable 'x' (C?) differs from its type in the inherited declaration that it refines (C)
+git-issue-6786-types.dfy(82,8): Error: the type of local variable 'x' (seq<int>) differs from its type in the inherited declaration that it refines (seq<nat>)
+git-issue-6786-types.dfy(85,8): Error: the type of local variable 'x' (nat) differs from its type in the inherited declaration that it refines (T)
+git-issue-6786-types.dfy(88,8): Error: the type of local variable 'x' (int) differs from its type in the inherited declaration that it refines (E)
+git-issue-6786-types.dfy(91,16): Error: the type of local variable 'y' (int) differs from its type in the inherited declaration that it refines (nat)
+9 resolution/type errors detected in git-issue-6786-types.dfy
+git-issue-6786-types-value.dfy(21,13): Error: value does not satisfy the subset constraints of 'nat'
+git-issue-6786-types-value.dfy(24,20): Error: value does not satisfy the subset constraints of 'nat'
+git-issue-6786-types-value.dfy(26,29): Error: a postcondition could not be proved on this return path
+git-issue-6786-types-value.dfy(26,23): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 2 verified, 3 errors
+
+Dafny program verifier finished with 14 verified, 0 errors
+5 1 2

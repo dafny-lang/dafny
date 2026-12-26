@@ -14,7 +14,7 @@ abstract module M0 {
     {
       Repr := {};
       new;
-      ghost var repr :| {this} <= repr && fresh(repr - {this});
+      ghost var repr: set<object> :| {this} <= repr && fresh(repr - {this});
       N, Repr := 0, repr;
       assume Valid();  // to be verified in refinement module
     }
