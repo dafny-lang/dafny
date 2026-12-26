@@ -76,6 +76,7 @@ namespace Microsoft.Dafny {
 
       iteratorDecl.YieldRequires.ForEach(aexpr => VisitAttributedExpression(aexpr, context));
 
+      VisitAttributes(iteratorDecl.Reads, iteratorDecl.EnclosingModuleDefinition);
       iteratorDecl.Reads.Expressions.ForEach(frameExpr => VisitTopLevelFrameExpression(frameExpr, context));
 
       iteratorDecl.YieldEnsures.ForEach(aexpr => VisitExpression(aexpr.E, context));

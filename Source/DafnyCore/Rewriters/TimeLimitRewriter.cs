@@ -25,7 +25,6 @@ public class TimeLimitRewriter : IRewriter {
               Attributes attrs = member.Attributes;
               foreach (var attr in attrs.AsEnumerable()) {
                 if (attr.Name == "timeLimitMultiplier") {
-                  // An argument that is not an integer literal is ignored
                   if (attr.Args.Count == 1 && attr.Args[0] is LiteralExpr { Value: System.Numerics.BigInteger value }) {
                     if (value.Sign > 0) {
                       uint currentLimit = 0;
