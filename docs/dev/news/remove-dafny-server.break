@@ -1,0 +1,1 @@
+The release downloads no longer include the `DafnyServer` binary, and the DafnyServer package is no longer published to NuGet. The boogie-friends Emacs mode uses DafnyServer when `dafny-verification-backend` is `server`. Editors can use the language server, `dafny server`, through an LSP client instead.

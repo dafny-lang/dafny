@@ -1,0 +1,1 @@
+DafnyCore drops two public members that nothing else in Dafny used: `BoogieGenerator.TranslatorFlags.UniqueIdPrefix` and `ModuleDefinition.AllFields`. Instead of `ModuleDefinition.AllFields(declarations)`, select the `Field` members of the `TopLevelDeclWithMembers` among the declarations.

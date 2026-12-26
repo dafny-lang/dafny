@@ -90,7 +90,6 @@ namespace Dafny {
       }
 
       public bool InsertChecksums { get; init; }
-      public string UniqueIdPrefix = null;
       public bool ReportRanges = false;
     }
 
@@ -240,7 +239,6 @@ namespace Dafny {
 
     private TranslatorFlags flags;
     private bool InsertChecksums { get { return flags.InsertChecksums; } }
-    private string UniqueIdPrefix { get { return flags.UniqueIdPrefix; } }
 
     public class PredefinedDecls {
       public readonly Bpl.Type CharType;
@@ -2377,7 +2375,7 @@ namespace Dafny {
 
     public void InsertUniqueIdForImplementation(Bpl.Declaration decl) {
       var impl = decl as Bpl.Implementation;
-      var prefix = UniqueIdPrefix ?? (decl.tok.filename == null ? "" : System.Text.RegularExpressions.Regex.Replace(decl.tok.filename, @".v\d+.dfy", ".dfy"));
+      var prefix = decl.tok.filename == null ? "" : System.Text.RegularExpressions.Regex.Replace(decl.tok.filename, @".v\d+.dfy", ".dfy");
       if (impl != null && !string.IsNullOrEmpty(prefix)) {
         decl.AddAttribute("id", prefix + ":" + impl.Name + ":0");
       }

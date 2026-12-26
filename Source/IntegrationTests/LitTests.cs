@@ -24,7 +24,6 @@ namespace IntegrationTests {
 
     private static readonly Assembly DafnyDriverAssembly = typeof(Dafny.Dafny).Assembly;
     private static readonly Assembly TestDafnyAssembly = typeof(MultiBackendTest).Assembly;
-    private static readonly Assembly DafnyServerAssembly = typeof(Server).Assembly;
 
     private static readonly string RepositoryRoot = Path.GetFullPath("../../../../../"); // Up from Source/IntegrationTests/bin/Debug/net10.0/
 
@@ -189,8 +188,6 @@ namespace IntegrationTests {
               config);
           }
         }, {
-          "%server", (args, config) => MainCommand("legacyServer", args, Server.MainWithWriters, DafnyServerAssembly, config)
-        }, {
           "%boogie", (args, config) => // TODO
             new DotnetToolCommand("boogie",
               args.Concat(DefaultBoogieArguments),
@@ -253,8 +250,6 @@ namespace IntegrationTests {
             .Concat(args);
           return new ShellLitCommand("dotnet", shellArguments, config.PassthroughEnvironmentVariables);
         };
-        commands["%server"] = (args, config) =>
-          new ShellLitCommand(Path.Join(dafnyReleaseDir, "DafnyServer"), args, config.PassthroughEnvironmentVariables);
         commands["%boogie"] = (args, config) =>
           new DotnetToolCommand("boogie",
             args.Concat(DefaultBoogieArguments),
@@ -297,7 +292,7 @@ namespace IntegrationTests {
     }
 
     [FileTheory]
-    [FileData(Includes = ["**/*.dfy", "**/*.transcript"],
+    [FileData(Includes = ["**/*.dfy"],
               Excludes = [
                 "**/Inputs/**/*",
                 "**/Output/**/*",

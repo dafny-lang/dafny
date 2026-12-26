@@ -41,7 +41,7 @@ class Defaults:
     DAFNY_BIN = os.path.realpath(os.path.join(os.path.dirname(__file__), "../Binaries/Dafny.exe"))
     COMPILER = [DAFNY_BIN]
     FLAGS = ["/useBaseNameForFileName", "/compile:1", "/compileVerbose:0", "/timeLimit:300", "/rlimit:500000000"]
-    EXTENSIONS = [".dfy", ".transcript"]
+    EXTENSIONS = [".dfy"]
 
 class Colors:
     RED = '\033[91m'
@@ -376,16 +376,8 @@ def run_one_internal(test, test_id, args, running):
 def run_one(args):
     return run_one_internal(*args)
 
-def get_server_path(compiler):
-    REGEXP = r"\bDafny\b.*"
-    if re.search(REGEXP, compiler):
-        return re.sub(REGEXP, "DafnyServer", compiler)
-    else:
-        return None
-
 def substitute_binaries(cmd, compiler):
     cmd = cmd.replace("%dafny", compiler)
-    cmd = cmd.replace("%server", get_server_path(compiler))
     return cmd
 
 def read_one_test(fname, compiler_cmds, timeout):
@@ -450,12 +442,9 @@ def run_tests(args):
         args.base_flags = Defaults.FLAGS
 
     for compiler in args.compiler:
-        server = get_server_path(compiler)
         if not os.path.exists(compiler):
             debug(Debug.ERROR, "Compiler not found: {}".format(compiler))
             return
-        if not os.path.exists(server):
-            debug(Debug.WARNING, "Server not found")
 
     tests = list(find_tests(args.path, [compiler + ' ' + " ".join(args.base_flags + args.flags)
                                         for compiler in args.compiler],

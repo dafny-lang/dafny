@@ -21,7 +21,6 @@ Binaries/*.xml
 Binaries/z3*
 Binaries/Dafny.exe
 Binaries/Dafny.vshost.exe
-Binaries/DafnyServer.exe
 Binaries/DafnyRuntime.cs
 Binaries/export/
 Binaries/mono_crash*
@@ -70,7 +69,6 @@ node_modules/
 package.json
 package-lock.json
 
-Source/IntegrationTests/TestFiles/LitTests/LitTest/server/*.bvd
 /Source/IntegrationTests/TestFiles/LitTests/LitTest/separate-verification/Inputs/wrappers3.doo
 /Source/IntegrationTests/TestFiles/LitTests/LitTest/comp/replaceables/complex/Build1
 /Source/IntegrationTests/TestFiles/LitTests/LitTest/separate-verification/assumptions-lib
