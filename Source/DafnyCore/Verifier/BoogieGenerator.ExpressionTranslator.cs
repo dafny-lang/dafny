@@ -144,30 +144,21 @@ namespace Microsoft.Dafny {
       public ExpressionTranslator(ExpressionTranslator etran, Boogie.Expr heap)
         : this(etran.BoogieGenerator, etran.Predef, heap, etran.This, etran.applyLimited_CurrentFunction, etran.layerInterCluster, etran.layerIntraCluster, etran.scope, etran.readsFrame, etran.modifiesFrame, etran.stripLits, etran.selfCallAllowance) {
         Contract.Requires(etran != null);
+        // Keeps etran's old state, since Boogie's old(heap) is heap itself when heap is a local or bound variable.
+        if (etran._the_heap_expr != null) {
+          oldEtran = etran.Old;
+        }
       }
 
       public ExpressionTranslator WithReadsFrame(string newReadsFrame, IFrameScope frameScope) {
-        return WithFrames(newReadsFrame, modifiesFrame, frameScope);
+        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, frameScope, newReadsFrame, modifiesFrame, stripLits, selfCallAllowance) { oldEtran = oldEtran };
       }
       public ExpressionTranslator WithReadsFrame(string newReadsFrame) {
-        return WithFrames(newReadsFrame, modifiesFrame, scope);
+        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, newReadsFrame, modifiesFrame, stripLits, selfCallAllowance) { oldEtran = oldEtran };
       }
 
       public ExpressionTranslator WithModifiesFrame(string newModifiesFrame) {
-        return WithFrames(readsFrame, newModifiesFrame, scope);
-      }
-
-      private ExpressionTranslator WithFrames(string newReadsFrame, string newModifiesFrame, IFrameScope newScope) {
-        ExpressionTranslator ForHeap(Boogie.Expr heap) => new(BoogieGenerator, Predef, heap, This, applyLimited_CurrentFunction,
-          layerInterCluster, layerIntraCluster, newScope, newReadsFrame, newModifiesFrame, stripLits, selfCallAllowance);
-
-        var et = ForHeap(HeapExpr);
-        if (oldEtran != null) {
-          var old = ForHeap(oldEtran.HeapExpr);
-          old.oldEtran = old;
-          et.oldEtran = old;
-        }
-        return et;
+        return new ExpressionTranslator(BoogieGenerator, Predef, HeapExpr, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, newModifiesFrame, stripLits, selfCallAllowance) { oldEtran = oldEtran };
       }
 
       // The options CanCallAssumption uses when its caller passes none. While translating a function's own
@@ -214,23 +205,8 @@ namespace Microsoft.Dafny {
         return WithHeapVariable("$Heap_at_" + label.AssignUniqueId(BoogieGenerator.CurrentIdGenerator));
       }
 
-      /// <summary>
-      /// Returns a translator like this one for the state "heap", in which "old" still denotes the state that it
-      /// denotes here. Without the latter, it would denote old(heap), which is "heap" itself if that is a local or
-      /// bound variable.
-      /// </summary>
-      public ExpressionTranslator InHeap(Boogie.Expr heap) {
-        Contract.Requires(heap != null);
-        var et = new ExpressionTranslator(this, heap);
-        if (_the_heap_expr != null) {
-          et.oldEtran = Old;
-        }
-        return et;
-      }
-
       public ExpressionTranslator WithHeapVariable(string heapVariableName) {
-        var heapAt = new Boogie.IdentifierExpr(Token.NoToken, heapVariableName, Predef.HeapType);
-        return new ExpressionTranslator(BoogieGenerator, Predef, heapAt, This, applyLimited_CurrentFunction, layerInterCluster, layerIntraCluster, scope, readsFrame, modifiesFrame, stripLits, selfCallAllowance);
+        return new ExpressionTranslator(this, new Boogie.IdentifierExpr(Token.NoToken, heapVariableName, Predef.HeapType));
       }
 
       // The self-call allowance holds inside lambdas too: proving a lambda's precondition would otherwise assume the
