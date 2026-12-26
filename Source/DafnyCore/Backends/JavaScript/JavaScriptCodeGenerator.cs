@@ -1888,7 +1888,7 @@ namespace Microsoft.Dafny.Compilers {
     protected override void EmitSeqSelectRange(Expression source, Expression lo /*?*/, Expression hi /*?*/,
         bool fromArray, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       if (fromArray) {
-        wr.Write($"{DafnySeqClass}.of(...");
+        wr.Write($"{DafnySeqClass}.from(");
       }
       TrParenExpr(source, wr, inLetExprBody, wStmts);
       if (lo != null) {
