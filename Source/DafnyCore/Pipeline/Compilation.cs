@@ -587,15 +587,18 @@ public class Compilation : IDisposable {
       }
     }
 
-    var outcomeError = ReportOutcome(options, outcome, name, token, timeLimit, result.CounterExamples);
+    var outcomeError = ReportOutcome(options, outcome, name, token, timeLimit, result.CounterExamples, result.Asserts.Count);
     if (outcomeError != null) {
       errorReporter.ReportBoogieError(outcomeError, null, false);
     }
   }
 
+  private static string IsolationHint(string name, int assertionCount) =>
+    assertionCount > 1 ? $"; consider adding @IsolateAssertions to '{name}' to verify its assertions individually" : "";
+
   private static ErrorInformation? ReportOutcome(DafnyOptions options,
       VcOutcome vcOutcome, string name,
-      IToken token, uint timeLimit, List<Counterexample> errors) {
+      IToken token, uint timeLimit, List<Counterexample> errors, int assertionCount) {
     ErrorInformation? errorInfo = null;
 
     switch (vcOutcome) {
@@ -608,7 +611,7 @@ public class Compilation : IDisposable {
             break;
           }
 
-          string msg = string.Format("Verification of '{1}' timed out after {0} seconds. (the limit can be increased using --verification-time-limit)", timeLimit, name);
+          string msg = string.Format("Verification of '{1}' timed out after {0} seconds. (the limit can be increased using --verification-time-limit{2})", timeLimit, name, IsolationHint(name, assertionCount));
           errorInfo = ErrorInformation.Create(new SourceOrigin(BoogieGenerator.ToDafnyToken(token).ReportingRange), msg);
 
           //  Report timed out assertions as auxiliary info.
@@ -651,7 +654,7 @@ public class Compilation : IDisposable {
         }
       case VcOutcome.OutOfResource: {
           var dafnyToken = BoogieGenerator.ToDafnyToken(token);
-          string msg = "Verification out of resource (" + name + ")";
+          string msg = "Verification out of resource (" + name + ")" + IsolationHint(name, assertionCount);
           errorInfo = ErrorInformation.Create(dafnyToken.ReportingRange.StartToken, msg);
         }
         break;

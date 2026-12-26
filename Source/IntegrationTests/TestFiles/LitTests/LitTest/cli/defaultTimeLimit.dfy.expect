@@ -1,4 +1,4 @@
-defaultTimeLimit.dfy(5,7): Error: Verification of 'Foo' timed out after <redacted> seconds. (the limit can be increased using --verification-time-limit)
+defaultTimeLimit.dfy(5,7): Error: Verification of 'Foo' timed out after <redacted> seconds. (the limit can be increased using --verification-time-limit; consider adding @IsolateAssertions to 'Foo' to verify its assertions individually)
   |
 5 | method Foo() {
   |        ^^^
