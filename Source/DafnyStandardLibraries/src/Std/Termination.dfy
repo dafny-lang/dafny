@@ -246,12 +246,20 @@ module Std.Termination {
       requires base.DecreasesTo(second)
       ensures DecreasesTo(first)
     {
-      reveal Ordinal();
       var term := Times(base.Ordinal(), first.Ordinal());
-      PlusStrictlyIncreasingOnRight(term, 0, second.Ordinal() + 1);
-      PlusIsAssociative(term, second.Ordinal(), 1);
-      TimesIncreasingOnLeft(1, base.Ordinal(), first.Ordinal());
-      TimesLeftIdentity(first.Ordinal());
+      assert Ordinal() == term + second.Ordinal() + 1 by { reveal Ordinal(); }
+      assert 1 <= base.Ordinal() by { Succ(0, base.Ordinal()); }
+      calc {
+        first.Ordinal();
+      == { TimesLeftIdentity(first.Ordinal()); }
+        Times(1, first.Ordinal());
+      <= { TimesIncreasingOnLeft(1, base.Ordinal(), first.Ordinal()); }
+        term;
+      < { PlusStrictlyIncreasingOnRight(term, 0, second.Ordinal() + 1); }
+        term + (second.Ordinal() + 1);
+      == { PlusIsAssociative(term, second.Ordinal(), 1); }
+        term + second.Ordinal() + 1;
+      }
     }
 
     lemma TupleDecreasesToSecond()
@@ -259,8 +267,10 @@ module Std.Termination {
       requires base.DecreasesTo(second)
       ensures DecreasesTo(second)
     {
-      reveal Ordinal();
-      PlusIncreasingOnLeft(0, Times(base.Ordinal(), first.Ordinal()), second.Ordinal());
+      var term := Times(base.Ordinal(), first.Ordinal());
+      assert Ordinal() == term + second.Ordinal() + 1 by { reveal Ordinal(); }
+      PlusIncreasingOnLeft(0, term, second.Ordinal());
+      Succ(term + second.Ordinal(), term + second.Ordinal() + 1);
     }
 
     lemma SuccDecreasesToSucc(other: TerminationMetric)
