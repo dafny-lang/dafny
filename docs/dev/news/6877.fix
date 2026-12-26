@@ -1,1 +1,1 @@
-The index of a multiset selection `m[e]` is now checked for well-formedness, including termination and preconditions.
+The verifier now checks `e` in a multiplicity `m[e]` for well-formedness, including termination and preconditions.
