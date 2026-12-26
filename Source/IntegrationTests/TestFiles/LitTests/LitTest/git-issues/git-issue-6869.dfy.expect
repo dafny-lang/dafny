@@ -1,0 +1,12 @@
+git-issue-6869.dfy(17,19): Error: result of operation could not be proved to satisfy newtype constraint for 'uint8'
+git-issue-6869.dfy(25,21): Error: result of operation could not be proved to satisfy newtype constraint for 'uint8'
+git-issue-6869.dfy(27,21): Error: result of operation could not be proved to satisfy newtype constraint for 'uint8'
+git-issue-6869.dfy(29,25): Error: result of operation could not be proved to satisfy newtype constraint for 'uint8'
+git-issue-6869.dfy(48,20): Error: result of operation could not be proved to satisfy newtype constraint for 'uint8'
+git-issue-6869.dfy(48,20): Error: value does not satisfy the subset constraints of 'Tiny'
+git-issue-6869.dfy(50,20): Error: value does not satisfy the subset constraints of 'Tiny'
+git-issue-6869.dfy(52,21): Error: value does not satisfy the subset constraints of 'Small'
+git-issue-6869.dfy(64,13): Error: result of operation could not be proved to satisfy newtype constraint for 'uint8'
+git-issue-6869.dfy(72,30): Error: result of operation could not be proved to satisfy newtype constraint for 'uint8'
+
+Dafny program verifier finished with 9 verified, 10 errors

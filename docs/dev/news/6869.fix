@@ -1,0 +1,1 @@
+The verifier now checks that a multiplicity `m[x]` satisfies the constraint of its type if that type is an integer newtype, which it can be when the type of `m` is a newtype based on a multiset.
