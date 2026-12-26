@@ -1,0 +1,1 @@
+The modifies clause of an opaque block is compared with the enclosing modifies clause in the state before the block, not in the state after its body.
