@@ -1,0 +1,1 @@
+`dafny doc` no longer crashes on a module that refines or replaces another and has an export set

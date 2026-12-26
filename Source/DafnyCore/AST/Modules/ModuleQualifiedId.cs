@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -17,10 +16,10 @@ public class ModuleQualifiedId : NodeWithoutOrigin, IHasReferences {
   // Note also that the resolution of the root depends on the syntactice location
   // of the qualified id; the resolution of subsequent ids depends on the
   // default export set of the previous id.
-  [FilledInDuringResolution] public ModuleDecl Root { get; set; } // the module corresponding to Path[0].val
-  [FilledInDuringResolution] public ModuleDecl Decl { get; private set; } // the module corresponding to the full path
-  [FilledInDuringResolution] public ModuleDefinition Def { get; private set; } // the module definition corresponding to the full path
-  [FilledInDuringResolution] public ModuleSignature Sig { get; set; } // the module signature corresponding to the full path
+  [FilledInDuringResolution] public ModuleDecl? Root { get; set; } // the module corresponding to Path[0].val
+  [FilledInDuringResolution] public ModuleDecl? Decl { get; private set; } // the module corresponding to the full path
+  [FilledInDuringResolution] public ModuleDefinition? Def { get; private set; } // the module definition corresponding to the full path
+  [FilledInDuringResolution] public ModuleSignature? Sig { get; set; } // the module signature corresponding to the full path
 
   [SyntaxConstructor]
   public ModuleQualifiedId(List<Name> path) {
@@ -57,7 +56,7 @@ public class ModuleQualifiedId : NodeWithoutOrigin, IHasReferences {
     return s;
   }
 
-  public void SetTarget(ModuleDecl m) {
+  public void SetTarget(ModuleDecl? m) {
     if (m == null) {
       Decl = null;
       Def = null;
@@ -86,9 +85,8 @@ public class ModuleQualifiedId : NodeWithoutOrigin, IHasReferences {
   /// Requires the root to have been resolved
   /// Issues an error and returns null if the path is not valid
   /// </summary>
-  public ModuleDecl ResolveTarget(ErrorReporter reporter) {
+  public ModuleDecl? ResolveTarget(ErrorReporter reporter) {
 
-    Contract.Requires(this != null);
     Contract.Requires(Path.Count > 0);
 
     if (Decl == null) {
@@ -98,14 +96,14 @@ public class ModuleQualifiedId : NodeWithoutOrigin, IHasReferences {
     return Decl;
   }
 
-  private ModuleDecl ResolveTargetUncached(ErrorReporter reporter) {
+  private ModuleDecl? ResolveTargetUncached(ErrorReporter reporter) {
     if (Root == null) {
       return null;
     }
 
     var decl = Root;
     for (int k = 1; k < Path.Count; k++) {
-      ModuleSignature p;
+      ModuleSignature? p;
       if (decl is LiteralModuleDecl literalModuleDecl) {
         p = literalModuleDecl.DefaultExport;
         if (p == null) {
@@ -117,7 +115,7 @@ public class ModuleQualifiedId : NodeWithoutOrigin, IHasReferences {
         p = decl.Signature;
       }
 
-      var tld = p.TopLevels.GetValueOrDefault(Path[k].Value, null);
+      var tld = p.TopLevels.GetValueOrDefault(Path[k].Value);
       if (tld is not ModuleDecl dd) {
         if (decl.Signature.ModuleDef == null) {
           reporter.Error(MessageSource.Resolver, Path[k],

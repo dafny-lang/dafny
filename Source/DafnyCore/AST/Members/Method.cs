@@ -29,7 +29,7 @@ public class Method : MethodOrConstructor {
   }
 
   public override BlockStmt? Body => body;
-  public override void SetBody(BlockLikeStmt newBody) {
+  public override void SetBody(BlockLikeStmt? newBody) {
     body = (BlockStmt?)newBody;
   }
 }
