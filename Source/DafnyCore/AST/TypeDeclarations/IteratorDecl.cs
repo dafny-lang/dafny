@@ -31,6 +31,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   [FilledInDuringResolution] public Constructor Member_Init = null!;  // created during registration phase of resolution;
   [FilledInDuringResolution] public Predicate Member_Valid = null!;  // created during registration phase of resolution;
   [FilledInDuringResolution] public Method Member_MoveNext = null!;  // created during registration phase of resolution;
+  public const string YieldCountName = "_yieldCount";
   public LocalVariable YieldCountVariable;
 
   [SyntaxConstructor]
@@ -59,7 +60,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
     OutsHistoryFields = [];
     DecreasesFields = [];
 
-    YieldCountVariable = new LocalVariable(origin, "_yieldCount", new EverIncreasingType(), true);
+    YieldCountVariable = new LocalVariable(origin, YieldCountName, new EverIncreasingType(), true);
     YieldCountVariable.type = YieldCountVariable.SafeSyntacticType;  // resolve YieldCountVariable here
   }
 
