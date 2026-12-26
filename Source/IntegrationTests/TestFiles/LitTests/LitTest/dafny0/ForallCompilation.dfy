@@ -1,6 +1,4 @@
-// NONUNIFORM: New CLI doesn't support /autoTriggers:0
-// RUN: %dafny /compile:3 /autoTriggers:0 "%s" > "%t"
-// RUN: %diff "%s.expect" "%t"
+// RUN: %testDafnyForEachCompiler --refresh-exit-code=0 "%s" -- --manual-triggers
 
 method Main() {
   var c := new MyClass;

@@ -1,6 +1,4 @@
-// NONUNIFORM: /autoTriggers:0 not supported by new CLI
-// RUN: %dafny /compile:3 /deprecation:0 /autoTriggers:0 /typeSystemRefresh:0 /generalNewtypes:0 "%s" > "%t"
-// RUN: %diff "%s.expect" "%t"
+// RUN: %testDafnyForEachCompiler "%s" -- --type-system-refresh=false --general-newtypes=false --relax-definite-assignment --manual-triggers --allow-deprecation
 
 // The tests in this file are designed to run through the compiler.  They contain
 // program snippets that are tricky to compile or whose compilation once was buggy.
@@ -458,13 +456,43 @@ module TailRecursionWhereTypeParametersChange {
 module GeneralMaps {
   method Test() {
     var m := map x | 2 <= x < 6 :: x+1;
-    print m, "\n";
+    PrintMap(m, 0, 20);
     m := map y | 2 <= y < 6 :: y+1 := y+3;
-    print m, "\n";
+    PrintMap(m, 0, 20);
     m := map y | 2 <= y < 6 :: y+1 := 10;
-    print m.Items, "\n";
+    PrintPairs(m.Items, 0, 20);
     print m.Keys, "\n";
     print m.Values, "\n";
+  }
+
+  method PrintMap(m: map<int, int>, lo: int, hi: int)
+    requires lo <= hi
+  {
+    print |m|, ": map[";
+    var sep := "";
+    for i := lo to hi {
+      if i in m.Keys {
+        print sep, i, " := ", m[i];
+        sep := ", ";
+      }
+    }
+    print "]\n";
+  }
+
+  method PrintPairs(pairs: set<(int, int)>, lo: int, hi: int)
+    requires lo <= hi
+  {
+    print |pairs|, ": {";
+    var sep := "";
+    for i := lo to hi {
+      for j := lo to hi {
+        if (i, j) in pairs {
+          print sep, (i, j);
+          sep := ", ";
+        }
+      }
+    }
+    print "}\n";
   }
 }
 
