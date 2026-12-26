@@ -1,0 +1,1 @@
+Revealing a labeled assertion that mentions an out-parameter now gives the assertion for the value that the out-parameter had at the assertion, not for its current value.

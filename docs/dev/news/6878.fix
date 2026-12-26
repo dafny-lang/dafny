@@ -1,0 +1,1 @@
+Revealing a labeled assertion that mentions `assigned(f)` for a field `f`, before `new;` in a constructor, now gives the assertion for the state at the assertion, not for the current state.

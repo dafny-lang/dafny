@@ -99,8 +99,9 @@ namespace Microsoft.Dafny {
           var heapReference = new Bpl.IdentifierExpr(stmt.Origin, heapAt);
           b.Add(Bpl.Cmd.SimpleAssign(stmt.Origin, heapReference, etran.HeapExpr));
           var substMap = new Dictionary<IVariable, Expression>();
+          var prevDefiniteAssignmentTrackers = DefiniteAssignmentTrackers;
           foreach (var v in FreeVariablesUtil.ComputeFreeVariables(options, assertStmt.Expr)) {
-            if (v is LocalVariable) {
+            if (v.IsMutable) {
               var vcopy = new LocalVariable(stmt.Origin, string.Format("##{0}#{1}", name, v.Name), v.Type,
                 v.IsGhost);
               vcopy.type = vcopy.SafeSyntacticType; // resolve local here
@@ -113,12 +114,37 @@ namespace Microsoft.Dafny {
                 new Bpl.TypedIdent(vcopy.Origin, vcopy.AssignUniqueName(CurrentDeclaration.IdGenerator),
                   TrType(vcopy.Type))));
               b.Add(Bpl.Cmd.SimpleAssign(stmt.Origin, TrVar(stmt.Origin, vcopy), TrVar(stmt.Origin, v)));
+              if (GetDefiniteAssignmentTracker(v) is { } tracker) {
+                // The assertion can mention assigned(v), so also copy the tracker
+                CopyTracker(tracker, vcopy.UniqueName, vcopy.UniqueName);
+              }
             }
           }
 
           var exprToBeRevealed = Substitute(assertStmt.Expr, null, substMap);
+          if (inBodyInitContext) {
+            // The assertion can mention assigned(this.f), so also copy the trackers of those fields
+            var fields = exprToBeRevealed.DescendantsAndSelf.OfType<UnaryOpExpr>()
+              .Where(e => e.ResolvedOp == UnaryOpExpr.ResolvedOpcode.Assigned)
+              .Select(e => (e.E.Resolved as MemberSelectExpr)?.Member).OfType<Field>().Distinct().ToList();
+            foreach (var field in fields) {
+              var surrogateName = SurrogateName(field);
+              if (DefiniteAssignmentTrackers.TryGetValue(surrogateName, out var tracker)) {
+                CopyTracker(tracker, surrogateName, $"##{name}#{surrogateName}");
+              }
+            }
+          }
           var etr = new ExpressionTranslator(etran, heapReference);
           assertStmt.Label.E = etr.TrExpr(exprToBeRevealed);
+          DefiniteAssignmentTrackers = prevDefiniteAssignmentTrackers;
+
+          // Until DefiniteAssignmentTrackers is restored, let "key" denote a copy of "tracker"
+          void CopyTracker(Bpl.IdentifierExpr tracker, string key, string copyName) {
+            var copy = new Bpl.IdentifierExpr(stmt.Origin, locals.GetOrAdd(new Bpl.LocalVariable(stmt.Origin,
+              new Bpl.TypedIdent(stmt.Origin, copyName + "#assigned", Bpl.Type.Bool))));
+            b.Add(Bpl.Cmd.SimpleAssign(stmt.Origin, copy, tracker));
+            DefiniteAssignmentTrackers = DefiniteAssignmentTrackers.SetItem(key, copy);
+          }
         } else if (!defineFuel) {
           // Adding the assume stmt, resetting the stmtContext
           stmtContext = StmtType.ASSUME;
