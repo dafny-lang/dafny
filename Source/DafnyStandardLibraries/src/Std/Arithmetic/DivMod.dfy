@@ -882,16 +882,8 @@ module Std.Arithmetic.DivMod {
     requires a <= b * c
     ensures  a / b <= c
   {
-    LemmaModMultiplesBasic(c, b);
-    assert (b * c) % b == 0;
-    var i := b * c - a;
-    assert i + a == b * c;
-    assert (i + a) % b == 0;
-    assert 0 <= i;
-    LemmaDivInductionAuto(b, i, u => 0 <= u && (u + a) % b == 0 ==> a / b <= (u + a) / b);
-    assert a / b <= (i + a) / b;
+    LemmaDivIsOrdered(a, b * c, b);
     LemmaDivMultiplesVanish(c, b);
-    assert (b * c) / b == c;
   }
 
   lemma LemmaMultiplyDivideLeAuto()
@@ -912,16 +904,10 @@ module Std.Arithmetic.DivMod {
     requires a < b * c
     ensures  a / b < c
   {
-    LemmaModMultiplesBasic(c, b);
-    assert (b * c) % b == 0;
-    var i := b * c - a;
-    assert i + a == b * c;
-    assert (i + a) % b == 0;
-    assert 0 < i;
-    LemmaDivInductionAuto(b, i, u => 0 < u && (u + a) % b == 0 ==> a / b < (u + a) / b);
-    assert a / b < (i + a) / b;
-    LemmaDivMultiplesVanish(c, b);
-    assert (b * c) / b == c;
+    LemmaMulIsDistributiveSub(b, c, 1);
+    LemmaMulBasics(b);
+    LemmaDivIsOrdered(a, b * (c - 1) + (b - 1), b);
+    LemmaDivMultiplesVanishFancy(c - 1, b - 1, b);
   }
 
   lemma LemmaMultiplyDivideLtAuto()
