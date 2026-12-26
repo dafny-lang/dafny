@@ -1,0 +1,1 @@
+Dafny no longer crashes on some attribute arguments. A second argument of `{:error}` that is not a string literal, and an argument of `{:timeLimitMultiplier}` that is not an integer literal, are now ignored. The attributes of the `ensures` clauses of a `forall` statement, and with the old resolver those of a `match` statement, are now resolved.

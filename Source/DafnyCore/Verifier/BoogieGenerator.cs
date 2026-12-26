@@ -3865,8 +3865,9 @@ namespace Microsoft.Dafny {
       List<Expression> args = Attributes.FindExpressions(attrs, "error");
       if (args == null) { return (null, null); }
       if (args.Count > 0) {
-        var lErr = (string)(args[0] as StringLiteralExpr)?.Value;
-        var lSucc = args.Count > 1 ? (string)(args[1] as StringLiteralExpr).Value : null;
+        // An argument that is not a string literal is ignored
+        var lErr = args[0].AsStringLiteral();
+        var lSucc = args.Count > 1 ? args[1].AsStringLiteral() : null;
         return (lErr, lSucc);
       } else {
         return (null, null);

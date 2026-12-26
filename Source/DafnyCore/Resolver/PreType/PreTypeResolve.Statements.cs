@@ -309,6 +309,7 @@ namespace Microsoft.Dafny {
         }
         // Since the range and postconditions are more likely to infer the types of the bound variables, resolve them
         // first (above) and only then resolve the attributes (below).
+        s.Ens.ForEach(ens => ResolveAttributes(ens, resolutionContext, false));
         ResolveAttributes(s, resolutionContext, false);
 
         if (s.Body != null) {

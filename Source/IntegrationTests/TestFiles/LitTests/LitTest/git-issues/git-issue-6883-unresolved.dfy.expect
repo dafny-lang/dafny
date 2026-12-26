@@ -1,0 +1,3 @@
+git-issue-6883-unresolved.dfy(6,22): Error: unresolved identifier: undefined
+git-issue-6883-unresolved.dfy(13,26): Error: unresolved identifier: undefined
+2 resolution/type errors detected in git-issue-6883-unresolved.dfy
