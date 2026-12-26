@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -7,7 +6,7 @@ using Microsoft.Boogie;
 namespace Microsoft.Dafny;
 
 class ScopeCloner : DeepModuleSignatureCloner {
-  private VisibilityScope scope = null;
+  private VisibilityScope? scope;
 
   private Dictionary<Declaration, Declaration> reverseMap = new();
 
@@ -16,7 +15,7 @@ class ScopeCloner : DeepModuleSignatureCloner {
     return !reverseMap[d].IsVisibleInScope(scope);
   }
 
-  public ScopeCloner(VisibilityScope scope) {
+  public ScopeCloner(VisibilityScope? scope) {
     this.scope = scope;
   }
 
@@ -28,7 +27,7 @@ class ScopeCloner : DeepModuleSignatureCloner {
     return d.IsVisibleInScope(scope);
   }
 
-  public override ModuleDefinition CloneModuleDefinition(ModuleDefinition m, ModuleDefinition newParent, Name name) {
+  public override ModuleDefinition CloneModuleDefinition(ModuleDefinition m, ModuleDefinition? newParent, Name name) {
     var basem = base.CloneModuleDefinition(m, newParent, name);
 
     //Merge signatures for imports which point to the same module
@@ -100,8 +99,8 @@ class ScopeCloner : DeepModuleSignatureCloner {
         [], // omit the newParent traits
         members, CloneAttributes(d.Attributes), d.IsRefining);
       based = otd;
-      if (d is ClassLikeDecl { IsReferenceTypeDecl: true } cl) {
-        reverseMap.Add(based, cl.NonNullTypeDecl);
+      if (d is ClassLikeDecl { NonNullTypeDecl: { } nonNullTypeDecl }) {
+        reverseMap.Add(based, nonNullTypeDecl);
         return based;
       }
     }
@@ -120,7 +119,7 @@ class ScopeCloner : DeepModuleSignatureCloner {
     return base.CloneField(f);
   }
 
-  public override Function CloneFunction(Function f, string newName = null) {
+  public override Function CloneFunction(Function f, string? newName = null) {
     var basef = base.CloneFunction(f, newName);
     if (basef.ByMethodBody != null) {
       Contract.Assert(!basef.IsGhost); // a function-by-method has .IsGhost == false

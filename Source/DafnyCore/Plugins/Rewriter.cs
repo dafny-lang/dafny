@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-#nullable disable
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny.Plugins {
   /// <summary>
@@ -20,7 +18,6 @@ namespace Microsoft.Dafny.Plugins {
     /// <param name="moduleDefinition">A module definition after it
     /// is resolved, type-checked and SCC/Cyclicity/Recursivity have been performed</param>
     public virtual void PostResolve(ModuleDefinition moduleDefinition) {
-      Contract.Requires(moduleDefinition != null);
     }
 
     /// <summary>
@@ -30,7 +27,6 @@ namespace Microsoft.Dafny.Plugins {
     /// </summary>
     /// <param name="program">The entire program after it is fully resolved</param>
     public virtual void PostResolve(Program program) {
-      Contract.Requires(program != null);
     }
 
     /// <summary>

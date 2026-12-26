@@ -1,0 +1,1 @@
+Fix a crash ("boolean operators are not allowed in triggers") on some quantifiers and lemmas that use a prefix disequality `!=#[k]`, including greatest lemmas about `!=`. Dafny now finds matching loops through `!=#[k]`, as it does through `!(==#[k])`.

@@ -1,3 +1,3 @@
-text.dfy(1,23): Error: Verification out of resource (f)
+text.dfy(1,23): Error: Verification out of resource (f); consider adding @IsolateAssertions to 'f' to verify its assertions individually
 
 Dafny program verifier finished with 0 verified, 0 errors, 1 out of resource
