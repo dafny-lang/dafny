@@ -1195,7 +1195,7 @@ namespace Dafny {
 
     {:trigger}
       TODO".Replace("%SUPPORTED_OPTIONS%",
-        string.Join(", ", DafnyAttributeOptions.KnownOptions));
+        string.Join(", ", Parser.LegacyAttributeOptionNames.Keys));
 
     private static readonly ConcurrentDictionary<string, Version> z3VersionPerPath = new();
     /// <summary>
@@ -1652,63 +1652,5 @@ However, some Boogie options, like /loopUnroll, may not be sound for
 Dafny or may not have the same meaning for a Dafny program as it would
 for a similar Boogie program.
 ".Replace("\n", "\n  ");
-  }
-}
-
-class ErrorReportingCommandLineParseState : Bpl.CommandLineParseState {
-  private readonly Errors errors;
-  private IOrigin token;
-
-  public ErrorReportingCommandLineParseState(string[] args, string toolName, Errors errors, IOrigin token)
-    : base(args, toolName) {
-    this.errors = errors;
-    this.token = token;
-  }
-
-  public override void Error(string message, params string[] args) {
-    errors.SemErr(GenericErrors.ErrorId.g_option_error, token, string.Format(message, args));
-    EncounteredErrors = true;
-  }
-}
-
-/// <summary>
-/// Wrapper object that restricts which options may be applied.
-/// Used by the parser to parse <c>:options</c> strings.
-/// </summary>
-class DafnyAttributeOptions : DafnyOptions {
-  public static readonly HashSet<string> KnownOptions = [
-    "functionSyntax",
-    "quantifierSyntax"
-  ];
-
-  private readonly Errors errors;
-  public IOrigin Token { get; set; }
-
-  public DafnyAttributeOptions(DafnyOptions opts, Errors errors) : base(opts) {
-    this.errors = errors;
-    Token = null;
-  }
-
-  protected override Bpl.CommandLineParseState InitializeCommandLineParseState(string[] args) {
-    return new ErrorReportingCommandLineParseState(args, ToolName, errors, Token ?? Dafny.Token.NoToken);
-  }
-
-  private void Unsupported(string name, Bpl.CommandLineParseState ps) {
-    ps.Error($"Option {name} unrecognized or unsupported in ':options' attributes.");
-  }
-
-  protected override void UnknownSwitch(Bpl.CommandLineParseState ps) {
-    Unsupported(ps.s, ps);
-  }
-
-  protected override bool ParseOption(string name, Bpl.CommandLineParseState ps) {
-    if (!KnownOptions.Contains(name)) {
-      return false;
-    }
-    return base.ParseOption(name, ps);
-  }
-
-  protected override void AddFile(string file, Bpl.CommandLineParseState ps) {
-    Unsupported(file, ps);
   }
 }
