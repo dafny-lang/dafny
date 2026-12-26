@@ -14,6 +14,7 @@ public class ModuleSignature {
   public Dictionary<string, ModuleExportDecl> ExportSets = new();
   public Dictionary<string, Tuple<DatatypeCtor, bool>> Ctors = new();
   public Dictionary<string, MemberDecl> StaticMembers = new();
+  // Null when VisibilityScope is, and for ModuleResolver.MergeSignature's result unless its caller sets it.
   public ModuleDefinition? ModuleDef = null;
   public ModuleSignature? Refines = null;
   public bool IsAbstract = false;
