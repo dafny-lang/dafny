@@ -1,9 +1,11 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.CommandLine;
 using System.CommandLine.Binding;
@@ -100,7 +102,10 @@ namespace Microsoft.Dafny {
     public string GetPrintPath(string path) => UseBaseNameForFileName ? Path.GetFileName(path) : path;
     public TextWriter ErrorWriter { get; set; }
     public TextReader Input { get; }
-    public static readonly DafnyOptions Default = new(TextReader.Null, TextWriter.Null, TextWriter.Null);
+    /// <summary>
+    /// Creates new options on each read, so that what one reader changes reaches no other.
+    /// </summary>
+    public static DafnyOptions Default => new(TextReader.Null, TextWriter.Null, TextWriter.Null);
 
     public IList<Uri> CliRootSourceUris = new List<Uri>();
 
@@ -115,12 +120,13 @@ namespace Microsoft.Dafny {
         } else if (ps.args[ps.i].Equals("opaque")) {
           options.Set(option, CommonOptionBag.DefaultFunctionOpacityOptions.Opaque);
         } else {
-          InvalidArgumentError(option.Name, ps);
+          InvalidArgumentError(option.NameWithoutDashes(), ps);
         }
       }
     }
 
     public void ApplyBinding(Option option) {
+      Registrations.Ensure();
       if (legacyBindings.ContainsKey(option)) {
         legacyBindings[option](this, Get(option));
       }
@@ -138,11 +144,7 @@ namespace Microsoft.Dafny {
 
     public T GetOrOptionDefault<T>(Option<T> option) {
       return (T)Options.OptionArguments.GetOrDefault(option, () =>
-       ((IValueDescriptor<T>)option) is {
-         HasDefaultValue: true
-       } valueDescriptor
-          ? valueDescriptor.GetDefaultValue()
-          : (object)default(T)
+       option.HasDefaultValue ? option.GetDefaultValue() : default(T)
       );
     }
 
@@ -163,7 +165,7 @@ namespace Microsoft.Dafny {
       base.AddFile(file, ps);
     }
 
-    private static Dictionary<Option, Action<DafnyOptions, object>> legacyBindings = new();
+    private static readonly ConcurrentDictionary<Option, Action<DafnyOptions, object>> legacyBindings = new();
     public static void RegisterLegacyBinding<T>(Option<T> option, Action<DafnyOptions, T> bind) {
       legacyBindings[option] = (options, o) => bind(options, (T)o);
     }
@@ -218,25 +220,33 @@ namespace Microsoft.Dafny {
             options.Set(option, CommonOptionBag.GeneralTraitsOptions.Full);
             break;
           default:
-            InvalidArgumentError(option.Name, ps);
+            InvalidArgumentError(option.NameWithoutDashes(), ps);
             break;
         }
       }
     }
 
-    private static readonly List<LegacyUiForOption> LegacyUis = [];
+    private static ImmutableArray<LegacyUiForOption> legacyUis = [];
+
+    private static ImmutableArray<LegacyUiForOption> LegacyUis {
+      get {
+        Registrations.Ensure();
+        return legacyUis;
+      }
+    }
 
     public static void RegisterLegacyUi<T>(Option<T> option,
       Action<Option<T>, Bpl.CommandLineParseState, DafnyOptions> parse,
       string category, string legacyName = null, string legacyDescription = null, T defaultValue = default(T), string argumentName = null) {
-      LegacyUis.Add(new LegacyUiForOption(
+      var legacyUi = new LegacyUiForOption(
         option,
         (state, options) => parse(option, state, options),
         category,
-        legacyName ?? option.Name,
+        legacyName ?? option.NameWithoutDashes(),
         legacyDescription ?? option.Description,
-        argumentName ?? option.ArgumentHelpName ?? "value",
-        defaultValue));
+        argumentName ?? option.HelpName ?? "value",
+        defaultValue);
+      ImmutableInterlocked.Update(ref legacyUis, uis => uis.Add(legacyUi));
     }
 
     private static DafnyOptions defaultImmutableOptions;
@@ -245,7 +255,10 @@ namespace Microsoft.Dafny {
     public static DafnyOptions CreateUsingOldParser(TextWriter outputWriter, TextReader input = null, params string[] arguments) {
       input ??= TextReader.Null;
       var result = new DafnyOptions(input, outputWriter, outputWriter);
-      result.Parse(arguments);
+      if (!result.Parse(arguments)) {
+        throw new ArgumentException($"Could not parse '{string.Join(" ", arguments)}'; the errors went to the output writer.",
+          nameof(arguments));
+      }
       return result;
     }
 
@@ -263,8 +276,11 @@ namespace Microsoft.Dafny {
         }
         MainArgs = arguments.Skip(i + 1).ToList();
         return BaseParse(arguments.Take(i).ToArray(), true);
-      } catch (Exception e) {
-        ErrorWriter.WriteLine("Invalid filename: " + e.Message);
+      } catch (Exception e) when (e is ArgumentException and not ArgumentNullException or FormatException
+                                   or OverflowException or IOException or UnauthorizedAccessException
+                                   or BadImageFormatException) {
+        // Other exceptions are bugs, not malformed arguments.
+        ErrorWriter.WriteLine("Invalid argument: " + e.Message);
         return false;
       }
     }
@@ -456,7 +472,7 @@ namespace Microsoft.Dafny {
 
     public bool AuditProgram = false;
 
-    public static string DefaultZ3Version = "4.16.0";
+    public static readonly string DefaultZ3Version = "4.16.0";
     // Not directly user-configurable, only recorded once we discover it
     public string SolverIdentifier { get; private set; }
     public Version SolverVersion { get; set; }
@@ -504,7 +520,7 @@ namespace Microsoft.Dafny {
     }
 
     public static bool TryParseResourceCount(string value, out uint result) {
-      return uint.TryParse(value, NumberStyles.AllowExponent, null, out result);
+      return uint.TryParse(value, NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out result);
     }
 
     /// <summary>
@@ -1173,7 +1189,7 @@ namespace Microsoft.Dafny {
       TODO".Replace("%SUPPORTED_OPTIONS%",
         string.Join(", ", DafnyAttributeOptions.KnownOptions));
 
-    private static ConcurrentDictionary<string, Version> z3VersionPerPath = new();
+    private static readonly ConcurrentDictionary<string, Version> z3VersionPerPath = new();
     /// <summary>
     /// Dafny releases come with their own copy of Z3, to save users the trouble of having to install extra dependencies.
     /// For this to work, Dafny first tries any prover path explicitly provided by the user, then looks for the copy

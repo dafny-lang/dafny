@@ -1,0 +1,1 @@
+Libraries can now contain refining newtypes and datatypes (`newtype N ...`, `datatype D ...`), on which `dafny build --target lib` crashed or wrote a `.doo` file that Dafny could not parse

@@ -24,12 +24,6 @@ public static class DafnyBackwardsCompatibleCli {
     return MainWithWriters(Console.Out, Console.Error, Console.In, args);
   }
 
-  static DafnyBackwardsCompatibleCli() {
-    // Force all calls to RegisterLegacyUi to be done
-    CommonOptionBag.EnsureStaticConstructorHasRun();
-    TestCommand.EnsureStaticConstructorHasRun();
-  }
-
   public static Task<int> MainWithWriters(TextWriter outputWriter, TextWriter errorWriter, TextReader inputReader,
     string[] args) {
     // Code that shouldn't be needed, but prevents some exceptions when running the integration tests in parallel
@@ -46,8 +40,7 @@ public static class DafnyBackwardsCompatibleCli {
 
     var legacyResult = await TryLegacyArgumentParser(inputReader, outputWriter, errorWriter, args);
     if (legacyResult == null) {
-      var console = new WritersConsole(inputReader, outputWriter, errorWriter);
-      return await DafnyNewCli.Execute(console, args);
+      return await DafnyNewCli.Execute(inputReader, outputWriter, errorWriter, args);
     }
 
     switch (legacyResult) {
@@ -60,7 +53,7 @@ public static class DafnyBackwardsCompatibleCli {
     }
   }
 
-  private static async Task<ILegacyParseArguments> TryLegacyArgumentParser(
+  private static async Task<ILegacyParseArguments?> TryLegacyArgumentParser(
     TextReader inputReader,
     TextWriter outputWriter,
     TextWriter errorWriter,
@@ -86,8 +79,10 @@ public static class DafnyBackwardsCompatibleCli {
         try {
           if (oldOptions.Parse(arguments)) {
             // If requested, print version number, help, attribute help, etc. and exit.
-            if (oldOptions.ProcessInfoFlags()) {
-              return new ExitImmediately(ExitValue.SUCCESS);
+            lock (DafnyNewCli.HelpLock) {
+              if (oldOptions.ProcessInfoFlags()) {
+                return new ExitImmediately(ExitValue.SUCCESS);
+              }
             }
 
             if (oldOptions.DeprecationNoise != 0) {

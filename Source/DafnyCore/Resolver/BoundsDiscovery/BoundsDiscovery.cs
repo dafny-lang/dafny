@@ -124,7 +124,6 @@ namespace Microsoft.Dafny {
       /// that satisfy e's precondition.
       /// </summary>
       public static Expression FrameArrowToObjectSet(Expression e) {
-        Contract.Requires(e != null);
         var arrowType = e.Type.AsArrowType;
         if (arrowType == null) {
           return e;
@@ -169,7 +168,7 @@ namespace Microsoft.Dafny {
 
       protected override void VisitExpression(Expression expr, BoundsDiscoveryContext context) {
         if (expr is LambdaExpr lambdaExpr) {
-          lambdaExpr.Reads.Expressions.ForEach(DesugarFunctionsInFrameClause);
+          lambdaExpr.Reads.Expressions!.ForEach(DesugarFunctionsInFrameClause);
 
           // Make the context more specific when visiting inside a lambda expression
           context = new BoundsDiscoveryContext(context, lambdaExpr);
@@ -181,7 +180,7 @@ namespace Microsoft.Dafny {
         if (expr is ComprehensionExpr and not LambdaExpr) {
           var e = (ComprehensionExpr)expr;
           // apply bounds discovery to quantifiers, finite sets, and finite maps
-          Expression whereToLookForBounds = null;
+          Expression? whereToLookForBounds = null;
           var polarity = true;
           if (e is QuantifierExpr quantifierExpr) {
             whereToLookForBounds = quantifierExpr.LogicalBody();
@@ -220,8 +219,8 @@ namespace Microsoft.Dafny {
                 foreach (var bv in BoundedPool.MissingBounds(e.BoundVars, e.Bounds,
                            BoundedPool.PoolVirtues.Finite)) {
                   Reporter.Error(MessageSource.Resolver, e,
-                    "the result of a {0} must be finite, but Dafny's heuristics can't figure out how to produce a bounded set of values for '{1}'",
-                    e.WhatKind, bv.Name);
+                    "the result of a {0} must be finite, but Dafny's heuristics can't figure out how to produce a bounded set of values for '{1}'{2}",
+                    e.WhatKind, bv.Name, DatatypeInclusionBoundedPool.WhyNotFinite(e.Bounds?[e.BoundVars.IndexOf(bv)]));
                 }
               }
             }
@@ -237,11 +236,8 @@ namespace Microsoft.Dafny {
     /// For a list of variables "bvars", returns a list of best bounds for each respective variable.
     /// If no bound is found for a variable "v", then the bound for "v" in the returned list is set to "null".
     /// </summary>
-    public static List<BoundedPool> DiscoverBestBounds_MultipleVars<VT>(List<VT> bvars, Expression expr,
+    public static List<BoundedPool?> DiscoverBestBounds_MultipleVars<VT>(List<VT> bvars, Expression expr,
       bool polarity) where VT : IVariable {
-      Contract.Requires(bvars != null);
-      Contract.Requires(expr != null);
-      Contract.Ensures(Contract.Result<List<BoundedPool>>() != null);
       foreach (var bv in bvars) {
         var c = GetImpliedTypeConstraint(bv, bv.Type);
         expr = polarity ? Expression.CreateAnd(c, expr, false) : Expression.CreateImplies(c, expr, false);
@@ -250,11 +246,8 @@ namespace Microsoft.Dafny {
       return bests;
     }
 
-    public static List<BoundedPool> DiscoverBestBounds_MultipleVars_AllowReordering<VT>(List<VT> bvars, Expression expr,
+    public static List<BoundedPool?> DiscoverBestBounds_MultipleVars_AllowReordering<VT>(List<VT> bvars, Expression expr,
       bool polarity) where VT : IVariable {
-      Contract.Requires(bvars != null);
-      Contract.Requires(expr != null);
-      Contract.Ensures(Contract.Result<List<BoundedPool>>() != null);
       var bounds = DiscoverBestBounds_MultipleVars(bvars, expr, polarity);
       if (bvars.Count > 1) {
         // It may be helpful to try all permutations (or, better yet, to use an algorithm that keeps track of the dependencies
@@ -290,13 +283,10 @@ namespace Microsoft.Dafny {
       return bounds;
     }
 
-    private static List<BoundedPool> DiscoverAllBounds_Aux_MultipleVars<VT>(List<VT> bvars, Expression expr,
+    private static List<BoundedPool?> DiscoverAllBounds_Aux_MultipleVars<VT>(List<VT> bvars, Expression expr,
       bool polarity) where VT : IVariable {
-      Contract.Requires(bvars != null);
-      Contract.Requires(expr != null);
-      Contract.Ensures(Contract.Result<List<BoundedPool>>() != null);
-      Contract.Ensures(Contract.Result<List<BoundedPool>>().Count == bvars.Count);
-      var knownBounds = new List<BoundedPool>();
+      Contract.Ensures(Contract.Result<List<BoundedPool?>>().Count == bvars.Count);
+      var knownBounds = new List<BoundedPool?>();
       for (var j = 0; j < bvars.Count; j++) {
         knownBounds.Add(null);
       }
@@ -333,11 +323,8 @@ namespace Microsoft.Dafny {
     /// that is not bounded.
     /// </summary>
     private static List<BoundedPool> DiscoverAllBounds_Aux_SingleVar<VT>(List<VT> bvars, int j, Expression expr,
-      bool polarity, List<BoundedPool> knownBounds, out bool constraintConsistsSolelyOfRangeConstraints) where VT : IVariable {
-      Contract.Requires(bvars != null);
+      bool polarity, List<BoundedPool?> knownBounds, out bool constraintConsistsSolelyOfRangeConstraints) where VT : IVariable {
       Contract.Requires(0 <= j && j < bvars.Count);
-      Contract.Requires(expr != null);
-      Contract.Requires(knownBounds != null);
       Contract.Requires(knownBounds.Count == bvars.Count);
       var bv = bvars[j];
       var bvType = bv.Type.NormalizeToAncestorType();
@@ -473,12 +460,12 @@ namespace Microsoft.Dafny {
             break;
           case BinaryExpr.ResolvedOpcode.RankLt:
             if (whereIsBv == 0) {
-              bounds.Add(new DatatypeInclusionBoundedPool(e0.Type.IsIndDatatype));
+              bounds.Add(new DatatypeInclusionBoundedPool(e0.Type.IsIndDatatype, e1.Type));
             }
             break;
           case BinaryExpr.ResolvedOpcode.RankGt:
             if (whereIsBv == 1) {
-              bounds.Add(new DatatypeInclusionBoundedPool(e1.Type.IsIndDatatype));
+              bounds.Add(new DatatypeInclusionBoundedPool(e1.Type.IsIndDatatype, e0.Type));
             }
             break;
           default:
@@ -491,10 +478,6 @@ namespace Microsoft.Dafny {
 
     private static void DiscoverBoundsFunctionCallExpr<VT>(FunctionCallExpr fce, VT boundVariable, List<BoundedPool> bounds)
       where VT : IVariable {
-      Contract.Requires(fce != null);
-      Contract.Requires(boundVariable != null);
-      Contract.Requires(bounds != null);
-
       var formals = fce.Function.Ins;
       Contract.Assert(formals.Count == fce.Args.Count);
       if (Enumerable.Zip(formals, fce.Args).Any(t => t.Item1.IsOlder && t.Item2.Resolved is IdentifierExpr ide && ide.Var == (IVariable)boundVariable)) {
@@ -653,14 +636,10 @@ namespace Microsoft.Dafny {
     /// Ensures that the resulting "e0" and "e1" are not ConcreteSyntaxExpression's.
     /// </summary>
     static int SanitizeForBoundDiscovery<VT>(List<VT> boundVars, int bvi, BinaryExpr.ResolvedOpcode op,
-      List<BoundedPool> knownBounds,
+      List<BoundedPool?> knownBounds,
       ref Expression e0, ref Expression e1) where VT : IVariable {
-      Contract.Requires(boundVars != null);
       Contract.Requires(0 <= bvi && bvi < boundVars.Count);
-      Contract.Requires(knownBounds != null);
       Contract.Requires(knownBounds.Count == boundVars.Count);
-      Contract.Requires(e0 != null);
-      Contract.Requires(e1 != null);
       Contract.Ensures(Contract.Result<int>() < 2);
       Contract.Ensures(!(Contract.ValueAtReturn(out e0) is ConcreteSyntaxExpression));
       Contract.Ensures(!(Contract.ValueAtReturn(out e1) is ConcreteSyntaxExpression));
@@ -785,7 +764,7 @@ namespace Microsoft.Dafny {
       for (int j = boundVars.Count; bvi + 1 <= --j;) {
         if (fvThatSide.Contains(boundVars[j])) {
           if (knownBounds[j] is IntBoundedPool jBounds) {
-            Expression u = null;
+            Expression? u = null;
             if (op is BinaryExpr.ResolvedOpcode.Lt or BinaryExpr.ResolvedOpcode.Le) {
               u = whereIsBv == 0 ? jBounds.UpperBound : jBounds.LowerBound;
             } else if (op == BinaryExpr.ResolvedOpcode.Gt || op == BinaryExpr.ResolvedOpcode.Ge) {
@@ -817,8 +796,7 @@ namespace Microsoft.Dafny {
     /// If "!position", then returns "true" if "x" occurs only negatively in "expr".
     /// </summary>
     public static bool IsMonotonic(Expression expr, IVariable x, bool position) {
-      Contract.Requires(expr != null && expr.Type != null);
-      Contract.Requires(x != null);
+      Contract.Requires(expr.Type != null);
 
       if (expr is IdentifierExpr identifierExpr) {
         return identifierExpr.Var != x || position;

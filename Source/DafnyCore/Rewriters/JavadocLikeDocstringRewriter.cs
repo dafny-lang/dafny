@@ -9,7 +9,7 @@ namespace Microsoft.Dafny;
 public class JavadocLikeDocstringRewriter : Plugins.DocstringRewriter {
   private const string DocTableStart = "\n|  |  |\n| --- | --- |";
 
-  public override string RewriteDocstring(string extractedDocString) {
+  public override string? RewriteDocstring(string extractedDocString) {
     var detectJavadoc = new Regex(@"(\r?\n|^)\s*(@param|@return)");
     if (!detectJavadoc.Match(extractedDocString).Success) {
       return null;

@@ -13,7 +13,8 @@ public abstract class DocstringRewriter {
   /// { ... }
   /// ```
   /// The argument docstring will contain "Returns the number of\nnumbers smaller than i"
-  public virtual string RewriteDocstring(string extractedDocString) {
+  /// Returning null leaves the docstring unchanged.
+  public virtual string? RewriteDocstring(string extractedDocString) {
     return extractedDocString;
   }
 }

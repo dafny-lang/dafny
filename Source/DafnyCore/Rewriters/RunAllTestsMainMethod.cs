@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.CommandLine;
 using System.Diagnostics.Contracts;
@@ -10,17 +11,26 @@ namespace Microsoft.Dafny;
 
 public class RunAllTestsMainMethod : IRewriter {
 
-  static RunAllTestsMainMethod() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterOption(IncludeTestRunner, OptionScope.Cli);
+    DafnyOptions.RegisterLegacyUi(IncludeTestRunner, DafnyOptions.ParseBoolean, "Compilation options", "runAllTests", @"0 (default) - Annotates compiled methods with the {:test}
+        attribute such that they can be tested using a testing framework
+        in the target language (e.g. xUnit for C#).
+    1 - Emits a main method in the target language that will execute
+        every method in the program with the {:test} attribute. Cannot
+        be used if the program already contains a main method. Note that
+        /compile:3 or 4 must be provided as well to actually execute
+        this main method!", argumentName: "n");
   }
 
-  public static Option<bool> IncludeTestRunner = new("--include-test-runner",
-    "Include a program entry point that will run all methods marked with {:test}");
+  public static readonly Option<bool> IncludeTestRunner = new("--include-test-runner") {
+    Description = "Include a program entry point that will run all methods marked with {:test}"
+  };
 
   /** The name used for Main when executing tests. Should be a name that cannot be a Dafny name,
       that Dafny will not use as a mangled Dafny name for any backend, and that is not likely
       to be chosen by the user as an extern name. **/
-  public static string SyntheticTestMainName = "_Test__Main_";
+  public static readonly string SyntheticTestMainName = "_Test__Main_";
 
   public RunAllTestsMainMethod(ErrorReporter reporter) : base(reporter) {
   }

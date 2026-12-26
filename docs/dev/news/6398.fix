@@ -1,0 +1,1 @@
+When a `const`'s initializer calls, for example, a static function of its generic type, reading the `const` outside that type no longer crashes `dafny verify` (`undeclared identifier`) or shows an internal error in the IDE, and reading it inside the type at another instantiation can now use the function's definition and postcondition

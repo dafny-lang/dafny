@@ -1,0 +1,4 @@
+inputFormatModules.dfy(39,6): Error: assertion could not be proved
+inputFormatModules.dfy(69,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 6 verified, 2 errors

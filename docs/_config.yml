@@ -26,6 +26,9 @@ url: "https://dafny-lang.github.io/dafny" # the base hostname & protocol for you
 
 # Build settings
 theme: minima
+strict_front_matter: true
+liquid:
+  error_mode: strict
 sass:
   quiet_deps: true
 

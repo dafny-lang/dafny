@@ -7,11 +7,9 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
 using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
   [Collection("Sequential Collection")] // Sequential because we saw test failures after switching to parallel execution
@@ -174,7 +172,7 @@ method Abs(x: int) returns (y: int)
       await AssertProgress(documentItem, CompilationStatus.ResolutionStarted);
       await WaitForStatus(null, PublishedVerificationStatus.Correct, CancellationToken, documentItem);
     }
-    private async Task AssertProgress(TextDocumentItem documentItem, CompilationStatus expectedStatus, [CanBeNull] string expectedMessage = null) {
+    private async Task AssertProgress(TextDocumentItem documentItem, CompilationStatus expectedStatus, string? expectedMessage = null) {
       var lastResult = await compilationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
       Assert.Equal(documentItem.Uri, lastResult.Uri);
       Assert.Equal(documentItem.Version, lastResult.Version);

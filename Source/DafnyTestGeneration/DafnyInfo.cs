@@ -1,8 +1,8 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Dafny;
@@ -25,16 +25,17 @@ namespace DafnyTestGeneration {
     public readonly Dictionary<string, IndDatatypeDecl> Datatypes = new();
     private readonly Dictionary<string, TopLevelDeclWithMembers> classes = new();
     // import required to access the code contained in the program
-    public readonly Dictionary<string, string> ToImportAs = new();
+    public readonly List<string> ToImport = [];
     private readonly Dictionary<string, (List<TypeParameter> args, Type superset)> subsetToSuperset = new();
     private readonly Dictionary<string, Expression> witnessForType = new();
     private readonly Dictionary<string, (IVariable variable, Expression expr)> conditionForType = new();
-    // list of top level scopes accessible from the testing module
+    // the scopes that the tests see, which find-dead-code widens to the default export scopes of all top-level modules
     private readonly List<VisibilityScope> scopes;
-    public bool SetNonZeroExitCode = false;
+    private readonly Modifications modifications;
 
-    public DafnyInfo(Program program) {
+    public DafnyInfo(Program program, Modifications modifications) {
       Options = program.Options;
+      this.modifications = modifications;
       subsetToSuperset["_System.string"] = new(
         [],
         new SeqType(new CharType()));
@@ -50,12 +51,27 @@ namespace DafnyTestGeneration {
       subsetToSuperset["_System.object"] = new(
         [],
         new UserDefinedType(new Token(), "object", []));
-      scopes = program.DefaultModuleDef.TopLevelDecls?
-        .OfType<LiteralModuleDecl>()
-        .Select(declaration =>
-          declaration.DefaultExport.VisibilityScope).ToList() ?? [];
+      scopes = [program.SystemModuleManager.systemNameInfo.VisibilityScope];
+      // The tests spell out the path to a nested module, so importing the top-level modules suffices
+      foreach (var module in program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>()) {
+        if (module.DefaultExport == null) {
+          continue;
+        }
+        if (module.ModuleDef.ModuleKind == ModuleKindEnum.Concrete) {
+          ToImport.Add(module.Name);
+          scopes.Add(module.DefaultExport.VisibilityScope);
+        } else if (Options.TestGenOptions.WarnDeadCode) {
+          // find-dead-code prints no tests
+          scopes.Add(module.DefaultExport.VisibilityScope);
+        }
+      }
       var visitor = new DafnyInfoExtractor(this);
       visitor.Visit(program);
+    }
+
+    private void ReportFailedLookup(string what) {
+      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify {what}");
+      modifications.Failed = true;
     }
 
     public IList<Type> GetReturnTypes(string callable) {
@@ -68,9 +84,7 @@ namespace DafnyTestGeneration {
           { Utils.UseFullName(functions[callable].ResultType) };
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return new List<Type>();
     }
 
@@ -82,15 +96,13 @@ namespace DafnyTestGeneration {
         return functions[callable].TypeArgs;
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return [];
     }
 
     public List<TypeParameter> GetTypeArgsWithParents(string callable) {
       List<TypeParameter> result = [];
-      TopLevelDecl/*?*/ clazz;
+      TopLevelDecl clazz;
       if (methods.ContainsKey(callable)) {
         result.AddRange(methods[callable].TypeArgs);
         clazz = methods[callable].EnclosingClass;
@@ -98,9 +110,7 @@ namespace DafnyTestGeneration {
         result.AddRange(functions[callable].TypeArgs);
         clazz = functions[callable].EnclosingClass;
       } else {
-        Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"callable {callable}");
         return result;
       }
       result.AddRange(clazz.TypeArgs);
@@ -117,9 +127,7 @@ namespace DafnyTestGeneration {
           Utils.UseFullName(arg.Type)).ToList(); ;
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return new List<Type>();
     }
 
@@ -131,9 +139,7 @@ namespace DafnyTestGeneration {
         return functions[callable].IsStatic;
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callable}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callable}");
       return true;
     }
 
@@ -148,16 +154,44 @@ namespace DafnyTestGeneration {
     }
 
     public bool IsAccessible(string callable) {
+      // find-dead-code prints no tests
+      var byPath = !Options.TestGenOptions.WarnDeadCode;
       if (methods.ContainsKey(callable)) {
-        return scopes.Any(scope => methods[callable].IsVisibleInScope(scope));
+        return IsAccessible(methods[callable], byPath);
       }
       if (functions.ContainsKey(callable)) {
-        return scopes.Any(scope => functions[callable].IsVisibleInScope(scope));
+        return IsAccessible(functions[callable], byPath);
       }
       return false;
     }
 
-    public string/*?*/ GetWitnessForType(Type type) {
+    // The tests spell out the path from an imported module to a module's member or to a type, except where a contract
+    // reaches a member through a value, so each module on the path must export the next step by its default export set;
+    // Dafny checks a type's member against the scopes the tests see
+    private bool IsAccessible(MemberDecl member, bool byPath) {
+      Declaration named = member.EnclosingClass switch {
+        DefaultClassDecl => member,
+        // Export sets make a class or trait visible through its non-null type
+        ClassLikeDecl { NonNullTypeDecl: { } nonNullType } => nonNullType,
+        var type => type
+      };
+      var module = member.EnclosingClass.EnclosingModuleDefinition;
+      // A built-in member has no such path
+      return (!byPath || module.EnclosingModule == null || IsNameable(named, module)) &&
+             scopes.Any(member.IsVisibleInScope);
+    }
+
+    private bool IsNameable(Declaration declaration, ModuleDefinition module) {
+      var moduleDecl = module.EnclosingLiteralModuleDecl;
+      if (moduleDecl?.DefaultExport is not { } defaultExport || !declaration.IsVisibleInScope(defaultExport.VisibilityScope)) {
+        return false;
+      }
+      return module.EnclosingModule is { IsDefaultModule: false } enclosingModule
+        ? IsNameable(moduleDecl, enclosingModule)
+        : ToImport.Contains(moduleDecl.Name);
+    }
+
+    public string? GetWitnessForType(Type type) {
       if (type is not UserDefinedType userDefinedType ||
           !witnessForType.ContainsKey(userDefinedType.Name)) {
         return null;
@@ -167,7 +201,7 @@ namespace DafnyTestGeneration {
         "").CloneExpr(witnessForType[userDefinedType.Name]));
     }
 
-    public Type/*?*/ GetSupersetType(Type type) {
+    public Type? GetSupersetType(Type? type) {
       if (type is not UserDefinedType userDefinedType ||
           !subsetToSuperset.ContainsKey(userDefinedType.Name)) {
         return null;
@@ -195,25 +229,23 @@ namespace DafnyTestGeneration {
         }
         return methods[callableName].Ens.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
       if (functions.ContainsKey(callableName)) {
         for (int i = 0; i < functions[callableName].Ins.Count; i++) {
           subst[functions[callableName].Ins[i]] = ins[i];
         }
 
-        if (functions[callableName].Result != null) {
-          subst[functions[callableName].Result] = outs[0];
+        if (functions[callableName].Result is { } result) {
+          subst[result] = outs[0];
         }
 
         return functions[callableName].Ens.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callableName}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callableName}");
       return new List<Expression>();
     }
 
@@ -225,7 +257,7 @@ namespace DafnyTestGeneration {
         }
         return methods[callableName].Req.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
       if (functions.ContainsKey(callableName)) {
         for (int i = 0; i < functions[callableName].Ins.Count; i++) {
@@ -233,16 +265,14 @@ namespace DafnyTestGeneration {
         }
         return functions[callableName].Req.Select(e =>
             new ClonerWithSubstitution(this, subst, receiver).CloneValidOrNull(e.E))
-          .Where(e => e != null);
+          .OfType<Expression>();
       }
 
-      Options.ErrorWriter.WriteLine($"*** Error: Test Generation failed to identify callable {callableName}");
-
-      SetNonZeroExitCode = true;
+      ReportFailedLookup($"callable {callableName}");
       return new List<Expression>();
     }
 
-    public Expression/*?*/ GetTypeCondition(Type type, string name) {
+    public Expression? GetTypeCondition(Type type, string name) {
       if (type is not UserDefinedType userDefinedType ||
           !conditionForType.ContainsKey(userDefinedType.Name)) {
         return null;
@@ -253,20 +283,17 @@ namespace DafnyTestGeneration {
       return new ClonerWithSubstitution(this, subst, name).CloneValidOrNull(condition);
     }
 
-    public List<(string name, Type type, bool mutable, string/*?*/ defValue)> GetNonGhostFields(UserDefinedType/*?*/ type) {
+    public List<(string name, Type type, bool mutable, string? defValue)> GetNonGhostFields(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return [];
       }
 
       var relevantFields = classes[type.Name].Members.Union(classes[type.Name].InheritedMembers).OfType<Field>()
         .Where(field => !field.IsGhost);
-      var result = new List<(string name, Type type, bool mutable, string defValue)>();
+      var result = new List<(string name, Type type, bool mutable, string? defValue)>();
       foreach (var field in relevantFields) {
-        string/*?*/ defValue = null;
+        string? defValue = null;
         if (field is ConstantField constantField && constantField.Rhs != null) {
           var defExpression = new ClonerWithSubstitution(
             this,
@@ -285,46 +312,37 @@ namespace DafnyTestGeneration {
       return result;
     }
 
-    public bool IsTrait(UserDefinedType/*?*/ type) {
+    public bool IsTrait(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return false;
       }
       return classes[type.Name] is TraitDecl;
     }
 
-    public bool IsClassType(UserDefinedType/*?*/ type) {
+    public bool IsClassType([NotNullWhen(true)] UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
         return false;
       }
       return true;
     }
 
-    public bool IsExtern(UserDefinedType/*?*/ type) {
+    public bool IsExtern(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return false;
       }
       return classes[type.Name].IsExtern(Options, out _, out _);
     }
 
-    public Constructor/*?*/ GetConstructor(UserDefinedType/*?*/ type) {
+    public Constructor? GetConstructor(UserDefinedType? type) {
       if (type == null || !classes.ContainsKey(type.Name)) {
-        Options.ErrorWriter.WriteLine(
-            $"*** Error: Test Generation failed to identify type {type?.Name ?? " (null) "}");
-
-        SetNonZeroExitCode = true;
+        ReportFailedLookup($"type {type?.Name ?? " (null) "}");
         return null;
       }
       return classes[type.Name].Members.OfType<Constructor>()
         .OrderBy(constructor => constructor.Ins.Count)
-        .FirstOrDefault((Constructor/*?*/)null);
+        .FirstOrDefault((Constructor?)null);
     }
 
     /// <summary>
@@ -359,7 +377,7 @@ namespace DafnyTestGeneration {
       }
 
       private void VisitUserDefinedTypeDeclaration(string newTypeName,
-        Type baseType, Expression/*?*/ witness, List<TypeParameter> typeArgs) {
+        Type baseType, Expression? witness, List<TypeParameter> typeArgs) {
         if (witness != null) {
           info.witnessForType[newTypeName] = witness;
           if (info.Options.Verbose) {
@@ -385,11 +403,13 @@ namespace DafnyTestGeneration {
 
       private new void Visit(NewtypeDecl newType) {
         var name = newType.FullDafnyName;
-        var type = newType.BaseType;
+        var type = newType.BaseType!;
         while (type is InferredTypeProxy inferred) {
           type = inferred.T;
         }
-        info.conditionForType[name] = new(newType.Var, newType.Constraint);
+        if (newType is { Var: { } variable, Constraint: { } constraint }) {
+          info.conditionForType[name] = new(variable, constraint);
+        }
         VisitUserDefinedTypeDeclaration(name, type, newType.Witness,
           newType.TypeArgs);
       }
@@ -407,13 +427,6 @@ namespace DafnyTestGeneration {
         if (d.ModuleDef.ModuleKind != ModuleKindEnum.Concrete) {
           return;
         }
-        if (info.ToImportAs.ContainsValue(d.Name)) {
-          var id = info.ToImportAs.Values.Count(v => v.StartsWith(d.Name));
-          info.ToImportAs[d.FullDafnyName] = d.Name + id;
-        } else if (d.FullDafnyName != "") {
-          info.ToImportAs[d.FullDafnyName] = d.Name;
-        }
-
         foreach (var topLevelDecl in d.ModuleDef.TopLevelDecls) {
           Visit(topLevelDecl);
         }
@@ -465,7 +478,7 @@ namespace DafnyTestGeneration {
         if (type is not UserDefinedType userDefinedType) {
           return base.CloneType(type);
         }
-        var name = userDefinedType?.ResolvedClass?.FullName ??
+        var name = userDefinedType.ResolvedClass?.FullName ??
                    userDefinedType.Name;
         if (name.StartsWith("_System.")) {
           name = name[8..];
@@ -474,7 +487,7 @@ namespace DafnyTestGeneration {
           type.TypeArgs.ConvertAll(CloneType));
       }
 
-      public override Expression CloneExpr(Expression expr) {
+      public override Expression? CloneExpr(Expression? expr) {
         if (expr == null) {
           return null;
         }
@@ -528,14 +541,12 @@ namespace DafnyTestGeneration {
             }
           case MemberSelectExpr memberSelectExpr: {
               if (memberSelectExpr.Member.IsGhost ||
-                  dafnyInfo.scopes.All(scope => !memberSelectExpr.Member.IsVisibleInScope(scope))) {
+                  !dafnyInfo.IsAccessible(memberSelectExpr.Member, memberSelectExpr.Obj is StaticReceiverExpr)) {
                 isValidExpression = false;
                 return base.CloneExpr(expr);
               }
-              if (memberSelectExpr.Obj is StaticReceiverExpr staticReceiverExpr) {
-                return new IdentifierExpr(expr.Origin,
-                  ((staticReceiverExpr.Type) as UserDefinedType).ResolvedClass
-                  .FullDafnyName + "." + memberSelectExpr.MemberName);
+              if (memberSelectExpr.Obj is StaticReceiverExpr) {
+                return new IdentifierExpr(expr.Origin, memberSelectExpr.Member.FullDafnyName);
               }
               return base.CloneExpr(expr);
             }
@@ -547,7 +558,7 @@ namespace DafnyTestGeneration {
             return base.CloneExpr(expr);
         }
       }
-      public Expression/*?*/ CloneValidOrNull(Expression expr) {
+      public Expression? CloneValidOrNull(Expression expr) {
         var result = CloneExpr(expr);
         return isValidExpression ? result : null;
       }

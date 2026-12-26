@@ -1,0 +1,1 @@
+DafnyTestGeneration drops `DafnyInfo.SetNonZeroExitCode`, which nothing in Dafny read. `DafnyInfo`'s constructor takes the run's `Modifications` as a second argument, and a `DafnyInfo` that fails to identify a callable or a type sets `Modifications.Failed` instead.

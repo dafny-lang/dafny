@@ -1,0 +1,1 @@
+No longer crash on a refining newtype, such as `newtype T ...`, in a module that refines a replaceable module

@@ -19,8 +19,9 @@ namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
   /// </summary>
   public class LegacySignatureAndCompletionTable {
 
-    public static readonly Option<bool> MigrateSignatureAndCompletionTable = new("--migrate-signature-and-completion-table", () => true) {
-      IsHidden = true
+    public static readonly Option<bool> MigrateSignatureAndCompletionTable = new("--migrate-signature-and-completion-table") {
+      DefaultValueFactory = _ => true,
+      Hidden = true
     };
 
     private readonly ILogger logger;

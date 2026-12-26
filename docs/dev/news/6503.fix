@@ -1,0 +1,1 @@
+No longer crash on a `:|` statement in a `match` case whose condition does not bound its variable, such as `var x: T :| true;` for a type parameter `T`

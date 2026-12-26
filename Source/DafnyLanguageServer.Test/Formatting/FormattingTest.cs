@@ -10,11 +10,11 @@ using Microsoft.Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.Formatting;
+
 public class FormattingTest : ClientBasedLanguageServerTest {
-  public override async Task InitializeAsync() {
+  protected override async Task InitializeAsync() {
     await SetUp(o => o.ProverOptions.Add("SOLVER=noop"));
   }
 
@@ -32,7 +32,39 @@ include ""empty.dfy""
 module Main {
 }
 ";
-    await FormattingWorksFor(source, target, Path.Combine(Directory.GetCurrentDirectory(), "Formatting/TestFiles/FormattingWorksFor.dfy"));
+    await FormattingWorksFor(source, target, PathNextToEmptyDfy);
+  }
+
+  [Fact]
+  public async Task IncludeFileNameOnItsOwnLine() {
+    var source = @"
+include
+""empty.dfy""
+
+module Main {
+}
+";
+    var target = @"
+include
+  ""empty.dfy""
+
+module Main {
+}
+";
+    await FormattingWorksFor(source, target, PathNextToEmptyDfy);
+  }
+
+  [Fact]
+  public async Task OnlyIncludes() {
+    var source = @"
+include
+""empty.dfy""
+";
+    var target = @"
+include
+  ""empty.dfy""
+";
+    await FormattingWorksFor(source, target, PathNextToEmptyDfy);
   }
 
   [Fact]
@@ -146,6 +178,9 @@ module A {
     await FormattingWorksFor(source);
   }
 
+  private static string PathNextToEmptyDfy =>
+    Path.Combine(Directory.GetCurrentDirectory(), "Formatting/TestFiles/FormattingWorksFor.dfy");
+
   private async Task<List<TextEdit>> RequestFormattingAsync(TextDocumentItem documentItem) {
     var editList = await client.RequestDocumentFormatting(
       new DocumentFormattingParams {
@@ -153,14 +188,14 @@ module A {
       },
       CancellationToken
     );
-    if (editList != null) {
+    if (editList is not null) {
       return editList.ToList();
     } else {
       return [];
     }
   }
 
-  private async Task FormattingWorksFor(string source, string target = null, string filePath = "FormattingWorksFor.dfy") {
+  private async Task FormattingWorksFor(string source, string? target = null, string filePath = "FormattingWorksFor.dfy") {
     if (target == null) {
       target = source;
     }

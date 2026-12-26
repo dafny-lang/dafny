@@ -8,7 +8,6 @@ using Microsoft.Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest;
@@ -178,7 +177,7 @@ function-syntax = 4";
     await File.WriteAllTextAsync(Path.Combine(directory, DafnyProject.FileName), projectFileSource);
     var sourceFile = await CreateOpenAndWaitForResolve(source, Path.Combine(directory, "source.dfy"));
     var diagnostics2 = await GetLastDiagnostics(sourceFile);
-    Assert.Empty(diagnostics2.Where(d => d.Severity == DiagnosticSeverity.Error));
+    Assert.DoesNotContain(diagnostics2, d => d.Severity == DiagnosticSeverity.Error);
     Directory.Delete(directory, true);
   }
 
@@ -211,7 +210,7 @@ method Foo() {
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await GetLastDiagnostics(documentItem);
     Assert.Equal(2, diagnostics.Length);
-    Assert.Contains(diagnostics, d => d.Message.Contains("Shadowed"));
+    Assert.Contains(diagnostics, d => d.Message.ToString().Contains("Shadowed"));
   }
 
   [Fact]
@@ -232,7 +231,7 @@ warn-shadowing = true
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await GetLastDiagnostics(documentItem);
     Assert.Single(diagnostics);
-    Assert.Contains("Shadowed", diagnostics[0].Message);
+    Assert.Contains("Shadowed", diagnostics[0].Message.String);
   }
 
   public ProjectFilesTest(ITestOutputHelper output) : base(output) {

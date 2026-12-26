@@ -1,0 +1,1 @@
+DafnyCore drops `ErrorRegistry.ExpandStart` and `ErrorRegistry.ExpandEnd`, which nothing in Dafny called, and the `TokenPredicate` delegate they take: to widen a `TokenRange`, construct one from the tokens that `Token.Prev` and `Token.Next` reach.

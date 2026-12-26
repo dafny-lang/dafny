@@ -10,9 +10,9 @@ using System.Diagnostics.Contracts;
 namespace Microsoft.Dafny;
 
 public class IntBoundedPool : BoundedPool {
-  public readonly Expression LowerBound;
-  public readonly Expression UpperBound;
-  public IntBoundedPool(Expression lowerBound, Expression upperBound) {
+  public readonly Expression? LowerBound;
+  public readonly Expression? UpperBound;
+  public IntBoundedPool(Expression? lowerBound, Expression? upperBound) {
     Contract.Requires(lowerBound != null || upperBound != null);
     LowerBound = lowerBound;
     UpperBound = upperBound;

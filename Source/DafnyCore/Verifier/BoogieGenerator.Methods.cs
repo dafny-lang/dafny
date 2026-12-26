@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -1035,7 +1036,7 @@ namespace Microsoft.Dafny {
       var implicitParameters = Util.Concat(typeInParams, inParams_Heap);
       var proc = new Boogie.Procedure(f.Origin, name, [],
         Util.Concat(implicitParameters, inParams), outParams,
-        false, req, mod, ens, etran.TrAttributes(f.Attributes, null));
+        false, req, preserves: [], ens, measureCmds: [], mod, etran.TrAttributes(f.Attributes, null));
       AddVerboseNameAttribute(proc, f.FullDafnyName, MethodTranslationKind.OverrideCheck);
       sink.AddTopLevelDeclaration(proc);
       var implImplicitParams = Boogie.Formal.StripWhereClauses(implicitParameters);
@@ -1111,6 +1112,7 @@ namespace Microsoft.Dafny {
       List<Bpl.Variable> implInParams, Bpl.Variable/*?*/ resultVariable) {
       Contract.Requires(f.Ins.Count <= implInParams.Count);
 
+      etran = etran.WithSelfCallAllowance(f, alsoForOverride: true);
       var cco = new CanCallOptions(true, f);
       //generating class post-conditions
       foreach (var en in ConjunctsOf(f.Ens)) {
@@ -1242,6 +1244,7 @@ namespace Microsoft.Dafny {
       Contract.Requires(builder != null);
       Contract.Requires(etran != null);
       Contract.Requires(substMap != null);
+      etran = etran.WithSelfCallAllowance(f, alsoForOverride: true);
       //generating trait pre-conditions with class variables
       var cco = new CanCallOptions(true, f, true);
       FunctionCallSubstituter sub = new FunctionCallSubstituter(substMap, typeMap,
@@ -1775,7 +1778,7 @@ namespace Microsoft.Dafny {
       var mod = new List<Bpl.IdentifierExpr> { ordinaryEtran.HeapCastToIdentifierExpr };
       var ens = GetEnsures();
       var proc = new Bpl.Procedure(m.Origin, name, [],
-        inParams, outParams.Values.ToList(), false, req, mod, ens, etran.TrAttributes(m.Attributes, null));
+        inParams, outParams.Values.ToList(), false, req, preserves: [], ens, measureCmds: [], mod, etran.TrAttributes(m.Attributes, null));
       AddVerboseNameAttribute(proc, m.FullDafnyName, kind);
 
       if (InsertChecksums) {

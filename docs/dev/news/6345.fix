@@ -1,0 +1,1 @@
+No longer crash on a call of a named constructor, such as `new C.Init(x)`, in a `match` case, or when generating tests for a method that makes one

@@ -5,10 +5,12 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
@@ -17,15 +19,26 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Microsoft.Dafny {
 
   public class DafnyMain {
-    public static readonly Dictionary<string, Uri> StandardLibrariesDooUriTarget = new();
-    public static readonly Uri StandardLibrariesDooUri = DafnyFile.ExposeInternalUri("DafnyStandardLibraries.dfy",
-      new("dllresource://DafnyPipeline/DafnyStandardLibraries.doo"));
+    public static readonly Dictionary<string, Uri> StandardLibrariesDooUriTarget =
+      new[] { "cs", "java", "go", "py", "js", "notarget" }.ToDictionary(
+        target => target, target => DafnyFile.ExternalUri($"DafnyStandardLibraries-{target}.dfy"));
+    public static readonly Uri StandardLibrariesDooUri = DafnyFile.ExternalUri("DafnyStandardLibraries.dfy");
 
-    static DafnyMain() {
-      foreach (var target in new[] { "cs", "java", "go", "py", "js", "notarget" }) {
-        StandardLibrariesDooUriTarget[target] = DafnyFile.ExposeInternalUri($"DafnyStandardLibraries-{target}.dfy",
-          new($"dllresource://DafnyPipeline/DafnyStandardLibraries-{target}.doo"));
+    internal static void RegisterEmbeddedFiles() {
+      DafnyFile.ExposeInternalUri(StandardLibrariesDooUri, new("dllresource://DafnyPipeline/DafnyStandardLibraries.doo"));
+      foreach (var (target, uri) in StandardLibrariesDooUriTarget) {
+        DafnyFile.ExposeInternalUri(uri, new($"dllresource://DafnyPipeline/DafnyStandardLibraries-{target}.doo"));
       }
+    }
+
+    public static IEnumerable<Uri> StandardLibrariesDooUris(DafnyOptions options) {
+      // Like `dafny verify`, a library build gets notarget. The program that uses the library loads its own target's
+      // modules, which must keep notarget's contracts and function bodies for the library to stay verified.
+      var target = options.CompilerName is null or "lib" ? "notarget" : options.CompilerName;
+      if (StandardLibrariesDooUriTarget.TryGetValue(target, out var targetSpecific)) {
+        yield return targetSpecific;
+      }
+      yield return StandardLibrariesDooUri;
     }
 
     public static void MaybePrintProgram(Program program, string filename, bool afterResolver) {
@@ -138,7 +151,8 @@ namespace Microsoft.Dafny {
              && statistics.InconclusiveCount == 0
              && statistics.TimeoutCount == 0
              && statistics.OutOfResourceCount == 0
-             && statistics.OutOfMemoryCount == 0;
+             && statistics.OutOfMemoryCount == 0
+             && statistics.SolverExceptionCount == 0;
     }
 
     /// <summary>

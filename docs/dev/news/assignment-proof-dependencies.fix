@@ -1,0 +1,1 @@
+`--log-format` logs and verification coverage reports no longer list an assignment such as `y := x;` or `return x;` as unused when the proof uses it

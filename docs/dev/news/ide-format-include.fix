@@ -1,0 +1,1 @@
+Formatting in the IDE now indents an `include` file name that is on its own line, and formats a file that contains only `include` directives, as `dafny format` does

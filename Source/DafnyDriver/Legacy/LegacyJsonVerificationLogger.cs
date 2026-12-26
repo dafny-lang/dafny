@@ -11,7 +11,7 @@ using VC;
 namespace Microsoft.Dafny;
 
 public class LegacyJsonVerificationLogger : IDisposable, IAsyncDisposable {
-  private TextWriter tw;
+  private TextWriter tw = null!;
   private readonly IDafnyOutputWriter outWriter;
   private readonly ProofDependencyManager depManager;
 
@@ -20,8 +20,8 @@ public class LegacyJsonVerificationLogger : IDisposable, IAsyncDisposable {
     this.outWriter = outWriter;
   }
 
-  public void Initialize(Dictionary<string, string> parameters) {
-    tw = parameters.TryGetValue("LogFileName", out string filename) ? new StreamWriter(filename) : outWriter.StatusWriter();
+  public void Initialize(Dictionary<string, string?> parameters) {
+    tw = parameters.GetValueOrDefault("LogFileName") is { } filename ? new StreamWriter(filename) : outWriter.StatusWriter();
   }
 
   class DummyProofObligationDescription : Boogie.ProofObligationDescription {
@@ -35,7 +35,7 @@ public class LegacyJsonVerificationLogger : IDisposable, IAsyncDisposable {
   }
 
 
-  private JsonNode SerializeVcResult(IEnumerable<ProofDependency> potentialDependencies, VerificationRunResultPartialCopy verificationRunResult) {
+  private JsonNode SerializeVcResult(IEnumerable<ProofDependency>? potentialDependencies, VerificationRunResultPartialCopy verificationRunResult) {
     var runResult = VCResultLogEntryToPartialVerificationRunResult(verificationRunResult);
     return JsonVerificationLogger.SerializeVcResult(depManager, potentialDependencies?.ToList(), runResult);
   }
@@ -71,7 +71,7 @@ public class LegacyJsonVerificationLogger : IDisposable, IAsyncDisposable {
       ["outcome"] = SerializeOutcome(verificationResult.Outcome),
       ["runTime"] = SerializeTimeSpan(verificationResult.RunTime),
       ["resourceCount"] = verificationResult.ResourceCount,
-      ["vcResults"] = new JsonArray(verificationResult.VCResults.Select(r => SerializeVcResult(potentialDependencies, r)).ToArray())
+      ["vcResults"] = new JsonArray(verificationResult.VCResults.OrderBy(r => r.VCNum).Select(r => SerializeVcResult(potentialDependencies, r)).ToArray())
     };
     if (potentialDependencies is not null) {
       result["programElements"] = new JsonArray(potentialDependencies.Select(JsonVerificationLogger.SerializeProofDependency).ToArray());

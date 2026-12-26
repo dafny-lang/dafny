@@ -67,3 +67,10 @@ method Vacuity(c: Cell)
   assert s[0] == c.i && c.b in t && c.next in u;
   assert false; // error: must not be provable
 }
+
+// ORDINAL is boxed as itself, so set membership here relies on its own inverse axiom.
+lemma Subset(s: set<ORDINAL>, t: set<ORDINAL>)
+  requires forall o :: o in s ==> o in t
+  ensures s <= t
+{
+}

@@ -1,6 +1,6 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -10,10 +10,13 @@ using Microsoft.Boogie;
 
 namespace Microsoft.Dafny;
 
-public record DafnyDiagnostic(MessageSource Source, string ErrorId, TokenRange Range, IReadOnlyList<string> MessageParts, ErrorLevel Level,
+public record DafnyDiagnostic(MessageSource Source, string? ErrorId, TokenRange Range, IReadOnlyList<string> MessageParts, ErrorLevel Level,
   IReadOnlyList<DafnyRelatedInformation> RelatedInformation) : IComparable<DafnyDiagnostic> {
 
   public string Message => MessageFromParts(ErrorId, MessageParts);
+
+  [MemberNotNullWhen(true, nameof(ErrorId))]
+  public bool HasErrorId() => !string.IsNullOrEmpty(ErrorId) && ErrorId != ErrorRegistry.NoneId;
 
   private static readonly IDictionary<string, string> MessageIdToMessage = new Dictionary<string, string>();
 
@@ -35,7 +38,7 @@ public record DafnyDiagnostic(MessageSource Source, string ErrorId, TokenRange R
     }
   }
 
-  public static string MessageFromParts(string errorId, IReadOnlyList<object> messageParts) {
+  public static string MessageFromParts(string? errorId, IReadOnlyList<object> messageParts) {
     var formatMsg = GetFormatMsgAndRemainingParts(errorId, ref messageParts);
     if (messageParts.Count > 0) {
       return string.Format(formatMsg, messageParts.ToArray());
@@ -44,7 +47,7 @@ public record DafnyDiagnostic(MessageSource Source, string ErrorId, TokenRange R
     }
   }
 
-  public static string GetFormatMsgAndRemainingParts(string errorId, ref IReadOnlyList<object> messageParts) {
+  public static string GetFormatMsgAndRemainingParts(string? errorId, ref IReadOnlyList<object> messageParts) {
     if (string.IsNullOrEmpty(errorId) || !MessageIdToMessage.TryGetValue(errorId, out var formatMsg)) {
       formatMsg = (string)messageParts.First();
       messageParts = messageParts.Skip(1).ToList();

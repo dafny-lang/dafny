@@ -1,0 +1,4 @@
+git-issue-6410b.dfy(10,20): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing function specification for resolution
+git-issue-6410b.dfy(19,15): Error: index out of range
+
+Dafny program verifier finished with 0 verified, 2 errors

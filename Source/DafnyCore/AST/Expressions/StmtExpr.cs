@@ -11,24 +11,16 @@ namespace Microsoft.Dafny;
 public class StmtExpr : Expression, ICanFormat, ICloneable<StmtExpr> {
   public Statement S;
   public Expression E;
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(S != null);
-    Contract.Invariant(E != null);
-  }
 
   public StmtExpr(Cloner cloner, StmtExpr original) : base(cloner, original) {
-    E = cloner.CloneExpr(original.E);
     S = cloner.CloneStmt(original.S, false);
+    E = cloner.CloneExpr(original.E);
   }
 
   public override IEnumerable<INode> Children => new Node[] { S, E };
 
   public StmtExpr(IOrigin origin, Statement stmt, Expression expr)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(stmt != null);
-    Contract.Requires(expr != null);
     S = stmt;
     E = expr;
   }
@@ -63,7 +55,7 @@ public class StmtExpr : Expression, ICanFormat, ICloneable<StmtExpr> {
       case PredicateStmt stmt:
         return stmt.Expr;
       case CalcStmt stmt:
-        return stmt.Result;
+        return stmt.Result!;
       case ForallStmt:
         return CreateBoolLiteral(Origin, true);  // one could wrap a `forall` expression around the `ensures` clause, but "true" is conservative and much simpler :)
       case HideRevealStmt:

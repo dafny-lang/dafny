@@ -1,0 +1,1 @@
+DafnyCore drops the `Util` extension methods `Select` and `SelectMany` on `Task<T>`: instead of `task.Select(f)`, write `f(await task)`, and instead of `task.SelectMany(f)`, `await f(await task)`.
