@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using JetBrains.Annotations;
+using Microsoft.Dafny.Auditor;
 using Microsoft.Dafny.Compilers;
 
 namespace Microsoft.Dafny;
@@ -32,6 +33,27 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   [FilledInDuringResolution] public Predicate Member_Valid = null!;  // created during registration phase of resolution;
   [FilledInDuringResolution] public Method Member_MoveNext = null!;  // created during registration phase of resolution;
   public LocalVariable YieldCountVariable;
+
+  /// <summary>
+  /// The body, before the members. After resolution the clauses of the iterator are reached through the members that
+  /// Dafny declares for it (the constructor, Valid and MoveNext), which share them, so listing them here would visit
+  /// them twice, which <see cref="NodeExtensions.Descendants"/> does not notice.
+  /// </summary>
+  public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body).Concat(base.Children);
+
+  public override IEnumerable<Assumption> Assumptions(Declaration decl) {
+    foreach (var a in base.Assumptions(this)) {
+      yield return a;
+    }
+
+    if (Body != null) {
+      foreach (var node in new INode[] { Body }.Concat(Body.Descendants())) {
+        foreach (var a in (node as Node)?.Assumptions(this) ?? []) {
+          yield return a;
+        }
+      }
+    }
+  }
 
   [SyntaxConstructor]
   public IteratorDecl(IOrigin origin, Name nameNode, ModuleDefinition? enclosingModuleDefinition, List<TypeParameter> typeArgs,

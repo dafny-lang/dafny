@@ -1,0 +1,1 @@
+Dafny no longer skips the body of an iterator in several passes. A loop or `forall` statement without a body in an iterator can no longer be compiled, `dafny audit` reports the assumptions in the body, and `--test-assumptions` tests the contracts of the calls in it. A `match`, or a `forall` statement with an `ensures` clause, in an iterator no longer crashes Dafny.
