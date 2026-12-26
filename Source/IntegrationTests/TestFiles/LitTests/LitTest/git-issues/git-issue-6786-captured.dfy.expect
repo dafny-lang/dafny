@@ -1,0 +1,61 @@
+git-issue-6786-captured.dfy(92,8): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(25,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(96,7): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(32,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(98,10): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(34,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(102,8): Error: variable 'k' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(40,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(105,8): Error: variable 'F' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(45,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(108,8): Error: variable 'D' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(50,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(111,8): Error: variable 'C' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(55,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(116,10): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(62,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(122,10): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(73,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(126,9): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(80,25): Related location: inherited use of the name
+git-issue-6786-captured.dfy(88,10): Error: variable 'f' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(18,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(139,8): Error: variable 'x' captures a name that is used in code inherited from module 'M'; rename the variable
+git-issue-6786-captured.dfy(25,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(136,7): Related location: refining module
+12 resolution/type errors detected in git-issue-6786-captured.dfy
+git-issue-6786-captured.dfy(92,8): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(25,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(96,7): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(32,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(98,10): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(34,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(102,8): Error: variable 'k' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(40,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(105,8): Error: variable 'F' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(45,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(108,8): Error: variable 'D' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(50,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(111,8): Error: variable 'C' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(55,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(116,10): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(62,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(122,10): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(73,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(126,9): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(80,25): Related location: inherited use of the name
+git-issue-6786-captured.dfy(88,10): Error: variable 'f' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(18,11): Related location: inherited use of the name
+git-issue-6786-captured.dfy(139,8): Error: variable 'x' captures a name that is used in code inherited from module 'M'; rename the variable
+git-issue-6786-captured.dfy(25,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(136,7): Related location: refining module
+12 resolution/type errors detected in git-issue-6786-captured.dfy
+git-issue-6786-captured-vacuity.dfy(18,29): Error: a postcondition could not be proved on this return path
+git-issue-6786-captured-vacuity.dfy(18,23): Related location: this is the postcondition that could not be proved
+git-issue-6786-captured-vacuity.dfy(21,34): Error: a postcondition could not be proved on this return path
+git-issue-6786-captured-vacuity.dfy(21,28): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 2 verified, 2 errors
+
+Dafny program verifier finished with 10 verified, 0 errors
+5 7 6
