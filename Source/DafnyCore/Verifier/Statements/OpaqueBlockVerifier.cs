@@ -62,7 +62,7 @@ public static class OpaqueBlockVerifier {
         new TypedIdent(block.Origin, uniqueId, generator.Predef.HeapType)));
       builder.Add(Cmd.SimpleAssign(block.Origin, new Boogie.IdentifierExpr(block.Origin, heapAtVariable), etran.HeapExpr));
 
-      beforeBlockExpressionTranslator = etran.WithHeapVariable(uniqueId);
+      beforeBlockExpressionTranslator = etran.InHeap(new Boogie.IdentifierExpr(Token.NoToken, uniqueId, generator.Predef.HeapType));
     } else {
       beforeBlockExpressionTranslator = etran;
     }

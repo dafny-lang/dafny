@@ -117,7 +117,7 @@ namespace Microsoft.Dafny {
           }
 
           var exprToBeRevealed = Substitute(assertStmt.Expr, null, substMap);
-          var etr = new ExpressionTranslator(etran, heapReference);
+          var etr = etran.InHeap(heapReference);
           assertStmt.Label.E = etr.TrExpr(exprToBeRevealed);
         } else if (!defineFuel) {
           // Adding the assume stmt, resetting the stmtContext

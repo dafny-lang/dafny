@@ -1,0 +1,31 @@
+git-issue-6866.dfy(37,44): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(47,36): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(53,18): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(61,44): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(69,44): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(77,50): Error: function precondition could not be proved
+git-issue-6866.dfy(18,20): Related location: this proposition could not be proved
+git-issue-6866.dfy(83,44): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(96,2): Error: assertion could not be proved
+git-issue-6866.dfy(107,2): Error: assertion could not be proved
+git-issue-6866.dfy(120,46): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(122,20): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(124,46): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(126,46): Error: function precondition could not be proved
+git-issue-6866.dfy(8,11): Related location: this proposition could not be proved
+git-issue-6866.dfy(140,2): Error: assertion could not be proved
+git-issue-6866.dfy(151,2): Error: assertion could not be proved
+git-issue-6866.dfy(163,2): Error: assertion could not be proved
+git-issue-6866.dfy(181,2): Error: assertion could not be proved
+git-issue-6866.dfy(206,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 21 verified, 18 errors
