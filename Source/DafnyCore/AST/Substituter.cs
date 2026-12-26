@@ -1069,18 +1069,19 @@ namespace Microsoft.Dafny {
       var newTerm = Substitute(e.Term);
       var newAttrs = SubstAttributes(e.Attributes);
       var newBounds = SubstituteBoundedPoolList(e.Bounds);
+      var mc = e as MapComprehension;
+      var termLeft = mc is { IsGeneralMapComprehension: true } ? mc.TermLeft : null;
+      var newTermLeft = termLeft == null ? null : Substitute(termLeft);
       var lambda = e as LambdaExpr;
       var newReads = lambda == null ? null : SubstSpecFrameExpr(lambda.Reads);
       var readsChanged = lambda is { Reads: { Expressions: { } reads } } &&
                          reads.Zip(newReads.Expressions).Any(pair => pair.First.E != pair.Second.E);
       if (newBoundVars != e.BoundVars || newRange != e.Range || newTerm != e.Term || newAttrs != e.Attributes ||
-          newBounds != e.Bounds || readsChanged || !forceSubstituteOfBoundVars) {
+          newBounds != e.Bounds || newTermLeft != termLeft || readsChanged || !forceSubstituteOfBoundVars) {
         if (e is SetComprehension) {
           newExpr = new SetComprehension(e.Origin, ((SetComprehension)e).Finite, newBoundVars,
             newRange, newTerm, newAttrs);
-        } else if (e is MapComprehension) {
-          var mc = (MapComprehension)e;
-          var newTermLeft = mc.IsGeneralMapComprehension ? Substitute(mc.TermLeft) : null;
+        } else if (mc != null) {
           newExpr = new MapComprehension(e.Origin, mc.Finite, newBoundVars, newRange, newTermLeft, newTerm, newAttrs);
         } else if (expr is ForallExpr forallExpr) {
           newExpr = new ForallExpr(e.Origin, newBoundVars, newRange, newTerm, newAttrs);
