@@ -33,7 +33,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
     protected override CompletionRegistrationOptions CreateRegistrationOptions(CompletionCapability capability, ClientCapabilities clientCapabilities) {
       return new CompletionRegistrationOptions {
-        DocumentSelector = DocumentSelector.ForLanguage("dafny"),
+        DocumentSelector = TextDocumentSelector.ForLanguage("dafny"),
         ResolveProvider = false,
         TriggerCharacters = new Container<string>(".", "@")
       };
@@ -47,7 +47,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
     public override async Task<CompletionList> Handle(CompletionParams request, CancellationToken cancellationToken) {
       logger.LogDebug("Completion params received");
-      var document = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument);
+      var document = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument, cancellationToken);
       if (document == null) {
         logger.LogWarning("location requested for unloaded document {DocumentUri}", request.TextDocument.Uri);
         return new CompletionList();

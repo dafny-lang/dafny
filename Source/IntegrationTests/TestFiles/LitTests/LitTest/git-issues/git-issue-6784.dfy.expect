@@ -1,0 +1,9 @@
+git-issue-6784.dfy(13,10): Error: function precondition could not be proved
+git-issue-6784.dfy(7,13): Related location: this proposition could not be proved
+git-issue-6784.dfy(17,20): Error: function precondition could not be proved
+git-issue-6784.dfy(7,13): Related location: this proposition could not be proved
+git-issue-6784.dfy(22,22): Error: function precondition could not be proved
+git-issue-6784.dfy(7,13): Related location: this proposition could not be proved
+git-issue-6784.dfy(27,18): Error: cannot prove termination; try supplying a decreases clause
+
+Dafny program verifier finished with 1 verified, 4 errors

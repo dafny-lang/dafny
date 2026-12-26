@@ -5,10 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Castle.Core.Internal;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.CodeActions {
@@ -21,6 +19,7 @@ namespace Microsoft.Dafny.LanguageServer.IntegrationTest.CodeActions {
         },
         CancellationToken
       ).AsTask();
+      Assert.NotNull(completionList);
       return completionList.ToList();
     }
 
@@ -326,6 +325,22 @@ const x := 1
     }
 
     [Fact]
+    public async Task NoPostconditionCodeActionWhenTheParserDropsTheMethod() {
+      var documentItem = await CreateOpenAndWaitForResolve(@"
+method f() returns (i: int)
+  ensures i > 10 {
+  i := 3;
+}".TrimStart());
+      var postconditionError = Assert.Single(await GetLastDiagnostics(documentItem));
+      // The parse error drops the method, but its outdated verification error stays.
+      ApplyChange(ref documentItem, new Range(0, 0, 0, 6), "metho");
+      Assert.Contains(await GetLastDiagnostics(documentItem), d => d.Message == postconditionError.Message);
+      var start = postconditionError.Range.Start;
+      var codeActions = await RequestCodeActionAsync(documentItem, new Range(start, start));
+      Assert.Empty(codeActions);
+    }
+
+    [Fact]
     public async Task RemoveAbstractFromClass() {
       await TestCodeAction(@"
 (>remove 'abstract'->:::abstract <)class Foo {
@@ -570,13 +585,13 @@ function Foo(i: int): int
 
     private static readonly Regex NewlineRegex = new Regex("\r?\n");
 
-    private async Task TestNoCodeAction(string source, Func<string, bool> excepted = null) {
+    private async Task TestNoCodeAction(string source, Func<string, bool>? excepted = null) {
       await SetUp(o => o.Set(CommonOptionBag.RelaxDefiniteAssignment, true));
       MarkupTestFile.GetPositionsAndAnnotatedRanges(source.TrimStart(), out var output, out var positions,
         out var ranges);
       var documentItem = await CreateOpenAndWaitForResolve(output);
       var diagnostics = await GetLastDiagnostics(documentItem);
-      Assert.Equal(0, ranges.Count);
+      Assert.Empty(ranges);
       foreach (var position in positions) {
         var completionList = await RequestCodeActionAsync(documentItem, new Range(position, position));
         completionList = excepted == null
@@ -627,9 +642,9 @@ function Foo(i: int): int
           }
         }
 
-        if (otherTitles.IsNullOrEmpty()) {
+        if (otherTitles.Count == 0) {
           // Parsing gone wrong, we display diagnostics
-          Assert.True(false, output + "\n" + string.Join("\n", diagnostics.Select(d => d.ToString())));
+          Assert.Fail(output + "\n" + string.Join("\n", diagnostics.Select(d => d.ToString())));
         } else {
           Assert.True(found,
             $"Did not find the code action '{expectedTitle}'. Available were:{string.Join(",", otherTitles)}");

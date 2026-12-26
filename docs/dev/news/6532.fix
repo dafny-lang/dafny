@@ -1,1 +1,1 @@
-Fix soundness issue where a `forall` statement, lambda or comprehension whose bound variable has a possibly empty type (such as a subset type declared with `witness *`) could let the verifier use a function's postcondition without proving its precondition
+When the bound variable of a `forall` statement, a quantifier or a lambda expression may have an empty type (such as a subset type declared with `witness *`), the calls in its body no longer count as checked outside it. This let the verifier use a function's postcondition without proving its precondition.

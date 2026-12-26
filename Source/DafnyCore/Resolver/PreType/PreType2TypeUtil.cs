@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System.Diagnostics.Contracts;
 using System.Collections.Generic;

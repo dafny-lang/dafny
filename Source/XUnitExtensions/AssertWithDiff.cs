@@ -32,7 +32,7 @@ namespace XUnitExtensions {
     public static void Equal(string expected, string actual) {
       var diffMessage = GetDiffMessage(expected, actual);
       if (diffMessage != null) {
-        throw new AssertActualExpectedException(expected, actual, diffMessage);
+        throw new XunitException(diffMessage);
       }
     }
   }

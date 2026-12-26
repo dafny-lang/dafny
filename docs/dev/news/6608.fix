@@ -1,0 +1,1 @@
+No longer crash on `old@L`, `unchanged@L`, `fresh@L` or a two-state call `F@L(...)` in a `match` case that declares the label `L`, or when generating tests for a method that uses one

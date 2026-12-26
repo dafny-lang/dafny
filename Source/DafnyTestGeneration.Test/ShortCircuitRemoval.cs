@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +11,6 @@ using DafnyCore.Test;
 using DafnyTestGeneration.Inlining;
 using Microsoft.Dafny;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyTestGeneration.Test;
 
@@ -36,8 +34,7 @@ public class ShortCircuitRemoval : Setup {
     Assert.Equal(RemoveShortCircuitingRewriter.TmpVarPrefix, "#tmp");
     var options = GetDafnyOptions([], output);
     var program = await Parse(new BatchErrorReporter(options), source, false);
-    var success = InliningTranslator.TranslateForFutureInlining(program, options, out var boogieProgram);
-    Assert.True(success);
+    Assert.True(InliningTranslator.TranslateForFutureInlining(program, options, out var boogieProgram));
     var method = program.DefaultModuleDef.Children
       .OfType<TopLevelDeclWithMembers>()
       .Select(classDef => classDef.Members.Where(member => member is MethodOrConstructor &&
@@ -450,6 +447,24 @@ method {:testEntry} Sum(n:int) returns (s:int)
   }
 
   [Fact]
+  public async Task WhileWithoutBody() {
+    var source = @"
+method {:testEntry} Count(n:int) returns (i:int) {
+  i := 0;
+  while i < n && i < 10
+    decreases 10 - i
+}
+".TrimStart();
+    var expected = @"
+{
+  i := 0;
+  while i < n && i < 10
+    decreases 10 - i
+}";
+    await ShortCircuitRemovalTest(source, expected, false);
+  }
+
+  [Fact]
   public async Task LetOrFail() {
     var source = @"
 datatype Result<T> = Success(value:T) | Failure {
@@ -471,12 +486,11 @@ function {:testEntry} EntryLetOrFail():Result<bool> {
   return #tmp0;
 }";
     var resultingMethod = await ShortCircuitRemovalTest(source, expected);
-    Assert.True(resultingMethod.Body.Body[1] is BlockStmt);
-    var blockStmt = resultingMethod.Body.Body[1] as BlockStmt;
-    Assert.True(blockStmt.Body[0] is AssignOrReturnStmt);
-    var assignOrReturn = blockStmt.Body[0] as AssignOrReturnStmt; // :- Fail() prior to desugaring
-    Assert.True(assignOrReturn.Children.ToList()[1] is AssignStatement);
-    var updateStmt = assignOrReturn.Children.ToList()[1] as AssignStatement; // := Fail(), which is part of desugaring
+    Assert.NotNull(resultingMethod.Body);
+    var blockStmt = Assert.IsType<BlockStmt>(resultingMethod.Body.Body[1], exactMatch: false);
+    var assignOrReturn = Assert.IsType<AssignOrReturnStmt>(blockStmt.Body[0], exactMatch: false); // :- Fail() prior to desugaring
+    var updateStmt = Assert.IsType<AssignStatement>(assignOrReturn.Children.ToList()[1], exactMatch: false); // := Fail(), which is part of desugaring
+    Assert.NotNull(updateStmt.ResolvedStatements);
     Assert.Contains(updateStmt.ResolvedStatements, statement => statement is CallStmt); // Fail() is a method call
   }
 
@@ -503,13 +517,32 @@ function {:testEntry} EntryLetOrFail():Result<bool> {
   return #tmp0;
 }";
     var resultingMethod = await ShortCircuitRemovalTest(source, expected);
-    Assert.True(resultingMethod.Body.Body[1] is BlockStmt);
-    var blockStmt = resultingMethod.Body.Body[1] as BlockStmt;
-    Assert.True(blockStmt.Body[0] is VarDeclStmt);
-    var varDeclStmt = blockStmt.Body[0] as VarDeclStmt; // x :- Fail() prior to desugaring
-    Assert.True(varDeclStmt.Assign.Children.ToList()[1] is AssignStatement);
-    var updateStmt = varDeclStmt.Assign.Children.ToList()[1] as AssignStatement; // x := Fail(), which is part of desugaring
+    Assert.NotNull(resultingMethod.Body);
+    var blockStmt = Assert.IsType<BlockStmt>(resultingMethod.Body.Body[1], exactMatch: false);
+    var varDeclStmt = Assert.IsType<VarDeclStmt>(blockStmt.Body[0], exactMatch: false); // x :- Fail() prior to desugaring
+    Assert.NotNull(varDeclStmt.Assign);
+    var updateStmt = Assert.IsType<AssignStatement>(varDeclStmt.Assign.Children.ToList()[1], exactMatch: false); // x := Fail(), which is part of desugaring
+    Assert.NotNull(updateStmt.ResolvedStatements);
     Assert.Contains(updateStmt.ResolvedStatements, statement => statement is CallStmt); // Fail() is a method call
+  }
+
+  [Fact]
+  public async Task LetOrFailWithPattern() {
+    var source = @"
+datatype Result<T> = Success(value:T) | Failure {
+  predicate IsFailure() {Failure?}
+  function PropagateFailure():Result<T> requires Failure? {Failure}
+  function Extract():T requires Success? {value}
+}
+function {:testEntry} EntryLetOrFail(x:int):Result<(int, int)> {
+  var (a, b) :- Success((x, x)); Success((b, a))
+}
+".TrimStart();
+    var expected = @"
+{
+  return var (a: int, b: int) :- Success((x, x)); Success((b, a));
+}";
+    await ShortCircuitRemovalTest(source, expected);
   }
 
   [Fact]
@@ -525,6 +558,20 @@ method {:testEntry} allocateA() {
     var expected = @"
 {
   var a := new A();
+}";
+    await ShortCircuitRemovalTest(source, expected, false);
+  }
+
+  [Fact]
+  public async Task HavocRhs() {
+    var source = @"
+method {:testEntry} Havoc() returns (b:bool) {
+  b := *;
+}
+".TrimStart();
+    var expected = @"
+{
+  b := *;
 }";
     await ShortCircuitRemovalTest(source, expected, false);
   }

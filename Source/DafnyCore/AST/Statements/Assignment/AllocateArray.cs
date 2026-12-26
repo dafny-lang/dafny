@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -43,7 +42,7 @@ public class AllocateArray : TypeRhs, ICloneable<AllocateArray> {
   public AllocateArray(Cloner cloner, AllocateArray original)
     : base(cloner, original) {
     ExplicitType = cloner.CloneType(original.ExplicitType);
-    ElementType = cloner.CloneType(original.ElementType);
+    ElementType = ExplicitType ?? cloner.CloneType(original.ElementType);
     if (original.InitDisplay != null) {
       Contract.Assert(original.ArrayDimensions.Count == 1);
       ArrayDimensions = [cloner.CloneExpr(original.ArrayDimensions[0])];

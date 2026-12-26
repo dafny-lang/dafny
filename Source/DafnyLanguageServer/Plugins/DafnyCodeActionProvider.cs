@@ -91,11 +91,14 @@ public abstract class DiagnosticDafnyCodeActionProvider : DafnyCodeActionProvide
     Diagnostic diagnostic, Range selection);
 
   public TokenRange? FindTokenRangeFromLspRange(IDafnyCodeActionInput input, Range range, bool useNodeRange) {
+    if (input.Program == null) {
+      return null;
+    }
     var start = range.Start;
     if (useNodeRange) {
       var node = input.Program.FindNode(input.Uri.ToUri(), start.ToDafnyPosition(), node =>
         node.EntireRange.ToLspRange().Contains(range.End));
-      return node.EntireRange;
+      return node?.EntireRange;
     }
 
     var startNode = input.Program.FindNode<Node>(input.Uri.ToUri(), start.ToDafnyPosition());
@@ -112,6 +115,9 @@ public abstract class DiagnosticDafnyCodeActionProvider : DafnyCodeActionProvide
     }
     var end = range.End;
     var endNode = input.Program.FindNode<Node>(input.Uri.ToUri(), end.ToDafnyPosition());
+    if (endNode == null) {
+      return null;
+    }
     var endToken = endNode.CoveredTokens.FirstOrDefault(t => t.line - 1 == end.Line && t.col - 1 + t.val.Length == end.Character);
     return new TokenRange(startToken, endToken);
   }

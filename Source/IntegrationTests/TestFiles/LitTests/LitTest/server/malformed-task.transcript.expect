@@ -1,0 +1,14 @@
+# Reading from malformed-task.transcript
+Deserialization failed: the task, its args, one of its args or its source is null.
+[FAILURE] [[DAFNY-SERVER: EOM]]
+Deserialization failed: the task, its args, one of its args or its source is null.
+[FAILURE] [[DAFNY-SERVER: EOM]]
+Deserialization failed: the task, its args, one of its args or its source is null.
+[FAILURE] [[DAFNY-SERVER: EOM]]
+Deserialization failed: the task, its args, one of its args or its source is null.
+[FAILURE] [[DAFNY-SERVER: EOM]]
+
+Verifying M (correctness) ...
+  [1 proof obligation]  verified
+Verification completed successfully!
+[SUCCESS] [[DAFNY-SERVER: EOM]]

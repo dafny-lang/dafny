@@ -5,6 +5,7 @@ using System.Linq;
 using DafnyCore.Generic;
 using Microsoft.Dafny;
 using Tomlyn;
+using Tomlyn.Serialization;
 
 namespace DafnyCore.Options;
 
@@ -14,10 +15,13 @@ namespace DafnyCore.Options;
 public class TranslationRecord {
 
   public const string CurrentFileFormatVersion = "1.0";
+  [TomlRequired]
   public string FileFormatVersion { get; set; }
 
+  [TomlRequired]
   public string DafnyVersion { get; set; }
 
+  [TomlRequired]
   public Dictionary<string, Dictionary<string, object>> OptionsByModule { get; set; }
 
   public TranslationRecord(Program program) {
@@ -38,13 +42,12 @@ public class TranslationRecord {
         continue;
       }
 
-      Dictionary<string, object> recordedOptions = new();
-      OptionsByModule[module.FullDafnyName] = recordedOptions;
-
+      Dictionary<string, object?> values = new();
       foreach (var option in OptionRegistry.TranslationOptions) {
         var optionValue = program.Options.Get((dynamic)option);
-        recordedOptions.Add(option.Name, optionValue);
+        values.Add(option.NameWithoutDashes(), optionValue);
       }
+      OptionsByModule[module.FullDafnyName] = TomlUtil.RecordedOptions(values);
     }
   }
 
@@ -63,6 +66,9 @@ public class TranslationRecord {
 
   public TranslationRecord() {
     // Only for TOML deserialization!
+    FileFormatVersion = null!;
+    DafnyVersion = null!;
+    OptionsByModule = null!;
   }
 
   public static void ReadValidateAndMerge(Program program, string filePath, IOrigin origin) {
@@ -81,11 +87,11 @@ public class TranslationRecord {
   }
 
   private static TranslationRecord Read(TextReader reader) {
-    return Toml.ToModel<TranslationRecord>(reader.ReadToEnd(), null, new TomlModelOptions());
+    return TomlUtil.Read<TranslationRecord>(reader.ReadToEnd());
   }
 
   public void Write(TextWriter writer) {
-    writer.Write(Toml.FromModel(this, new TomlModelOptions()).Replace("\r\n", "\n"));
+    writer.Write(TomlUtil.Write(this));
   }
 
   public void Write(ConcreteSyntaxTree writer) {
@@ -119,11 +125,11 @@ public class TranslationRecord {
     return true;
   }
 
-  public object Get(ErrorReporter reporter, string moduleName, Option option) {
+  public object? Get(ErrorReporter reporter, string moduleName, Option option) {
     if (OptionsByModule.TryGetValue(moduleName, out var moduleOptions)) {
-      if (moduleOptions.TryGetValue(option.Name, out var manifestValue)) {
+      if (moduleOptions.TryGetValue(option.NameWithoutDashes(), out var manifestValue)) {
         if (TomlUtil.TryGetValueFromToml(reporter, Token.NoToken, null,
-              option.Name, option.ValueType, manifestValue, out var libraryValue)) {
+              option.NameWithoutDashes(), option.ValueType, manifestValue, out var libraryValue)) {
           return libraryValue;
         }
       }

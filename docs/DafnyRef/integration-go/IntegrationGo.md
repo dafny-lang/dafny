@@ -40,3 +40,6 @@ Alternatively the build and run steps can be combined:
 ## **Combining Go and Dafny source files**
 
 The dafny tool is not yet able to automatically combined Go and Dafny source files.
+
+A Go class used through an `{:extern}` declaration must compare by identity; see
+[Equality of extern types](../DafnyRef#sec-extern-equality).

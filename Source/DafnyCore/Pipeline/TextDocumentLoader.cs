@@ -1,5 +1,4 @@
-﻿#nullable enable
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -32,20 +31,15 @@ namespace Microsoft.Dafny {
     }
 
     public async Task<ProgramParseResult> ParseAsync(Compilation compilation, CancellationToken cancellationToken) {
-#pragma warning disable CS1998
       return await await DafnyMain.LargeStackFactory.StartNew(
-        () => parser.Parse(compilation, cancellationToken), cancellationToken
-#pragma warning restore CS1998
-      );
+        () => parser.Parse(compilation, cancellationToken), cancellationToken);
     }
 
     public async Task<ResolutionResult?> ResolveAsync(Compilation compilation,
       Program program,
       CancellationToken cancellationToken) {
-#pragma warning disable CS1998
       return await await DafnyMain.LargeStackFactory.StartNew(
         () => ResolveInternal(compilation, program, cancellationToken), cancellationToken);
-#pragma warning restore CS1998
     }
 
     private async Task<ResolutionResult?> ResolveInternal(Compilation compilation, Program program, CancellationToken cancellationToken) {

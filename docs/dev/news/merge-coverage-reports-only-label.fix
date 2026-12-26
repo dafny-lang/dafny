@@ -1,0 +1,1 @@
+`dafny merge-coverage-reports` no longer crashes when `--only-label` is given an unknown label or more than once

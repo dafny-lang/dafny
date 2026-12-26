@@ -5,18 +5,18 @@
 // RUN: %exits-with 3 %baredafny translate cs %args "%s" --plugin:DafnyBenchmarkingPlugin.dll > "%t"
 // RUN: %diff "%s.expect" "%t"
 
-// RUN: %baredafny translate java %args "%s" --plugin:DafnyBenchmarkingPlugin.dll
+// RUN: %baredafny translate java %args --include-runtime "%s" --plugin:DafnyBenchmarkingPlugin.dll
 // RUN: rm -rf %S/java/src/jmh
 // RUN: mkdir -p %S/java/src/jmh
 // RUN: cp -r %S/SequenceRace-java %S/java/src/jmh/java
 
 // Note the intentional ">" as opposed to ">>", so we can check just the benchmark run output.
 // RUN: %S/java/gradlew jmh -p %S/java > "%t"
-// RUN: %OutputCheck --file-to-check "%t" "%s"
 
 // Verify the benchmark actually ran and did not hit any exceptions.
+// RUN: ! grep "<failure>" "%t"
+// RUN: %OutputCheck --file-to-check "%t" "%s"
 // CHECK: # Benchmark: _System.SequenceRace.LazyRace
-// CHECK-NOT: <failure>
 // Verify the teardown is only run once per iteration
 // CHECK: Iteration   1: That's all folks!
 // CHECK: Iteration   2: That's all folks!

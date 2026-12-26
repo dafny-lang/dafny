@@ -35,5 +35,6 @@ DefiniteAssignment.dfy(433,11): Error: variable 'g', which is subject to definit
 DefiniteAssignment.dfy(438,13): Error: variable 'g', which is subject to definite-assignment rules, could not be proved to be initialized here
 DefiniteAssignment.dfy(441,2): Error: out-parameter 'r'', which is subject to definite-assignment rules, could not be proved to be initialized at this return point
 DefiniteAssignment.dfy(449,2): Error: out-parameter 'r', which is subject to definite-assignment rules, could not be proved to be initialized at this return point
+DefiniteAssignment.dfy(464,15): Error: variable 'x', which is subject to definite-assignment rules, could not be proved to be initialized here
 
-Dafny program verifier finished with 14 verified, 37 errors
+Dafny program verifier finished with 14 verified, 38 errors

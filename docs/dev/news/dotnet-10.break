@@ -1,0 +1,1 @@
+Dafny now targets .NET 10, since .NET 8 reached end of support on 2026-11-10. The `dafny` .NET tool needs .NET 10 or later (the release downloads include their runtime), and Dafny's NuGet libraries other than DafnyRuntime target net10.0. The C# projects that `dafny build` and `dafny run` generate target net10.0 too, so they need the .NET 10 SDK or later.

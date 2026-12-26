@@ -3,17 +3,14 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Linq;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Extensions.Logging;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
   public class SignatureHelpTest : ClientBasedLanguageServerTest {
 
-    [ItemCanBeNull]
-    private async Task<SignatureHelp> RequestSignatureHelpAsync(TextDocumentItem documentItem, Position position, bool allowNull = false) {
+    private async Task<SignatureHelp?> RequestSignatureHelpAsync(TextDocumentItem documentItem, Position position, bool allowNull = false) {
       // TODO at this time we do not set the context since it appears that's also the case when used within VSCode.
       var result = await client.RequestSignatureHelp(
         new SignatureHelpParams {
@@ -58,9 +55,11 @@ method Main() {
       );
 
       var signatureHelp = await RequestSignatureHelpAsync(documentItem, (7, 11));
+      Assert.NotNull(signatureHelp);
       var signatures = signatureHelp.Signatures.ToArray();
       Assert.Single(signatures);
-      var markup = signatures[0].Documentation.MarkupContent;
+      var markup = signatures[0].Documentation?.MarkupContent;
+      Assert.NotNull(markup);
       Assert.Equal(MarkupKind.Markdown, markup.Kind);
       Assert.Equal("```dafny\nmethod Multiply(x: int, y: int) returns (p: int)\n```", markup.Value);
     }
@@ -88,7 +87,8 @@ method Main() {
       Assert.NotNull(signatureHelp);
       var signatures = signatureHelp.Signatures.ToArray();
       Assert.Single(signatures);
-      var markup = signatures[0].Documentation.MarkupContent;
+      var markup = signatures[0].Documentation?.MarkupContent;
+      Assert.NotNull(markup);
       Assert.Equal(MarkupKind.Markdown, markup.Kind);
       Assert.Equal("```dafny\nfunction Multiply(x: int, y: int): int\n```", markup.Value);
     }
@@ -147,9 +147,11 @@ module Mod {
       );
 
       var signatureHelp = await RequestSignatureHelpAsync(documentItem, (20, 15));
+      Assert.NotNull(signatureHelp);
       var signatures = signatureHelp.Signatures.ToArray();
       Assert.Single(signatures);
-      var markup = signatures[0].Documentation.MarkupContent;
+      var markup = signatures[0].Documentation?.MarkupContent;
+      Assert.NotNull(markup);
       Assert.Equal(MarkupKind.Markdown, markup.Kind);
       Assert.Equal("```dafny\nfunction SomeClass.Multiply(n: int, m: int): int\n```", markup.Value);
     }
@@ -197,7 +199,8 @@ class B {
       Assert.NotNull(signatureHelp);
       var signatures = signatureHelp.Signatures.ToArray();
       Assert.Single(signatures);
-      var markup = signatures[0].Documentation.MarkupContent;
+      var markup = signatures[0].Documentation?.MarkupContent;
+      Assert.NotNull(markup);
       Assert.Equal(MarkupKind.Markdown, markup.Kind);
       Assert.Equal("```dafny\nfunction A.Multiply(n: int, m: int): int\n```", markup.Value);
     }

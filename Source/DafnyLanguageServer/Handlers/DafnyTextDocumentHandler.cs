@@ -1,4 +1,4 @@
-﻿using MediatR;
+﻿using Unit = MediatR.Unit;
 using Microsoft.Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol;
@@ -10,13 +10,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-
-// Justification: The handler must not await document loads. Errors are handled within the observer set up by ForwardDiagnostics.
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-#pragma warning disable VSTHRD110 // Observe result of async calls
-
-// Justification: The task is launched within the same class
-#pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
 
 namespace Microsoft.Dafny.LanguageServer.Handlers {
   /// <summary>
@@ -48,9 +41,9 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
       this.notificationPublisher = notificationPublisher;
     }
 
-    protected override TextDocumentSyncRegistrationOptions CreateRegistrationOptions(SynchronizationCapability capability, ClientCapabilities clientCapabilities) {
+    protected override TextDocumentSyncRegistrationOptions CreateRegistrationOptions(TextSynchronizationCapability capability, ClientCapabilities clientCapabilities) {
       return new TextDocumentSyncRegistrationOptions {
-        DocumentSelector = new DocumentSelector(DocumentFilter.ForLanguage(DafnyLanguage), DocumentFilter.ForPattern("**/*dfyconfig.toml")),
+        DocumentSelector = new TextDocumentSelector(TextDocumentFilter.ForLanguage(DafnyLanguage), TextDocumentFilter.ForPattern("**/*dfyconfig.toml")),
         Change = TextDocumentSyncKind.Incremental
       };
     }
@@ -100,15 +93,15 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
       return Unit.Value;
     }
 
-    public override Task<Unit> Handle(DidSaveTextDocumentParams notification, CancellationToken cancellationToken) {
+    public override async Task<Unit> Handle(DidSaveTextDocumentParams notification, CancellationToken cancellationToken) {
       logger.LogDebug("received save notification {DocumentUri}", notification.TextDocument.Uri);
       try {
-        projects.SaveDocument(notification.TextDocument);
+        await projects.SaveDocument(notification.TextDocument);
       } catch (Exception e) {
         telemetryPublisher.PublishUnhandledException(e);
       }
 
-      return Unit.Task;
+      return Unit.Value;
     }
   }
 }

@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -43,7 +44,7 @@ public class HumanReadableOutputWriter(DafnyOptions options) : IDafnyOutputWrite
     // Extra indent added to make it easier to distinguish multiline error messages for clients that rely on the CLI
     var errorLine = ErrorReporter.FormatDiagnostic(options, diagnostic).Replace("\n", "\n ");
 
-    if (options.Verbose && !String.IsNullOrEmpty(diagnostic.ErrorId) && diagnostic.ErrorId != "none") {
+    if (options.Verbose && diagnostic.HasErrorId()) {
       errorLine += " (ID: " + diagnostic.ErrorId + ")\n";
       var info = ErrorRegistry.GetDetail(diagnostic.ErrorId);
       if (info != null) {
@@ -53,7 +54,7 @@ public class HumanReadableOutputWriter(DafnyOptions options) : IDafnyOutputWrite
       errorLine += "\n";
     }
 
-    if (options.Get(Snippets.ShowSnippets) && diagnostic.Range.Uri != null) {
+    if (options.Get(Snippets.ShowSnippets)) {
       var tw = new StringWriter();
       Snippets.WriteSourceCodeSnippet(options, diagnostic.Range, tw);
       errorLine += tw.ToString();

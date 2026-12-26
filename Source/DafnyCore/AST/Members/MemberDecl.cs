@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -13,7 +12,28 @@ public abstract class MemberDecl : Declaration, ISymbol {
   public abstract bool HasStaticKeyword { get; }
   public virtual bool IsStatic => HasStaticKeyword || EnclosingClass is DefaultClassDecl;
 
-  public virtual bool IsOpaque => false;
+  protected bool isOpaque;
+  public bool IsOpaque => isOpaque;
+
+  /// <summary>
+  /// Makes the verifier treat the member as if it had been declared without `opaque` or `{:opaque}`.
+  /// </summary>
+  public void MakeTransparent() {
+    isOpaque = false;
+    Attributes = RemoveOpaque(Attributes);
+  }
+
+  private static Attributes? RemoveOpaque(Attributes? attributes) {
+    if (attributes == null) {
+      return null;
+    }
+    var prev = RemoveOpaque(attributes.Prev);
+    if (attributes.Name == "opaque") {
+      return prev;
+    }
+    attributes.Prev = prev;
+    return attributes;
+  }
 
   protected bool isGhost;
   public bool IsGhost { get { return isGhost; } }
@@ -59,6 +79,7 @@ public abstract class MemberDecl : Declaration, ISymbol {
   protected MemberDecl(Cloner cloner, MemberDecl original) : base(cloner, original) {
     this.EnclosingClass = original.EnclosingClass;
     this.isGhost = original.isGhost;
+    this.isOpaque = original.isOpaque;
   }
 
   [SyntaxConstructor]
@@ -121,15 +142,9 @@ public abstract class MemberDecl : Declaration, ISymbol {
   }
 
   public void RecursiveCallParameters(IOrigin tok, List<TypeParameter> typeParams, List<Formal> ins,
-    Expression receiverSubst, Dictionary<IVariable, Expression> substMap,
+    Expression? receiverSubst, Dictionary<IVariable, Expression> substMap,
     out Expression receiver, out List<Expression> arguments) {
-    Contract.Requires(tok != null);
-    Contract.Requires(this != null);
     Contract.Requires(EnclosingClass is TopLevelDeclWithMembers);
-    Contract.Requires(typeParams != null);
-    // receiverSubst is allowed to be null
-    Contract.Ensures(Contract.ValueAtReturn(out receiver) != null);
-    Contract.Ensures(Contract.ValueAtReturn(out arguments) != null);
 
     if (IsStatic) {
       receiver = new StaticReceiverExpr(tok, (TopLevelDeclWithMembers)EnclosingClass, true); // this also resolves it

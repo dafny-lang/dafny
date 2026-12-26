@@ -19,7 +19,7 @@ Please include your Dafny version number, any relevant code, and expected result
 
 Developers who would like to experiment with and perhaps modify Dafny source should note these resources:
 - First, there are [resources to learn about Dafny as a user](https://dafny.org).
-- And note the [community Code of Conduct](./CODE_OF_CONDUCT) expected of all participating in the project.
+- And note the [community Code of Conduct](./CODE_OF_CONDUCT.md) expected of all participating in the project.
 - The Dafny project is at [github](https://github.com/dafny-lang/dafny) with related [sibling repositories](https://github.com/dafny-lang).
 - Instructions for compiling Dafny are on the [wiki](https://github.com/dafny-lang/dafny/wiki/INSTALL#building-and-developing-from-source-code)
 
@@ -29,8 +29,8 @@ If you want to propose code changes for the Dafny project, please note:
 - The requirement that all contributions are made under the terms of that [MIT License](https://github.com/dafny-lang/dafny/blob/master/LICENSE.txt).
 - To propose code changes, use the standard Github multi-user project process, which is described for Dafny on the [wiki](https://github.com/dafny-lang/dafny/wiki/Setting-up-a-development-copy-of-Dafny).
 
-If your change is user-visible, then part of the PR should be corresponding changes to the
-[`RELEASE_NOTES.md`](./RELEASE_NOTES.md) file (by following [this](./docs/dev/README.md)) and to the 
+If your change is user-visible, then part of the PR should be a release note in
+[`docs/dev/news/`](./docs/dev/news/) and corresponding changes to the
 [Dafny Reference Manual](./docs/DafnyRef).
 
 Any PR should have tests that check whether the bug-fix fixes the problem addressed or that the new functionality 
@@ -42,7 +42,9 @@ is properly working.
 
   - Dafny's unit tests are in various `*.Test` directories in [`Source`](./Source).
 
-  Our CI is configured to run all tests when you create a PR.  To run tests locally, use `dotnet test Source/Dafny.sln` (but note that running the tests for our compiler backends requires installing lots of additional software).
+  Our CI is configured to run all tests when you create a PR.  To run tests locally, use `dotnet test --solution Source/Dafny.slnx` (but note that running the tests for our compiler backends requires installing lots of additional software).
+
+Hand-written DafnyCore files get nullable warnings unless they have `#nullable disable` at the top. That line marks code whose annotations haven't been checked: a new file holding code moved out of such a file starts with the line too, and removing the line means adding `?` wherever null is possible.
 
 Pull Requests should be merged using 'Squash and merge' unless otherwise noted.
 
@@ -85,7 +87,7 @@ Subsequent CI runs should pick up the successful `deep-tests` run and make the `
 ### How can I write portions of Dafny in Dafny itself?
 
 Since https://github.com/dafny-lang/dafny/pull/2399, it is possible to add \*.dfy files next to other source files.
-The plugin `dafny-msbuild` takes all the dafny files and compiles them into a single file `Source/DafnyCore/obj/Debug/net8.0/GeneratedFromDafny.cs`
+The plugin `dafny-msbuild` takes all the dafny files and compiles them into a single file `Source/DafnyCore/obj/Debug/net10.0/GeneratedFromDafny.cs`
 that is automatically included in the build process. This file contains also the Dafny run-time in C#.
 One example of such file is `Source/DafnyCore/AST/Formatting.dfy`, and you can use it as a starting point.
 

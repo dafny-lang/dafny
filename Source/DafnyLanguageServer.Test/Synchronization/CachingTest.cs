@@ -1,5 +1,3 @@
-#nullable enable
-
 using System;
 using System.IO;
 using System.Linq;
@@ -16,8 +14,6 @@ using OmniSharp.Extensions.LanguageServer.Server;
 using Serilog;
 using Serilog.Sinks.InMemory;
 using Xunit;
-using Xunit.Abstractions;
-using XunitAssertMessages;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization;
@@ -117,7 +113,7 @@ module Importer {
     // Make any change that should cause a diagnostic to be shown 
     ApplyChange(ref importer, ((2, 18), (2, 19)), "true");
     var diagnostics2 = await GetLastDiagnostics(importer);
-    Assert.Single(diagnostics2.Where(d => d.Severity == DiagnosticSeverity.Error));
+    Assert.Single(diagnostics2, d => d.Severity == DiagnosticSeverity.Error);
     await AssertNoDiagnosticsAreComing(CancellationToken);
   }
 
@@ -347,7 +343,7 @@ module ChangedClonedId {
     var documentItem1 = CreateTestDocument(usingFile, Path.Combine(testFiles, "notCached.dfy"));
     await client.OpenDocumentAndWaitAsync(documentItem1, CancellationToken);
     var diagnostics1 = await GetLastDiagnostics(documentItem1);
-    Assert.Empty(diagnostics1.Where(d => d.Severity == DiagnosticSeverity.Error));
+    Assert.DoesNotContain(diagnostics1, d => d.Severity == DiagnosticSeverity.Error);
 
     ApplyChange(ref documentItem1, new Range(2, 0, 2, 0), "//comment\n");
     await AssertNoDiagnosticsAreComing(CancellationToken);
@@ -378,6 +374,37 @@ method Foo() {
     var diagnostics2 = await GetLastDiagnostics(file2);
     var combined = diagnostics1.Concat(diagnostics2);
     AssertM.Equal(3, combined.Count, $"diagnostics[{combined.Count},{diagnostics1.Length},{diagnostics2.Length},{diagnostics0.Length}]: " + string.Join("\n", combined.Concat(diagnostics0)));
+  }
+
+  [Fact]
+  public async Task ArrayAllocationInMatchCaseDoesNotCrash() {
+    // Resolution runs on the parse cache's clone, and the match flattener clones each case again.
+    var source = @"
+datatype D = X | Y
+method M(d: D) {
+  match d
+  case X => var a := new D[10];
+  case Y =>
+}";
+    var documentItem = CreateAndOpenTestDocument(source);
+    await AssertNoResolutionErrors(documentItem);
+  }
+
+  [Fact]
+  public async Task TypedPatternInCachedIncludeResolvesAfterAnEdit() {
+    // The edit resolves a clone of the cached parse of lib.dfy, whose pattern type was resolved before.
+    var directory = GetFreshTempPath();
+    Directory.CreateDirectory(directory);
+    await File.WriteAllTextAsync(Path.Combine(directory, "lib.dfy"), @"
+datatype D = X | Y
+method M(d: D) {
+  match d
+  case e: D =>
+}");
+    var documentItem = CreateAndOpenTestDocument("include \"lib.dfy\"\n", Path.Combine(directory, "main.dfy"));
+    await AssertNoResolutionErrors(documentItem);
+    ApplyChange(ref documentItem, new Range(0, 0, 0, 0), "// edit\n");
+    await AssertNoResolutionErrors(documentItem);
   }
 
   [Fact]

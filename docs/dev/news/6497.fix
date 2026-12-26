@@ -1,0 +1,1 @@
+Go backend: sets, multisets, maps, sequences, tuples and `==` at a type parameter, trait or `object` now compare objects of extern classes by identity, as the verifier assumes, unless the class's Go type is an alias or zero-size

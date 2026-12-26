@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.Linq;
 using DafnyCore;
 
@@ -13,7 +12,7 @@ public abstract class ErrorReporter(DafnyOptions options) {
 
   public bool FailCompilation => FailCompilationMessage != null;
 
-  public string FailCompilationMessage {
+  public string? FailCompilationMessage {
     get {
       if (HasErrors) {
         return "errors were found";
@@ -33,11 +32,11 @@ public abstract class ErrorReporter(DafnyOptions options) {
 
   public int ErrorCountUntilResolver => CountExceptVerifierAndCompiler(ErrorLevel.Error);
 
-  public bool Message(MessageSource source, ErrorLevel level, string errorId, IOrigin tok, params object[] messageParts) {
+  public bool Message(MessageSource source, ErrorLevel level, string? errorId, IOrigin tok, params object[] messageParts) {
     return MessageCore(source, level, errorId, tok, messageParts);
   }
 
-  public bool MessageCore(MessageSource source, ErrorLevel level, string errorId, IOrigin rootTok, IReadOnlyList<object> messageParts) {
+  public bool MessageCore(MessageSource source, ErrorLevel level, string? errorId, IOrigin rootTok, IReadOnlyList<object> messageParts) {
     if (ErrorsOnly && level != ErrorLevel.Error) {
       return false;
     }
@@ -47,14 +46,13 @@ public abstract class ErrorReporter(DafnyOptions options) {
     relatedInformation.AddRange(
       ErrorReporterExtensions.CreateDiagnosticRelatedInformationFor(rootTok, usingSnippets));
 
-    var dafnyDiagnostic = new DafnyDiagnostic(source, errorId!, rootTok.ReportingRange, messageParts.Select(m => m.ToString()).ToArray(), level, relatedInformation);
+    var dafnyDiagnostic = new DafnyDiagnostic(source, errorId, rootTok.ReportingRange, messageParts.Select(m => m.ToString() ?? "").ToArray(), level, relatedInformation);
     return MessageCore(dafnyDiagnostic);
   }
 
   public abstract bool MessageCore(DafnyDiagnostic dafnyDiagnostic);
 
-  public virtual void Error(MessageSource source, string errorId, IOrigin tok, params object[] messageParts) {
-    Contract.Requires(tok != null);
+  public virtual void Error(MessageSource source, string? errorId, IOrigin tok, params object[] messageParts) {
     Message(source, ErrorLevel.Error, errorId, tok, messageParts);
   }
 
@@ -69,27 +67,22 @@ public abstract class ErrorReporter(DafnyOptions options) {
   }
 
   public void Error(MessageSource source, Enum errorId, IOrigin tok, params string[] messageParts) {
-    Contract.Requires(tok != null);
     Error(source, errorId.ToString(), tok, messageParts);
   }
 
   public void Error(MessageSource source, INode v, params object[] messageParts) {
-    Contract.Requires(v != null);
-    Error(source, (string)null, v.Origin, messageParts);
+    Error(source, (string?)null, v.Origin, messageParts);
   }
 
   public void Error(MessageSource source, Enum errorId, INode v, params object[] messageParts) {
-    Contract.Requires(v != null);
     Error(source, errorId, v.Origin, messageParts);
   }
 
   public void Warning(MessageSource source, Enum errorId, IOrigin tok, params object[] messageParts) {
-    Contract.Requires(tok != null);
     Message(source, ErrorLevel.Warning, errorId.ToString(), tok, messageParts);
   }
 
   public void Deprecated(MessageSource source, string errorId, IOrigin tok, params object[] messageParts) {
-    Contract.Requires(tok != null);
     if (Options.DeprecationNoise != 0) {
       Warning(source, errorId, tok, messageParts);
     } else {
@@ -98,23 +91,18 @@ public abstract class ErrorReporter(DafnyOptions options) {
   }
 
   public void Deprecated(MessageSource source, Enum errorId, IOrigin tok, params object[] messageParts) {
-    Contract.Requires(tok != null);
     if (Options.DeprecationNoise != 0) {
       Warning(source, errorId, tok, messageParts);
     } else {
-      Contract.Requires(tok != null);
       Message(source, ErrorLevel.Info, errorId.ToString(), tok, messageParts);
     }
   }
 
   public void Info(MessageSource source, IOrigin tok, string format) {
-    Contract.Requires(tok != null);
-    Contract.Requires(format != null);
     Message(source, ErrorLevel.Info, "", tok, format);
   }
 
   public void Info(MessageSource source, IOrigin tok, params object[] messageParts) {
-    Contract.Requires(tok != null);
     Message(source, ErrorLevel.Info, "", tok, messageParts);
   }
 

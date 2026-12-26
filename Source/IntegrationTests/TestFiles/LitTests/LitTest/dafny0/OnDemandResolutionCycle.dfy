@@ -22,3 +22,9 @@ newtype F = x | x == f()
 function f(): F
 
 const g := g // error: cycle
+
+datatype H = H0(n: HN) | H1(m: int)
+newtype HN = x | x < H.H1(5).m // error: cycle
+
+datatype I = I(n: IN)
+newtype IN = x | x < 5 && forall i: I :: i.I? // error: cycle

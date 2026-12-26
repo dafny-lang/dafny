@@ -17,3 +17,7 @@
   trait {:compile false} {:extern} Derived extends object {
   }
 
+  trait {:compile false} {:extern} Person extends object {
+    var Name: System.String // property
+  }
+

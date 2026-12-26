@@ -1,24 +1,15 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using CommandLine;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace XUnitExtensions.Lit {
-  public class OutputCheckOptions {
-
-    [Value(0)]
-    public string? CheckFile { get; set; } = default!;
-
-    [Option("file-to-check", Required = true, HelpText = "File to check")]
-    public string? FileToCheck { get; set; } = default!;
-  }
-
-  public readonly record struct OutputCheckCommand(OutputCheckOptions options) : ILitCommand {
+  public readonly record struct OutputCheckCommand(string FileToCheck, string CheckFile) : ILitCommand {
 
     public abstract record CheckDirective(string File, int LineNumber) {
 
@@ -179,11 +170,15 @@ namespace XUnitExtensions.Lit {
     }
 
     public static ILitCommand Parse(IEnumerable<string> args, LitTestConfiguration config) {
-      ILitCommand? result = null;
-      Parser.Default.ParseArguments<OutputCheckOptions>(args).WithParsed(o => {
-        result = new OutputCheckCommand(o);
-      });
-      return result!;
+      var checkFile = new Argument<string>("check-file");
+      var fileToCheck = new Option<string>("--file-to-check") { Required = true };
+      var arguments = args.ToList();
+      var result = new Command("OutputCheck") { checkFile, fileToCheck }.Parse(arguments);
+      if (result.Errors.Any()) {
+        throw new ArgumentException(
+          $"OutputCheck {string.Join(" ", arguments)}: {string.Join(" ", result.Errors.Select(error => error.Message))}");
+      }
+      return new OutputCheckCommand(result.GetRequiredValue(fileToCheck), result.GetRequiredValue(checkFile));
     }
 
     public static IList<CheckDirective> ParseCheckFile(string fileName) {
@@ -201,16 +196,8 @@ namespace XUnitExtensions.Lit {
 
     public Task<int> Execute(TextReader inputReader,
       TextWriter outputWriter, TextWriter errorWriter) {
-      if (options.FileToCheck == null) {
-        return Task.FromResult(0);
-      }
-
-      var linesToCheck = File.ReadAllLines(options.FileToCheck).ToList();
-      var fileName = options.CheckFile;
-      if (fileName == null) {
-        return Task.FromResult(0);
-      }
-      var checkDirectives = ParseCheckFile(options.CheckFile!);
+      var linesToCheck = File.ReadAllLines(FileToCheck).ToList();
+      var checkDirectives = ParseCheckFile(CheckFile);
 
       return Task.FromResult(Execute(errorWriter, linesToCheck, checkDirectives));
     }
@@ -254,7 +241,7 @@ namespace XUnitExtensions.Lit {
     }
 
     public override string ToString() {
-      return $"OutputCheck --file-to-check {options.FileToCheck} {options.CheckFile}";
+      return $"OutputCheck --file-to-check {FileToCheck} {CheckFile}";
     }
   }
 }

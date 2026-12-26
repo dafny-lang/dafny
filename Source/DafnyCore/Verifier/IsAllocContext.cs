@@ -1,3 +1,4 @@
+#nullable disable
 using Microsoft.Dafny;
 
 public class IsAllocContext {

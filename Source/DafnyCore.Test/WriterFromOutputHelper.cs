@@ -1,6 +1,6 @@
 #nullable enable
 using System.Text;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace DafnyCore.Test;
 
@@ -35,7 +35,7 @@ public class WriterFromOutputHelper : TextWriter {
 
   public override void WriteLine(string format, params object?[] arg) {
     try {
-      output.WriteLine(buffer + format, arg);
+      output.WriteLine(buffer + format, arg!);
     } catch {
       // ignored because of https://github.com/dafny-lang/dafny/issues/5723
     }

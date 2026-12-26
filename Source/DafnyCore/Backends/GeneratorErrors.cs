@@ -1,5 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System.Collections.Generic;
 using static Microsoft.Dafny.ErrorRegistry;
@@ -50,7 +51,7 @@ public class GeneratorErrors {
 
   }
 
-  static GeneratorErrors() {
+  internal static void RegisterErrors() {
 
     Add(ErrorId.c_process_exit,
     @"
@@ -366,8 +367,5 @@ _Documentation of the Go compiler errors is in progress._
     @"
 _Documentation of the Go compiler errors is in progress._
 ".TrimStart());
-  }
-
-  public static void RunStaticConstructor() {
   }
 }

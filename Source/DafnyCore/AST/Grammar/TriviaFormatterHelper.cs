@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿#nullable disable
+using System.Text.RegularExpressions;
 
 namespace Microsoft.Dafny;
 
