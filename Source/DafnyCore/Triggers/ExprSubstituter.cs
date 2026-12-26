@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 
 namespace Microsoft.Dafny {
   public class ExprSubstituter : Substituter {
@@ -53,20 +54,24 @@ namespace Microsoft.Dafny {
           newBounds = [.. newBounds];
         }
 
+        var newOrder = (e.EnumerationOrder ?? Enumerable.Range(0, e.BoundVars.Count)).ToList();
         // conjoin all the new equalities to the range of the quantifier
         foreach (var entry in usedSubstMap) {
           var eq = new BinaryExpr(e.Origin, BinaryExpr.ResolvedOpcode.EqCommon, entry.Item2, entry.Item1);
           newRange = newRange == null ? eq : new BinaryExpr(e.Origin, BinaryExpr.ResolvedOpcode.And, eq, newRange);
+          // The others' bounds can mention the new variable, so it comes right after the variables its term mentions.
+          var last = newOrder.FindLastIndex(i => FreeVariablesUtil.ContainsFreeVariable(entry.Item1, false, newBoundVars[i]));
+          newOrder.Insert(last + 1, newBoundVars.Count);
           newBoundVars.Add((BoundVar)entry.Item2.Var);
           newBounds.Add(new ExactBoundedPool(entry.Item1));
         }
 
         QuantifierExpr newExpr;
         if (expr is ForallExpr) {
-          newExpr = new ForallExpr(e.Origin, newBoundVars, newRange, newTerm, newAttrs) { Bounds = newBounds };
+          newExpr = new ForallExpr(e.Origin, newBoundVars, newRange, newTerm, newAttrs) { Bounds = newBounds, EnumerationOrder = newOrder };
         } else {
           Contract.Assert(expr is ExistsExpr);
-          newExpr = new ExistsExpr(e.Origin, newBoundVars, newRange, newTerm, newAttrs) { Bounds = newBounds };
+          newExpr = new ExistsExpr(e.Origin, newBoundVars, newRange, newTerm, newAttrs) { Bounds = newBounds, EnumerationOrder = newOrder };
         }
         usedSubstMap.Clear();
 

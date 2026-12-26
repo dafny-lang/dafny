@@ -17,6 +17,10 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
 
   [FilledInDuringResolution] public List<BoundedPool?>? Bounds;  // null for an assume statement; an entry is null for a variable that nothing bounds
   // invariant Bounds == null || Bounds.Count == Lhss.Count;
+  /// <summary>
+  /// The order in which the compiled code enumerates "Lhss", as indices into it, or null for the order given.
+  /// </summary>
+  [FilledInDuringResolution] public List<int>? EnumerationOrder;
   [FilledInDuringResolution] public List<IVariable>? MissingBounds;  // remains "null" if bounds can be found
   // invariant Bounds == null || MissingBounds == null;
   /// <summary>
@@ -49,6 +53,7 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
 
     if (cloner.CloneResolvedFields) {
       Bounds = original.Bounds?.Select(bp => bp?.Clone(cloner)).ToList();
+      EnumerationOrder = original.EnumerationOrder;
       MissingBounds = original.MissingBounds?.Select(v => cloner.CloneIVariable(v, true)).ToList();
       TriggerAttributes = cloner.CloneAttributes(original.TriggerAttributes);
     }
