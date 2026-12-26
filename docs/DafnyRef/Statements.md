@@ -2361,10 +2361,13 @@ class MyClass {
 }
 ```
 
-Using `...` as the argument of the statement is deprecated.
-
-The form of the `modify` statement which includes a block
-statement is also deprecated.
+The `modify` statement is deprecated. An [opaque block](#sec-opaque-block)
+with the same frame and no body has the same effect, so write
+`opaque modifies this` instead of `modify this;`. If the next statement
+starts with `{` or `(`, write `opaque modifies this {}`, so that the next
+statement does not become part of the opaque block.
+Using `...` as the argument of the statement, and the form of the
+`modify` statement that includes a block statement, are deprecated as well.
 
 The [havoc assignment](#sec-havoc-statement) also sets a variable or field
 to some arbitrary (but type-consistent) value. The difference is that

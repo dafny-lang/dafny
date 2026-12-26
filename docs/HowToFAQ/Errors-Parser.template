@@ -862,6 +862,21 @@ method M() {
 
 <!-- INSERT-TEXT -->
 
+## **Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'** {#p_deprecated_modify_statement}
+
+<!-- %check-resolve-warn -->
+```dafny
+class C { var x: int }
+
+method M(c: C)
+  modifies c
+{
+  modify c;
+}
+```
+
+<!-- INSERT-TEXT -->
+
 ## **Error: the main operator of a calculation must be transitive** {#p_calc_operator_must_be_transitive}
 
 ```dafny

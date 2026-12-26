@@ -3221,7 +3221,12 @@ ModifyStmt<out Statement s>
   ( BlockStmt<out body, out bodyStart, out endTok>
                                         (. errors.Deprecated(ErrorId.p_deprecated_modify_statement_with_block, bodyStart, "the modify statement with a block statement is deprecated");
                                          .)
-  | SYNC ";"         (. endTok = t; .)
+  | SYNC ";"         (. endTok = t;
+                        if (ellipsisToken == null) {
+                          errors.Deprecated(ErrorId.p_deprecated_modify_statement, new SourceOrigin(startToken, t),
+                            $"the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F{EmptyBodyIfNeeded(t)}'");
+                        }
+                     .)
   )
   (. s = new ModifyStmt(new SourceOrigin(startToken, t), mod, attrs, body);
      if (ellipsisToken != null) {
