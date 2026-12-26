@@ -1,0 +1,1 @@
+A `while` loop without a `decreases` clause in a proof in a function body, the value of a constant or a specification now gets an inferred one, like a loop in the body of a method

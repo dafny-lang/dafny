@@ -1,0 +1,7 @@
+git-issue-6892.dfy(86,4): Error: cannot prove termination; try supplying a decreases clause for the loop
+git-issue-6892.dfy(94,4): Error: cannot prove termination; try supplying a decreases clause for the loop
+git-issue-6892.dfy(102,4): Error: cannot prove termination; try supplying a decreases clause for the loop
+git-issue-6892.dfy(107,57): Error: cannot prove termination; try supplying a decreases clause for the loop
+git-issue-6892.dfy(114,4): Error: decreases expression could not be proved to decrease
+
+Dafny program verifier finished with 16 verified, 5 errors
