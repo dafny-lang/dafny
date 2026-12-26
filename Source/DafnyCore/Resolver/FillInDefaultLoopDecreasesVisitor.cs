@@ -1,6 +1,7 @@
 #nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 
 namespace Microsoft.Dafny;
 
@@ -22,7 +23,30 @@ class FillInDefaultLoopDecreasesVisitor : ResolverBottomUpVisitor {
     }
   }
 
-  private static void FillInDefaultLoopDecreases(ModuleResolver resolver, LoopStmt loopStmt, Expression guard, List<Expression> theDecreases, ICallable enclosingMethod) {
+  /// <summary>
+  /// Fills in the decreases clauses of the loops in proofs outside of the bodies of methods and iterators, for example in
+  /// the body of a function, the value of a constant or a specification. It is to be used after the loops in those bodies
+  /// have been visited.
+  /// </summary>
+  public static void FillInRemainingLoops(ModuleResolver resolver, ModuleDefinition module) {
+    new RemainingLoopVisitor(resolver).VisitDeclarations(module.TopLevelDecls.ToList());
+  }
+
+  private class RemainingLoopVisitor(ModuleResolver resolver) : ASTVisitor<IASTVisitorContext> {
+    public override IASTVisitorContext GetContext(IASTVisitorContext astVisitorContext, bool inFunctionPostcondition) {
+      return astVisitorContext;
+    }
+
+    protected override bool VisitOneStatement(Statement stmt, IASTVisitorContext context) {
+      // A loop without a decreases clause that has been visited already has InferredDecreases set
+      if (stmt is WhileStmt { InferredDecreases: false } s) {
+        FillInDefaultLoopDecreases(resolver, s, s.Guard, s.Decreases.Expressions, null);
+      }
+      return true;
+    }
+  }
+
+  private static void FillInDefaultLoopDecreases(ModuleResolver resolver, LoopStmt loopStmt, Expression guard, List<Expression> theDecreases, ICallable/*?*/ enclosingMethod) {
     Contract.Requires(loopStmt != null);
     Contract.Requires(theDecreases != null);
 
