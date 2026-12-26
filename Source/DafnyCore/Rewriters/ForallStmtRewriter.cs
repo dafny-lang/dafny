@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 
 namespace Microsoft.Dafny;
 
@@ -100,7 +101,7 @@ public class ForallStmtRewriter : IRewriter {
       Func<Expression, Expression> lhsBuilder = null;
       var lhs = s0.Lhs.Resolved;
       var i = stmt.BoundVars[0];
-      if (stmt.BoundVars.Count == 1) {
+      if (stmt.BoundVars.Count == 1 && !stmt.Attributes.AsEnumerable().Any(aa => aa.Name == "trigger" && aa.Args.Count != 0)) {
         // Detect the following cases:
         //   0: forall i | R(i) { F(i).f := E(i); }
         //   1: forall i | R(i) { A[F(i)] := E(i); }
@@ -295,14 +296,14 @@ public class ForallStmtRewriter : IRewriter {
             // For each P_0(j') && f-1_0(j') == i we get back, we yield:
             // P_0(j - K) && f-1_0(j - K) == i
             var jMinusK = Expression.CreateSubtract(Expression.CreateIdentExpr(j), bin.E1);
-            foreach (var val in InvertExpression(i, j, R, bin.E0)) {
+            foreach (var val in InvertExpressionIter(i, j, R, bin.E0)) {
               yield return val.Subst(j, jMinusK);
             }
           } else if (!FreeVariablesUtil.ContainsFreeVariable(bin.E0, false, i)) {
             // We're looking at:  R(i) && j == K + f(i)
             // Do as in previous case, but with operands reversed.
             var jMinusK = Expression.CreateSubtract(Expression.CreateIdentExpr(j), bin.E0);
-            foreach (var val in InvertExpression(i, j, R, bin.E1)) {
+            foreach (var val in InvertExpressionIter(i, j, R, bin.E1)) {
               yield return val.Subst(j, jMinusK);
             }
           }
@@ -311,14 +312,14 @@ public class ForallStmtRewriter : IRewriter {
             // We're looking at:  R(i) && j == f(i) - K
             // Recurse on f(i) and then replace j := j + K
             var jPlusK = Expression.CreateAdd(Expression.CreateIdentExpr(j), bin.E1);
-            foreach (var val in InvertExpression(i, j, R, bin.E0)) {
+            foreach (var val in InvertExpressionIter(i, j, R, bin.E0)) {
               yield return val.Subst(j, jPlusK);
             }
           } else if (!FreeVariablesUtil.ContainsFreeVariable(bin.E0, false, i)) {
             // We're looking at:  R(i) && j == K - f(i)
             // Recurse on f(i) and then replace j := K - j
             var kMinusJ = Expression.CreateSubtract(bin.E0, Expression.CreateIdentExpr(j));
-            foreach (var val in InvertExpression(i, j, R, bin.E1)) {
+            foreach (var val in InvertExpressionIter(i, j, R, bin.E1)) {
               yield return val.Subst(j, kMinusJ);
             }
           }
