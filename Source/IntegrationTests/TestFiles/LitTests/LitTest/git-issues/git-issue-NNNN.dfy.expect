@@ -1,0 +1,27 @@
+git-issue-NNNN.dfy(43,64): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(44,44): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(45,56): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(46,54): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(47,72): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(5,38): Error: expect statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(7,50): Error: in a by block, calls are allowed only to lemmas
+git-issue-NNNN.dfy(14,51): Error: a by block is not allowed to perform an aggregate heap update
+git-issue-NNNN.dfy(15,37): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(16,38): Error: expect statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(17,44): Error: a by block is not allowed to use 'new'
+git-issue-NNNN.dfy(18,61): Error: in a by block, calls are allowed only to lemmas
+git-issue-NNNN.dfy(19,33): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(20,52): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(21,48): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(22,51): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(42,49): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(26,63): Error: assignment to non-ghost field is not allowed in this context, because the statement is in a ghost context; e.g., it may be guarded by a specification-only expression
+git-issue-NNNN.dfy(27,66): Error: a by block is not allowed to make heap updates
+git-issue-NNNN.dfy(28,68): Error: in a by block, calls are allowed only to lemmas
+git-issue-NNNN.dfy(30,69): Error: a loop in a by block is not allowed to use 'modifies' clauses
+git-issue-NNNN.dfy(33,42): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(34,47): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(36,53): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(37,73): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+git-issue-NNNN.dfy(38,65): Error: print statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
+26 resolution/type errors detected in git-issue-NNNN.dfy

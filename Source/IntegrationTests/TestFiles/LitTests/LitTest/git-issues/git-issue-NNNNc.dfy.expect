@@ -1,0 +1,5 @@
+git-issue-NNNNc.dfy(20,58): Error: assertion could not be proved
+git-issue-NNNNc.dfy(21,30): Error: assertion could not be proved
+git-issue-NNNNc.dfy(22,53): Error: decreases expression could not be proved to decrease
+
+Dafny program verifier finished with 10 verified, 3 errors
