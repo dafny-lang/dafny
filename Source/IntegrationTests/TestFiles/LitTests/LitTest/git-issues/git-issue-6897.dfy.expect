@@ -1,0 +1,9 @@
+git-issue-6897.dfy(70,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 12 verified, 1 error
+git-issue-6897.dfy(70,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 12 verified, 1 error
+
+Dafny program verifier did not attempt verification
+0 1 2 done

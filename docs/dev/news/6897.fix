@@ -1,0 +1,1 @@
+A module can now refine a module that has a loop in an iterator. Before, this gave the error "Identifier does not denote a local variable, parameter, or bound variable: _yieldCount"
