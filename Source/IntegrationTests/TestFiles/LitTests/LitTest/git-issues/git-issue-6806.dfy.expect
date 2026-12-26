@@ -1,9 +1,4 @@
-git-issue-6806.dfy(8,61): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
-git-issue-6806.dfy(13,76): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
-git-issue-6806.dfy(18,66): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
-git-issue-6806.dfy(23,49): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
-git-issue-6806.dfy(34,73): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
-git-issue-6806.dfy(38,77): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
-git-issue-6806.dfy(50,70): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
+git-issue-6806.dfy(3,59): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
+git-issue-6806.dfy(8,47): Error: default-value expression is not allowed to involve recursive or mutually recursive calls
 
-Dafny program verifier finished with 8 verified, 7 errors
+Dafny program verifier finished with 0 verified, 2 errors
