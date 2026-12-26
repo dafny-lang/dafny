@@ -1,0 +1,1 @@
+On Linux and macOS, Dafny reports an unknown option that starts with `/` in the arguments of `--boogie`, such as `/noSuchOption`, as unknown instead of taking it for an input file. In a project file, such an option no longer keeps the language server from parsing the project.

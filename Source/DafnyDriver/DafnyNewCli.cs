@@ -116,6 +116,10 @@ public static class DafnyNewCli {
         }
       }
 
+      if (dafnyOptions.InvalidBoogieArguments) {
+        return (int)ExitValue.PREPROCESSING_ERROR;
+      }
+
       dafnyOptions.ApplyDefaultOptionsWithoutSettingsDefault();
       dafnyOptions.UsingNewCli = true;
 

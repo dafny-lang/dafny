@@ -130,8 +130,8 @@ public static class BoogieOptionBag {
   internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(BoogieArguments, (o, boogieOptions) => {
       var splitOptions = boogieOptions.SelectMany(SplitArguments).ToArray();
-      if (splitOptions.Any()) {
-        o.BaseParse(splitOptions.ToArray(), false);
+      if (splitOptions.Any() && !o.BaseParse(splitOptions, false)) {
+        o.InvalidBoogieArguments = true;
       }
     });
     DafnyOptions.RegisterLegacyBinding(Cores,
@@ -214,6 +214,6 @@ public static class BoogieOptionBag {
       }
     }
     result.Add(commandLine.Substring(start, commandLine.Length - start));
-    return result;
+    return result.Where(argument => argument != "").ToList();
   }
 }
