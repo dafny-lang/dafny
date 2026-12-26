@@ -1,0 +1,24 @@
+git-issue-6883.dfy(6,2): Error: custom message
+git-issue-6883.dfy(10,2): Error: custom message
+git-issue-6883.dfy(14,2): Error: assertion could not be proved
+git-issue-6883.dfy(18,2): Error: assertion could not be proved
+git-issue-6883.dfy(22,2): Error: custom message
+git-issue-6883.dfy(36,10): Error: a precondition for this call could not be proved
+git-issue-6883.dfy(30,62): Related location: custom requires
+git-issue-6883.dfy(41,0): Error: a postcondition could not be proved on this return path
+git-issue-6883.dfy(40,60): Related location: custom ensures
+git-issue-6883.dfy(48,66): Error: this invariant could not be proved to be maintained by the loop
+ Related message: custom invariant
+git-issue-6883.dfy(58,2): Error: a postcondition could not be proved on this return path
+git-issue-6883.dfy(56,69): Related location: custom function ensures
+git-issue-6883.dfy(62,23): Error: custom function requires
+git-issue-6883.dfy(55,71): Related location: this proposition could not be proved
+git-issue-6883.dfy(70,2): Error: possible violation of yield-ensures condition
+git-issue-6883.dfy(67,72): Related location: this is the yield ensures that could not be proved
+git-issue-6883.dfy(75,0): Error: a postcondition could not be proved on this return path
+git-issue-6883.dfy(74,69): Related location: this is the postcondition that could not be proved
+git-issue-6883.dfy(85,70): Error: possible violation of postcondition of forall statement
+git-issue-6883.dfy(85,74): Related location: this proposition could not be proved
+git-issue-6883.dfy(107,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 6 verified, 14 errors
