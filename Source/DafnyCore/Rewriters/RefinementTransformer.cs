@@ -1185,6 +1185,9 @@ namespace Microsoft.Dafny {
             if (doMerge) {
               // Go ahead with the merge:
               body.Add(cNew);
+              foreach (var (local, inherited) in cNew.Locals.Zip(((VarDeclStmt)oldS).Locals)) {
+                MergeLocalVariableType(local, inherited);
+              }
               i++; j++;
               if (addedAssert != null) {
                 var tok = new BoogieGenerator.ForceCheckOrigin(addedAssert.Origin);
@@ -1329,6 +1332,29 @@ namespace Microsoft.Dafny {
       }
       return true;
     }
+
+    /// <summary>
+    /// A local variable keeps its type when the refining module gives it a value. What the refined module has proved about
+    /// the variable may depend on the type, and is not proved again. A declaration without a type gets the type that is
+    /// written in the inherited declaration. Otherwise, the types are compared when they are resolved.
+    /// </summary>
+    private void MergeLocalVariableType(LocalVariable local, LocalVariable inherited) {
+      if (local.SyntacticType == null && inherited.SyntacticType != null) {
+        local.SyntacticType = refinementCloner.CloneType(inherited.SyntacticType);
+      } else {
+        postTasks.Enqueue(() => CheckLocalVariableType(local, inherited));
+      }
+    }
+
+    private void CheckLocalVariableType(LocalVariable local, LocalVariable inherited) {
+      var comparer = new RefinementTypeComparer(moduleUnderConstruction, moduleUnderConstruction.Implements.Target.Def);
+      if (!comparer.SameType(local.Type, inherited.Type)) {
+        Error(ErrorId.ref_mismatched_local_variable_type, local.Origin,
+          "the type of local variable '{0}' ({1}) differs from its type in the inherited declaration that it refines ({2})",
+          local.Name, local.Type, inherited.Type);
+      }
+    }
+
     private bool LocalVarsAgree(List<LocalVariable> old, List<LocalVariable> nw) {
       if (old.Count != nw.Count) {
         return false;
