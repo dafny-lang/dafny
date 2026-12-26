@@ -1538,6 +1538,32 @@ namespace Microsoft.Dafny.Compilers {
       }
       );
     }
+
+    /// <summary>
+    /// Emits a bound of an integer range for "EmitIntegerRange": the largest of "bounds" if "isLower", else the
+    /// smallest, each computed in "int" (see "IntBoundedPool.ExactIntegerRangeBound").
+    /// </summary>
+    protected virtual void EmitIntegerRangeBound(List<Expression> bounds, bool isLower, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
+      // Each comparison repeats both of its operands, so each bound gets a name, and the comparisons form a balanced tree.
+      var exact = bounds.ConvertAll(IntBoundedPool.ExactIntegerRangeBound);
+      for (var i = 0; exact.Count != 1 && i < exact.Count; i++) {
+        if (exact[i] is not (LiteralExpr or IdentifierExpr)) {
+          var name = new BoundVar(exact[i].Origin, $"_bound_{GetUniqueAstNumber(exact[i])}", Type.Int);
+          wr = CreateIIFE_ExprBody(IdName(name), Type.Int, name.Origin, exact[i], inLetExprBody, Type.Int, name.Origin, wr, ref wStmts);
+          exact[i] = new IdentifierExpr(name.Origin, name);
+        }
+      }
+      Expression Tightest(List<Expression> operands) {
+        if (operands.Count == 1) {
+          return operands[0];
+        }
+        var a = Tightest(operands.GetRange(0, operands.Count / 2));
+        var b = Tightest(operands.GetRange(operands.Count / 2, operands.Count - operands.Count / 2));
+        return new ITEExpr(b.Origin, false, isLower ? Expression.CreateLess(a, b) : Expression.CreateLess(b, a), b, a) { Type = Type.Int };
+      }
+      EmitExpr(Tightest(exact), inLetExprBody, wr, wStmts);
+    }
+
     protected abstract void EmitSingleValueGenerator(Expression e, bool inLetExprBody, string type,
       ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts);
     protected virtual void FinishModule() { }
@@ -3352,7 +3378,7 @@ namespace Microsoft.Dafny.Compilers {
       }
 
       var wrOuter = wr;
-      wr = CompileGuardedLoops(s.BoundVars, s.Bounds, s.Range, wr);
+      wr = CompileGuardedLoops(s.BoundVars, s.Bounds, s.EnumerationOrder, s.Range, wr);
 
       var wrTuple = EmitAddTupleToList(ingredients, tupleTypeArgs, wr);
       {
@@ -3427,16 +3453,23 @@ namespace Microsoft.Dafny.Compilers {
       EndStmt(wr);
     }
 
-    protected ConcreteSyntaxTree CompileGuardedLoops(List<BoundVar> bvs, List<BoundedPool> bounds, Expression range, ConcreteSyntaxTree wr) {
+    protected ConcreteSyntaxTree CompileGuardedLoops(List<BoundVar> bvs, List<BoundedPool> bounds, List<int> order, Expression range, ConcreteSyntaxTree wr) {
       var n = bvs.Count;
       Contract.Assert(bounds.Count == n);
-      for (int i = 0; i < n; i++) {
+      var pending = RangeConjuncts(range, bvs);
+      var enumerated = new HashSet<IVariable>();
+      wr = EmitGuard(CheckableConjuncts(pending, enumerated, range.Origin), false, wr);
+      foreach (var i in Enumeration(order, n)) {
         var bound = bounds[i];
         var bv = bvs[i];
         var tmpVar = ProtectedFreshId("_guard_loop_");
         var wStmtsLoop = wr.Fork();
-        var elementType = CompileCollection(bound, bv, false, false, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop, bounds, bvs, i);
+        var elementType = CompileCollection(bound, bv, false, false, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop);
         wr = CreateGuardedForeachLoop(tmpVar, elementType, bv, newtypeConversionsWereExplicit, true, false, range.Origin, collection, wr);
+        enumerated.Add(bv);
+        if (enumerated.Count < n) {
+          wr = EmitGuard(CheckableConjuncts(pending, enumerated, range.Origin), false, wr);
+        }
       }
 
       // if (range) {
@@ -3445,12 +3478,97 @@ namespace Microsoft.Dafny.Compilers {
       ConcreteSyntaxTree guardWriter = new ConcreteSyntaxTree();
       var wStmts = guardWriter.Fork();
       wr = EmitIf(out guardWriter, false, wr);
-      foreach (var bvConstraints in bvs.Select(bv => ModuleResolver.GetImpliedTypeConstraint(bv, bv.Type))) {
-        guardWriter = EmitAnd((wr) => TrParenExpr(bvConstraints, wr, false, wStmts), guardWriter);
+      foreach (var bv in bvs) {
+        // Every value of a target-complete newtype's target type meets the newtype's constraint.
+        if (bv.Type.NormalizeExpandKeepConstraints() is not UserDefinedType { ResolvedClass: NewtypeDecl { TargetTypeCoversAllBitPatterns: true } }) {
+          guardWriter = EmitAnd((wr) => TrParenExpr(ModuleResolver.GetImpliedTypeConstraint(bv, bv.Type), wr, false, wStmts), guardWriter);
+        }
       }
-      TrParenExpr(range, guardWriter, false, wStmts);
+      TrParenExpr(RemainingConjuncts(range, pending, enumerated), guardWriter, false, wStmts);
 
       return wr;
+    }
+
+    ConcreteSyntaxTree EmitGuard(Expression guard, bool inLetExprBody, ConcreteSyntaxTree wr) {
+      if (LiteralExpr.IsTrue(guard)) {
+        return wr;
+      }
+      var wStmts = wr.Fork();
+      wr = EmitIf(out var guardWriter, false, wr);
+      EmitExpr(guard, inLetExprBody, guardWriter, wStmts);
+      return wr;
+    }
+
+    /// <summary>
+    /// Returns the conjuncts of the range of "e" that can be checked before any of its variables is enumerated, which
+    /// the range of the first one may rely on, and "e" without them, or null if there are none.
+    /// </summary>
+    (Expression Guard, QuantifierExpr Unguarded)? SplitOffGuard(QuantifierExpr e) {
+      var logicalBody = e.LogicalBody(true);
+      if (CheckedRange(e, logicalBody) is not { } range) {
+        return null;
+      }
+      var pending = RangeConjuncts(range, e.BoundVars);
+      var guard = CheckableConjuncts(pending, new HashSet<IVariable>(), e.Origin);
+      if (LiteralExpr.IsTrue(guard)) {
+        return null;
+      }
+      var remaining = pending.Count == 0 ? null : pending.Select(entry => entry.conj).Aggregate((a, b) => Expression.CreateAnd(a, b));
+      QuantifierExpr withoutGuard = e is ExistsExpr
+        ? new ExistsExpr(e.Origin, e.BoundVars, null, remaining ?? Expression.CreateBoolLiteral(e.Origin, true), e.Attributes)
+        : new ForallExpr(e.Origin, e.BoundVars, remaining, ((BinaryExpr)logicalBody.Resolved).E1, e.Attributes);
+      withoutGuard.Type = Type.Bool;
+      withoutGuard.Bounds = e.Bounds;
+      withoutGuard.EnumerationOrder = e.EnumerationOrder;
+      return (guard, withoutGuard);
+    }
+
+    /// <summary>
+    /// Returns the part of "logicalBody", the logical body of "e", that the compiled code checks conjunct by conjunct:
+    /// all of it for an exists, and for a forall its antecedent, also where it is written "forall x :: A ==> B".
+    /// </summary>
+    static Expression CheckedRange(QuantifierExpr e, Expression logicalBody) => e is ExistsExpr ? logicalBody
+      : logicalBody.Resolved is BinaryExpr { ResolvedOp: BinaryExpr.ResolvedOpcode.Imp } implication ? implication.E0 : null;
+
+    List<(Expression conj, ISet<IVariable> frees)> RangeConjuncts(Expression range, IEnumerable<IVariable> boundVars) {
+      var conjuncts = Expression.Conjuncts(range).Select(conj => (conj, FreeVariablesUtil.ComputeFreeVariables(Options, conj))).ToList();
+      conjuncts.ForEach(entry => entry.Item2.IntersectWith(boundVars));
+      return conjuncts;
+    }
+
+    /// <summary>
+    /// Removes from "pending" and returns the conjunction of the conjuncts that can be checked once the bound variables
+    /// "enumerated" are: each that mentions no other bound variable and, unless it cannot fail, shares none with an
+    /// earlier conjunct that waits. A conjunct that waits can make a later one defined through a variable they share,
+    /// like the "j < i" of "10 / i", and otherwise only by holding for some value at all, like the "0 <= j < |s|" of
+    /// "s[0]", which the compiled code does not wait for.
+    /// </summary>
+    static Expression CheckableConjuncts(List<(Expression conj, ISet<IVariable> frees)> pending,
+        ISet<IVariable> enumerated, IOrigin origin) {
+      Expression checkable = Expression.CreateBoolLiteral(origin, true);
+      var waitingVariables = new HashSet<IVariable>();
+      foreach (var entry in pending.ToList()) {
+        if (entry.frees.IsSubsetOf(enumerated) && (BoundedPool.CannotFail(entry.conj) || !entry.frees.Overlaps(waitingVariables))) {
+          checkable = Expression.CreateAnd(checkable, entry.conj);
+          pending.Remove(entry);
+        } else {
+          waitingVariables.UnionWith(entry.frees);
+        }
+      }
+      return checkable;
+    }
+
+    /// <summary>
+    /// Returns the conjunction of the conjuncts left in "pending" once all bound variables are enumerated: "range"
+    /// itself if none of its conjuncts was checked earlier, so that a range checked at once compiles as written.
+    /// </summary>
+    static Expression RemainingConjuncts(Expression range, List<(Expression conj, ISet<IVariable> frees)> pending,
+        ISet<IVariable> enumerated) =>
+      pending.Count == Expression.Conjuncts(range).Count() ? range : CheckableConjuncts(pending, enumerated, range.Origin);
+
+    static IEnumerable<int> Enumeration(List<int> order, int count) {
+      Contract.Requires(order == null || order.Count == count);
+      return order ?? Enumerable.Range(0, count);
     }
 
     protected virtual ConcreteSyntaxTree EmitAnd(Action<ConcreteSyntaxTree> lhs, ConcreteSyntaxTree wr) {
@@ -3467,10 +3585,8 @@ namespace Microsoft.Dafny.Compilers {
     /// </summary>
     Type CompileCollection(BoundedPool bound, IVariable bv, bool inLetExprBody, bool includeDuplicates,
         Substituter/*?*/ su, out Action<ConcreteSyntaxTree> collectionWriter, out bool newtypeConversionsWereExplicit,
-        ConcreteSyntaxTree wStmts,
-        List<BoundedPool>/*?*/ bounds = null, List<BoundVar>/*?*/ boundVars = null, int boundIndex = 0) {
+        ConcreteSyntaxTree wStmts) {
       Contract.Requires(bound != null);
-      Contract.Requires(bounds == null || (boundVars != null && bounds.Count == boundVars.Count && 0 <= boundIndex && boundIndex < bounds.Count));
 
       wStmts = wStmts.Fork();
 
@@ -3489,22 +3605,16 @@ namespace Microsoft.Dafny.Compilers {
       } else if (bound is IntBoundedPool) {
         var b = (IntBoundedPool)bound;
         var res = EmitIntegerRange(bv.Type, wLo => {
-          if (b.LowerBound == null) {
+          if (b.LowerBounds.Count == 0) {
             EmitNull(bv.Type, wLo);
-          } else if (bounds != null) {
-            var low = SubstituteBound(b, bounds, boundVars, boundIndex, true);
-            EmitExpr(su.Substitute(low), inLetExprBody, wLo, wStmts);
           } else {
-            EmitExpr(su.Substitute(b.LowerBound), inLetExprBody, wLo, wStmts);
+            EmitIntegerRangeBound(b.LowerBounds.Select(su.Substitute).ToList(), true, inLetExprBody, wLo, wStmts);
           }
         }, wHi => {
-          if (b.UpperBound == null) {
+          if (b.UpperBounds.Count == 0) {
             EmitNull(bv.Type, wHi);
-          } else if (bounds != null) {
-            var high = SubstituteBound(b, bounds, boundVars, boundIndex, false);
-            EmitExpr(su.Substitute(high), inLetExprBody, wHi, wStmts);
           } else {
-            EmitExpr(su.Substitute(b.UpperBound), inLetExprBody, wHi, wStmts);
+            EmitIntegerRangeBound(b.UpperBounds.Select(su.Substitute).ToList(), false, inLetExprBody, wHi, wStmts);
           }
         });
 
@@ -3600,29 +3710,6 @@ namespace Microsoft.Dafny.Compilers {
       wr.Write("{0}.AllSingletonConstructors{1}", TypeName_Companion(bv.Type, wr, bv.Origin, null), propertySuffix);
     }
 
-    private Expression SubstituteBound(IntBoundedPool b, List<BoundedPool> bounds, List<BoundVar> boundVars, int index, bool lowBound) {
-      Contract.Requires(b != null);
-      Contract.Requires((lowBound ? b.LowerBound : b.UpperBound) != null);
-      Contract.Requires(bounds != null);
-      Contract.Requires(boundVars != null);
-      Contract.Requires(bounds.Count == boundVars.Count);
-      Contract.Requires(0 <= index && index < boundVars.Count);
-      // if the outer bound is dependent on the inner boundvar, we need to
-      // substitute the inner boundvar with its bound.
-      var bnd = lowBound ? b.LowerBound : b.UpperBound;
-      var sm = new Dictionary<IVariable, Expression>();
-      for (int i = index + 1; i < boundVars.Count; i++) {
-        var bound = bounds[i];
-        if (bound is IntBoundedPool) {
-          var ib = (IntBoundedPool)bound;
-          var bv = boundVars[i];
-          sm[bv] = lowBound ? ib.LowerBound : ib.UpperBound;
-        }
-      }
-      var su = new Substituter(null, sm, new Dictionary<TypeParameter, Type>());
-      return su.Substitute(bnd);
-    }
-
     private void IntroduceAndAssignBoundVars(ExistsExpr exists, ConcreteSyntaxTree wr) {
       Contract.Requires(exists != null);
       Contract.Assume(exists.Bounds != null);  // follows from successful resolution
@@ -3631,7 +3718,7 @@ namespace Microsoft.Dafny.Compilers {
         TrLocalVar(bv, false, wr);
       }
       var ivars = exists.BoundVars.ConvertAll(bv => (IVariable)bv);
-      TrAssignSuchThat(ivars, exists.Term, exists.Bounds, wr, false);
+      TrAssignSuchThat(ivars, exists.Term, exists.Bounds, exists.EnumerationOrder, wr, false);
     }
 
     private bool CanSequentializeForall(List<BoundVar> bvs, List<BoundedPool> bounds, Expression range, Expression lhs, Expression rhs) {
@@ -3758,7 +3845,8 @@ namespace Microsoft.Dafny.Compilers {
       }
     }
 
-    private void TrAssignSuchThat(List<IVariable> lhss, Expression constraint, List<BoundedPool> bounds, ConcreteSyntaxTree wr, bool inLetExprBody) {
+    private void TrAssignSuchThat(List<IVariable> lhss, Expression constraint, List<BoundedPool> bounds, List<int> order,
+        ConcreteSyntaxTree wr, bool inLetExprBody) {
       Contract.Requires(lhss != null);
       Contract.Requires(constraint != null);
       Contract.Requires(bounds != null);
@@ -3800,12 +3888,14 @@ namespace Microsoft.Dafny.Compilers {
       var currentBlock = wr.Fork();
       wr = CreateLabeledCode(doneLabel, false, wr);
       var wrOuter = wr;
+      var pending = RangeConjuncts(constraint, lhss);
+      var enumerated = new HashSet<IVariable>();
       if (needIterLimit) {
         wr = CreateDoublingForLoop(iterLimit, 5, wr);
         currentBlock = wr;
       }
 
-      for (int i = 0; i < n; i++) {
+      foreach (var i in Enumeration(order, n)) {
         var bound = bounds[i];
         Contract.Assert((bound.Virtues & BoundedPool.PoolVirtues.Enumerable) != 0);  // if we have got this far, it must be an enumerable bound
         var bv = lhss[i];
@@ -3824,12 +3914,17 @@ namespace Microsoft.Dafny.Compilers {
           EmitBreak(null, thn);
           EmitDecrementVar(varName, wr);
         }
+        enumerated.Add(bv);
+        if (enumerated.Count < n) {
+          wr = EmitGuard(CheckableConjuncts(pending, enumerated, constraint.Origin), inLetExprBody, wr);
+          currentBlock = wr;
+        }
       }
 
       copyInstrWriters.Push(wr.Fork());
       var wStmtsIf = wr.Fork();
       var wBody = EmitIf(out var guardWriter, false, wr);
-      EmitExpr(constraint, inLetExprBody, guardWriter, wStmtsIf);
+      EmitExpr(RemainingConjuncts(constraint, pending, enumerated), inLetExprBody, guardWriter, wStmtsIf);
       EmitBreak(doneLabel, wBody);
       copyInstrWriters.Pop();
 
@@ -5054,7 +5149,14 @@ namespace Microsoft.Dafny.Compilers {
     /// </summary>
     private ConcreteSyntaxTree MaybeInjectSubsetConstraint(IVariable boundVar, Type boundVarType,
       bool inLetExprBody, IOrigin tok, ConcreteSyntaxTree wr, bool newtypeConversionsWereExplicit,
-      bool isReturning = false, bool elseReturnValue = false) {
+      bool isReturning = false, bool elseReturnValue = false, Expression guard = null) {
+
+      void EmitElseReturn() {
+        var elseBranch = EmitBlock(wr);
+        var wStmts = elseBranch.Fork();
+        elseBranch = EmitReturnExpr(elseBranch);
+        EmitExpr(Expression.CreateBoolLiteral(tok, elseReturnValue), inLetExprBody, elseBranch, wStmts);
+      }
 
       if (boundVarType.NormalizeExpandKeepConstraints() is UserDefinedType { ResolvedClass: (SubsetTypeDecl or NewtypeDecl) } udt) {
         var declWithConstraints = (RedirectingTypeDecl)udt.ResolvedClass;
@@ -5067,14 +5169,19 @@ namespace Microsoft.Dafny.Compilers {
           EmitIdentifier(IdName(boundVar), argumentWriter);
 
           if (isReturning) {
-            var elseBranch = wr;
-            elseBranch = EmitBlock(elseBranch);
-            var wStmts = elseBranch.Fork();
-            elseBranch = EmitReturnExpr(elseBranch);
-            EmitExpr(Expression.CreateBoolLiteral(tok, elseReturnValue), inLetExprBody, elseBranch, wStmts);
+            EmitElseReturn();
           }
           wr = thenWriter;
         }
+      }
+
+      // A returning "guard" comes after the constraints, since it may rely on them.
+      if (isReturning && guard != null && !LiteralExpr.IsTrue(guard)) {
+        var wStmts = wr.Fork();
+        var thenWriter = EmitIf(out var guardWriter, hasElse: true, wr);
+        EmitExpr(guard, inLetExprBody, guardWriter, wStmts);
+        EmitElseReturn();
+        wr = thenWriter;
       }
 
       if (isReturning) {

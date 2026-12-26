@@ -654,7 +654,8 @@ public partial class BoogieGenerator {
       body = BplAnd(typeConstraints, body);
 
       if (undetermined.Count != 0) {
-        List<bool> freeOfAlloc = BoundedPool.HasBounds(bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
+        List<bool> freeOfAlloc = BoundedPool.HasBounds(undetermined.ConvertAll(bv => bounds[bvars.IndexOf(bv)]),
+          BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
         var bvs = new List<Variable>();
         var typeAntecedent = etran.TrBoundVariables(undetermined, bvs, false, freeOfAlloc);
         var triggers = TrTrigger(etran, triggerAttributes, tok, substMap, undetermined);

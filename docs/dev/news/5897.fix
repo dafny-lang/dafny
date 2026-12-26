@@ -1,0 +1,1 @@
+Compiled comprehensions, quantifiers, `forall` statements, and such-that assignments over a native newtype now iterate between their bounds, where computing these cannot fail, instead of over the whole type, which never finished for 64-bit types

@@ -162,7 +162,7 @@ namespace Microsoft.Dafny.Compilers {
               }
             } else {
               Contract.Assert(s.Bounds != null);
-              TrAssignSuchThat(lhss, s.Expr, s.Bounds, wr, false);
+              TrAssignSuchThat(lhss, s.Expr, s.Bounds, s.EnumerationOrder, wr, false);
             }
 
             break;
@@ -400,7 +400,7 @@ namespace Microsoft.Dafny.Compilers {
 
             if (CanSequentializeForall(s.BoundVars, s.Bounds, s.Range, s0.Lhs, rhs)) {
               // Just put the statement inside the loops
-              var wLoop = CompileGuardedLoops(s.BoundVars, s.Bounds, s.Range, wr);
+              var wLoop = CompileGuardedLoops(s.BoundVars, s.Bounds, s.EnumerationOrder, s.Range, wr);
               TrStmt(s0, wLoop);
             } else {
               // Compile:

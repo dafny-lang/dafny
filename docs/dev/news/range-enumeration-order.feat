@@ -1,0 +1,1 @@
+Dafny's heuristics now find bounds for the variables of comprehensions, quantifiers, `forall` statements, and such-that assignments that only an order other than the declared one or its reverse bounds, like `set k: int, i: int, j: int | 0 <= j < 3 && k == 2 * j + 1 && 0 <= i < k`

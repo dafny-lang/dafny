@@ -2430,6 +2430,74 @@ namespace Microsoft.Dafny.Compilers {
       throw new UnsupportedFeatureException(source.Origin, Feature.TypeTests);
     }
 
+    // The base calls IntegerRange on the newtype, which is a typedef in C++, so call the runtime's IntegerRange instead.
+    protected override (Type, Action<ConcreteSyntaxTree>) EmitIntegerRange(Type type, Action<ConcreteSyntaxTree> wLo, Action<ConcreteSyntaxTree> wHi) {
+      var result = AsNativeType(type) != null ? type : new IntType();
+      Action<ConcreteSyntaxTree> writeRange = (wr) => {
+        wr.Write("::IntegerRange(");
+        wLo(wr);
+        wr.Write(", ");
+        wHi(wr);
+        wr.Write(')');
+      };
+      return (result, writeRange);
+    }
+
+    // C++ has no unbounded integers, so the bounds are computed in the runtime's "dafny_range_int".
+    protected override void EmitIntegerRangeBound(List<Expression> bounds, bool isLower, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
+      wr.Write(string.Concat(Enumerable.Repeat(isLower ? "dafny_range_max(" : "dafny_range_min(", bounds.Count - 1)));
+      EmitRangeInt(IntBoundedPool.ExactIntegerRangeBound(bounds[0]), inLetExprBody, wr, wStmts);
+      foreach (var bound in bounds.Skip(1)) {
+        wr.Write(", ");
+        EmitRangeInt(IntBoundedPool.ExactIntegerRangeBound(bound), inLetExprBody, wr, wStmts);
+        wr.Write(")");
+      }
+    }
+
+    // Emits a bound from "IntBoundedPool.ExactIntegerRangeBound", whose arithmetic is in "int", in "dafny_range_int"
+    // instead.
+    void EmitRangeInt(Expression bound, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
+      switch (bound) {
+        case LiteralExpr { Value: BigInteger n }:
+          wr.Write(BigInteger.Abs(n) < RangeIntLimit ? RangeIntLiteral(n) : "dafny_range_overflow");
+          break;
+        case BinaryExpr { ResolvedOp: BinaryExpr.ResolvedOpcode.Add or BinaryExpr.ResolvedOpcode.Sub or BinaryExpr.ResolvedOpcode.Mul or BinaryExpr.ResolvedOpcode.Div } bin:
+          wr.Write(bin.ResolvedOp switch {
+            BinaryExpr.ResolvedOpcode.Add => "dafny_range_add(",
+            BinaryExpr.ResolvedOpcode.Sub => "dafny_range_sub(",
+            BinaryExpr.ResolvedOpcode.Mul => "dafny_range_mul(",
+            _ => "dafny_range_div("
+          });
+          EmitRangeInt(bin.E0, inLetExprBody, wr, wStmts);
+          wr.Write(", ");
+          EmitRangeInt(bin.E1, inLetExprBody, wr, wStmts);
+          wr.Write(")");
+          break;
+        case MemberSelectExpr { MemberName: "Length" } length when length.Obj.Type.IsArrayType:
+          // C++ has an array's length only as a native integer, as in EmitConversionExpr.
+          wr.Write("((dafny_range_int) ");
+          TrParenExpr(length.Obj, wr, inLetExprBody, wStmts);
+          wr.Write(".size())");
+          break;
+        default:
+          wr.Write("((dafny_range_int) ");
+          TrParenExpr(bound is ConversionExpr conversion ? conversion.E : bound, wr, inLetExprBody, wStmts);
+          wr.Write(")");
+          break;
+      }
+    }
+
+    static readonly BigInteger RangeIntLimit = BigInteger.One << 127;
+
+    static string RangeIntLiteral(BigInteger n) {
+      if (n.Sign < 0) {
+        return $"(-{RangeIntLiteral(-n)})";
+      }
+      return n <= ulong.MaxValue
+        ? $"((dafny_range_int) {n}ULL)"
+        : $"(((dafny_range_int) {n >> 64}ULL << 64) | {n & ulong.MaxValue}ULL)";
+    }
+
     protected override void EmitIsInIntegerRange(Expression source, BigInteger lo, BigInteger hi, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       throw new UnsupportedFeatureException(source.Origin, Feature.TypeTests);
     }
