@@ -13,14 +13,10 @@ public static class OpaqueBlockVerifier {
 
     generator.CheckFrameWellFormed(generator.StatementWFOptions(etran), block.Modifies.Expressions, locals, builder, etran);
     if (block.Modifies.Expressions.Any()) {
-      // The body can change what the modifies clause denotes, so check the clause before the body
-      generator.CheckFrameSubset(
-        block.Origin, block.Modifies.Expressions,
-        null, null, etran, etran.ModifiesFrame(block.Origin), builder, new ModifyFrameSubset(
-          "opaque block",
-          block.Modifies.Expressions,
-          codeContext.Modifies.Expressions
-        ), null);
+      // Before the body, which can change what the clause denotes or exit the block early
+      var desc = new ModifyFrameSubset("opaque block", block.Modifies.Expressions, codeContext.Modifies.Expressions);
+      generator.CheckFrameSubset(block.Origin, block.Modifies.Expressions, null, null, etran, etran.ModifiesFrame(block.Origin),
+        builder, desc, null);
     }
 
     var blockBuilder = new BoogieStmtListBuilder(generator, builder.Options, builder.Context);
