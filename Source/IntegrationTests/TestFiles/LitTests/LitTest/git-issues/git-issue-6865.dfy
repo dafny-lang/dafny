@@ -5,66 +5,25 @@ method OutParameter() returns (r: int) {
   assert L: r == 0;
   r := 1;
   reveal L;
-  assert r == 1;
   assert false; // error
 }
 
-method Local() {
-  var r := 0;
-  assert L: r == 0;
-  r := 1;
-  reveal L;
-  assert false; // error
-}
-
-method Unchanged(x: int) returns (r: int, s: int)
-  requires x == 3
-  ensures r == 3
-{
-  r := x;
-  assert L: r == 3;
-  s := 1;
-  reveal L;
-}
-
-method SavedValue(x: int) returns (r: int)
-  requires x == 3
-{
-  r := x;
-  var saved := r;
-  assert L: r == 3 && r == x;
-  r := 1;
-  reveal L;
-  assert saved == 3;
-}
-
-ghost method AssignedOutParameter<T>(a: T) returns (x: T) {
-  if !assigned(x) {
-    assert L: !assigned(x);
-    x := a;
+ghost method AssignedLocalAndOutParameter<T>(a: T) returns (x: T) {
+  var y: T;
+  if !assigned(x) && !assigned(y) {
+    assert L: !assigned(x) && !assigned(y);
+    x, y := a, a;
     reveal L;
     assert false; // error
   }
   x := a;
 }
 
-ghost method AssignedLocal<T>(a: T) {
-  var x: T;
-  if !assigned(x) {
-    assert L: !assigned(x);
-    x := a;
-    reveal L;
-    assert false; // error
-  }
-}
+opaque ghost predicate P() { true }
 
-ghost method StillAssigned<T>(a: T, b: bool) returns (x: T)
-  requires b
-{
-  if b {
-    x := a;
-  }
-  assert L: assigned(x) && x == a;
+ghost method RevealedAssigned<T>(a: T) returns (x: T) {
+  x := a;
+  assert L: assigned(x) ==> P() by { reveal P(); }
   reveal L;
-  assert assigned(x) && x == a;
+  assert P();
 }

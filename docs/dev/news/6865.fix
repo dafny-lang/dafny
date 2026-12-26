@@ -1,1 +1,1 @@
-Revealing a labeled assertion that mentions an out-parameter now gives the assertion for the value that the out-parameter had at the assertion, not for its current value.
+`reveal L` now assumes the assertion labeled `L` for the values that out-parameters had at the assertion, and likewise for `assigned(x)` of a variable `x`; it used their current values, which was unsound

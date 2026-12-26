@@ -100,6 +100,15 @@ namespace Microsoft.Dafny {
           b.Add(Bpl.Cmd.SimpleAssign(stmt.Origin, heapReference, etran.HeapExpr));
           var substMap = new Dictionary<IVariable, Expression>();
           var prevDefiniteAssignmentTrackers = DefiniteAssignmentTrackers;
+          // assigned(...) in the revealed assertion reads the copy of the tracker made here
+          void CopyTracker(string trackerName, string nameInAssertion) {
+            if (prevDefiniteAssignmentTrackers.TryGetValue(trackerName, out var tracker)) {
+              var copy = new Bpl.IdentifierExpr(stmt.Origin, locals.GetOrAdd(new Bpl.LocalVariable(stmt.Origin,
+                new Bpl.TypedIdent(stmt.Origin, $"{DefassPrefix}##{name}#{trackerName}", Bpl.Type.Bool))));
+              b.Add(Bpl.Cmd.SimpleAssign(stmt.Origin, copy, tracker));
+              DefiniteAssignmentTrackers = DefiniteAssignmentTrackers.SetItem(nameInAssertion, copy);
+            }
+          }
           foreach (var v in FreeVariablesUtil.ComputeFreeVariables(options, assertStmt.Expr)) {
             if (v.IsMutable) {
               var vcopy = new LocalVariable(stmt.Origin, string.Format("##{0}#{1}", name, v.Name), v.Type,
@@ -114,13 +123,15 @@ namespace Microsoft.Dafny {
                 new Bpl.TypedIdent(vcopy.Origin, vcopy.AssignUniqueName(CurrentDeclaration.IdGenerator),
                   TrType(vcopy.Type))));
               b.Add(Bpl.Cmd.SimpleAssign(stmt.Origin, TrVar(stmt.Origin, vcopy), TrVar(stmt.Origin, v)));
-              if (GetDefiniteAssignmentTracker(v) is { } tracker) {
-                // The assertion can mention assigned(v), so also copy the tracker
-                var trackerCopy = new Bpl.IdentifierExpr(stmt.Origin, locals.GetOrAdd(new Bpl.LocalVariable(stmt.Origin,
-                  new Bpl.TypedIdent(stmt.Origin, vcopy.UniqueName + "#assigned", Bpl.Type.Bool))));
-                b.Add(Bpl.Cmd.SimpleAssign(stmt.Origin, trackerCopy, tracker));
-                DefiniteAssignmentTrackers = DefiniteAssignmentTrackers.Add(vcopy.UniqueName, trackerCopy);
-              }
+              CopyTracker(v.UniqueName, vcopy.UniqueName);
+            }
+          }
+          if (inBodyInitContext) {
+            // before new;, assigned(f) reads the tracker of the field's surrogate
+            foreach (var field in assertStmt.Expr.DescendantsAndSelf.OfType<UnaryOpExpr>()
+                       .Where(e => e.ResolvedOp == UnaryOpExpr.ResolvedOpcode.Assigned)
+                       .Select(e => (e.E.Resolved as MemberSelectExpr)?.Member).OfType<Field>().Distinct()) {
+              CopyTracker(SurrogateName(field), SurrogateName(field));
             }
           }
 
