@@ -1,1 +1,1 @@
-The verifier now checks that a multiplicity `m[x]` satisfies the constraint of its type if that type is an integer newtype, which it can be when the type of `m` is a newtype based on a multiset.
+Fix unsoundness (`false` was provable): if the type of `m` is a multiset-based newtype, a multiplicity `m[x]` used as an integer-based newtype is now checked against that newtype's constraint, as `|m|` is. For example, `var u: uint8 := m[x]` and `m[x] < u` for a `u: uint8` now need `m[x] < 256`.

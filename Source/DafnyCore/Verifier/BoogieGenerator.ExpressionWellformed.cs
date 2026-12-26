@@ -487,8 +487,7 @@ namespace Microsoft.Dafny {
               }
             }
 
-            // A multiplicity can be any natural number, but if the type of the multiset is a newtype, then the type of the
-            // multiplicity can be any integer newtype
+            // Unlike an element, a multiplicity can get an integer-based newtype from the context if the multiset's type is a newtype
             checkResultType = !e.SelectOne || (eSeqType is MultiSetType && e.Type.AsNewtype != null);
             break;
           }
