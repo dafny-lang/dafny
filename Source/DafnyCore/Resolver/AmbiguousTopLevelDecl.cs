@@ -26,8 +26,9 @@ public class AmbiguousTopLevelDecl : TopLevelDecl, IAmbiguousThing<TopLevelDecl>
     }
 
     public int GetHashCode(TopLevelDecl d) {
+      // An import that failed to resolve has no module, and Equals takes all such imports to be equal.
       object a = d is ModuleDecl ? ((ModuleDecl)d).Dereference() : d;
-      return a.GetHashCode();
+      return a?.GetHashCode() ?? 0;
     }
   }
 
