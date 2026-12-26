@@ -1,0 +1,156 @@
+git-issue-2056.dfy(142,4): Warning: this loop has no body (loop frame: i)
+git-issue-2056.dfy(237,4): Warning: this loop has no body (loop frame: i, $Heap)
+git-issue-2056.dfy(359,11): Warning: assume keyword in assign-such-that statement has no {:axiom} annotation
+git-issue-2056.dfy(322,4): Warning: this loop has no body (loop frame: $Heap)
+git-issue-2056.dfy(331,4): Warning: this loop has no body (loop frame: n)
+git-issue-2056.dfy(339,4): Warning: this loop has no body (loop frame: i, r)
+git-issue-2056.dfy(345,4): Warning: this loop has no body (loop frame: i, k)
+git-issue-2056.dfy(443,4): Warning: this loop has no body (loop frame: $Heap)
+git-issue-2056.dfy(446,4): Warning: this loop has no body (loop frame: i)
+git-issue-2056.dfy(455,4): Warning: this loop has no body (loop frame: i, $Heap)
+git-issue-2056.dfy(22,4): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(26,7): Related location
+git-issue-2056.dfy(18,40): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(26,7): Related location
+git-issue-2056.dfy(94,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(101,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(107,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(113,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(119,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(125,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(131,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(337,28): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(135,14): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(145,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(150,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(155,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(160,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(165,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(170,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(177,10): Error: a precondition for this call could not be proved
+git-issue-2056.dfy(63,23): Related location: this is the precondition that could not be proved
+git-issue-2056.dfy(183,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(188,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(195,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(195,16): Error: function precondition could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(201,19): Error: all sequence indices must be in the domain of the initialization function
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(207,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(423,22): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(211,16): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(427,28): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(217,16): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(224,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(499,4): Error: assertion could not be proved
+git-issue-2056.dfy(556,7): Related location
+git-issue-2056.dfy(504,4): Error: assertion could not be proved
+git-issue-2056.dfy(556,7): Related location
+git-issue-2056.dfy(579,27): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(508,12): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(515,4): Error: assertion could not be proved
+git-issue-2056.dfy(556,7): Related location
+git-issue-2056.dfy(522,4): Error: possible violation of yield-ensures condition
+git-issue-2056.dfy(519,23): Related location
+git-issue-2056.dfy(598,23): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(526,17): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 60 verified, 31 errors
+git-issue-2056.dfy(142,4): Warning: this loop has no body (loop frame: i)
+git-issue-2056.dfy(237,4): Warning: this loop has no body (loop frame: i, $Heap)
+git-issue-2056.dfy(359,11): Warning: assume keyword in assign-such-that statement has no {:axiom} annotation
+git-issue-2056.dfy(322,4): Warning: this loop has no body (loop frame: $Heap)
+git-issue-2056.dfy(331,4): Warning: this loop has no body (loop frame: n)
+git-issue-2056.dfy(339,4): Warning: this loop has no body (loop frame: i, r)
+git-issue-2056.dfy(345,4): Warning: this loop has no body (loop frame: i, k)
+git-issue-2056.dfy(443,4): Warning: this loop has no body (loop frame: $Heap)
+git-issue-2056.dfy(446,4): Warning: this loop has no body (loop frame: i)
+git-issue-2056.dfy(455,4): Warning: this loop has no body (loop frame: i, $Heap)
+git-issue-2056.dfy(22,4): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(26,7): Related location
+git-issue-2056.dfy(18,40): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(26,7): Related location
+git-issue-2056.dfy(94,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(101,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(107,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(113,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(119,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(125,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(131,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(337,28): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(135,14): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(145,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(150,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(155,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(160,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(165,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(170,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(177,10): Error: a precondition for this call could not be proved
+git-issue-2056.dfy(63,23): Related location: this is the precondition that could not be proved
+git-issue-2056.dfy(183,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(188,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(195,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(195,16): Error: function precondition could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(201,19): Error: all sequence indices must be in the domain of the initialization function
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(207,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(423,22): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(211,16): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(427,28): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(217,16): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(224,4): Error: assertion could not be proved
+git-issue-2056.dfy(256,7): Related location
+git-issue-2056.dfy(499,4): Error: assertion could not be proved
+git-issue-2056.dfy(556,7): Related location
+git-issue-2056.dfy(504,4): Error: assertion could not be proved
+git-issue-2056.dfy(556,7): Related location
+git-issue-2056.dfy(579,27): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(508,12): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(515,4): Error: assertion could not be proved
+git-issue-2056.dfy(556,7): Related location
+git-issue-2056.dfy(522,4): Error: possible violation of yield-ensures condition
+git-issue-2056.dfy(519,23): Related location
+git-issue-2056.dfy(598,23): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(526,17): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 60 verified, 31 errors
