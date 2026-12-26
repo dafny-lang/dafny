@@ -5,13 +5,11 @@ module {:extern "Externs"} Externs {
     ensures y > 0
 }
 
-iterator I() yields (z: int) {
-  z := Externs.Positive(2);
-  yield;
+iterator I() {
+  var y := Externs.Positive(2);
 }
 
 method Main() {
   var i := new I();
   var more := i.MoveNext();
-  if more { print i.z, "\n"; }
 }

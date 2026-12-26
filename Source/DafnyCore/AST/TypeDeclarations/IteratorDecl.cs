@@ -35,9 +35,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   public LocalVariable YieldCountVariable;
 
   /// <summary>
-  /// The body, before the members. After resolution the clauses of the iterator are reached through the members that
-  /// Dafny declares for it (the constructor, Valid and MoveNext), which share them, so listing them here would visit
-  /// them twice, which <see cref="NodeExtensions.Descendants"/> does not notice.
+  /// After resolution, the specification is reached through the implicit members, which share it.
   /// </summary>
   public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body).Concat(base.Children);
 

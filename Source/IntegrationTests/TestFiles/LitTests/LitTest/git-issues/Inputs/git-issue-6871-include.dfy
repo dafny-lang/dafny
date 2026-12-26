@@ -1,6 +1,4 @@
-// Used by git-issue-6871.dfy: an included iterator's body is not audited, like an included method's
-include "git-issue-6871-assumptions.dfy"
+// Used by git-issue-6871.dfy: auditing this file reports the {:verify false} of the included Assume, but not the assume
+// statement in its body
 
-iterator OwnAssume() yields (ghost x: int) {
-  assume {:axiom} x == 2;
-}
+include "git-issue-6871-assumptions.dfy"

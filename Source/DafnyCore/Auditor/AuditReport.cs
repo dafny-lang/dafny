@@ -179,18 +179,15 @@ public class AuditReport {
     AuditReport report = new(program.Options);
 
     report.allAssumptionsByDecl = program.Assumptions(null)
+      // As for a member below, don't audit an included body
+      .Where(a => a.decl is not IteratorDecl iter || !iter.Origin.FromIncludeDirective(program) || a.Tok == iter.Origin)
       .GroupBy(a => a.decl)
       .ToDictionary(g => g.Key,
                     g => g.Select(a => a));
 
     foreach (var moduleDefinition in program.Modules()) {
       foreach (var topLevelDecl in moduleDefinition.TopLevelDecls) {
-        var declAssumptions = report.AllAssumptionsForDecl(topLevelDecl);
-        if (topLevelDecl is IteratorDecl && topLevelDecl.Origin.FromIncludeDirective(program)) {
-          // As for a member below, don't audit an included body
-          declAssumptions = declAssumptions.Where(a => a.Tok == topLevelDecl.Origin);
-        }
-        report.AddAssumptions(topLevelDecl, declAssumptions);
+        report.AddAssumptions(topLevelDecl, report.AllAssumptionsForDecl(topLevelDecl));
 
         if (topLevelDecl is not TopLevelDeclWithMembers topLevelDeclWithMembers) {
           continue;

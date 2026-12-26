@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
-using System.Linq;
 
 namespace Microsoft.Dafny;
 
@@ -18,9 +17,6 @@ public class ForallStmtRewriter : IRewriter {
     var forallVisitor = new ForAllStmtVisitor(Reporter);
     foreach (var decl in ModuleDefinition.AllCallablesIncludingPrefixDeclarations(m.TopLevelDecls)) {
       forallVisitor.Visit(decl, true);
-    }
-    foreach (var iter in m.TopLevelDecls.OfType<IteratorDecl>().Where(iter => iter.Body != null)) {
-      forallVisitor.Visit(iter.Body, true);
     }
   }
 
