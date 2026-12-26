@@ -996,3 +996,23 @@ _Refining statements are no longer supported in Dafny._
 
 _Refining statements are no longer supported in Dafny._
 
+## **Error: variable '_name_' captures a name that is used in code inherited from module '_module_'; rename the variable** {#ref_captured_name}
+
+```dafny
+abstract module A {
+  method Id(x: int) returns (r: int)
+    ensures r == x
+  {
+    r := x;
+  }
+}
+module B refines A {
+  method Id(x: int) returns (r: int) {
+    var x := 0;
+  }
+}
+```
+
+The body of a refining method is merged with the body that it inherits. A variable that the refining method declares
+must not have the name of something else that the inherited code uses, such as a parameter, a field, or a constant.
+The inherited code would then refer to the new variable, and what was proved about it in the refined module might no longer hold.

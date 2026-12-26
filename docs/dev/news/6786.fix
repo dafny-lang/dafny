@@ -1,0 +1,1 @@
+A variable that a refining method declares can no longer capture a name in the inherited code, whose postcondition was still assumed; such a variable is now an error
