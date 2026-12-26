@@ -84,9 +84,6 @@ public class AssignStatement : ConcreteAssignStatement, ICloneable<AssignStateme
   /// LHS or RHS checking, because only if no errors were found is update.ResolvedStmt changed.
   /// </summary>
   public override void Resolve(ModuleResolver resolver, ResolutionContext resolutionContext) {
-    Contract.Requires(this != null);
-    Contract.Requires(resolutionContext != null);
-
     int errorCountBeforeCheckingLhs = resolver.Reporter.Count(ErrorLevel.Error);
 
     base.Resolve(resolver, resolutionContext);

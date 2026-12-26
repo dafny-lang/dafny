@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -12,7 +11,7 @@ namespace Microsoft.Dafny;
 public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrReturnStmt>, ICanResolve {
   public ExprRhs Rhs; // this is the unresolved RHS, and thus can also be a method call
   public List<AssignmentRhs> Rhss;
-  public AttributedToken KeywordToken;
+  public AttributedToken? KeywordToken;
   [FilledInDuringResolution] public List<Statement> ResolvedStatements = [];
   public override IEnumerable<Statement> SubStatements => ResolvedStatements;
 
@@ -26,12 +25,10 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
 
   [ContractInvariantMethod]
   void ObjectInvariant() {
-    Contract.Invariant(Lhss != null);
     Contract.Invariant(
       Lhss.Count == 0 ||                   // ":- MethodOrExpression;" which returns void success or an error
       (Lhss.Count == 1 && Lhss[0] != null)   // "y :- MethodOrExpression;"
     );
-    Contract.Invariant(Rhs != null);
   }
 
   public AssignOrReturnStmt Clone(Cloner cloner) {
@@ -48,13 +45,9 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
     }
   }
 
-  public AssignOrReturnStmt(IOrigin origin, List<Expression> lhss, ExprRhs rhs, AttributedToken keywordToken, List<AssignmentRhs> rhss)
+  public AssignOrReturnStmt(IOrigin origin, List<Expression> lhss, ExprRhs rhs, AttributedToken? keywordToken, List<AssignmentRhs> rhss)
     : base(origin, lhss) {
-    Contract.Requires(origin != null);
-    Contract.Requires(lhss != null);
     Contract.Requires(lhss.Count <= 1);
-    Contract.Requires(rhs != null);
-    Contract.Requires(rhss != null);
     Rhs = rhs;
     Rhss = rhss;
     KeywordToken = keywordToken;
@@ -68,9 +61,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
       foreach (var e in Lhss) {
         yield return e;
       }
-      if (Rhs != null) {
-        yield return Rhs.Expr;
-      }
+      yield return Rhs.Expr;
       foreach (var rhs in Rhss) {
         foreach (var e in rhs.SubExpressions) {
           yield return e;
@@ -121,9 +112,9 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
     // to do some partial type resolution.
 
     bool expectExtract = Lhss.Count != 0; // default value if we cannot determine and inspect the type
-    Type firstType = null;
-    MethodOrConstructor call = null;
-    if ((Rhss == null || Rhss.Count == 0) && Rhs.Expr is ApplySuffix asx) {
+    Type? firstType = null;
+    MethodOrConstructor? call = null;
+    if (Rhss.Count == 0 && Rhs.Expr is ApplySuffix asx) {
       resolver.ResolveApplySuffix(asx, resolutionContext, true);
       call = (asx.Lhs.Resolved as MemberSelectExpr)?.Member as MethodOrConstructor;
       if (call != null) {
@@ -189,7 +180,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
       return;
     }
 
-    Expression lhsExtract = null;
+    Expression? lhsExtract = null;
     if (expectExtract) {
       if (resolutionContext.CodeContext is MethodOrConstructor caller && caller.Outs.Count == 0 && KeywordToken == null) {
         resolver.Reporter.Error(MessageSource.Resolver, Rhs.Origin, "Expected {0} to have a Success/Failure output value", caller.Name);
@@ -257,7 +248,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
   /// <param name="firstType"></param>
   /// <param name="resolver"></param>
   /// <param name="enclosingMethod"></param>
-  private void DesugarElephantStatement(bool expectExtract, Expression lhsExtract, Type firstType,
+  private void DesugarElephantStatement(bool expectExtract, Expression? lhsExtract, Type firstType,
     ModuleResolver resolver, MethodOrConstructor enclosingMethod) {
 
     var temp = resolver.FreshTempVarName("valueOrError", enclosingMethod);
@@ -269,10 +260,8 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
       lhss2.Add(Lhss[k]);
     }
     List<AssignmentRhs> rhss2 = [Rhs];
-    if (Rhss != null) {
-      Rhss.ForEach(e => rhss2.Add(e));
-    }
-    if (Rhss != null && Rhss.Count > 0) {
+    Rhss.ForEach(e => rhss2.Add(e));
+    if (Rhss.Count > 0) {
       if (lhss2.Count != rhss2.Count) {
         resolver.reporter.Error(MessageSource.Resolver, Origin,
           "Mismatch in expected number of LHSs and RHSs");
@@ -293,7 +282,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
     if (KeywordToken != null) {
       Token keyword = KeywordToken.Token;
       var notFailureExpr = new UnaryOpExpr(keyword, UnaryOpExpr.Opcode.Not, resolver.VarDotMethod(Origin, temp, "IsFailure"));
-      Statement ss = null;
+      Statement? ss = null;
       if (keyword.val == "expect") {
         // "expect !temp.IsFailure(), temp"
         ss = new ExpectStmt(new SourceOrigin(keyword, EndToken), notFailureExpr, new IdentifierExpr(Origin, temp), KeywordToken.Attrs);
@@ -336,7 +325,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
       var lhs = Lhss[0];
       ResolvedStatements.Add(
         new AssignStatement(Origin,
-          [lhsExtract],
+          [lhsExtract!],
           [new ExprRhs(resolver.VarDotMethod(Origin, temp, "Extract"))]
         ));
       // The following check is not necessary, because the ghost mismatch is caught later.
@@ -351,7 +340,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
 
   public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
     ICodeContext codeContext,
-    string proofContext, bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
+    string? proofContext, bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
     ResolvedStatements.ForEach(ss => ss.ResolveGhostness(resolver, reporter, mustBeErasable, codeContext,
       proofContext, allowAssumptionVariables, inConstructorInitializationPhase));
     IsGhost = ResolvedStatements.All(ss => ss.IsGhost);

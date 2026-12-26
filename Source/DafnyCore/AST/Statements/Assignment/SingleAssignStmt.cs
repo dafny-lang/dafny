@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -8,17 +7,11 @@ namespace Microsoft.Dafny;
 public class SingleAssignStmt : Statement, ICloneable<SingleAssignStmt> {
   public Expression Lhs;
   public AssignmentRhs Rhs;
-  public override IEnumerable<INode> Children => new List<Node> { Lhs, Rhs }.Where(x => x != null);
+  public override IEnumerable<INode> Children => new List<Node> { Lhs, Rhs };
   public override IEnumerable<INode> PreResolveChildren => Children;
 
   public override IEnumerable<IdentifierExpr> GetAssignedLocals() {
     return new[] { Lhs.Resolved }.OfType<IdentifierExpr>();
-  }
-
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(Lhs != null);
-    Contract.Invariant(Rhs != null);
   }
 
   public SingleAssignStmt Clone(Cloner cloner) {
@@ -32,9 +25,6 @@ public class SingleAssignStmt : Statement, ICloneable<SingleAssignStmt> {
 
   public SingleAssignStmt(IOrigin origin, Expression lhs, AssignmentRhs rhs)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(lhs != null);
-    Contract.Requires(rhs != null);
     Lhs = lhs;
     Rhs = rhs;
   }
@@ -78,11 +68,9 @@ public class SingleAssignStmt : Statement, ICloneable<SingleAssignStmt> {
   /// This method assumes "lhs" has been successfully resolved.
   /// </summary>
   public static bool LhsIsToGhost(Expression lhs) {
-    Contract.Requires(lhs != null);
     return LhsIsToGhost_Which(lhs) == NonGhostKind.IsGhost;
   }
   public static bool LhsIsToGhostOrAutoGhost(Expression lhs) {
-    Contract.Requires(lhs != null);
     return LhsIsToGhost_Which(lhs) == NonGhostKind.IsGhost || lhs.Resolved is AutoGhostIdentifierExpr;
   }
   public enum NonGhostKind { IsGhost, Variable, Field, ArrayElement }
@@ -101,7 +89,6 @@ public class SingleAssignStmt : Statement, ICloneable<SingleAssignStmt> {
   /// This method assumes "lhs" has been successfully resolved.
   /// </summary>
   public static NonGhostKind LhsIsToGhost_Which(Expression lhs) {
-    Contract.Requires(lhs != null);
     lhs = lhs.Resolved;
     if (lhs is AutoGhostIdentifierExpr) {
       // TODO: Should we return something different for this case?
@@ -128,7 +115,7 @@ public class SingleAssignStmt : Statement, ICloneable<SingleAssignStmt> {
 
   public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
     ICodeContext codeContext,
-    string proofContext,
+    string? proofContext,
     bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
     var lhs = Lhs.Resolved;
 

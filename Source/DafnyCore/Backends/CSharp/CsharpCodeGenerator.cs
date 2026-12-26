@@ -1709,9 +1709,9 @@ namespace Microsoft.Dafny.Compilers {
         return "BigInteger.Zero";
       } else if (xType is RealType) {
         return "Dafny.BigRational.ZERO";
-      } else if (xType.IsFp32Type) {
+      } else if (xType is Fp32Type) {
         return "0.0f";
-      } else if (xType.IsFp64Type) {
+      } else if (xType is Fp64Type) {
         return "0.0";
       } else if (xType is BitvectorType) {
         var t = (BitvectorType)xType;
@@ -1836,6 +1836,10 @@ namespace Microsoft.Dafny.Compilers {
         return "Dafny.Helpers.INT";
       } else if (type is RealType) {
         return "Dafny.Helpers.REAL";
+      } else if (type is Fp32Type) {
+        return "Dafny.Helpers.FP32";
+      } else if (type is Fp64Type) {
+        return "Dafny.Helpers.FP64";
       } else if (type is BitvectorType) {
         var t = (BitvectorType)type;
         if (t.NativeType != null) {
@@ -3259,7 +3263,8 @@ namespace Microsoft.Dafny.Compilers {
 
     static bool IsDirectlyComparable(Type t) {
       Contract.Requires(t != null);
-      return t.IsBoolType || t.IsCharType || t.IsIntegerType || t.IsRealType || t.IsFloatingPointType || t.AsNewtype != null || t.IsBitVectorType || t.IsBigOrdinalType || t.IsRefType;
+      t = t.GetRuntimeType();
+      return t.IsBoolType || t.IsCharType || t.IsIntegerType || t.IsRealType || t.IsFloatingPointType || t.AsNativeType() != null || t.IsBitVectorType || t.IsBigOrdinalType || t.IsRefType;
     }
 
     protected override void CompileBinOp(BinaryExpr.ResolvedOpcode op,

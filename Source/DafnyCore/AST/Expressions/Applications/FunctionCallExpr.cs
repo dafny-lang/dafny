@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -9,15 +8,19 @@ public class FunctionCallExpr : Expression, IHasReferences, ICloneable<FunctionC
   public Name NameNode;
   public string Name => NameNode.Value;
   public Expression Receiver;
-  public IOrigin OpenParen;  // can be null if Args.Count == 0
-  public Token CloseParen;
-  public Label/*?*/ AtLabel;
+  public IOrigin? OpenParen;  // can be null if Args.Count == 0
+  public Token? CloseParen;
+  public Label? AtLabel;
   public ActualBindings Bindings;
   public List<Expression> Args => Bindings.Arguments;
-  [FilledInDuringResolution] public List<PreType> PreTypeApplication_AtEnclosingClass;
-  [FilledInDuringResolution] public List<PreType> PreTypeApplication_JustFunction;
+  [FilledInDuringResolution] public List<PreType>? PreTypeApplication_AtEnclosingClass;
+  [FilledInDuringResolution] public List<PreType>? PreTypeApplication_JustFunction;
+  // Left oblivious because most of their many readers run after resolution has set them.
+#nullable disable
+  [FilledInDuringResolution] public Function Function;
   [FilledInDuringResolution] public List<Type> TypeApplication_AtEnclosingClass;
   [FilledInDuringResolution] public List<Type> TypeApplication_JustFunction;
+#nullable restore
   [FilledInDuringResolution] public bool IsByMethodCall;
 
   /// <summary>
@@ -44,7 +47,6 @@ public class FunctionCallExpr : Expression, IHasReferences, ICloneable<FunctionC
   /// </summary>
   public Dictionary<TypeParameter, Type> TypeArgumentSubstitutionsWithParents() {
     Contract.Requires(WasResolved());
-    Contract.Ensures(Contract.Result<Dictionary<TypeParameter, Type>>() != null);
 
     return MemberSelectExpr.TypeArgumentSubstitutionsWithParentsAux(Receiver.Type, Function, TypeApplication_JustFunction);
   }
@@ -59,12 +61,10 @@ public class FunctionCallExpr : Expression, IHasReferences, ICloneable<FunctionC
     NoBecauseRecursiveCallsInDestructiveContext
   }
   [FilledInDuringResolution] public CoCallResolution CoCall = CoCallResolution.No;  // indicates whether or not the call is a co-recursive call
-  [FilledInDuringResolution] public string CoCallHint = null;  // possible additional hint that can be used in verifier error message
+  [FilledInDuringResolution] public string? CoCallHint = null;  // possible additional hint that can be used in verifier error message
 
   [ContractInvariantMethod]
   void ObjectInvariant() {
-    Contract.Invariant(Name != null);
-    Contract.Invariant(Receiver != null);
     Contract.Invariant(Cce.NonNullElements(Args));
     Contract.Invariant(
       Function == null || TypeApplication_AtEnclosingClass == null ||
@@ -74,31 +74,21 @@ public class FunctionCallExpr : Expression, IHasReferences, ICloneable<FunctionC
       Function.TypeArgs.Count == TypeApplication_JustFunction.Count);
   }
 
-  [FilledInDuringResolution] public Function Function;
-
-  public FunctionCallExpr(string fn, Expression receiver, IOrigin openParen, Token closeParen,
-    [Captured] ActualBindings bindings, Label /*?*/ atLabel = null)
+  public FunctionCallExpr(string fn, Expression receiver, IOrigin? openParen, Token? closeParen,
+    [Captured] ActualBindings bindings, Label? atLabel = null)
     : this(Token.NoToken, new Name(Token.NoToken, fn), receiver, openParen, closeParen, bindings,
       atLabel) {
   }
 
-  public FunctionCallExpr(IOrigin origin, Name fn, Expression receiver, IOrigin openParen, Token closeParen, [Captured] List<ActualBinding> args, Label/*?*/ atLabel = null)
+  public FunctionCallExpr(IOrigin origin, Name fn, Expression receiver, IOrigin? openParen, Token? closeParen, [Captured] List<ActualBinding> args, Label? atLabel = null)
     : this(origin, fn, receiver, openParen, closeParen, new ActualBindings(args), atLabel) {
-    Contract.Requires(origin != null);
-    Contract.Requires(fn != null);
-    Contract.Requires(receiver != null);
     Contract.Requires(Cce.NonNullElements(args));
     Contract.Requires(openParen != null || args.Count == 0);
     Contract.Ensures(type == null);
   }
 
-  public FunctionCallExpr(IOrigin origin, Name fn, Expression receiver, IOrigin openParen, Token closeParen, [Captured] ActualBindings bindings, Label/*?*/ atLabel = null)
+  public FunctionCallExpr(IOrigin origin, Name fn, Expression receiver, IOrigin? openParen, Token? closeParen, [Captured] ActualBindings bindings, Label? atLabel = null)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(fn != null);
-    Contract.Requires(receiver != null);
-    Contract.Requires(bindings != null);
-    Contract.Requires(openParen != null);
     Contract.Ensures(type == null);
 
     this.NameNode = fn;
@@ -113,8 +103,8 @@ public class FunctionCallExpr : Expression, IHasReferences, ICloneable<FunctionC
   /// This constructor is intended to be used when constructing a resolved FunctionCallExpr. The "args" are expected
   /// to be already resolved, and are all given positionally.
   /// </summary>
-  public FunctionCallExpr(IOrigin origin, Name fn, Expression receiver, IOrigin openParen, Token closeParen, [Captured] List<Expression> args,
-    Label /*?*/ atLabel = null)
+  public FunctionCallExpr(IOrigin origin, Name fn, Expression receiver, IOrigin? openParen, Token? closeParen, [Captured] List<Expression> args,
+    Label? atLabel = null)
     : this(origin, fn, receiver, openParen, closeParen, args.ConvertAll(e => new ActualBinding(null, e)), atLabel) {
     Bindings.AcceptArgumentExpressionsAsExactParameterList();
   }

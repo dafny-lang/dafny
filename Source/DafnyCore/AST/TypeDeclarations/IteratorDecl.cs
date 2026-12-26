@@ -299,7 +299,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
       if (fr.FieldName != null) {
         resolver.reporter.Error(MessageSource.Resolver, fr.Origin,
           "sorry, a reads clause for an iterator is not allowed to designate specific fields");
-      } else if (fr.E.Type != null ? fr.E.Type.IsRefType : fr.E.PreType.IsRefType) {
+      } else if (IsRefType(fr.E)) {
         modSetSingletons.Add(fr.E);
       } else {
         frameSet = new BinaryExpr(fr.Origin, BinaryExpr.Opcode.Add, frameSet, fr.E);
@@ -316,7 +316,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
       if (fr.FieldName != null) {
         resolver.reporter.Error(MessageSource.Resolver, fr.Origin,
           "sorry, a modifies clause for an iterator is not allowed to designate specific fields");
-      } else if (fr.E.Type != null ? fr.E.Type.IsRefType : fr.E.PreType.IsRefType) {
+      } else if (IsRefType(fr.E)) {
         modSetSingletons.Add(fr.E);
       } else {
         frameSet = new BinaryExpr(fr.Origin, BinaryExpr.Opcode.Add, frameSet, fr.E);
@@ -325,6 +325,9 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
     iteratorCtorEnsures.Add(new AttributedExpression(new BinaryExpr(tok, BinaryExpr.Opcode.Eq,
       new ExprDotName(tok, new ThisExpr(tok), new Name("_modifies"), null),
       new OldExpr(tok, frameSet))));
+
+    // A frame expression without a type was resolved by the pre-type resolver, which gave it a pre-type.
+    static bool IsRefType(Expression e) => e.Type != null ? e.Type.IsRefType : e.PreType!.IsRefType;
   }
 
   public void Resolve(ModuleResolver resolver) {

@@ -846,6 +846,27 @@ module M {
     }
 
     [Fact]
+    public async Task AFailedLookupFailsTheRun() {
+      var options = GetDafnyOptions([], output);
+      var program = await Parse(new BatchErrorReporter(options), "module M { method {:testEntry} m() {} }", false);
+      var modifications = new Modifications(options);
+      var method = await TestGenerator.GetTestMethodsForProgram(program, modifications).FirstAsync();
+      Assert.False(modifications.Failed);
+      method.DafnyInfo.GetTypeArgs("M.missing");
+      Assert.True(modifications.Failed);
+    }
+
+    [Fact]
+    public async Task AVerboseRunNotesAWitnessOnce() {
+      var writer = new StringWriter();
+      var options = GetDafnyOptions([], writer);
+      options.Verbose = true;
+      const string source = "module M { type Pos = x: int | x > 0 witness 1 method {:testEntry} m() {} }";
+      await TestGenerator.GetTestClassForProgram(new StringReader(source), null, options).ToListAsync();
+      Assert.Single(writer.ToString().Split('\n'), line => line.StartsWith("// Unconstrained values of type M.Pos"));
+    }
+
+    [Fact]
     public async Task AFailingRunDoesNotFailARunInProgress() {
       const string passing = "module M { method {:testEntry} m(b: bool) {} }";
       const string failing = "module M { method {:testEntry} m() requires false {} }";

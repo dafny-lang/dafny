@@ -303,7 +303,7 @@ namespace Microsoft.Dafny {
 
     public Label CloneLabel(Label label, bool isReference) {
       return label == null ? null : labelClones.GetOrCreate(label,
-        () => isReference ? label : new Label(Origin(label.Tok), label.Name));
+        () => isReference ? label : new Label(Origin(label.Tok)) { Name = label.Name });
     }
 
     public AssertLabel CloneAssertLabel(AssertLabel label, bool isReference) {

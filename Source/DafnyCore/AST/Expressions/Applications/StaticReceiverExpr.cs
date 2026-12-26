@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -15,17 +14,15 @@ public class StaticReceiverExpr : LiteralExpr, ICloneable<StaticReceiverExpr> {
   /// A static member can be invoked through an object, in which case the object is not used for the call.
   /// However, the object expression must be verified and is thus stored here, in addition to its type.
   /// </summary>
-  public Expression ObjectToDiscard;
+  public Expression? ObjectToDiscard;
 
   /// <summary>
   /// In case this static receiver was specified through a dot expression, this field contains the LHS of the dot.
   /// </summary>
-  public Expression ContainerExpression;
+  public Expression? ContainerExpression;
 
   public StaticReceiverExpr(IOrigin origin, Type t, bool isImplicit)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(t != null);
     UnresolvedType = t;
     IsImplicit = isImplicit;
   }
@@ -39,10 +36,8 @@ public class StaticReceiverExpr : LiteralExpr, ICloneable<StaticReceiverExpr> {
   /// Constructs a resolved LiteralExpr representing the fictitious static-receiver literal whose type is
   /// "cl" parameterized by the type arguments of "cl" itself.
   /// </summary>
-  public StaticReceiverExpr(IOrigin origin, TopLevelDeclWithMembers cl, bool isImplicit, Expression lhs = null)
+  public StaticReceiverExpr(IOrigin origin, TopLevelDeclWithMembers cl, bool isImplicit, Expression? lhs = null)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(cl != null);
     var typeArgs = cl.TypeArgs.ConvertAll(tp => (Type)new UserDefinedType(tp));
     Type = new UserDefinedType(origin, cl is DefaultClassDecl ? cl.Name : cl.Name + "?", cl, typeArgs);
     UnresolvedType = Type;
@@ -63,11 +58,9 @@ public class StaticReceiverExpr : LiteralExpr, ICloneable<StaticReceiverExpr> {
   ///   a trait that in turn extends trait "W(g(Y))".  If "t" denotes type "C(G)" and "cl" denotes "W",
   ///   then type of the StaticReceiverExpr will be "T(g(f(G)))".
   /// </summary>
-  public StaticReceiverExpr(IOrigin origin, UserDefinedType t, TopLevelDeclWithMembers cl, bool isImplicit, Expression lhs = null)
+  public StaticReceiverExpr(IOrigin origin, UserDefinedType t, TopLevelDeclWithMembers cl, bool isImplicit, Expression? lhs = null)
     : base(origin) {
-    Contract.Requires(origin != null);
     Contract.Requires(t.ResolvedClass != null);
-    Contract.Requires(cl != null);
     var top = t.AsTopLevelTypeWithMembersBypassInternalSynonym;
     if (top != cl) {
       Contract.Assert(top != null);
@@ -99,7 +92,7 @@ public class StaticReceiverExpr : LiteralExpr, ICloneable<StaticReceiverExpr> {
   }
 
   public override IEnumerable<INode> Children =>
-    new[] { ObjectToDiscard, ContainerExpression }.Where(x => x != null).Concat(Type.Nodes);
+    new[] { ObjectToDiscard, ContainerExpression }.OfType<Expression>().Concat(Type.Nodes);
 
   public new StaticReceiverExpr Clone(Cloner cloner) {
     return new StaticReceiverExpr(cloner, this);
