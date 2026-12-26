@@ -16,6 +16,7 @@ public static class OpaqueBlockVerifier {
 
     var bodyTranslator = GetBodyTranslator(generator, block, locals, etran, blockBuilder);
     var prevDefiniteAssignmentTrackers = generator.DefiniteAssignmentTrackers;
+    var surrogateCount = generator.AssignedSurrogates.Count;
     generator.TrStmtList(block.Body, blockBuilder, locals, bodyTranslator, block.EntireRange);
     generator.DefiniteAssignmentTrackers = prevDefiniteAssignmentTrackers;
 
@@ -71,7 +72,7 @@ public static class OpaqueBlockVerifier {
 
     generator.ApplyModifiesEffect(block, beforeBlockExpressionTranslator, etran, builder, block.Modifies, true, block.IsGhost);
     var havocTargets = assignedVariables.Select(v => new BoogieIdentifierExpr(v.Origin, v.UniqueName)).ToList();
-    havocTargets.AddRange(generator.AssignedFieldSurrogates(block));
+    havocTargets.AddRange(generator.AssignedSurrogates.Skip(surrogateCount).DistinctBy(surrogate => surrogate.Name));
     builder.Add(new HavocCmd(Token.NoToken, havocTargets));
 
     foreach (var ensure in totalEnsures) {

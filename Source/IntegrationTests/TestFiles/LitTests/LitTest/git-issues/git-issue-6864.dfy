@@ -4,29 +4,25 @@ class ChangedInBlock {
   var f: int
 
   constructor ()
-    ensures f == 1
+    ensures f == 1 // error: f is 2
   {
     f := 1;
     opaque {
       f := 2;
     }
-  } // error: f == 2
+  }
 }
 
-class ChangedInNestedStatement {
-  const c: int
+class ChangedInNestedBlock {
   var f: int
 
-  constructor (b: bool)
-    ensures c == 1 // error: c can be 2
-    ensures f == 1 // error: f can be 2
+  constructor ()
+    ensures f == 1 // error: f can be anything
   {
-    c, f := 1, 1;
+    f := 1;
     opaque {
-      if b {
-        opaque {
-          c, this.f := 2, 2;
-        }
+      opaque {
+        f :| assume {:axiom} true;
       }
     }
   }
@@ -34,32 +30,29 @@ class ChangedInNestedStatement {
 
 class NotChanged {
   var f: int
-  var g: int
 
-  constructor ()
-    ensures f == 1 && g == 3
+  constructor (other: NotChanged)
+    modifies other
+    ensures f == 1
   {
-    f, g := 1, 1;
-    opaque {
-      g := 2;
+    f := 1;
+    opaque
+      modifies other
+    {
+      other.f := 2;
     }
-    g := 3;
   }
 }
 
-class AfterNew {
-  var f: int
+class KeepsType {
+  var f: nat
+  var g: nat
 
-  constructor ()
-    ensures f == 2
-  {
+  constructor (b: bool) {
     f := 1;
-    new;
-    opaque
-      modifies this
-      ensures f == 2
-    {
+    opaque {
       f := 2;
     }
+    g := if b then f else 0;
   }
 }
