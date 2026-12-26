@@ -4945,6 +4945,9 @@ Dec<out BaseTypes.BigDec d>
      } catch (System.FormatException) {
        SemErr(ErrorId.p_bad_decimal_number_format, t, "incorrectly formatted number");
        d = BaseTypes.BigDec.ZERO;
+     } catch (System.OverflowException) {
+       SemErr(ErrorId.p_real_exponent_out_of_range, t, "the exponent of this real literal is out of range");
+       d = BaseTypes.BigDec.ZERO;
      }
   .)
   .

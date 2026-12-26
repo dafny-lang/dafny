@@ -1165,6 +1165,14 @@ const c := 5;
 
 <!-- INSERT-TEXT -->
 
+## **Error: the exponent of this real literal is out of range** {#p_real_exponent_out_of_range}
+
+```dafny
+const r := 1e99999999999
+```
+
+<!-- INSERT-TEXT -->
+
 <!-- FILE ./DafnyCore/CoCo/Parser.frame -->
 
 ## **Error: invalid _entity_** {#p_generic_syntax_error}

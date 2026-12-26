@@ -136,6 +136,7 @@ public class ParseErrors {
     p_bad_number_format,
     p_bad_hex_number_format,
     p_bad_decimal_number_format,
+    p_real_exponent_out_of_range,
     p_generic_syntax_error,
     sc_malformed_pragma,
     sc_unknown_pragma,
@@ -1178,6 +1179,12 @@ This error can only result from an internal bug in the Dafny parser.
 The parser recognizes a legitimate Dafny decimal number 
 and then passes that string to a library routine to create a BigDecimal. 
 Given the parser logic, that parsing should never fail.
+".TrimStart());
+
+    Add(ErrorId.p_real_exponent_out_of_range,
+    @"
+The exponent of a real literal in scientific notation, such as `1e10`,
+must fit in a signed 32-bit integer.
 ".TrimStart());
 
     Add(ErrorId.p_generic_syntax_error,

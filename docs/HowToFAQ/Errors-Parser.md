@@ -1528,6 +1528,15 @@ The parser recognizes a legitimate Dafny decimal number
 and then passes that string to a library routine to create a BigDecimal. 
 Given the parser logic, that parsing should never fail.
 
+## **Error: the exponent of this real literal is out of range** {#p_real_exponent_out_of_range}
+
+```dafny
+const r := 1e99999999999
+```
+
+The exponent of a real literal in scientific notation, such as `1e10`,
+must fit in a signed 32-bit integer.
+
 <!-- FILE ./DafnyCore/CoCo/Parser.frame -->
 
 ## **Error: invalid _entity_** {#p_generic_syntax_error}
