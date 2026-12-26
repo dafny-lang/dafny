@@ -1,0 +1,79 @@
+git-issue-6871.dfy(104,6): Error: assertion could not be proved
+git-issue-6871.dfy(109,6): Error: possible violation of yield-ensures condition
+git-issue-6871.dfy(100,68): Related location: this is the yield ensures that could not be proved
+git-issue-6871.dfy(114,7): Error: missing case in match expression: Leaf
+git-issue-6871.dfy(125,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 11 verified, 4 errors
+git-issue-6871.dfy(104,6): Error: assertion could not be proved
+git-issue-6871.dfy(109,6): Error: possible violation of yield-ensures condition
+git-issue-6871.dfy(100,68): Related location: this is the yield ensures that could not be proved
+git-issue-6871.dfy(114,7): Error: missing case in match expression: Leaf
+git-issue-6871.dfy(125,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 11 verified, 4 errors
+
+Dafny program verifier did not attempt verification
+5 left
+1 even
+4 end
+
+Dafny program verifier did not attempt verification
+5 left
+1 even
+4 end
+git-issue-6871-assumptions.dfy(31,11): Warning: Assertion with {:only} temporarily transforms other assertions into assumptions
+git-issue-6871-assumptions.dfy(19,2): Warning: this forall statement has no body
+git-issue-6871-assumptions.dfy(25,2): Warning: this loop has no body
+git-issue-6871-assumptions.dfy(6,2): Warning: InMethod: Definition has `assume {:axiom}` statement in body. Possible mitigation: Replace with `assert` and prove.
+git-issue-6871-assumptions.dfy(13,4): Warning: Assume: Definition has `assume {:axiom}` statement in body. Possible mitigation: Replace with `assert` and prove.
+git-issue-6871-assumptions.dfy(11,9): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(11,9): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(11,9): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(19,2): Warning: Forall: Definition contains `forall` statement with no body. Possible mitigation: Provide a body.
+git-issue-6871-assumptions.dfy(18,9): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(18,9): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(18,9): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(25,2): Warning: Loop: Definition contains loop with no body. Possible mitigation: Provide a body.
+git-issue-6871-assumptions.dfy(24,9): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(24,9): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(24,9): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(31,2): Warning: Only: Assertion has explicit temporary `{:only}` attribute. Possible mitigation: Remove the `{:only}` attribute.
+git-issue-6871-assumptions.dfy(30,9): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(30,9): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(30,9): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(35,9): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(35,9): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(35,9): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+Dafny auditor completed with 20 findings
+
+Dafny program verifier did not attempt verification
+git-issue-6871-assumptions.dfy(31,11): Warning: Assertion with {:only} temporarily transforms other assertions into assumptions
+git-issue-6871-assumptions.dfy(19,2): Warning: this forall statement has no body
+git-issue-6871-assumptions.dfy(25,2): Warning: this loop has no body
+
+Dafny program verifier finished with 11 verified, 0 errors
+git-issue-6871-assumptions.dfy(19,2): Error: a forall statement without a body cannot be compiled
+git-issue-6871-assumptions.dfy(25,2): Error: a loop without a body cannot be compiled
+Translation was aborted because errors were found
+git-issue-6871-assumptions.dfy(31,11): Warning: Assertion with {:only} temporarily transforms other assertions into assumptions
+git-issue-6871-assumptions.dfy(19,2): Warning: this forall statement has no body
+git-issue-6871-assumptions.dfy(25,2): Warning: this loop has no body
+
+Dafny program verifier finished with 11 verified, 0 errors
+git-issue-6871-assumptions.dfy(19,2): Error: a forall statement without a body cannot be compiled
+git-issue-6871-assumptions.dfy(25,2): Error: a loop without a body cannot be compiled
+Translation was aborted because errors were found
+git-issue-6871-assumptions.dfy(31,11): Warning: Assertion with {:only} temporarily transforms other assertions into assumptions
+git-issue-6871-assumptions.dfy(19,2): Warning: this forall statement has no body
+git-issue-6871-assumptions.dfy(25,2): Warning: this loop has no body
+git-issue-6871-include.dfy(5,2): Warning: OwnAssume: Definition has `assume {:axiom}` statement in body. Possible mitigation: Replace with `assert` and prove.
+git-issue-6871-include.dfy(4,9): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-include.dfy(4,9): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-include.dfy(4,9): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+Dafny auditor completed with 4 findings
+
+Dafny program verifier did not attempt verification
+
+Dafny program verifier finished with 3 verified, 0 errors
+[Program halted] git-issue-6871-extern.dfy(5,14): Runtime failure of ensures clause from git-issue-6871-extern.dfy(5,14)

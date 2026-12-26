@@ -185,7 +185,12 @@ public class AuditReport {
 
     foreach (var moduleDefinition in program.Modules()) {
       foreach (var topLevelDecl in moduleDefinition.TopLevelDecls) {
-        report.AddAssumptions(topLevelDecl, report.AllAssumptionsForDecl(topLevelDecl));
+        var declAssumptions = report.AllAssumptionsForDecl(topLevelDecl);
+        if (topLevelDecl is IteratorDecl && topLevelDecl.Origin.FromIncludeDirective(program)) {
+          // As for a member below, don't audit an included body
+          declAssumptions = declAssumptions.Where(a => a.Tok == topLevelDecl.Origin);
+        }
+        report.AddAssumptions(topLevelDecl, declAssumptions);
 
         if (topLevelDecl is not TopLevelDeclWithMembers topLevelDeclWithMembers) {
           continue;
