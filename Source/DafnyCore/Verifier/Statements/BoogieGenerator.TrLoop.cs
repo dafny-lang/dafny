@@ -273,8 +273,9 @@ public partial class BoogieGenerator {
         ];
         modifiesClause.AddRange(explicitModifies);
       }
+      var uncheckedChanges = UncheckedIteratorChanges(loop, etran);
       // include boilerplate invariants
-      foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(loop.Origin, modifiesClause, loop.IsGhost, codeContext.AllowsAllocation, etranPreLoop, etran, etran.Old)) {
+      foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(loop.Origin, modifiesClause, loop.IsGhost, codeContext.AllowsAllocation, etranPreLoop, etran, etran.Old, uncheckedChanges)) {
         if (tri.IsFree) {
           invariants.Add(TrAssumeCmd(loop.Origin, tri.Expr));
         } else {
@@ -283,9 +284,13 @@ public partial class BoogieGenerator {
         }
       }
       // add a free invariant which says that the heap hasn't changed outside of the modifies clause.
-      invariants.Add(TrAssumeCmd(loop.Origin, FrameConditionUsingDefinedFrame(loop.Origin, etranPreLoop, etran, updatedFrameEtran, updatedFrameEtran.ModifiesFrame(loop.Origin))));
+      invariants.Add(TrAssumeCmd(loop.Origin, FrameConditionUsingDefinedFrame(loop.Origin, etranPreLoop, etran, updatedFrameEtran, updatedFrameEtran.ModifiesFrame(loop.Origin), uncheckedChanges)));
       // for iterators, add "fresh(_new)" as an invariant
       if (codeContext is IteratorDecl iter) {
+        if (uncheckedChanges != null) {
+          invariants.Add(TrAssumeCmd(loop.Origin, IteratorNewSetGrows(loop.Origin, iter,
+            (o, f) => Bpl.Expr.SelectTok(loop.Origin, updatedFrameEtran.ModifiesFrame(loop.Origin), o, f), etranPreLoop, etran)));
+        }
         var th = new ThisExpr(iter);
         var thisDotNew = new MemberSelectExpr(loop.Origin, th, iter.Member_New);
         var fr = new FreshExpr(loop.Origin, thisDotNew);

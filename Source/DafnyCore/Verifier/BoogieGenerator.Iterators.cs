@@ -397,5 +397,110 @@ namespace Microsoft.Dafny {
       // $_OldIterHeap := Heap;
       builder.Add(Bpl.Cmd.SimpleAssign(tok, new Bpl.IdentifierExpr(tok, "$_OldIterHeap", Predef.HeapType), etran.HeapExpr));
     }
+
+    /// <summary>
+    /// An iterator body changes some heap locations without a check against the enclosing modifies clause: allocation
+    /// adds to this._new, and a yield adds to the yield-history fields and lets the caller change every object other
+    /// than "this" and those in this._reads and this._new. A frame condition assumed after a loop or an opaque block
+    /// must allow for these changes.
+    /// Returns null if "statement" makes no such change. Otherwise, returns a function that says whether the location
+    /// (o, f), allocated before "statement", may be changed so. A null "f" stands for any field of "o".
+    ///
+    /// "etran" denotes the state after "statement" (or, for a loop, at the loop head), and it is the value of _new in
+    /// that state that is used. If "statement" adds to _new only what it allocates, a previously allocated object
+    /// that is in _new now has been there throughout, so every yield has preserved it.
+    /// </summary>
+    Func<Bpl.Expr, Bpl.Expr, Bpl.Expr> UncheckedIteratorChanges(Statement statement, ExpressionTranslator etran) {
+      if (codeContext is not IteratorDecl iter) {
+        return null;
+      }
+      var yields = ContainsYield(statement);
+      if (!yields && !MayAllocate(statement)) {
+        return null;
+      }
+
+      var tok = statement.Origin;
+      var th = new ThisExpr(iter);
+      var updatedFields = new List<Field> { iter.Member_New };
+      if (yields) {
+        updatedFields.AddRange(iter.OutsHistoryFields);
+      }
+      var mayAddToNew = MayAddToNew(statement, iter);
+      return (o, f) => {
+        var isThis = Bpl.Expr.Eq(o, etran.TrExpr(th));
+        var changed = f == null ? isThis : BplAnd(isThis,
+          updatedFields.Select(field => (Bpl.Expr)Bpl.Expr.Eq(f, new Bpl.IdentifierExpr(tok, GetField(field)))).Aggregate(BplOr));
+        if (yields) {
+          Bpl.Expr In(Field set) => FunctionCall(tok, BuiltinFunction.SetIsMember, null,
+            etran.TrExpr(new MemberSelectExpr(tok, th, set)), ApplyBox(tok, o));
+          var preserved = BplOr(isThis, In(iter.Member_Reads));
+          if (!mayAddToNew) {
+            preserved = BplOr(preserved, In(iter.Member_New));
+          }
+          changed = BplOr(changed, Bpl.Expr.Not(preserved));
+        }
+        return changed;
+      };
+    }
+
+    /// <summary>
+    /// What is still known about this._new if "statement" makes changes described by UncheckedIteratorChanges:
+    /// unless _new is in the frame, nothing was removed from it, and what was added is a newly allocated object.
+    /// </summary>
+    Bpl.Expr IteratorNewSetGrows(IOrigin tok, IteratorDecl iter, Func<Bpl.Expr, Bpl.Expr, Bpl.Expr> inFrame,
+      ExpressionTranslator etranPre, ExpressionTranslator etran) {
+      var th = new ThisExpr(iter);
+      var nw = new MemberSelectExpr(tok, th, iter.Member_New);
+      var oVar = new Bpl.BoundVariable(tok, new Bpl.TypedIdent(tok, "$o", Predef.RefType));
+      var o = new Bpl.IdentifierExpr(tok, oVar);
+      var before = FunctionCall(tok, BuiltinFunction.SetIsMember, null, etranPre.TrExpr(nw), ApplyBox(tok, o));
+      var after = FunctionCall(tok, BuiltinFunction.SetIsMember, null, etran.TrExpr(nw), ApplyBox(tok, o));
+      var trigger = new Bpl.Trigger(tok, true, [after], new Bpl.Trigger(tok, true, [before]));
+      var newlyAllocated = BplAnd(Bpl.Expr.Neq(o, Predef.Null), Bpl.Expr.Not(etranPre.IsAlloced(tok, o)));
+      var body = BplAnd(BplImp(before, after), BplImp(after, BplOr(before, newlyAllocated)));
+      return BplOr(inFrame(etran.TrExpr(th), new Bpl.IdentifierExpr(tok, GetField(iter.Member_New))),
+        new Bpl.ForallExpr(tok, [], [oVar], null, trigger, body));
+    }
+
+    /// <summary>
+    /// The Boogie variables, other than the heap, that a yield in "statement" updates.
+    /// </summary>
+    public IEnumerable<Bpl.IdentifierExpr> VariablesUpdatedByYield(Statement statement) {
+      if (codeContext is not IteratorDecl || !ContainsYield(statement)) {
+        return [];
+      }
+      return [
+        new Bpl.IdentifierExpr(statement.Origin, yieldCountVariable),
+        new Bpl.IdentifierExpr(statement.Origin, "$_OldIterHeap", Predef.HeapType)
+      ];
+    }
+
+    static bool ContainsYield(Statement statement) => statement.DescendantsAndSelf.OfType<YieldStmt>().Any();
+
+    /// <summary>
+    /// Says whether "statement" may put an object into this._new other than by allocating it. An assignment is checked to
+    /// only shrink _new, but nothing prevents a called method or a modify statement from putting back an object that was
+    /// not in _new at a yield.
+    /// </summary>
+    static bool MayAddToNew(Statement statement, IteratorDecl iter) {
+      // Of a type like object, a trait or a type parameter, "this" may be a value
+      bool MayContainThis(FrameExpression frame) {
+        var type = frame.E.Type.NormalizeExpand();
+        var elementType = type is CollectionType collectionType ? collectionType.Arg : type;
+        return (frame.Field == null || frame.Field == iter.Member_New) &&
+               (elementType.NormalizeExpand().AsTopLevelTypeWithMembers is not ClassDecl cl || cl == iter);
+      }
+
+      return statement.DescendantsAndSelf.Any(s => s switch {
+        CallStmt call => call.Method.Mod.Expressions.Any(MayContainThis),
+        ModifyStmt modify => modify.Mod.Expressions.Any(MayContainThis),
+        _ => false
+      });
+    }
+
+    static bool MayAllocate(Statement statement) {
+      return statement.DescendantsAndSelf.Any(s =>
+        s is SingleAssignStmt { Rhs: TypeRhs } || s is CallStmt { Method.AllowsAllocation: true });
+    }
   }
 }

@@ -1,0 +1,58 @@
+git-issue-6868.dfy(126,17): Warning: This ensures clause is part of a bodyless method. Add the {:axiom} attribute to it or the enclosing method to suppress this warning
+git-issue-6868.dfy(30,2): Error: assertion could not be proved
+git-issue-6868.dfy(40,2): Error: assertion could not be proved
+git-issue-6868.dfy(49,4): Error: assertion could not be proved
+git-issue-6868.dfy(54,2): Error: assertion could not be proved
+git-issue-6868.dfy(67,2): Error: assertion could not be proved
+git-issue-6868.dfy(75,2): Error: assertion could not be proved
+git-issue-6868.dfy(86,2): Error: assertion could not be proved
+git-issue-6868.dfy(100,2): Error: possible violation of yield-ensures condition
+git-issue-6868.dfy(93,23): Related location: this is the yield ensures that could not be proved
+git-issue-6868.dfy(108,2): Error: assertion could not be proved
+git-issue-6868.dfy(115,2): Error: assertion could not be proved
+git-issue-6868.dfy(121,2): Error: assertion could not be proved
+git-issue-6868.dfy(132,2): Error: assertion could not be proved
+git-issue-6868.dfy(146,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 19 verified, 13 errors
+git-issue-6868.dfy(126,17): Warning: This ensures clause is part of a bodyless method. Add the {:axiom} attribute to it or the enclosing method to suppress this warning
+git-issue-6868.dfy(30,2): Error: assertion could not be proved
+git-issue-6868.dfy(40,2): Error: assertion could not be proved
+git-issue-6868.dfy(49,4): Error: assertion could not be proved
+git-issue-6868.dfy(54,2): Error: assertion could not be proved
+git-issue-6868.dfy(67,2): Error: assertion could not be proved
+git-issue-6868.dfy(75,2): Error: assertion could not be proved
+git-issue-6868.dfy(86,2): Error: assertion could not be proved
+git-issue-6868.dfy(100,2): Error: possible violation of yield-ensures condition
+git-issue-6868.dfy(93,23): Related location: this is the yield ensures that could not be proved
+git-issue-6868.dfy(108,2): Error: assertion could not be proved
+git-issue-6868.dfy(115,2): Error: assertion could not be proved
+git-issue-6868.dfy(121,2): Error: assertion could not be proved
+git-issue-6868.dfy(132,2): Error: assertion could not be proved
+git-issue-6868.dfy(146,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 19 verified, 13 errors
+
+Dafny program verifier finished with 10 verified, 0 errors
+
+Dafny program verifier finished with 10 verified, 0 errors
+git-issue-6868-false.dfy(12,2): Error: assertion could not be proved
+git-issue-6868-false.dfy(18,2): Error: assertion could not be proved
+git-issue-6868-false.dfy(26,2): Error: assertion could not be proved
+git-issue-6868-false.dfy(34,2): Error: assertion could not be proved
+git-issue-6868-false.dfy(40,2): Error: assertion could not be proved
+git-issue-6868-false.dfy(48,2): Error: assertion could not be proved
+git-issue-6868-false.dfy(62,2): Error: assertion could not be proved
+git-issue-6868-false.dfy(69,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 9 verified, 8 errors
+git-issue-6868-run.dfy(17,2): Error: possible violation of yield-ensures condition
+git-issue-6868-run.dfy(10,18): Related location: this is the yield ensures that could not be proved
+git-issue-6868-run.dfy(31,2): Error: possible violation of yield-ensures condition
+git-issue-6868-run.dfy(21,36): Related location: this is the yield ensures that could not be proved
+
+Dafny program verifier finished with 4 verified, 2 errors
+
+Dafny program verifier did not attempt verification
+7
+8
