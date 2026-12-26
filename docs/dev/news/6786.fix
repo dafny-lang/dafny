@@ -1,1 +1,2 @@
 A `for` loop, an `if` or `while` with cases, or a label that a refining module adds to an inherited body no longer takes the place of the next inherited statement
+If a refining module refines a labeled statement, the inherited label is no longer lost. Before, `old@L` or `reveal L` in the inherited code could refer to another label `L` that the refining module declares. A second label `L` that the first one dominates is now an error

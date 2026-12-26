@@ -928,7 +928,7 @@ namespace Microsoft.Dafny {
         Reporter.Info(MessageSource.RefinementTransformer, sbsSkeleton.Origin, hoverText);
       }
 
-      return new DividedBlockStmt(sbsSkeleton.Origin, bodyInit, sbsSkeleton.SeparatorTok, bodyProper, sbsSkeleton.Labels);
+      return new DividedBlockStmt(sbsSkeleton.Origin, bodyInit, sbsSkeleton.SeparatorTok, bodyProper, MergeLabels(sbsSkeleton, sbsOldStmt));
     }
 
     /// <summary>
@@ -942,7 +942,34 @@ namespace Microsoft.Dafny {
       if (hoverText.Length != 0) {
         Reporter.Info(MessageSource.RefinementTransformer, skeleton.Origin, hoverText);
       }
-      return new BlockStmt(skeleton.Origin, body);
+      return new BlockStmt(skeleton.Origin, body, MergeLabels(skeleton, oldStmt));
+    }
+
+    /// <summary>
+    /// The labels of the statement that merges "skeleton" and "old": those of both. Inherited code may refer to a label of
+    /// the inherited statement, as "old@L(E)" does. Without that label, it would refer to another label L that the refining
+    /// module declares. With it, a second label L is an error where the first one dominates it.
+    /// </summary>
+    private List<Label> MergeLabels(LabeledStatement skeleton, LabeledStatement old) {
+      var labels = new List<Label>(skeleton.Labels);
+      foreach (var label in old.Labels) {
+        if (label.Name != null && skeleton.Labels.All(l => l.Name != label.Name)) {
+          labels.Add(new Label(refinementCloner.Origin(label.Tok), label.Name));
+        }
+      }
+      return labels;
+    }
+
+    /// <summary>
+    /// The label of the assertion that merges "assert ...;" with "old". Inherited code may reveal it. "assert ...;" cannot
+    /// have a label of its own.
+    /// </summary>
+    private AssertLabel MergeAssertLabel(AssertStmt skeleton, PredicateStmt old) {
+      if (old is not AssertStmt { Label: { Name: not null } inherited }) {
+        return skeleton.Label;
+      }
+      Contract.Assert(skeleton.Label == null);
+      return new AssertLabel(refinementCloner.Origin(inherited.Tok), inherited.Name);
     }
 
     List<Statement> MergeStmtList(IReadOnlyList<Statement> skeleton, IReadOnlyList<Statement> oldStmt, out string hoverText) {
@@ -1042,7 +1069,7 @@ namespace Microsoft.Dafny {
                 // that the condition is inherited.
                 var e = refinementCloner.CloneExpr(oldPredicateStmt.Expr);
                 var attrs = refinementCloner.MergeAttributes(oldPredicateStmt.Attributes, skeletonAssert.Attributes);
-                body.Add(new AssertStmt(new NestedOrigin(skeletonAssert.Origin, oldPredicateStmt.Expr.Origin, "refined proposition"), e, skeletonAssert.Label, attrs));
+                body.Add(new AssertStmt(new NestedOrigin(skeletonAssert.Origin, oldPredicateStmt.Expr.Origin, "refined proposition"), e, MergeAssertLabel(skeletonAssert, oldPredicateStmt), attrs));
                 Reporter.Info(MessageSource.RefinementTransformer, c.ConditionEllipsis, "assume->assert: " + Printer.ExprToString(Reporter.Options, e));
                 i++; j++;
               }
@@ -1089,7 +1116,9 @@ namespace Microsoft.Dafny {
                 var resultingThen = MergeBlockStmt(skel.Thn, oldIf.Thn);
                 var resultingElse = MergeElse(skel.Els, oldIf.Els);
                 var e = refinementCloner.CloneExpr(oldIf.Guard);
-                var r = new IfStmt(skel.Origin, oldIf.IsBindingGuard, e, (BlockStmt)resultingThen, resultingElse);
+                var r = new IfStmt(skel.Origin, oldIf.IsBindingGuard, e, (BlockStmt)resultingThen, resultingElse) {
+                  Labels = MergeLabels(skel, oldIf)
+                };
                 body.Add(r);
                 Reporter.Info(MessageSource.RefinementTransformer, c.ConditionEllipsis, Printer.GuardToString(Reporter.Options, oldIf.IsBindingGuard, e));
                 i++; j++;
@@ -1261,7 +1290,9 @@ namespace Microsoft.Dafny {
             var cNew = (IfStmt)cur;
             var cOld = oldS as IfStmt;
             if (cOld != null && cOld.Guard == null) {
-              var r = new IfStmt(cNew.Origin, cNew.IsBindingGuard, cNew.Guard, MergeBlockStmt(cNew.Thn, cOld.Thn), MergeElse(cNew.Els, cOld.Els));
+              var r = new IfStmt(cNew.Origin, cNew.IsBindingGuard, cNew.Guard, MergeBlockStmt(cNew.Thn, cOld.Thn), MergeElse(cNew.Els, cOld.Els)) {
+                Labels = MergeLabels(cNew, cOld)
+              };
               body.Add(r);
               i++; j++;
             } else {
@@ -1296,11 +1327,12 @@ namespace Microsoft.Dafny {
             // "label L:" in front of a simple statement is a statement of its own. It takes the place of the same label in
             // the inherited list. The statements after the two labels are merged separately. Any other statement that gets
             // here, such as "for" or "if { case ... }", is new and does not replace the inherited statement.
-            MergeAddStatement(cur, body);
-            i++;
             if (IsSameBareLabel(cur, oldS)) {
+              ((LabeledStatement)cur).Labels = MergeLabels((LabeledStatement)cur, (LabeledStatement)oldS);
               j++;
             }
+            MergeAddStatement(cur, body);
+            i++;
           } else {
             MergeAddStatement(cur, body);
             i++;
@@ -1450,7 +1482,9 @@ namespace Microsoft.Dafny {
       } else {
         newBody = MergeBlockStmt(cNew.Body, cOld.Body);
       }
-      return new RefinedWhileStmt(cNew.Origin, guard, invs, decr, refinementCloner.CloneSpecFrameExpr(cOld.Mod), newBody);
+      return new RefinedWhileStmt(cNew.Origin, guard, invs, decr, refinementCloner.CloneSpecFrameExpr(cOld.Mod), newBody) {
+        Labels = MergeLabels(cNew, cOld)
+      };
     }
 
     Statement MergeElse(Statement skeleton, Statement oldStmt) {
