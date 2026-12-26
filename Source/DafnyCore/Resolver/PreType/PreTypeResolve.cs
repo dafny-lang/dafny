@@ -1082,6 +1082,7 @@ namespace Microsoft.Dafny {
           Contract.Assert(usaa.Arg.Type != null); // Already resolved
           continue;
         }
+        IntegerAttributeRanges.Check(resolver.Reporter, attr);
         if (attr.Args != null) {
           foreach (var arg in attr.Args) {
             if (Attributes.Contains(attributeHost.Attributes, "opaque_reveal") && attr.Name is "revealedFunction" && arg is NameSegment nameSegment) {

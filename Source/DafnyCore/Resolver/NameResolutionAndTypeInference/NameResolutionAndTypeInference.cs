@@ -332,6 +332,7 @@ namespace Microsoft.Dafny {
         } else if (attr is UserSuppliedAttributes usa) {
           usa.Recognized = IsRecognizedAttribute(usa, attributeHost);
         }
+        IntegerAttributeRanges.Check(reporter, attr);
         if (attr.Args != null) {
           foreach (var arg in attr.Args) {
             Contract.Assert(arg != null);
