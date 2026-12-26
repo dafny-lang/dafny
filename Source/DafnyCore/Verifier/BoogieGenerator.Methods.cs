@@ -698,15 +698,21 @@ namespace Microsoft.Dafny {
 
     public void ApplyModifiesEffect(INode node, ExpressionTranslator beforeBlockExpressionTranslator,
       ExpressionTranslator etran, BoogieStmtListBuilder builder,
-      Specification<FrameExpression> modifies, bool allowsAllocation, bool isGhostContext) {
+      Specification<FrameExpression> modifies, bool allowsAllocation, bool isGhostContext, Statement iteratorStatement = null) {
+      var uncheckedChanges = iteratorStatement == null ? null : UncheckedIteratorChanges(iteratorStatement, etran);
       // play havoc with the heap according to the modifies clause
       builder.Add(new Boogie.HavocCmd(node.Origin, [etran.HeapCastToIdentifierExpr]));
       // assume the usual two-state boilerplate information
       foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(node.Origin, modifies.Expressions, isGhostContext,
-                 allowsAllocation, beforeBlockExpressionTranslator, etran, beforeBlockExpressionTranslator)) {
+                 allowsAllocation, beforeBlockExpressionTranslator, etran, beforeBlockExpressionTranslator, uncheckedChanges)) {
         if (tri.IsFree) {
           builder.Add(TrAssumeCmd(node.Origin, tri.Expr));
         }
+      }
+      if (uncheckedChanges != null) {
+        builder.Add(TrAssumeCmd(node.Origin, IteratorNewSetGrows(node.Origin, (IteratorDecl)codeContext,
+          (o, f) => InRWClause(node.Origin, o, f, modifies.Expressions, beforeBlockExpressionTranslator, null, null),
+          beforeBlockExpressionTranslator, etran)));
       }
     }
 
