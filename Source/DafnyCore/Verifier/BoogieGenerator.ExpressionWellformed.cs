@@ -434,8 +434,8 @@ namespace Microsoft.Dafny {
               builder.Add(Assert(GetToken(expr), inDomain,
                 new ElementInDomain(e.Seq, e.E0), builder.Context, wfOptions.AssertKv));
             } else if (eSeqType is MultiSetType) {
-              // cool
-
+              // Every element has a multiplicity, so the index only has to be well-formed
+              CheckWellformed(e.E0, wfOptions, locals, builder, etran);
             } else {
               if (e.E0 != null) {
                 e0 = etran.TrExpr(e.E0);
