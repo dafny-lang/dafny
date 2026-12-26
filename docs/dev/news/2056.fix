@@ -1,0 +1,1 @@
+The proof obligations that a module inherits from the module that it refines, in the body of a method or iterator, are now checked again if the refining module adds a statement to that body that may change what they depend on: an allocation, an assignment to a field that they may depend on, a `modify` statement, or a loop without a body
