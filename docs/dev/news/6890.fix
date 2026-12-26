@@ -1,0 +1,1 @@
+The proofs in the value of a `const`, as in `const k: nat := assert false by { expect false; } -1`, are now checked like other proofs. Before, statements such as `expect`, `print` and calls of non-lemma methods were accepted there, which was unsound, and a possibly non-terminating loop crashed the resolver.

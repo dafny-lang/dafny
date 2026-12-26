@@ -1949,6 +1949,10 @@ namespace Microsoft.Dafny {
 
           if (prevErrCnt == reporter.Count(ErrorLevel.Error) && member is ICodeContext) {
             member.SubExpressions.ForEach(e => CheckExpression(e, this, (ICodeContext)member));
+            // MemberDecl.SubExpressions does not include the value of a constant
+            if (member is ConstantField { Rhs: { } rhs } constant) {
+              CheckExpression(rhs, this, constant);
+            }
           }
         }
       }
