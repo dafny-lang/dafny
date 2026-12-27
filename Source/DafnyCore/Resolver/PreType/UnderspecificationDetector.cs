@@ -285,8 +285,7 @@ namespace Microsoft.Dafny {
 
       if (expr is LiteralExpr) {
         var e = (LiteralExpr)expr;
-        if (PreTypeResolver.IsBitvectorName(familyDeclName) || familyDeclName == PreType.TypeNameORDINAL) {
-          var n = (BigInteger)e.Value;
+        if ((PreTypeResolver.IsBitvectorName(familyDeclName) || familyDeclName == PreType.TypeNameORDINAL) && e.Value is BigInteger n) {
           var absN = n < 0 ? -n : n;
           // For bitvectors, check that the magnitude fits the width
           if (PreTypeResolver.IsBitvectorName(familyDeclName, out var width) && ConstantFolder.MaxBv(width) < absN) {
