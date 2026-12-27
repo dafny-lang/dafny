@@ -928,7 +928,7 @@ namespace Microsoft.Dafny {
         Reporter.Info(MessageSource.RefinementTransformer, sbsSkeleton.Origin, hoverText);
       }
 
-      return new DividedBlockStmt(sbsSkeleton.Origin, bodyInit, sbsSkeleton.SeparatorTok, bodyProper, MergeLabels(sbsSkeleton, sbsOldStmt));
+      return new DividedBlockStmt(sbsSkeleton.Origin, bodyInit, sbsSkeleton.SeparatorTok, bodyProper, sbsSkeleton.Labels);
     }
 
     /// <summary>
@@ -946,30 +946,12 @@ namespace Microsoft.Dafny {
     }
 
     /// <summary>
-    /// The labels of the statement that merges "skeleton" and "old": those of both. Inherited code may refer to a label of
-    /// the inherited statement, as "old@L(E)" does. Without that label, it would refer to another label L that the refining
-    /// module declares. With it, a second label L is an error where the first one dominates it.
+    /// The labels of the statement that merges the two. If an inherited label L got lost, "old@L" in inherited code could
+    /// refer to another L that the refining module declares.
     /// </summary>
     private List<Label> MergeLabels(LabeledStatement skeleton, LabeledStatement old) {
-      var labels = new List<Label>(skeleton.Labels);
-      foreach (var label in old.Labels) {
-        if (label.Name != null && skeleton.Labels.All(l => l.Name != label.Name)) {
-          labels.Add(new Label(refinementCloner.Origin(label.Tok), label.Name));
-        }
-      }
-      return labels;
-    }
-
-    /// <summary>
-    /// The label of the assertion that merges "assert ...;" with "old". Inherited code may reveal it. "assert ...;" cannot
-    /// have a label of its own.
-    /// </summary>
-    private AssertLabel MergeAssertLabel(AssertStmt skeleton, PredicateStmt old) {
-      if (old is not AssertStmt { Label: { Name: not null } inherited }) {
-        return skeleton.Label;
-      }
-      Contract.Assert(skeleton.Label == null);
-      return new AssertLabel(refinementCloner.Origin(inherited.Tok), inherited.Name);
+      var missing = old.Labels.Where(o => skeleton.Labels.All(l => l.Name != o.Name));
+      return [.. skeleton.Labels, .. missing.Select(l => refinementCloner.CloneLabel(l, false))];
     }
 
     List<Statement> MergeStmtList(IReadOnlyList<Statement> skeleton, IReadOnlyList<Statement> oldStmt, out string hoverText) {
@@ -1069,7 +1051,8 @@ namespace Microsoft.Dafny {
                 // that the condition is inherited.
                 var e = refinementCloner.CloneExpr(oldPredicateStmt.Expr);
                 var attrs = refinementCloner.MergeAttributes(oldPredicateStmt.Attributes, skeletonAssert.Attributes);
-                body.Add(new AssertStmt(new NestedOrigin(skeletonAssert.Origin, oldPredicateStmt.Expr.Origin, "refined proposition"), e, MergeAssertLabel(skeletonAssert, oldPredicateStmt), attrs));
+                body.Add(new AssertStmt(new NestedOrigin(skeletonAssert.Origin, oldPredicateStmt.Expr.Origin, "refined proposition"), e,
+                  refinementCloner.CloneAssertLabel((oldPredicateStmt as AssertStmt)?.Label, false), attrs));
                 Reporter.Info(MessageSource.RefinementTransformer, c.ConditionEllipsis, "assume->assert: " + Printer.ExprToString(Reporter.Options, e));
                 i++; j++;
               }

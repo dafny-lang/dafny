@@ -1,30 +1,12 @@
-git-issue-6786-labels.dfy(58,7): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(66,7): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(67,10): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(87,11): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(55,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(59,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(63,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(68,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(72,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(88,11): Error: assert label shadows a dominating label
-6 resolution/type errors detected in git-issue-6786-labels.dfy
-git-issue-6786-labels.dfy(58,7): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(66,7): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(67,10): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(87,11): Warning: the ... refinement feature in statements is deprecated
-git-issue-6786-labels.dfy(55,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(59,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(63,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(68,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(72,10): Error: label shadows a dominating label
-git-issue-6786-labels.dfy(88,11): Error: assert label shadows a dominating label
-6 resolution/type errors detected in git-issue-6786-labels.dfy
-git-issue-6786-labels-vacuity.dfy(26,4): Error: assertion could not be proved
-git-issue-6786-labels-vacuity.dfy(31,4): Error: assertion could not be proved
-git-issue-6786-labels-vacuity.dfy(37,4): Error: assertion could not be proved
-
-Dafny program verifier finished with 3 verified, 3 errors
-
-Dafny program verifier finished with 11 verified, 0 errors
-2 1
+git-issue-6786-labels.dfy(36,23): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(38,29): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(39,33): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(45,23): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(47,29): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(48,33): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(44,33): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(45,37): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(46,42): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(47,43): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(48,45): Error: assert label shadows a dominating label
+5 resolution/type errors detected in git-issue-6786-labels.dfy
