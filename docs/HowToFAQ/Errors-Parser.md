@@ -1044,20 +1044,7 @@ Assert statements, like all statements, end in either a semicolon or a block. Mo
 but an assert-by statement has the form `assert expr by { ... }` where the by-block contains statements such as lemma calls
 that assist in proving the validity of the asserted expression.
 
-## **Error: an opaque block with an ensures clause must have a body** {#p_bodyless_opaque_block_with_ensures}
-
-```dafny
-method M() returns (x: int) {
-  opaque
-    ensures x == 1
-  x := 1;
-}
-```
-
-An opaque block may omit its body only if it has no `ensures` clause.
-Without a body, nothing would establish the clause.
-
-## **Error: an opaque block without a modifies clause must have a body** {#p_bodyless_opaque_block_without_modifies}
+## **Error: an opaque block without a body must have a modifies or ensures clause** {#p_bodyless_opaque_block_without_specification}
 
 ```dafny
 method M() {
@@ -1066,7 +1053,7 @@ method M() {
 }
 ```
 
-An opaque block may omit its body only if a `modifies` clause says what may have changed.
+An opaque block may omit its body only if a `modifies` or an `ensures` clause says what the missing body does.
 
 ## **Warning: a forall statement with no bound variables is deprecated; use an 'assert by' statement instead** {#p_deprecated_forall_with_no_bound_variables}
 

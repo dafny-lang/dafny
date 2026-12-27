@@ -79,6 +79,11 @@ public record AssumptionDescription(
     Mitigation: "Provide a body.",
     MitigationIetf: "MUST provide a body.",
     IsExplicit: false);
+  public static readonly AssumptionDescription OpaqueBlockWithoutBody = new(
+    Issue: "Definition contains [opaque] block with an [ensures] clause and no body.",
+    Mitigation: "Provide a body.",
+    MitigationIetf: "MUST provide a body.",
+    IsExplicit: false);
 
   public static AssumptionDescription HasAssumeConcurrentAttribute(bool isModifies) {
     return new AssumptionDescription(

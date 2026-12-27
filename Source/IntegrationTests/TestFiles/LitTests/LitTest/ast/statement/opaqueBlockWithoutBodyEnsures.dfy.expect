@@ -1,0 +1,12 @@
+opaqueBlockWithoutBodyEnsures.dfy(14,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(23,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(32,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(44,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(55,4): Warning: this opaque block has no body (frame: count)
+opaqueBlockWithoutBodyEnsures.dfy(64,4): Warning: this opaque block has no body
+opaqueBlockWithoutBodyEnsures.dfy(17,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(36,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(46,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(58,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 4 verified, 4 errors
