@@ -3132,10 +3132,11 @@ namespace Microsoft.Dafny.Compilers {
         ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       var type = source.Type.NormalizeToAncestorType();
       if (type is SeqType seqType) {
+        wr = EmitCastOfElement(seqType.Arg, wr);
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Select(");
         TrExprToSizeT(index, inLetExprBody, wr, wStmts);
-        wr.Write(").({0})", TypeName(seqType.Arg, wr, null));
+        wr.Write(")");
       } else if (type is MultiSetType) {
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Multiplicity(");
@@ -3144,11 +3145,30 @@ namespace Microsoft.Dafny.Compilers {
       } else {
         Contract.Assert(type is MapType);
         // map or imap
+        wr = EmitCastOfElement(((MapType)type).Range, wr);
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Get(");
         wr.Append(Expr(index, inLetExprBody, wStmts));
-        wr.Write(").({0})", TypeName(((MapType)type).Range, wr, null));
+        wr.Write(")");
       }
+    }
+
+    /// <summary>
+    /// Convert a value that is stored as an "interface{}" in Go, such as an element of a collection or a tuple, to its type.
+    /// The null of an interface type is a nil interface, for which a Go type assertion panics.
+    /// </summary>
+    private ConcreteSyntaxTree EmitCastOfElement(Type type, ConcreteSyntaxTree wr) {
+      type = DatatypeWrapperEraser.SimplifyType(Options, type);
+      var typeName = TypeName(type, wr, null);
+      if (typeName == AnyType) {
+        return wr.ForkInParens();
+      }
+      if (type.IsRefType && !type.IsNonNullRefType && (type.IsTraitType || type.IsArrayType)) {
+        return EmitCoercionIfNecessary(null, type, Token.NoToken, wr);
+      }
+      var w = wr.Fork();
+      wr.Write($".({typeName})");
+      return w;
     }
 
     protected override void EmitIndexCollectionUpdate(Expression source, Expression index, Expression value,
@@ -3351,9 +3371,10 @@ namespace Microsoft.Dafny.Compilers {
         source(wr);
       } else if (ctor.EnclosingDatatype is TupleTypeDecl tupleTypeDecl) {
         Contract.Assert(tupleTypeDecl.NonGhostDims != 1); // such a tuple is an erasable-wrapper type, handled above
+        wr = EmitCastOfElement(getTypeArgs()[formalNonGhostIndex], wr);
         wr.Write("(*(");
         source(wr);
-        wr.Write(").IndexInt({0})).({1})", formalNonGhostIndex, TypeName(getTypeArgs()[formalNonGhostIndex], wr, Token.NoToken));
+        wr.Write(").IndexInt({0}))", formalNonGhostIndex);
       } else {
         var dtorName = DatatypeFieldName(dtor, formalNonGhostIndex);
         wr = EmitCoercionIfNecessary(from: dtor.Type, to: bvType, tok: dtor.Origin, wr: wr);

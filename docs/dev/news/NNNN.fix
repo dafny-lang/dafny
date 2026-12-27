@@ -1,0 +1,1 @@
+Go: a null of a trait, `object?` or array type can be read from a sequence or map, matched as a component of a tuple, and passed to a quantifier without a panic
