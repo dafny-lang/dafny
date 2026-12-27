@@ -4,7 +4,6 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest;
 
@@ -30,7 +29,7 @@ method Bar() {
 
     var consumer1Diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken, consumer1);
     Assert.Single(consumer1Diagnostics);
-    Assert.Contains("int", consumer1Diagnostics[0].Message);
+    Assert.Contains("int", consumer1Diagnostics[0].Message.String);
 
     ApplyChange(ref producerItem, new Range(0, 0, 2, 0), "");
 
@@ -44,7 +43,7 @@ method Bar() {
     await client.OpenDocumentAndWaitAsync(consumer3, CancellationToken);
     var consumer3Diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken, consumer3);
     Assert.Single(consumer3Diagnostics);
-    Assert.Contains("not found", consumer3Diagnostics[0].Message);
+    Assert.Contains("not found", consumer3Diagnostics[0].Message.String);
   }
 
   public MultipleFilesNoProjectTest(ITestOutputHelper output) : base(output) {

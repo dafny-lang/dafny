@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
-using Xunit.Abstractions;
+using Xunit;
 using Xunit.Sdk;
+using Xunit.v3;
 
 namespace XUnitExtensions {
   public class FileDataAttribute : DataAttribute {
@@ -14,7 +16,7 @@ namespace XUnitExtensions {
     public string[]? Includes { get; set; }
     public string[]? Excludes { get; set; }
 
-    public override IEnumerable<object[]> GetData(MethodInfo testMethod) {
+    public override ValueTask<IReadOnlyCollection<ITheoryDataRow>> GetData(MethodInfo testMethod, DisposalTracker disposalTracker) {
       var matcher = new Matcher();
 
       if (Includes != null) {
@@ -35,14 +37,26 @@ namespace XUnitExtensions {
         throw new ArgumentException("No matching files found: " + this);
       }
 
-      return result.Files.Select(file => {
-        var fullPath = Path.Join(basePath, file.Stem);
-        var row = new FileTheoryDataRow(fullPath) {
-          SourceInformation = new SourceInformation() { FileName = fullPath, LineNumber = 0 },
+      IReadOnlyCollection<ITheoryDataRow> rows = result.Files.Select(file => {
+        var row = new FileTheoryDataRow(Path.Join(basePath, file.Stem)) {
           TestDisplayName = file.Stem,
+          // Leaves the arguments out of the display name
+          Label = "",
+          // What DataAttribute.ConvertDataRow passes on to the rows of other data attributes
+          DisableParallelization = DisableParallelization,
+          Explicit = ExplicitAsNullable,
+          Skip = Skip,
+          SkipType = SkipType,
+          SkipUnless = SkipUnless,
+          SkipWhen = SkipWhen,
+          Timeout = TimeoutAsNullable,
         };
-        return new[] { row };
-      });
+        TestIntrospectionHelper.MergeTraitsInto(row.Traits, Traits);
+        return row;
+      }).ToList<ITheoryDataRow>();
+      return new(rows);
     }
+
+    public override bool SupportsDiscoveryEnumeration() => true;
   }
 }

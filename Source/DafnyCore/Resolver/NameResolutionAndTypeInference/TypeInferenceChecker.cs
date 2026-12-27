@@ -1,3 +1,4 @@
+#nullable disable
 using static Microsoft.Dafny.ResolutionErrors;
 
 namespace Microsoft.Dafny;

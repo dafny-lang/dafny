@@ -8,10 +8,10 @@ namespace Microsoft.Dafny;
 public class DatatypeUpdateExpr : ConcreteSyntaxExpression, IHasReferences, ICloneable<DatatypeUpdateExpr> {
   public Expression Root;
   public List<Tuple<Token, string, Expression>> Updates;
-  [FilledInDuringResolution] public List<MemberDecl> Members;
-  [FilledInDuringResolution] public List<DatatypeCtor> LegalSourceConstructors;
+  [FilledInDuringResolution] public List<MemberDecl>? Members;
+  [FilledInDuringResolution] public List<DatatypeCtor>? LegalSourceConstructors;
   [FilledInDuringResolution] public bool InCompiledContext;
-  [FilledInDuringResolution] public Expression ResolvedCompiledExpression; // see comment for Resolver.ResolveDatatypeUpdate
+  [FilledInDuringResolution] public Expression? ResolvedCompiledExpression; // see comment for ModuleResolver.ResolveDatatypeUpdate
 
   public DatatypeUpdateExpr Clone(Cloner cloner) {
     return new DatatypeUpdateExpr(cloner, this);
@@ -36,9 +36,6 @@ public class DatatypeUpdateExpr : ConcreteSyntaxExpression, IHasReferences, IClo
 
   public DatatypeUpdateExpr(IOrigin origin, Expression root, List<Tuple<Token, string, Expression>> updates)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(root != null);
-    Contract.Requires(updates != null);
     Contract.Requires(updates.Count != 0);
     Root = root;
     Updates = updates;
@@ -55,8 +52,8 @@ public class DatatypeUpdateExpr : ConcreteSyntaxExpression, IHasReferences, IClo
         foreach (var e in base.SubExpressions) {
           yield return e;
         }
-        if (ResolvedExpression != ResolvedCompiledExpression) {
-          yield return ResolvedCompiledExpression;
+        if (ResolvedCompiledExpression is { } compiled && compiled != ResolvedExpression) {
+          yield return compiled;
         }
       }
     }

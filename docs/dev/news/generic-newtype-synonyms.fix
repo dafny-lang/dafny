@@ -1,0 +1,1 @@
+Synonyms and subset types of an instantiated generic newtype, such as `type CharShort = Short<char>` for `newtype Short<T> = s: seq<T> | |s| <= 5`, and newtypes based on them, now compile to C# and Java, no longer crash Dafny or the compiled program, and their values print as those of the newtype do (`"ab"` prints `ab`, not `['a', 'b']`).

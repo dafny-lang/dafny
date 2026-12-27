@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using DafnyCore.Test;
 using Microsoft.Dafny;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test {
   [Collection("Singleton Test Collection - Resolution")]

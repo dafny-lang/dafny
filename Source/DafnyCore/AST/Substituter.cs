@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -10,6 +11,8 @@ namespace Microsoft.Dafny {
   /// substitutions for "this" (receiverReplacement), variables (substMap), and types (typeMap).
   /// CAUTION:  The result of the substitution is intended for use by TrExpr, not for well-formedness checks.  In
   /// particular, the substituter does not copy parts of an expression that are used only for well-formedness checks.
+  /// Substituting into a binder can add its variables to substMap until it is done, so a substituter must not be used
+  /// by two threads at once.
   /// </summary>
   public class Substituter {
     protected Expression receiverReplacement { get; }
@@ -17,8 +20,6 @@ namespace Microsoft.Dafny {
     public Dictionary<TypeParameter, Type> typeMap { get; }
     protected readonly Label oldHeapLabel;
     [CanBeNull] protected readonly SystemModuleManager SystemModuleManager; // if non-null, substitutions into FunctionCallExpr's will be wrapped
-
-    public static readonly Substituter EMPTY = new Substituter(null, new Dictionary<IVariable, Expression>(), new Dictionary<TypeParameter, Type>());
 
     public Substituter(Expression receiverReplacement, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap, Label oldHeapLabel = null, SystemModuleManager systemModuleManager = null) {
       Contract.Requires(substMap != null);
@@ -852,7 +853,8 @@ namespace Microsoft.Dafny {
       } else if (stmt is AssignSuchThatStmt) {
         var s = (AssignSuchThatStmt)stmt;
         r = new AssignSuchThatStmt(s.Origin, s.Lhss.ConvertAll(Substitute), Substitute(s.Expr), s.AssumeToken, null) {
-          Bounds = SubstituteBoundedPoolList(s.Bounds)
+          Bounds = SubstituteBoundedPoolList(s.Bounds),
+          TriggerAttributes = SubstAttributes(s.TriggerAttributes)
         };
       } else if (stmt is AssignStatement) {
         var s = (AssignStatement)stmt;
@@ -1067,23 +1069,26 @@ namespace Microsoft.Dafny {
       var newTerm = Substitute(e.Term);
       var newAttrs = SubstAttributes(e.Attributes);
       var newBounds = SubstituteBoundedPoolList(e.Bounds);
+      var mc = e as MapComprehension;
+      var termLeft = mc is { IsGeneralMapComprehension: true } ? mc.TermLeft : null;
+      var newTermLeft = termLeft == null ? null : Substitute(termLeft);
+      var lambda = e as LambdaExpr;
+      var newReads = lambda == null ? null : SubstSpecFrameExpr(lambda.Reads);
+      var readsChanged = lambda is { Reads: { Expressions: { } reads } } &&
+                         reads.Zip(newReads.Expressions).Any(pair => pair.First.E != pair.Second.E);
       if (newBoundVars != e.BoundVars || newRange != e.Range || newTerm != e.Term || newAttrs != e.Attributes ||
-          newBounds != e.Bounds || !forceSubstituteOfBoundVars) {
+          newBounds != e.Bounds || newTermLeft != termLeft || readsChanged || !forceSubstituteOfBoundVars) {
         if (e is SetComprehension) {
           newExpr = new SetComprehension(e.Origin, ((SetComprehension)e).Finite, newBoundVars,
             newRange, newTerm, newAttrs);
-        } else if (e is MapComprehension) {
-          var mc = (MapComprehension)e;
-          var newTermLeft = mc.IsGeneralMapComprehension ? Substitute(mc.TermLeft) : null;
+        } else if (mc != null) {
           newExpr = new MapComprehension(e.Origin, mc.Finite, newBoundVars, newRange, newTermLeft, newTerm, newAttrs);
         } else if (expr is ForallExpr forallExpr) {
           newExpr = new ForallExpr(e.Origin, newBoundVars, newRange, newTerm, newAttrs);
         } else if (expr is ExistsExpr existsExpr) {
           newExpr = new ExistsExpr(e.Origin, newBoundVars, newRange, newTerm, newAttrs);
-        } else if (expr is LambdaExpr) {
-          var l = (LambdaExpr)expr;
-          newExpr = new LambdaExpr(e.Origin, newBoundVars, newRange,
-            SubstSpecFrameExpr(l.Reads), newTerm);
+        } else if (lambda != null) {
+          newExpr = new LambdaExpr(e.Origin, newBoundVars, newRange, newReads, newTerm);
         } else {
           Contract.Assert(false); // unexpected ComprehensionExpr
         }

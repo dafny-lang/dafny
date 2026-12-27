@@ -1,6 +1,6 @@
 using System.IO;
 using System.Threading.Tasks;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace XUnitExtensions.Lit {
   public class OrCommand : ILitCommand {

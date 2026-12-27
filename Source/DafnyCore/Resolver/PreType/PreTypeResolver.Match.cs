@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -152,6 +153,7 @@ namespace Microsoft.Dafny {
         return;
       }
 
+      ResolvePreTypeSignature(dtd);
       var subst = PreType.PreTypeSubstMap(dtd.TypeArgs, dpreType.Arguments);
       for (var i = 0; i < idPattern.Arguments.Count; i++) {
         var argumentPreType = ctor.Formals[i].PreType.Substitute(subst);

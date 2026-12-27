@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -137,8 +136,6 @@ internal class CSharpFile : PrettyPrintable {
   public static IEnumerable<CSharpFile> FromFiles(
     string projectPath, IEnumerable<string> sourceFiles,
     string rootModule, INameRewriter nameRewriter, IList<string> skippedInterfaces) {
-    // https://github.com/dotnet/roslyn/issues/44586
-    MSBuildLocator.RegisterDefaults();
     var workspace = Microsoft.CodeAnalysis.MSBuild.MSBuildWorkspace.Create();
     workspace.LoadMetadataForReferencedProjects = true;
 
@@ -156,7 +153,7 @@ internal class CSharpFile : PrettyPrintable {
       st => Path.GetFullPath(st.FilePath),
       st => st);
 
-    return sourceFiles.Select(filePath => {
+    var syntaxes = sourceFiles.Select(filePath => {
       var fullPath = Path.GetFullPath(filePath);
       if (!syntaxTrees.TryGetValue(fullPath, out var syntax)) {
         Console.WriteLine($"Error: No syntax tree found in project '{projectPath}' for file '{fullPath}'.");
@@ -166,9 +163,22 @@ internal class CSharpFile : PrettyPrintable {
         }
         throw new Exception("Unexpected errors while building project");
       }
-      var model = compilation.GetSemanticModel(syntax);
-      return new CSharpFile(syntax, new SemanticModel(rootModule, nameRewriter, skippedInterfaces, model));
-    });
+      return syntax;
+    }).ToList();
+
+    var syntaxErrors = syntaxes.SelectMany(syntax => syntax.GetDiagnostics())
+      .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToList();
+    if (syntaxErrors.Count != 0) {
+      foreach (var error in syntaxErrors) {
+        Console.Error.WriteLine(error);
+      }
+      Console.Error.WriteLine("AutoExtern's Roslyn supports C# up to {0}.",
+        LanguageVersion.Latest.MapSpecifiedToEffectiveVersion().ToDisplayString());
+      throw new Exception("Unexpected syntax errors in source files");
+    }
+
+    return syntaxes.Select(syntax => new CSharpFile(syntax,
+      new SemanticModel(rootModule, nameRewriter, skippedInterfaces, compilation.GetSemanticModel(syntax))));
   }
 
   private CompilationUnitSyntax Root => syntax.GetCompilationUnitRoot();
@@ -471,67 +481,62 @@ public static class AutoProgram {
   public static int Main(string[] args) {
     var rootCommand = new RootCommand("Generate Dafny models of C# types.");
 
-    var projectPathArgument = new Argument<string>(
-      name: "project",
-      description: "The C# project file that owns the files to translate to Dafny."
-    );
-    rootCommand.AddArgument(projectPathArgument);
+    var projectPathArgument = new Argument<string>("project") {
+      Description = "The C# project file that owns the files to translate to Dafny."
+    };
+    rootCommand.Add(projectPathArgument);
 
-    var rootModuleArgument = new Argument<string>(
-      name: "root-module",
-      description: "The name of the Dafny module that will contain this code."
-    );
-    rootCommand.AddArgument(rootModuleArgument);
+    var rootModuleArgument = new Argument<string>("root-module") {
+      Description = "The name of the Dafny module that will contain this code."
+    };
+    rootCommand.Add(rootModuleArgument);
 
-    var templatePathArgument = new Argument<string>(
-      name: "template",
-      description: "The template file to copy translated definitions into.  " +
-                   $"This file must contain the string '{Placeholder}'.");
-    rootCommand.AddArgument(templatePathArgument);
+    var templatePathArgument = new Argument<string>("template") {
+      Description = "The template file to copy translated definitions into.  " +
+                   $"This file must contain the string '{Placeholder}'."
+    };
+    rootCommand.Add(templatePathArgument);
 
-    var modelPathArgument = new Argument<string>(
-      name: "model-output",
-      description: "Where to write CSharpModel.dfy, a file containing shared C# definitions.");
-    rootCommand.AddArgument(modelPathArgument);
+    var modelPathArgument = new Argument<string>("model-output") {
+      Description = "Where to write CSharpModel.dfy, a file containing shared C# definitions."
+    };
+    rootCommand.Add(modelPathArgument);
 
-    var outputPathArgument = new Argument<string>(
-      name: "output",
-      description: "Where to write the generated Dafny model.");
-    rootCommand.AddArgument(outputPathArgument);
+    var outputPathArgument = new Argument<string>("output") {
+      Description = "Where to write the generated Dafny model."
+    };
+    rootCommand.Add(outputPathArgument);
 
-    var sourceFilesArgument = new Argument<List<string>>(
-      name: "input...",
-      description: "C# files to translate.") {
+    var sourceFilesArgument = new Argument<List<string>>("input...") {
+      Description = "C# files to translate.",
       Arity = ArgumentArity.OneOrMore
     };
-    rootCommand.AddArgument(sourceFilesArgument);
+    rootCommand.Add(sourceFilesArgument);
 
-    var nameRewritesOption = new Option<List<(string, string)>>(
-      name: "--rewrite",
-      description: "A name-rewriting specification, e.g. `--rewrite X.Y.:A.B.`.",
-      parseArgument: ParseRewrites) {
-      ArgumentHelpName = "before:after",
+    var nameRewritesOption = new Option<List<(string, string)>>("--rewrite") {
+      Description = "A name-rewriting specification, e.g. `--rewrite X.Y.:A.B.`.",
+      CustomParser = ParseRewrites,
+      HelpName = "before:after",
       Arity = ArgumentArity.ExactlyOne,
       AllowMultipleArgumentsPerToken = false
     };
-    rootCommand.AddOption(nameRewritesOption);
+    rootCommand.Add(nameRewritesOption);
 
-    var skipInterfaceOption = new Option<List<string>>(
-      name: "--skip-interface",
-      description: "An interface to omit from `extends` lists, e.g. `--skip-interface Microsoft.Dafny.ICloneable`.") {
-      ArgumentHelpName = "interfaceName",
+    var skipInterfaceOption = new Option<List<string>>("--skip-interface") {
+      Description = "An interface to omit from `extends` lists, e.g. `--skip-interface Microsoft.Dafny.ICloneable`.",
+      HelpName = "interfaceName",
       Arity = ArgumentArity.ZeroOrMore,
       AllowMultipleArgumentsPerToken = false
     };
-    rootCommand.AddOption(skipInterfaceOption);
+    rootCommand.Add(skipInterfaceOption);
 
-    Action<string, string, List<(string, string)>, List<string>, string, string, string, List<string>>
-      main = ParsedMain;
-    rootCommand.SetHandler(main,
-      projectPathArgument, rootModuleArgument, nameRewritesOption, skipInterfaceOption,
-      templatePathArgument, modelPathArgument, outputPathArgument, sourceFilesArgument);
+    rootCommand.SetAction(parseResult => ParsedMain(
+      parseResult.GetValue(projectPathArgument)!, parseResult.GetValue(rootModuleArgument)!,
+      parseResult.GetValue(nameRewritesOption) ?? [], parseResult.GetValue(skipInterfaceOption) ?? [],
+      parseResult.GetValue(templatePathArgument)!, parseResult.GetValue(modelPathArgument)!,
+      parseResult.GetValue(outputPathArgument)!, parseResult.GetValue(sourceFilesArgument)!));
 
-    return rootCommand.Invoke(args);
+    return rootCommand.Parse(args).Invoke();
   }
 
   private static List<(string, string)> ParseRewrites(ArgumentResult result) {
@@ -540,7 +545,7 @@ public static class AutoProgram {
     foreach (var tok in result.Tokens) {
       var split = tok.Value.Split(":");
       if (split.Length != 2) {
-        result.ErrorMessage = "--rewrite takes a pair of strings separated by `:`";
+        result.AddError("--rewrite takes a pair of strings separated by `:`");
       }
       parsed.Add((split[0], split[1]));
     }

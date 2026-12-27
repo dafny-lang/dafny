@@ -1,0 +1,15 @@
+# Reading from counterexample_modules.transcript
+
+Verifying A.M (correctness) ...
+  [2 proof obligations]  errors
+counterexample_modules.dfy(5,4): Error: assertion could not be proved
+counterexample_modules.dfy(6,4): Error: assertion could not be proved
+COUNTEREXAMPLE_START {"States":[{"Column":0,"Line":0,"Name":"<initial>","Variables":[{"CanonicalName":"1","Name":"x","RealName":null,"Value":"1"}]},{"Column":2,"Line":4,"Name":"counterexample_modules.dfy(4,2): initial state","Variables":[{"CanonicalName":"1","Name":"x","RealName":null,"Value":"1"}]}]} COUNTEREXAMPLE_END
+
+Verifying B.M (correctness) ...
+  [1 proof obligation]  error
+counterexample_modules.dfy(14,2): Error: a postcondition could not be proved on this return path
+counterexample_modules.dfy(13,12): Related location: this is the postcondition that could not be proved
+COUNTEREXAMPLE_START {"States":[{"Column":0,"Line":0,"Name":"<initial>","Variables":[{"CanonicalName":"2","Name":"x","RealName":null,"Value":"2"}]},{"Column":2,"Line":14,"Name":"counterexample_modules.dfy(14,2): initial state","Variables":[{"CanonicalName":"2","Name":"x","RealName":null,"Value":"2"}]}]} COUNTEREXAMPLE_END
+Verification completed successfully!
+[SUCCESS] [[DAFNY-SERVER: EOM]]

@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -34,7 +35,7 @@ public class AmbiguousTopLevelDecl : TopLevelDecl, IAmbiguousThing<TopLevelDecl>
 
   public override SymbolKind? Kind => null;
   public override string GetDescription(DafnyOptions options) {
-    return null;
+    return "";
   }
 
   readonly ISet<TopLevelDecl> pool;

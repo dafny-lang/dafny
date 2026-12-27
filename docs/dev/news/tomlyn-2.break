@@ -1,0 +1,1 @@
+Dafny's NuGet libraries use Tomlyn 2 instead of 0.17, so plugins and other code that use Tomlyn with them must move to its new API, in which `TomlSerializer` replaces `Toml.ToModel` and `Toml.FromModel`.

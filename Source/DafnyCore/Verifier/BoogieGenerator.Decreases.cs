@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -148,7 +149,7 @@ public partial class BoogieGenerator {
         Bpl.Expr prefixIsLess = Bpl.Expr.False;
         for (int i = 0; i < k; i++) {
           prefixIsLess = BplOr(prefixIsLess, Less[i]);
-        };
+        }
 
         Bpl.Expr zero = null;
         Expression dafnyZero = null;
@@ -377,7 +378,11 @@ public partial class BoogieGenerator {
       atmost = BplOr(less, eq);
     }
 
-    less.tok = tok;
-    atmost.tok = tok;
+    if (!IsSharedLiteral(less)) {
+      less.tok = tok;
+    }
+    if (!IsSharedLiteral(atmost)) {
+      atmost.tok = tok;
+    }
   }
 }

@@ -6,10 +6,8 @@ on:
     tags:
       - 'v*'
 
-env:
-  dotnet-version: 8.0.x # SDK Version for building Dafny
-
 jobs:
+  # Keep in sync with release-branch-deep-tests.yml, which runs these tests before tagging.
   deep-integration-tests:
     if: github.repository_owner == 'dafny-lang'
     uses: ./.github/workflows/integration-tests-reusable.yml

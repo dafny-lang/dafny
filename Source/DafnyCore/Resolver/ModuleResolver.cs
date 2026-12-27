@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -93,7 +94,7 @@ namespace Microsoft.Dafny {
       allTypeParameters = new Scope<TypeParameter>(Options);
       scope = new Scope<IVariable>(Options);
       EnclosingStatementLabels = new Scope<LabeledStatement>(Options);
-      DominatingStatementLabels = new Scope<Label>(Options);
+      dominatingLabels = new DominatingLabels(Options);
 
       SystemModuleManager = programResolver.SystemModuleManager;
       reporter = new BatchErrorReporter(Options);
@@ -857,7 +858,9 @@ namespace Microsoft.Dafny {
         Alternatively, we could call all the rewriter.PostResolve methods
       */
 
-      new MatchFlattener(reporter).PostResolve(module);
+      if (module.SuccessfullyResolved) {
+        new MatchFlattener(reporter).PostResolve(module);
+      }
 
       return sig;
     }
@@ -872,7 +875,7 @@ namespace Microsoft.Dafny {
       if (d is AbstractModuleDecl abstractDecl) {
         var sig = MakeAbstractSignature(abstractDecl.OriginalSignature, name + "." + abstractDecl.Name, abstractDecl.Height, mods);
         var result = new AbstractModuleDecl(abstractDecl.Options, abstractDecl.Origin, abstractDecl.QId, abstractDecl.NameNode, abstractDecl.Attributes,
-          newParent, abstractDecl.Opened, abstractDecl.Exports, Guid.NewGuid()) {
+          newParent, abstractDecl.Opened, abstractDecl.Exports) {
           Signature = sig,
           OriginalSignature = abstractDecl.OriginalSignature
         };
@@ -2469,7 +2472,7 @@ namespace Microsoft.Dafny {
 
         var baseMember = member.OverriddenMember;
         var baseType = baseMember.EnclosingClass;
-        if (baseType is not TraitDecl or ClassDecl) {
+        if (baseType is not TraitDecl) {
           reporter.Error(MessageSource.Resolver, member.Origin,
             $"{baseMember.WhatKindAndName} is inherited from {baseType.WhatKindAndName} and is not allowed to be re-declared in {cl.WhatKindAndName}");
         } else if (baseMember.IsStatic) {

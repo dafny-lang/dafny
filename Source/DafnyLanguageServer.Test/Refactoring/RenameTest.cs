@@ -4,12 +4,10 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Refactoring {
@@ -136,7 +134,7 @@ abstract module B { import [>><A<] }
       await AssertRangesRenamed(new[] { source }, tempDir, newName);
     }
 
-    private record DocPosRange(TextDocumentItem Document, [CanBeNull] Position Position, ImmutableArray<Range> Ranges);
+    private record DocPosRange(TextDocumentItem Document, Position? Position, ImmutableArray<Range> Ranges);
 
     /// <summary>
     /// Assert that after requesting a rename to <paramref name="newName"/>
@@ -145,16 +143,19 @@ abstract module B { import [>><A<] }
     /// all markup ranges are renamed.
     /// </summary>
     private async Task AssertRangesRenamed(IEnumerable<string> sources, string tempDir, string newName) {
-      var items = sources.Select(async (source, sourceIndex) => {
+      var items = new List<DocPosRange>();
+      foreach (var (sourceIndex, source) in sources.Index()) {
         MarkupTestFile.GetPositionsAndRanges(source, out var cleanSource,
           out var positions, out var ranges);
         var documentItem = await CreateOpenAndWaitForResolve(cleanSource, Path.Combine(tempDir, $"tmp{sourceIndex}.dfy"));
         Assert.InRange(positions.Count, 0, 1);
-        return new DocPosRange(documentItem, positions.FirstOrDefault((Position)null), ranges);
-      }).Select(task => task.Result).ToImmutableList();
+        items.Add(new DocPosRange(documentItem, positions.FirstOrDefault(), ranges));
+      }
 
       var itemWithPos = items.Single(item => item.Position != null);
+      Assert.NotNull(itemWithPos.Position);
       var workspaceEdit = await RequestRename(itemWithPos.Document, itemWithPos.Position, newName);
+      Assert.NotNull(workspaceEdit);
       Assert.NotNull(workspaceEdit.Changes);
 
       foreach (var (document, _, ranges) in items) {
@@ -169,7 +170,7 @@ abstract module B { import [>><A<] }
       }
     }
 
-    private async Task<WorkspaceEdit> RequestRename(
+    private async Task<WorkspaceEdit?> RequestRename(
       TextDocumentItem documentItem, Position position, string newName) {
       await AssertNoResolutionErrors(documentItem);
       return await client.RequestRename(

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -14,7 +15,8 @@ using RAST;
 
 namespace Microsoft.Dafny {
   public partial class PreTypeResolver : INewOrOldResolver {
-    public Scope<Label> DominatingStatementLabels { get; }
+    private readonly DominatingLabels dominatingLabels;
+    public Scope<Label> DominatingStatementLabels => dominatingLabels;
 
     public Scope<LabeledStatement> EnclosingStatementLabels { get; set; }
 
@@ -74,7 +76,10 @@ namespace Microsoft.Dafny {
           }
         }
       }
+      dominatingLabels.Enter(stmt);
       ResolveStatement(stmt, resolutionContext);
+      dominatingLabels.Leave(stmt);
+      AssertStmt.PushLabel(this, stmt);
       EnclosingStatementLabels.PopMarker();
       EnclosingInputParameterFormals.PopMarker();
     }
@@ -124,6 +129,9 @@ namespace Microsoft.Dafny {
             ReportError(s.TargetLabel.Origin, $"continue label must designate a loop: {s.TargetLabel.Value}");
           } else {
             s.TargetStmt = target;
+            if (!s.IsContinue) {
+              dominatingLabels.BreakOutOf(target);
+            }
           }
         } else {
           Contract.Assert(1 <= s.BreakAndContinueCount); // follows from BreakStmt class invariant and the guard for this "else" branch
@@ -139,7 +147,7 @@ namespace Microsoft.Dafny {
             var target = loopStack[^s.BreakAndContinueCount];
             if (!target.Labels.Any()) {
               // make sure there is a label, because the compiler and translator will want to see a unique ID
-              target.Labels = [new Label(target.Origin, null)];
+              target.Labels = [new Label(target.Origin)];
             }
             s.TargetStmt = target;
           }
@@ -313,7 +321,9 @@ namespace Microsoft.Dafny {
           EnclosingInputParameterFormals = new Scope<Formal>(resolver.Options);
           EnclosingMethodCall = null;
           loopStack = [];
+          DominatingStatementLabels.PushMarker();
           ResolveStatement(s.Body, resolutionContext);
+          DominatingStatementLabels.PopMarker();
           EnclosingStatementLabels = prevLblStmts;
           EnclosingInputParameterFormals = prevFormals;
           EnclosingMethodCall = prevMethodCall;
@@ -956,7 +966,7 @@ namespace Microsoft.Dafny {
 
         lhsExtract = s.Lhss[0];
         var lhsResolved = lhsExtract.Resolved;
-        // Make a new unresolved expression
+        // A select case takes the original LHS's pre-type, which marks it resolved, so its errors aren't reported again.
         if (lhsResolved is MemberSelectExpr lexr) {
           Expression id = Expression.AsThis(lexr.Obj) != null ? lexr.Obj : resolver.makeTemp("recv", s, resolutionContext, lexr.Obj);
           var lex = lhsExtract as ExprDotName; // might be just a NameSegment
@@ -967,9 +977,9 @@ namespace Microsoft.Dafny {
             return;
           }
           Expression id = resolver.makeTemp("recv", s, resolutionContext, lseq.Seq);
-          Expression id0 = id0 = resolver.makeTemp("idx", s, resolutionContext, lseq.E0);
+          Expression id0 = resolver.makeTemp("idx", s, resolutionContext, lseq.E0);
           lhsExtract = new SeqSelectExpr(lseq.Origin, lseq.SelectOne, id, id0, null, lseq.CloseParen);
-          lhsExtract.Type = lseq.Type;
+          lhsExtract.PreType = lseq.PreType;
         } else if (lhsResolved is MultiSelectExpr lmulti) {
           Expression id = resolver.makeTemp("recv", s, resolutionContext, lmulti.Array);
           var idxs = new List<Expression>();
@@ -978,7 +988,7 @@ namespace Microsoft.Dafny {
             idxs.Add(idx);
           }
           lhsExtract = new MultiSelectExpr(lmulti.Origin, id, idxs);
-          lhsExtract.Type = lmulti.Type;
+          lhsExtract.PreType = lmulti.PreType;
         } else if (lhsResolved is IdentifierExpr) {
           // do nothing
         } else if (lhsResolved == null) {

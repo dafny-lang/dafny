@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -17,7 +15,7 @@ public class LetExpr : Expression, IAttributeBearingDeclaration, IBoundVarsBeari
   string IAttributeBearingDeclaration.WhatKind => "let expression";
 
   // null for Exact=true and for when expression is in a ghost context
-  [FilledInDuringResolution] public List<BoundedPool>? Constraint_Bounds;
+  [FilledInDuringResolution] public List<BoundedPool?>? Constraint_Bounds;
   // invariant Constraint_Bounds == null || Constraint_Bounds.Count == BoundVars.Count;
 
   // filled in during translation, lazily; to be accessed only via Translation.LetDesugaring; always null when Exact==true
@@ -97,7 +95,7 @@ public class LetExpr : Expression, IAttributeBearingDeclaration, IBoundVarsBeari
       foreach (var e in Body.TerminalExpressions) {
         if (Exact) {
           for (var i = 0; i < LHSs.Count; i++) {
-            if (LHSs[i].Var != null && IdentifierExpr.Is(e, LHSs[i].Var)) {
+            if (LHSs[i].Var is { } variable && IdentifierExpr.Is(e, variable)) {
               if (!rhsUsed[i]) {
                 foreach (var ee in RHSs[i].TerminalExpressions) {
                   yield return ee;

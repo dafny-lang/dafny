@@ -3,6 +3,14 @@ bank.dfy(2,17): Info: deprecated style: a semi-colon is not needed here (ID: p_d
 Semicolons are required after statements and declarations in method bodies,  
 but are deprecated after declarations within modules and types.
 bank.dfy(4,25): Info: constructors no longer need 'this' to be listed in modifies clauses (ID: g_deprecated_this_in_constructor_modifies_clause)
+
+The purpose of a constructor is to initialize a newly allocated instance of a class.
+Hence it always modifies the `this` object.
+Previously it was required to list `this` in the modifies clause of the
+constructor to specify this property, but now `this` is always implicitly 
+a part of the modifies clause. 
+If the constructor only modifies its own object (as is the very common case)
+then no explicit modifies clause is needed at all.
 bank.dfy(9,29): Info: deprecated style: a semi-colon is not needed here (ID: p_deprecated_semicolon)
 Semicolons are required after statements and declarations in method bodies,  
 but are deprecated after declarations within modules and types.

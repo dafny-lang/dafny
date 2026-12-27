@@ -1,0 +1,27 @@
+# RUN: %server "%s" > "%t"
+# RUN: %diff "%s.expect" "%t"
+# A null where the server needs a value fails the task, not the server; a null filename is fine.
+# null
+verify
+bnVsbA==
+[[DAFNY-CLIENT: EOM]]
+# "args": null
+verify
+eyJhcmdzIjpudWxsLCJmaWxlbmFtZSI6InRyYW5zY3JpcHQiLCJzb3VyY2UiOiJtZXRob2QgTSgp
+IHsgYXNzZXJ0IHRydWU7IH0iLCJzb3VyY2VJc0ZpbGUiOmZhbHNlfQ==
+[[DAFNY-CLIENT: EOM]]
+# "args": [null]
+verify
+eyJhcmdzIjpbbnVsbF0sImZpbGVuYW1lIjoidHJhbnNjcmlwdCIsInNvdXJjZSI6Im1ldGhvZCBN
+KCkgeyBhc3NlcnQgdHJ1ZTsgfSIsInNvdXJjZUlzRmlsZSI6ZmFsc2V9
+[[DAFNY-CLIENT: EOM]]
+# "source": null
+verify
+eyJhcmdzIjpbXSwiZmlsZW5hbWUiOiJ0cmFuc2NyaXB0Iiwic291cmNlIjpudWxsLCJzb3VyY2VJ
+c0ZpbGUiOmZhbHNlfQ==
+[[DAFNY-CLIENT: EOM]]
+# "filename": null
+verify
+eyJhcmdzIjpbXSwiZmlsZW5hbWUiOm51bGwsInNvdXJjZSI6Im1ldGhvZCBNKCkgeyBhc3NlcnQg
+dHJ1ZTsgfSIsInNvdXJjZUlzRmlsZSI6ZmFsc2V9
+[[DAFNY-CLIENT: EOM]]

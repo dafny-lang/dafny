@@ -1,0 +1,11 @@
+git-issue-6812.dfy(5,9): Error: value of expression (of type 'seq<int>') is not known to be an instance of type 'seq<nat>'
+git-issue-6812.dfy(8,48): Error: value of expression (of type 'seq<int>') is not known to be an instance of type 'seq<nat>'
+git-issue-6812.dfy(13,9): Error: value of expression (of type 'Holder<int ~> int>') is not known to be an instance of type 'Holder<int ~> nat>'
+git-issue-6812.dfy(19,9): Error: value of expression (of type 'Shared<nat>') is not known to be an instance of type 'Shared<int>'
+git-issue-6812.dfy(26,11): Error: value of expression (of type 'List<nat>') is not known to be an instance of type 'List<int>'
+git-issue-6812.dfy(38,9): Error: result of operation could not be proved to satisfy subset type constraint for 'NonZero'
+git-issue-6812.dfy(41,5): Error: trying witness 0: result of operation could not be proved to satisfy subset type constraint for 'NonZero'
+git-issue-6812.dfy(44,7): Error: result of operation could not be proved to satisfy subset type constraint for 'NonZero'
+git-issue-6812.dfy(76,11): Error: value of expression (of type 'Box<int>') is not known to be an instance of type 'Box<nat>'
+
+Dafny program verifier finished with 5 verified, 9 errors

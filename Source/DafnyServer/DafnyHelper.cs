@@ -18,18 +18,13 @@ using Bpl = Microsoft.Boogie;
 namespace Microsoft.Dafny {
 
   class DafnyHelper {
-    private string fname;
+    private string? fname;
     private string source;
     private readonly DafnyOptions options;
     private readonly ExecutionEngine engine;
     private string[] args;
 
-    private ErrorReporter reporter;
-    private Program dafnyProgram;
-    private IEnumerable<Tuple<string, Bpl.Program>> boogiePrograms;
-    private readonly CounterExampleProvider counterExampleProvider = new();
-
-    public DafnyHelper(DafnyOptions options, ExecutionEngine engine, string[] args, string fname, string source) {
+    public DafnyHelper(DafnyOptions options, ExecutionEngine engine, string[] args, string? fname, string source) {
       this.options = options;
       this.engine = engine;
       this.args = args;
@@ -39,36 +34,32 @@ namespace Microsoft.Dafny {
 
     public async Task<bool> Verify() {
       ServerUtils.ApplyArgs(args, options);
-      return await Parse() && Resolve() && Translate() && Boogie();
+      var dafnyProgram = await Parse();
+      return dafnyProgram != null && Resolve(dafnyProgram) && Boogie(Translate(dafnyProgram));
     }
 
-    private async Task<bool> Parse() {
+    private async Task<Program?> Parse() {
       var uri = new Uri("transcript:///" + fname);
-      reporter = new ConsoleErrorReporter(options);
+      var reporter = new ConsoleErrorReporter(options);
       var fs = new InMemoryFileSystem(ImmutableDictionary<Uri, string>.Empty.Add(uri, source));
       var file = DafnyFile.HandleDafnyFile(fs, reporter, reporter.Options, uri, Token.NoToken, false);
       var parseResult = await new ProgramParser(NullLogger<ProgramParser>.Instance, OnDiskFileSystem.Instance).ParseFiles(fname, new[] { file },
         reporter, CancellationToken.None);
 
-      var success = !reporter.HasErrors;
-      if (success) {
-        dafnyProgram = parseResult.Program;
-      }
-      return success;
+      return reporter.HasErrors ? null : parseResult.Program;
     }
 
-    private bool Resolve() {
+    private bool Resolve(Program dafnyProgram) {
       var resolver = new ProgramResolver(dafnyProgram);
 #pragma warning disable VSTHRD002
       resolver.Resolve(CancellationToken.None).Wait();
 #pragma warning restore VSTHRD002
-      return reporter.Count(ErrorLevel.Error) == 0;
+      return dafnyProgram.Reporter.Count(ErrorLevel.Error) == 0;
     }
 
-    private bool Translate() {
-      boogiePrograms = BoogieGenerator.Translate(dafnyProgram, reporter,
+    private List<Tuple<string, Bpl.Program>> Translate(Program dafnyProgram) {
+      return BoogieGenerator.Translate(dafnyProgram, dafnyProgram.Reporter,
           new BoogieGenerator.TranslatorFlags(options) { InsertChecksums = true, UniqueIdPrefix = fname }).ToList(); // FIXME how are translation errors reported?
-      return true;
     }
 
     private bool BoogieOnce(string moduleName, Bpl.Program boogieProgram) {
@@ -92,7 +83,7 @@ namespace Microsoft.Dafny {
       return false;
     }
 
-    private bool Boogie() {
+    private bool Boogie(List<Tuple<string, Bpl.Program>> boogiePrograms) {
       var isVerified = true;
       foreach (var boogieProgram in boogiePrograms) {
         isVerified = isVerified && BoogieOnce(boogieProgram.Item1, boogieProgram.Item2);
@@ -102,7 +93,8 @@ namespace Microsoft.Dafny {
 
     public async Task Symbols() {
       ServerUtils.ApplyArgs(args, options);
-      if (await Parse() && Resolve()) {
+      var dafnyProgram = await Parse();
+      if (dafnyProgram != null && Resolve(dafnyProgram)) {
         var symbolTable = new SuperLegacySymbolTable(dafnyProgram);
         var symbols = symbolTable.CalculateSymbols();
         await options.BaseOutputWriter.WriteLineAsync("SYMBOLS_START " + ConvertToJson(symbols) + " SYMBOLS_END");
@@ -112,34 +104,40 @@ namespace Microsoft.Dafny {
     }
 
     public async Task CounterExample() {
-      var listArgs = args.ToList();
-      listArgs.Add("/mv:" + counterExampleProvider.ModelBvd);
-      ServerUtils.ApplyArgs(listArgs.ToArray(), options);
+      ServerUtils.ApplyArgs(args, options);
+      var printer = (DafnyConsolePrinter)options.Printer;
+      var enhancedErrorMessages = options.EnhancedErrorMessages;
+      // Makes Boogie produce models, as /extractCounterexample does
+      options.EnhancedErrorMessages = 1;
       try {
-        if (await Parse() && Resolve() && Translate()) {
-          foreach (var boogieProgram in boogiePrograms) {
-            RemoveExistingModel();
+        var dafnyProgram = await Parse();
+        if (dafnyProgram != null && Resolve(dafnyProgram)) {
+          foreach (var boogieProgram in Translate(dafnyProgram)) {
+            printer.VerificationResults.Clear();
             BoogieOnce(boogieProgram.Item1, boogieProgram.Item2);
-            var model = counterExampleProvider.LoadCounterModel(options);
+            var models = printer.OrderedVerificationResults
+              .Where(entry => entry.Result.Outcome == VC.VcOutcome.Errors)
+              .SelectMany(entry => entry.Result.Counterexamples.Order(new CounterexampleComparer()))
+              .Select(counterexample => counterexample.Model)
+              .OfType<Model>();
+            var model = CounterExampleProvider.LoadCounterModel(options, models);
             await options.BaseOutputWriter.WriteLineAsync("COUNTEREXAMPLE_START " + ConvertToJson(model) + " COUNTEREXAMPLE_END");
           }
         }
       } catch (Exception e) {
         await options.BaseOutputWriter.WriteLineAsync("Error collection models: " + e.Message);
       }
-    }
-
-    private void RemoveExistingModel() {
-      if (File.Exists(counterExampleProvider.ModelBvd)) {
-        File.Delete(counterExampleProvider.ModelBvd);
+      finally {
+        options.EnhancedErrorMessages = enhancedErrorMessages;
       }
     }
 
     public async Task DotGraph() {
       ServerUtils.ApplyArgs(args, options);
 
-      if (await Parse() && Resolve() && Translate()) {
-        foreach (var boogieProgram in boogiePrograms) {
+      var dafnyProgram = await Parse();
+      if (dafnyProgram != null && Resolve(dafnyProgram)) {
+        foreach (var boogieProgram in Translate(dafnyProgram)) {
           BoogieOnce(boogieProgram.Item1, boogieProgram.Item2);
 
           foreach (var impl in boogieProgram.Item2.Implementations) {

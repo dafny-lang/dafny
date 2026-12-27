@@ -1,0 +1,1 @@
+Rust backend: a string literal of a generic newtype, such as `"ab"` of type `Short<char>` for `newtype Short<T> = s: seq<T> | |s| <= 5`, now compiles

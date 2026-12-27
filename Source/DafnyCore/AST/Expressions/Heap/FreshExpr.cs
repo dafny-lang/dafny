@@ -1,4 +1,3 @@
-#nullable enable
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
@@ -18,7 +17,7 @@ public class FreshExpr : UnaryOpExpr, ICloneable<FreshExpr> {
   public FreshExpr(Cloner cloner, FreshExpr original) : base(cloner, original) {
     At = original.At;
     if (cloner.CloneResolvedFields) {
-      AtLabel = original.AtLabel;
+      AtLabel = cloner.CloneLabel(original.AtLabel, true);
     }
   }
 

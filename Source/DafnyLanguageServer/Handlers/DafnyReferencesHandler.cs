@@ -23,12 +23,12 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
     protected override ReferenceRegistrationOptions CreateRegistrationOptions(
       ReferenceCapability capability, ClientCapabilities clientCapabilities) {
       return new ReferenceRegistrationOptions {
-        DocumentSelector = DocumentSelector.ForLanguage("dafny")
+        DocumentSelector = TextDocumentSelector.ForLanguage("dafny")
       };
     }
 
-    public override async Task<LocationContainer> Handle(ReferenceParams request, CancellationToken cancellationToken) {
-      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument);
+    public override async Task<LocationContainer?> Handle(ReferenceParams request, CancellationToken cancellationToken) {
+      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument, cancellationToken);
       if (state == null) {
         logger.LogWarning("location requested for unloaded document {DocumentUri}", request.TextDocument.Uri);
         return new LocationContainer();

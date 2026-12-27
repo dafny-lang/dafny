@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.CommandLine;
 using Microsoft.Dafny;
@@ -14,7 +13,7 @@ public class OptionCompatibility {
     }
 
     reporter.Error(MessageSource.Project, origin,
-      $"{prefix}: --{option.Name} is set locally to {OptionValueToString(option, localValue)}, " +
+      $"{prefix}: {option.Name} is set locally to {OptionValueToString(option, localValue)}, " +
       $"but the library was built with {OptionValueToString(option, libraryValue)}");
     return false;
   }
@@ -25,10 +24,7 @@ public class OptionCompatibility {
       return $"[{string.Join(',', values)}]";
     }
 
-    if (value == null) {
-      return "a version of Dafny that does not have this option";
-    }
-    return value.ToString();
+    return value.ToString() ?? "";
   }
 
   private static bool OptionValuesEqual(Option option, object first, object second) {
@@ -44,11 +40,7 @@ public class OptionCompatibility {
   }
 
   public static bool OptionValuesImplied(object first, object second) {
-    try {
-      return !(bool)first || (bool)second;
-    } catch (NullReferenceException) {
-      throw new Exception("Comparing options of Doo files created by different Dafny builds. You are probably using a locally built Dafny that has the same version as a different built.");
-    }
+    return !(bool)first || (bool)second;
   }
 
   public static bool OptionLibraryImpliesLocalError(ErrorReporter reporter, IOrigin origin, string prefix, Option option, object localValue, object libraryValue) {
@@ -70,7 +62,7 @@ public class OptionCompatibility {
     }
 
     reporter.Message(MessageSource.Project, severity, "LibraryImpliesLocalOption", origin,
-      "{0}: --{1} is set locally to {2}, but the library was built with {3}",
+      "{0}: {1} is set locally to {2}, but the library was built with {3}",
       prefix, option.Name, OptionValueToString(option, localValue), OptionValueToString(option, libraryValue));
     return false;
   }
@@ -87,7 +79,7 @@ public class OptionCompatibility {
   }
 
   public static string LocalImpliesLibraryMessage(string prefix, Option option, object localValue, object libraryValue) {
-    return $"{prefix}: --{option.Name} is set locally to {OptionValueToString(option, localValue)}, but the library was built with {OptionValueToString(option, libraryValue)}";
+    return $"{prefix}: {option.Name} is set locally to {OptionValueToString(option, localValue)}, but the library was built with {OptionValueToString(option, libraryValue)}";
   }
 
 

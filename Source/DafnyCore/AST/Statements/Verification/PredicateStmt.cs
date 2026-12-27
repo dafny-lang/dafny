@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;

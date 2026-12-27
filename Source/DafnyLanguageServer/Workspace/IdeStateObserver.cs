@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Reactive;
+using System.Threading;
 using Microsoft.Dafny.LanguageServer.Workspace.ChangeProcessors;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -17,7 +18,7 @@ public class IdeStateObserver : IObserver<IdeState> { // Inheriting from Observe
   private readonly TelemetryPublisherBase telemetryPublisher;
   private readonly INotificationPublisher notificationPublisher;
 
-  private readonly object lastPublishedStateLock = new();
+  private readonly Lock lastPublishedStateLock = new();
   private readonly IdeState initialState;
 
   public IdeState LastPublishedState { get; private set; }
