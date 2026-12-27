@@ -269,6 +269,32 @@ function HasResolutionError(): int {
     }
 
     [Fact]
+    public async Task OutOfResourceSuggestsIsolateAssertionsOnlyForMultiAssertionBatch() {
+      var source = @"
+ghost function f(i: nat, j: nat): int {
+  if i == 0 then 0 else f(i - 1, i * j + 1) + f(i - 1, 2 * i * j)
+}
+
+lemma {:resource_limit 10000000} L() {
+  assert true;
+  assert f(10, 5) == 0;
+}
+
+lemma {:resource_limit 10000000} {:isolate_assertions} Isolated() {
+  assert true;
+  assert f(10, 5) == 0;
+}".TrimStart();
+      var documentItem = CreateTestDocument(source, "OutOfResourceSuggestsIsolateAssertions.dfy");
+      await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
+      var diagnostics = (await GetLastDiagnostics(documentItem)).OrderBy(d => d.Range.Start).ToArray();
+      Assert.Equal(2, diagnostics.Length);
+      Assert.Equal(
+        "Verification out of resource (L); consider adding @IsolateAssertions to 'L' to verify its assertions individually",
+        diagnostics[0].Message.String);
+      Assert.Equal("Verification out of resource (Isolated)", diagnostics[1].Message.String);
+    }
+
+    [Fact]
     public async Task NoFlickeringWhenMixingCorrectAndErrorBatches() {
       var source = @"
 method {:isolate_assertions} Foo(x: int) {
