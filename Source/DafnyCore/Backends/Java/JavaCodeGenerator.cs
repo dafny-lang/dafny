@@ -57,6 +57,10 @@ namespace Microsoft.Dafny.Compilers {
     string DafnyFunctionIface(int arity) =>
       arity == 1 ? "java.util.function.Function" : DafnyFunctionIfacePrefix + arity;
 
+    // A Java class has a file with its name, and many file systems ignore case
+    protected override string TypeNameForClashes(TopLevelDecl type) => IdName(type).ToLowerInvariant();
+    protected override string NameOfPredefinedTypeInDefaultModule => "nat";
+
     static string FormatExternBaseClassName(string externClassName) =>
       $"_ExternBase_{externClassName}";
     static string FormatTypeDescriptorVariable(string typeVarName) =>
@@ -2006,7 +2010,7 @@ namespace Microsoft.Dafny.Compilers {
         if (dt.IsRecordType) {
           wr.WriteLine($"public boolean is_{ctor.GetCompileName(Options)}() {{ return true; }}");
         } else {
-          wr.WriteLine($"public boolean is_{ctor.GetCompileName(Options)}() {{ return this instanceof {dt.GetCompileName(Options)}_{ctor.GetCompileName(Options)}; }}");
+          wr.WriteLine($"public boolean is_{ctor.GetCompileName(Options)}() {{ return this instanceof {DtCtorDeclarationName(ctor)}; }}");
         }
       }
       if (dt is CoDatatypeDecl) {
@@ -2022,7 +2026,7 @@ namespace Microsoft.Dafny.Compilers {
           if (ctor.IsGhost) {
             w.WriteLine("{0}.add({1});", arraylist, ForcePlaceboValue(UserDefinedType.FromTopLevelDecl(dt.Origin, dt), w, dt.Origin));
           } else {
-            w.WriteLine("{0}.add(new {1}{2}());", arraylist, DtT_protected, dt.IsRecordType ? "" : $"_{ctor.GetCompileName(Options)}");
+            w.WriteLine("{0}.add(new {1}());", arraylist, DtCtorDeclarationName(ctor));
           }
         }
         w.WriteLine($"return {arraylist};");
@@ -2053,10 +2057,10 @@ namespace Microsoft.Dafny.Compilers {
                 continue;
               }
               if (compiledConstructorsProcessed < compiledConstructorCount - 1) {
-                wDtor.WriteLine("if (d instanceof {0}_{1}) {{ return (({0}_{1}{2})d).{3}; }}", dt.GetCompileName(Options),
-                  ctor_i.GetCompileName(Options), DtT_TypeArgs, FieldName(arg, i));
+                wDtor.WriteLine("if (d instanceof {0}) {{ return (({0}{1})d).{2}; }}",
+                  DtCtorDeclarationName(ctor_i), DtT_TypeArgs, FieldName(arg, i));
               } else {
-                wDtor.WriteLine($"return (({dt.GetCompileName(Options)}_{ctor_i.GetCompileName(Options)}{DtT_TypeArgs})d).{FieldName(arg, 0)};");
+                wDtor.WriteLine($"return (({DtCtorDeclarationName(ctor_i)}{DtT_TypeArgs})d).{FieldName(arg, 0)};");
               }
               compiledConstructorsProcessed++;
             }
@@ -2262,7 +2266,7 @@ namespace Microsoft.Dafny.Compilers {
       Contract.Ensures(Contract.Result<string>() != null);
 
       var dt = ctor.EnclosingDatatype;
-      return dt.IsRecordType ? IdName(dt) : dt.GetCompileName(Options) + "_" + ctor.GetCompileName(Options);
+      return dt.IsRecordType ? IdName(dt) : dt.GetCompileName(Options) + "_" + CtorClassSuffix(ctor);
     }
     string DtCtorName(DatatypeCtor ctor, List<Type> typeArgs, ConcreteSyntaxTree wr) {
       Contract.Requires(ctor != null);
@@ -2283,7 +2287,13 @@ namespace Microsoft.Dafny.Compilers {
         return DafnyTupleClass(tupleDecl.NonGhostDims);
       }
       var dtName = IdProtectModule(dt.EnclosingModuleDefinition.GetCompileName(Options)) + "." + IdName(dt);
-      return dt.IsRecordType ? dtName : dtName + "_" + ctor.GetCompileName(Options);
+      return dt.IsRecordType ? dtName : dtName + "_" + CtorClassSuffix(ctor);
+    }
+    string CtorClassSuffix(DatatypeCtor ctor) {
+      var name = ctor.GetCompileName(Options);
+      var clashes = ctor.EnclosingDatatype.Ctors.TakeWhile(other => other != ctor)
+        .Count(other => !other.IsGhost && other.GetCompileName(Options).Equals(name, StringComparison.OrdinalIgnoreCase));
+      return clashes == 0 ? name : $"{name}_{clashes}";
     }
     string DtCreateName(DatatypeCtor ctor) {
       Contract.Assert(!ctor.IsGhost); // there should never be an occasion to ask for a ghost constructor

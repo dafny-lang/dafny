@@ -98,6 +98,13 @@ public abstract class TopLevelDecl : Declaration, TypeParameter.ParentType {
   }
 
   /// <summary>
+  /// A code generator sets this suffix if another type would otherwise have the same name in the target.
+  /// </summary>
+  internal virtual string CompileNameSuffix { get; set; } = "";
+
+  public override string GetCompileName(DafnyOptions options) => base.GetCompileName(options) + CompileNameSuffix;
+
+  /// <summary>
   /// Return the list of parent types of "this", where the type parameters
   /// of "this" have been instantiated by "typeArgs". For example, for a subset
   /// type, the return value is the RHS type, appropriately instantiated. As

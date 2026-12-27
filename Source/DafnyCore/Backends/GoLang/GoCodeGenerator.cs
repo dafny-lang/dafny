@@ -496,6 +496,9 @@ namespace Microsoft.Dafny.Compilers {
 
     protected override IClassWriter CreateTrait(string name, bool isExtern, List<TypeParameter> typeParameters /*?*/,
       TraitDecl trait, List<Type> superClasses /*?*/, IOrigin tok, ConcreteSyntaxTree wr) {
+      if (!isExtern) {
+        name = IdName(trait);
+      }
       //
       // type Trait interface {
       //   String() string
@@ -2532,6 +2535,9 @@ namespace Microsoft.Dafny.Compilers {
     protected override void EmitTupleSelect(string prefix, int i, ConcreteSyntaxTree wr) {
       wr.Write("(*({0}).IndexInt({1}))", prefix, i);
     }
+
+    // Go names of types are capitalized
+    protected override string TypeNameForClashes(TopLevelDecl type) => IdName(type);
 
     protected override string IdName(TopLevelDecl d) {
       return IdName((Declaration)d);

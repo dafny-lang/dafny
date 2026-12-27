@@ -1,0 +1,7 @@
+Nat.S(Nat.Z)
+1 2 false
+3 4
+5 6 7 8 
+[M.constructors.a(1), M.constructors.A(2), M.constructors.b(3)] false 45
+true
+9 10
