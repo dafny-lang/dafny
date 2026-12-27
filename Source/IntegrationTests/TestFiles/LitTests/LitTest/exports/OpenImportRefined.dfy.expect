@@ -1,2 +1,5 @@
-
-Dafny program verifier finished with 2 verified, 0 errors
+OpenImportRefined.dfy(15,7): Error: type synonym 'T' captures a name that is used in code inherited from module 'Base'; rename the type synonym
+OpenImportRefined.dfy(11,23): Related location: inherited use of the name
+OpenImportRefined.dfy(51,17): Error: function 'f' captures a name that is used in code inherited from module 'BaseF'; rename the function
+OpenImportRefined.dfy(45,12): Related location: inherited use of the name
+2 resolution/type errors detected in OpenImportRefined.dfy

@@ -416,20 +416,72 @@ namespace Microsoft.Dafny {
     }
 
     /// <summary>
-    /// Inherited code is resolved again, in the scope of the merged body, but not verified again. Complain if one of its names
-    /// now refers to a variable that the refining module adds.
+    /// Inherited code is resolved again, in the scope of the refining module, but not verified again. Complain if one of its
+    /// names now refers to something that the refining module adds.
     /// </summary>
     private void CheckCapturedNames() {
-      var reported = new HashSet<IVariable>();
-      foreach (var (clone, original) in refinementCloner.InheritedNames) {
-        if (clone.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable } &&
-            !variable.Origin.IsInherited(moduleUnderConstruction) && !refinementCloner.RefinedLocals.Contains(variable) &&
-            reported.Add(variable)) {
-          Error(ErrorId.ref_captured_name, new NestedOrigin(variable.Origin, original.Origin, "inherited use of the name"),
-            "variable '{0}' captures a name that is used in code inherited from module '{1}'; rename the variable",
-            variable.Name, moduleUnderConstruction.Implements.Target.Def.Name);
+      var reported = new HashSet<object>();
+      void Report(object capturer, string kind, string name, IOrigin origin, IOrigin use) {
+        if (reported.Add(capturer)) {
+          Error(ErrorId.ref_captured_name, new NestedOrigin(origin, use, "inherited use of the name"),
+            "{0} '{1}' captures a name that is used in code inherited from module '{2}'; rename the {0}",
+            kind, name, moduleUnderConstruction.Implements.Target.Def.Name);
         }
       }
+
+      foreach (var (clone, original) in refinementCloner.InheritedNames) {
+        if (clone.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable }) {
+          if (!variable.Origin.IsInherited(moduleUnderConstruction) && !refinementCloner.RefinedLocals.Contains(variable)) {
+            Report(variable, "variable", variable.Name, variable.Origin, original.Origin);
+          }
+        } else if (ReferredDeclaration(clone) is { } declaration && ReferredDeclaration(original) is { } originalDeclaration &&
+                   !IsCounterpart(declaration, originalDeclaration)) {
+          var kind = declaration switch {
+            MemberDecl member => member.WhatKind,
+            TopLevelDecl topLevelDecl => topLevelDecl.WhatKind,
+            _ => "datatype constructor"
+          };
+          Report(declaration, kind, declaration.Name, declaration.Origin, original.Origin);
+        }
+      }
+
+      // A pattern "k" matches everything, unless there is a constant "k"
+      foreach (var (clone, original) in refinementCloner.InheritedPatterns) {
+        if (clone.ResolvedLit is { } value && !Equals(value.Value, original.ResolvedLit?.Value)) {
+          Report(value, "constant", clone.Id, value.Origin, original.Origin);
+        }
+      }
+    }
+
+    private static Declaration ReferredDeclaration(NameSegment name) {
+      return name.ResolvedExpression?.Resolved switch {
+        MemberSelectExpr e => e.Member,
+        DatatypeValue e => e.Ctor,
+        ResolverIdentifierExpr { Decl: NonNullTypeDecl type } => type.Class,
+        ResolverIdentifierExpr e => e.Decl,
+        _ => null
+      };
+    }
+
+    /// <summary>
+    /// Whether "declaration", which a name in the refining module refers to, is what the same name refers to in the refined
+    /// module, or is a copy, a refinement, or an override of that.
+    /// </summary>
+    private bool IsCounterpart(Declaration declaration, Declaration original) {
+      var (type, module) = Scope(declaration);
+      var (originalType, originalModule) = Scope(original);
+      return type?.Name == originalType?.Name &&
+             (module == moduleUnderConstruction) == (originalModule == moduleUnderConstruction.Implements.Target.Def) ||
+             declaration is MemberDecl { OverriddenMember: { } overridden } && IsCounterpart(overridden, original);
+    }
+
+    private static (TopLevelDecl Type, ModuleDefinition Module) Scope(Declaration declaration) {
+      var type = declaration switch {
+        MemberDecl member => member.EnclosingClass,
+        DatatypeCtor constructor => constructor.EnclosingDatatype,
+        _ => null
+      };
+      return (type, (type ?? declaration as TopLevelDecl)?.EnclosingModuleDefinition);
     }
 
     Function CloneFunction(Function newFunction, Function previousFunction, Expression moreBody, Expression replacementBody, bool checkPrevPostconditions, Attributes moreAttributes) {
@@ -1614,6 +1666,11 @@ namespace Microsoft.Dafny {
     public readonly List<(NameSegment Clone, NameSegment Original)> InheritedNames = [];
 
     /// <summary>
+    /// The identifier patterns in the inherited code, likewise.
+    /// </summary>
+    public readonly List<(IdPattern Clone, IdPattern Original)> InheritedPatterns = [];
+
+    /// <summary>
     /// The local variables of the refining module that refine an inherited one, as "var x := 5;" does with "var x := *;".
     /// </summary>
     public readonly HashSet<IVariable> RefinedLocals = [];
@@ -1626,6 +1683,14 @@ namespace Microsoft.Dafny {
       var clone = base.CloneExpr(expr);
       if (wrapWithRefinementToken && expr is NameSegment original && clone is NameSegment copy) {
         InheritedNames.Add((copy, original));
+      }
+      return clone;
+    }
+
+    public override ExtendedPattern CloneExtendedPattern(ExtendedPattern pattern) {
+      var clone = base.CloneExtendedPattern(pattern);
+      if (wrapWithRefinementToken && pattern is IdPattern original && clone is IdPattern copy) {
+        InheritedPatterns.Add((copy, original));
       }
       return clone;
     }

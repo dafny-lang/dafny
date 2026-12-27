@@ -992,7 +992,7 @@ _Refining statements are no longer supported in Dafny._
 
 _Refining statements are no longer supported in Dafny._
 
-## **Error: variable '_name_' captures a name that is used in code inherited from module '_module_'; rename the variable** {#ref_captured_name}
+## **Error: _kind_ '_name_' captures a name that is used in code inherited from module '_module_'; rename the _kind_** {#ref_captured_name}
 
 ```dafny
 abstract module A {
@@ -1009,9 +1009,10 @@ module B refines A {
 }
 ```
 
-The body of a refining method is merged with the body that it inherits. A variable that the refining method declares
-must not have the name of something else that the inherited code uses, such as a parameter, a field, or a constant.
-The inherited code would then refer to the new variable, and what was proved about it in the refined module might no longer hold.
+The code that a refining module inherits is resolved again in that module, but not verified again. A variable, member, type,
+or other declaration that the refining module adds must not have the name of something else that the inherited code uses, such as
+a parameter, or a function of an imported module. The inherited code would then refer to the new declaration, and what was proved
+about it in the refined module might no longer hold.
 
 ## **Error: assignment RHS in refinement method is not allowed to affect previously defined state** {#ref_invalid_assignment_rhs}
 

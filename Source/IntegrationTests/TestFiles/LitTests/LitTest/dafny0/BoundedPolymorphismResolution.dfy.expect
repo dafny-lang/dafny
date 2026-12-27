@@ -91,6 +91,8 @@ BoundedPolymorphismResolution.dfy(352,23): Error: type bound for type parameter 
 BoundedPolymorphismResolution.dfy(353,26): Error: type bound for type parameter 'B' of abstract type 'AbstractType1' is different from the corresponding type bound of the corresponding type parameter of the corresponding abstract type in the module it refines (expected 'G<A>', found 'G<B>')
 BoundedPolymorphismResolution.dfy(355,39): Error: type bound for type parameter 'B' of abstract type 'AbstractType3' is different from the corresponding type bound of the corresponding type parameter of the corresponding abstract type in the module it refines (expected 'G<A>', found 'H<A>')
 BoundedPolymorphismResolution.dfy(378,15): Error: type parameters are not allowed to be renamed from the names given in the datatype in the module being refined (expected 'X', found 'Y')
+BoundedPolymorphismResolution.dfy(377,9): Error: type synonym 'X' captures a name that is used in code inherited from module 'AA'; rename the type synonym
+BoundedPolymorphismResolution.dfy(373,25): Related location: inherited use of the name
 BoundedPolymorphismResolution.dfy(399,11): Error: type parameters are not allowed to be renamed from the names given in the type in the module being refined (expected 'X', found 'Z')
 BoundedPolymorphismResolution.dfy(401,12): Error: type parameters are not allowed to be renamed from the names given in the class in the module being refined (expected 'X', found 'Y')
 BoundedPolymorphismResolution.dfy(394,28): Error: incorrect argument type for constructor parameter 'x' (expected X, found char)
@@ -103,4 +105,4 @@ BoundedPolymorphismResolution.dfy(442,5): Error: type parameter 2 ('T') passed t
 BoundedPolymorphismResolution.dfy(459,5): Error: type parameter ('G') passed to method 'Q' must meet type bound 'GoodTrait' (got 'E?')
 BoundedPolymorphismResolution.dfy(462,9): Error: type parameter ('G') passed to method 'Q' must meet type bound 'GoodTrait' (got 'E?')
 BoundedPolymorphismResolution.dfy(463,9): Error: type parameter ('G') passed to method 'Q' must meet type bound 'GoodTrait' (got 'E?')
-104 resolution/type errors detected in BoundedPolymorphismResolution.dfy
+105 resolution/type errors detected in BoundedPolymorphismResolution.dfy

@@ -1,0 +1,1 @@
+A function, constant, type, or other declaration that a refining module adds can no longer take the place of another declaration of the same name in the inherited code, whose proof was not checked again. Such a declaration is now an error and must be renamed.
