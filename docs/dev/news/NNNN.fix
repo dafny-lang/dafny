@@ -1,0 +1,1 @@
+Java: programs that use a value of a covariant datatype `D<A>` as a `D<P>`, for example as an element of an array display, as an argument of a constructor or in a branch of a conditional expression, can be compiled

@@ -1047,11 +1047,26 @@ namespace Microsoft.Dafny.Compilers {
       Contract.Requires(wr != null);
 
       resultType = resultType.NormalizeExpand();
-      var thenExpr = Expr(thn, inLetExprBody, wStmts);
-      var castedThenExpr = resultType.Equals(thn.Type.NormalizeExpand()) ? thenExpr : Cast(resultType, thenExpr);
-      var elseExpr = Expr(els, inLetExprBody, wStmts);
-      var castedElseExpr = resultType.Equals(els.Type.NormalizeExpand()) ? elseExpr : Cast(resultType, elseExpr);
+      var castedThenExpr = Branch(thn);
+      var castedElseExpr = Branch(els);
       wr.Format($"(({Expr(guard, inLetExprBody, wStmts)}) ? ({castedThenExpr}) : ({castedElseExpr}))");
+
+      ConcreteSyntaxTree Branch(Expression branch) {
+        if (resultType.Equals(branch.Type.NormalizeExpand())) {
+          return Expr(branch, inLetExprBody, wStmts);
+        }
+        var code = new ConcreteSyntaxTree();
+        EmitExpr(branch, inLetExprBody, EmitTypeArgumentCast(branch.Type, resultType, branch.Origin, code), wStmts);
+        return Cast(resultType, code);
+      }
+    }
+
+    /// <summary>
+    /// Emits a cast from "from" to "to" if the types differ only in their type arguments and the target language does not
+    /// accept a value of the former as a value of the latter. Such a cast does nothing at run time.
+    /// </summary>
+    protected virtual ConcreteSyntaxTree EmitTypeArgumentCast(Type from, Type to, IOrigin tok, ConcreteSyntaxTree wr) {
+      return wr;
     }
 
     public ConcreteSyntaxTree Cast(ICanRender toType, ConcreteSyntaxTree expr) {
@@ -4214,7 +4229,7 @@ namespace Microsoft.Dafny.Compilers {
           if (ii == 0 && nwElement0 != null) {
             EmitIdentifier(nwElement0, wElement);
           } else {
-            EmitExpr(v, false, wElement, pwStmts);
+            EmitExpr(v, false, EmitTypeArgumentCast(v.Type, allocateArray.ElementType, v.Origin, wElement), pwStmts);
           }
           EmitIdentifier(nw, wArray);
           EndStmt(wStmts);

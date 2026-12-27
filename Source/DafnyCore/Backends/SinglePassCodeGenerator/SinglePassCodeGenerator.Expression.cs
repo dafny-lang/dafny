@@ -266,7 +266,9 @@ namespace Microsoft.Dafny.Compilers {
             if (DatatypeWrapperEraser.IsErasableDatatypeWrapper(Options, dtv.Ctor.EnclosingDatatype, out var dtor)) {
               var i = dtv.Ctor.Destructors.IndexOf(dtor);
               Contract.Assert(0 <= i);
-              EmitExpr(dtv.Arguments[i], inLetExprBody, wr, wStmts);
+              var argument = dtv.Arguments[i];
+              var dtorType = dtor.Type.Subst(TypeParameter.SubstitutionMap(dtv.Ctor.EnclosingDatatype.TypeArgs, dtv.InferredTypeArgs));
+              EmitExpr(argument, inLetExprBody, EmitTypeArgumentCast(argument.Type, dtorType, argument.Origin, wr), wStmts);
               return;
             }
 
@@ -281,8 +283,10 @@ namespace Microsoft.Dafny.Compilers {
               var formal = dtv.Ctor.Formals[i];
               if (!formal.IsGhost) {
                 wrArgumentList.Write(sep);
-                var w = EmitCoercionIfNecessary(from: dtv.Arguments[i].Type, to: dtv.Ctor.Formals[i].Type.Subst(typeSubst),
-                  toOrig: dtv.Ctor.Formals[i].Type, tok: dtv.Origin, wr: wrArgumentList);
+                var formalType = formal.Type.Subst(typeSubst);
+                var w = EmitCoercionIfNecessary(from: dtv.Arguments[i].Type, to: formalType,
+                  toOrig: formal.Type, tok: dtv.Origin, wr: wrArgumentList);
+                w = EmitTypeArgumentCast(dtv.Arguments[i].Type, formalType, dtv.Arguments[i].Origin, w);
                 EmitExpr(dtv.Arguments[i], inLetExprBody, w, wStmts);
                 sep = ", ";
               }
@@ -598,6 +602,8 @@ namespace Microsoft.Dafny.Compilers {
           }
         case ConcreteSyntaxExpression expression: {
             var e = expression;
+            // The value of the default of a parameter can have a subtype of the type of that parameter
+            wr = EmitTypeArgumentCast(e.ResolvedExpression.Type, e.Type, e.Origin, wr);
             EmitExpr(e.ResolvedExpression, inLetExprBody, wr, wStmts);
             break;
           }
