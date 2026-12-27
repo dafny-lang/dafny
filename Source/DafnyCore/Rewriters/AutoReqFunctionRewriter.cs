@@ -47,7 +47,7 @@ public class AutoReqFunctionRewriter : IRewriter {
             foreach (Expression e in GenerateAutoReqs(fn.Body)) {
               auto_reqs.Add(CreateAutoAttributedExpression(e));
             }
-            // Calls that a refining module inherits are not verified again, so the inherited precondition must not change
+            // Calls that a refining module inherits are not re-verified, so the inherited precondition must not be strengthened
             if (fn.RefinementBase == null) {
               fn.Req.AddRange(auto_reqs);
               addAutoReqToolTipInfoToFunction("post", fn, auto_reqs);

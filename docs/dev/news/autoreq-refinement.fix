@@ -1,1 +1,0 @@
-Fix unsoundness: `{:autoReq}` no longer adds a precondition to a function of the refined module when a refining module gives it a body, since calls inherited from the refined module were not checked against that precondition

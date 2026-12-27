@@ -1,0 +1,5 @@
+git-issue-6938.dfy(13,36): Error: function precondition could not be proved
+git-issue-6938.dfy(5,15): Related location: this proposition could not be proved
+git-issue-6938.dfy(10,7): Related location: refining module
+
+Dafny program verifier finished with 1 verified, 1 error
