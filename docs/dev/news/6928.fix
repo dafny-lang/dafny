@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable): the constraint or witness of a subset type or newtype can no longer depend on the type itself through a type argument, as in `type S = x: int | P(x) ghost witness W()` where `W` calls `Lemma<S>()`
