@@ -1,4 +1,3 @@
-#nullable disable
 using Microsoft.Dafny.Compilers;
 
 namespace Microsoft.Dafny.Plugins;

@@ -1,5 +1,3 @@
-#nullable disable
-
 namespace Microsoft.Dafny;
 
 public enum CoverageLabel {
