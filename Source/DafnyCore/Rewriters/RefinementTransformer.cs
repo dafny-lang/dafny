@@ -598,7 +598,9 @@ namespace Microsoft.Dafny {
         yens,
         newBody,
         refinementCloner.MergeAttributes(prev.Attributes, nw.Attributes),
-        null);
+        null) {
+        MustReverify = true // a new statement or "yield ensures" clause can keep inherited code from verifying
+      };
     }
 
     TopLevelDeclWithMembers MergeClass(TopLevelDeclWithMembers nw, TopLevelDeclWithMembers prev) {
