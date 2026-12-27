@@ -232,14 +232,15 @@ class DafnyDoc {
       _ => ""
     };
 
-    string refineText = "";
-    if (moduleDef.Implements != null) {
-      var kind = moduleDef.Implements.Kind == ImplementationKind.Replacement ? "replaces" : "refines";
-      refineText = ($" {kind} {QualifiedNameWithLinks(moduleDef.Implements.Target.Decl.FullDafnyName)}");
-    }
     details.Append(MainStart("full"));
 
     if (module != null) {
+      string refineText = "";
+      if (moduleDef.Implements != null) {
+        var kind = moduleDef.Implements.Kind == ImplementationKind.Replacement ? "replaces" : "refines";
+        // DafnyDoc only documents programs that resolve, so this module's refinement has a target.
+        refineText = ($" {kind} {QualifiedNameWithLinks(moduleDef.Implements.Target.Decl!.FullDafnyName)}");
+      }
       details.Append(AttrString(moduleDef.Attributes));
       details.Append(Code(modifier + "module " + moduleDef.Name + refineText));
       details.Append(br);
@@ -393,9 +394,10 @@ class DafnyDoc {
     var details = new StringBuilder();
     List<MemberDecl> list = [];
     List<TopLevelDecl> list2 = [];
+    // DafnyDoc only documents programs that resolve, so every import has a definition.
     if (md is AliasModuleDecl imp) {
       var openText = imp.Opened ? "opened " : "";
-      var target = imp.Dereference();
+      var target = imp.Dereference()!;
       var exportsets = String.Join(", ", imp.Exports.Select(e => Link(ExportId(target.FullDafnyName + "." + e.val), Code(e.val))));
       if (exportsets.Length == 0) {
         exportsets = Link(ExportId(target.FullDafnyName + "." + target.Name), Code(target.Name));
@@ -407,7 +409,7 @@ class DafnyDoc {
       list2 = imp.AccessibleSignature(true).TopLevels.Values.Where(d => !(d is DefaultClassDecl)).ToList();
     } else if (md is AbstractModuleDecl aimp) {
       var openText = aimp.Opened ? "opened " : "";
-      var target = aimp.OriginalSignature.ModuleDef.FullDafnyName;
+      var target = aimp.OriginalSignature.ModuleDef!.FullDafnyName;
       info.HtmlSummary = Row($"import {Link(info.Id, styledName)}", " : ", QualifiedNameWithLinks(target),
          DashShortDocstring(aimp));
       details.Append(Code($"import {openText}{name} : {QualifiedNameWithLinks(target)}"));

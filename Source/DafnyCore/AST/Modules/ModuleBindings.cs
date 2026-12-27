@@ -1,22 +1,22 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
 public class ModuleBindings {
-  private ModuleBindings parent;
+  private ModuleBindings? parent;
   private Dictionary<string, ModuleDecl> modules;
-  private Dictionary<string, ModuleBindings> bindings;
+  private Dictionary<string, ModuleBindings?> bindings;
 
-  public ModuleBindings(ModuleBindings p) {
+  public ModuleBindings(ModuleBindings? p) {
     parent = p;
     modules = new Dictionary<string, ModuleDecl>();
-    bindings = new Dictionary<string, ModuleBindings>();
+    bindings = new Dictionary<string, ModuleBindings?>();
   }
 
-  public bool BindName(string name, ModuleDecl subModule, ModuleBindings b) {
+  public bool BindName(string name, ModuleDecl subModule, ModuleBindings? b) {
     if (modules.ContainsKey(name)) {
       return false;
     } else {
@@ -26,13 +26,11 @@ public class ModuleBindings {
     }
   }
 
-  public bool TryLookup(string name, out ModuleDecl m) {
-    Contract.Requires(name != null);
+  public bool TryLookup(string name, [NotNullWhen(true)] out ModuleDecl? m) {
     return TryLookupFilter(name, out m, l => true);
   }
 
-  public bool TryLookupFilter(string name, out ModuleDecl m, Func<ModuleDecl, bool> filter) {
-    Contract.Requires(name != null);
+  public bool TryLookupFilter(string name, [NotNullWhen(true)] out ModuleDecl? m, Func<ModuleDecl, bool> filter) {
     if (modules.TryGetValue(name, out m) && filter(m)) {
       return true;
     } else if (parent != null) {
@@ -46,14 +44,14 @@ public class ModuleBindings {
     get { return modules.Values; }
   }
 
-  public ModuleBindings SubBindings(string name) {
-    ModuleBindings v = null;
+  public ModuleBindings? SubBindings(string name) {
+    ModuleBindings? v = null;
     bindings.TryGetValue(name, out v);
     return v;
   }
 
   public bool ResolveQualifiedModuleIdRootAbstract(AbstractModuleDecl context, ModuleQualifiedId qid,
-    out ModuleDecl result) {
+    [NotNullWhen(true)] out ModuleDecl? result) {
     Contract.Assert(qid != null);
     IOrigin root = qid.Path[0].StartToken;
     result = null;
@@ -69,7 +67,7 @@ public class ModuleBindings {
   /// resolve to the alias produced by the first import
   /// </summary>
   public bool ResolveQualifiedModuleIdRootImport(AliasModuleDecl context, ModuleQualifiedId qid,
-    out ModuleDecl result) {
+    [NotNullWhen(true)] out ModuleDecl? result) {
     Contract.Assert(qid != null);
     IOrigin root = qid.Path[0].StartToken;
     result = null;
@@ -79,7 +77,7 @@ public class ModuleBindings {
   }
 
   public bool ResolveQualifiedModuleIdRootRefines(ModuleDefinition context, ModuleQualifiedId qid,
-    out ModuleDecl result) {
+    [NotNullWhen(true)] out ModuleDecl? result) {
     Contract.Assert(qid != null);
     IOrigin root = qid.Path[0].StartToken;
     result = null;
