@@ -570,7 +570,7 @@ namespace Microsoft.Dafny {
 
       BlockStmt newBody;
       if (nw.Body == null) {
-        newBody = prev.Body;
+        newBody = refinementCloner.CloneBlockStmt(prev.Body);
       } else if (prev.Body == null) {
         newBody = nw.Body;
       } else {

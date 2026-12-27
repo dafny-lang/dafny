@@ -1208,7 +1208,8 @@ allowed, since such a loop is already known to terminate.
 If the end-expression is `*`, then the absence of an explicit `decreases`
 clause makes it default to `decreases *`. So, if the end-expression is `*` and no
 explicit `decreases` clause is given, the loop is allowed only in methods
-that are declared with `decreases *`.
+that are declared with `decreases *`. In an iterator, there is no such default;
+instead, every iteration must perform a `yield`.
 
 The directions `to` or `downto` are contextual keywords. That is, these two
 words are part of the syntax of the `for` loop, but they are not reserved
