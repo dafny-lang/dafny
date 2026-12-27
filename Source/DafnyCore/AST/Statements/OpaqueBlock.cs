@@ -14,6 +14,9 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
   protected OpaqueBlock(Cloner cloner, OpaqueBlock original) : base(cloner, original) {
     Ensures = original.Ensures.Select(cloner.CloneAttributedExpr).ToList();
     Modifies = cloner.CloneSpecFrameExpr(original.Modifies);
+    if (cloner.CloneResolvedFields) {
+      inGhostContext = original.inGhostContext;
+    }
   }
 
   public override IEnumerable<Expression> SpecificationSubExpressions {
@@ -55,6 +58,30 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
       resolver.ConstrainTypeExprBool(ensure.E, "Postcondition must be a boolean (got {0})");
     }
     base.GenResolve(resolver, resolutionContext);
+  }
+
+  private bool? inGhostContext;
+
+  /// <summary>
+  /// Whether the block is in a ghost context, where it may change only ghost fields. Unlike IsGhost, it does not depend
+  /// on the block's statements, since what the code after the block may assume must not.
+  /// </summary>
+  public bool InGhostContext => inGhostContext == true;
+
+  /// <summary>
+  /// Whether the block's frame may include a non-ghost field: one in its modifies clause, or any if it has none, since
+  /// the code after such a block knows nothing of the heap.
+  /// </summary>
+  public bool MayModifyNonGhostFields => Modifies.Expressions!.Count == 0 || Modifies.Expressions.Any(frame =>
+    frame.Field == null ? frame.E is not SetDisplayExpr { Elements.Count: 0 } : !frame.Field.IsGhost);
+
+  public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
+    ICodeContext codeContext, string? proofContext,
+    bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
+    // Kept from the first resolution: MatchFlattener resolves a flattened match again, as ghost if its cases all are
+    inGhostContext ??= mustBeErasable;
+    base.ResolveGhostness(resolver, reporter, mustBeErasable, codeContext, proofContext, allowAssumptionVariables,
+      inConstructorInitializationPhase);
   }
 
   public new OpaqueBlock Clone(Cloner cloner) {

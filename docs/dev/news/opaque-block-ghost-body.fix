@@ -1,0 +1,1 @@
+The verifier no longer assumes that an opaque block in compiled code whose statements are all ghost, or that has none, leaves the non-ghost fields of its frame unchanged, or, if the block may change such a field, that a loop containing it leaves those of the loop's frame unchanged. To keep a value, state it in the block's `ensures` clause or in the loop's invariant.
