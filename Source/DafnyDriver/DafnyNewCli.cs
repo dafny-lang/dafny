@@ -123,6 +123,11 @@ public static class DafnyNewCli {
       dafnyOptions.ApplyDefaultOptionsWithoutSettingsDefault();
       dafnyOptions.UsingNewCli = true;
 
+      if (dafnyOptions.ProverHelpRequested) {
+        await dafnyOptions.OutputWriter.Status(dafnyOptions.ProverHelp);
+        return (int)ExitValue.SUCCESS;
+      }
+
       if (dafnyOptions.Get(CommonOptionBag.WaitForDebugger)) {
         while (!Debugger.IsAttached) {
           Thread.Sleep(100);
