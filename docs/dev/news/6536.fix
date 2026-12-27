@@ -1,1 +1,1 @@
-Fix soundness issue in the verifier's axiom for `ORDINAL` arithmetic `(o - m) + n`, which also applied where `o - m` is not defined; it now applies exactly where `o - m` is defined
+The verifier no longer assumes that `(0 - 1) + 1 == 0` for `ORDINAL`s, which was unsound since `0` is not the successor of any ordinal. It now also proves `(o - 1) + 3 == o + 2` if `o.Offset == 1`.
