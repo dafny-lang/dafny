@@ -2346,6 +2346,8 @@ and what information it produces about the verification process.
 
 * `--no-verify` - turns off verification (for translate, build, run commands)
 
+* `--dry-run` - does everything that verification does except running the solver (for the verify command)
+
 * `--verify-included-files` (was `-verifyAllModules`) - verify modules that come from include directives.
 
   By default, Dafny only verifies files explicitly listed on the command
