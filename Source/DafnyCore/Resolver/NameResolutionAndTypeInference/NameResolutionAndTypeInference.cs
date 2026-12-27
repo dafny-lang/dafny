@@ -3259,6 +3259,7 @@ namespace Microsoft.Dafny {
         // If the following type constraint does not hold, then: Bummer, there was a use--and a bad use--of the field before, so this won't be the best of error messages
         ConstrainSubtypeRelation(d.Type, e.Type, e, "type of field {0} is {1}, but has been constrained elsewhere to be of type {2}", d.Name, e.Type, d.Type);
       }
+      ResolveAttributes(iter.Reads, new ResolutionContext(iter, false));
       foreach (FrameExpression fe in iter.Reads.Expressions) {
         ResolveFrameExpressionTopLevel(fe, FrameExpressionUse.Reads, iter);
       }
@@ -4142,6 +4143,7 @@ namespace Microsoft.Dafny {
         }
         // Since the range and postconditions are more likely to infer the types of the bound variables, resolve them
         // first (above) and only then resolve the attributes (below).
+        s.Ens.ForEach(ens => ResolveAttributes(ens, resolutionContext));
         ResolveAttributes(s, resolutionContext);
 
         if (s.Body != null) {
