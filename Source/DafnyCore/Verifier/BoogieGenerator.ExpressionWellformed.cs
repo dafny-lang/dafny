@@ -424,22 +424,19 @@ namespace Microsoft.Dafny {
               }
             }
             Bpl.Expr e0 = null;
-            if (eSeqType is MapType) {
-              bool finite = ((MapType)eSeqType).Finite;
+            if (e.E0 != null) {
               e0 = etran.TrExpr(e.E0);
               CheckWellformed(e.E0, wfOptions, locals, builder, etran);
+            }
+            if (eSeqType is MapType) {
+              bool finite = ((MapType)eSeqType).Finite;
               var f = finite ? BuiltinFunction.MapDomain : BuiltinFunction.IMapDomain;
               Bpl.Expr inDomain = FunctionCall(selectExpr.Origin, f, finite ? Predef.MapType : Predef.IMapType, seq);
               inDomain = IsSetMember(GetToken(expr), inDomain, BoxIfNecessary(e.Origin, e0, e.E0.Type), finite);
               builder.Add(Assert(GetToken(expr), inDomain,
                 new ElementInDomain(e.Seq, e.E0), builder.Context, wfOptions.AssertKv));
-            } else if (eSeqType is MultiSetType) {
-              // cool
-
-            } else {
+            } else if (eSeqType is not MultiSetType) {
               if (e.E0 != null) {
-                e0 = etran.TrExpr(e.E0);
-                CheckWellformed(e.E0, wfOptions, locals, builder, etran);
                 var desc = new InRange(e.Seq, e.E0, e.SelectOne, e.SelectOne ? "index" : "lower bound");
                 builder.Add(Assert(GetToken(expr),
                   InSeqRange(selectExpr.Origin, e0, e.E0.Type, seq, isSequence, null, !e.SelectOne),
