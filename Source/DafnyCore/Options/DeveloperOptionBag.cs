@@ -1,4 +1,3 @@
-#nullable disable
 using System.CommandLine;
 using System.IO;
 using DafnyCore;

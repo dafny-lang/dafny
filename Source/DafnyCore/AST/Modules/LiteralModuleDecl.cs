@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.Linq;
 
 namespace Microsoft.Dafny;
@@ -36,7 +35,7 @@ public class LiteralModuleDecl : ModuleDecl, ICanFormat, IHasSymbolChildren {
   public override IEnumerable<INode> Children => new[] { ModuleDef };
   public override IEnumerable<INode> PreResolveChildren => Children;
 
-  public LiteralModuleDecl(Cloner cloner, LiteralModuleDecl original, ModuleDefinition enclosingModule)
+  public LiteralModuleDecl(Cloner cloner, LiteralModuleDecl original, ModuleDefinition? enclosingModule)
     : base(cloner, original, enclosingModule) {
     var newModuleDefinition = cloner.CloneLiteralModuleDefinition ? cloner.CloneModuleDefinition(original.ModuleDef, enclosingModule) : original.ModuleDef;
     ModuleDef = newModuleDefinition;
@@ -187,12 +186,11 @@ public class LiteralModuleDecl : ModuleDecl, ICanFormat, IHasSymbolChildren {
   }
 
   public void BindModuleNames(ProgramResolver resolver, ModuleBindings parentBindings) {
-    Contract.Requires(this != null);
-
     var bindings = ModuleDef.BindModuleNames(resolver, parentBindings);
     if (!parentBindings.BindName(Name, this, bindings)) {
       parentBindings.TryLookup(Name, out var otherModule);
-      resolver.Reporter.Error(MessageSource.Resolver, new NestedOrigin(Origin, otherModule.Origin), "Duplicate module name: {0}", Name);
+      // Binding the name failed because it is bound already.
+      resolver.Reporter.Error(MessageSource.Resolver, new NestedOrigin(Origin, otherModule!.Origin), "Duplicate module name: {0}", Name);
     }
   }
 

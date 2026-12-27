@@ -1,0 +1,1 @@
+In DafnyCore, `OptionRegistry.RegisterGlobalOption` takes an `Option<bool>` or an `Option<IEnumerable<string>>` instead of any `Option`, so that the values given to an option's check are never null; an option of another type can no longer be global. Code compiled against the former method must be recompiled.
