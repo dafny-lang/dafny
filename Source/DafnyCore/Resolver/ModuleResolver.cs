@@ -1308,11 +1308,21 @@ namespace Microsoft.Dafny {
 
       // Perform the stratosphere check on inductive datatypes, and compute to what extent the inductive datatypes require equality support
       if (reporter.Count(ErrorLevel.Error) == prevErrorCount) { // because SccStratosphereCheck depends on subset-type/newtype base types being successfully resolved
-        foreach (var dtd in datatypeDependencies.TopologicallySortedComponents()) {
-          if (datatypeDependencies.GetSCCRepresentative(dtd) == dtd) {
-            // do the following check once per SCC, so call it on each SCC representative
-            SccStratosphereCheck(dtd, datatypeDependencies);
-            DetermineEqualitySupport(dtd, datatypeDependencies);
+        // do the following checks once per SCC, so call them on each SCC representative
+        var representatives = datatypeDependencies.TopologicallySortedComponents()
+          .Where(dtd => datatypeDependencies.GetSCCRepresentative(dtd) == dtd).ToList();
+        // The graph has no edges for the type arguments of types other than the inductive datatypes of this module. Since the
+        // check may depend on such type arguments, repeat it until it finds nothing new.
+        while (representatives.Count(dtd => SccStratosphereCheck(dtd, datatypeDependencies)) != 0) {
+        }
+        foreach (var dtd in representatives) {
+          DetermineEqualitySupport(dtd, datatypeDependencies);
+        }
+
+        // Whether a datatype supports auto-initialization depends on its grounding constructor, which has now been determined
+        foreach (var p in declarations.OfType<IteratorDecl>().SelectMany(iter => iter.Outs)) {
+          if (!p.Type.KnownToHaveToAValue(p.IsGhost)) {
+            reporter.Error(MessageSource.Resolver, p.Origin, "type of yield-parameter must support auto-initialization (got '{0}')", p.Type);
           }
         }
       }
@@ -2733,32 +2743,30 @@ namespace Microsoft.Dafny {
     /// equivalence classes in the given SCC were unions of actual SCC's.  In particular, this method
     /// would still work if "dependencies" consisted of one large SCC containing all the inductive
     /// datatypes in the module.
+    ///
+    /// Returns "true" if this call filled in the GroundingCtor field of some datatype.
     /// </summary>
-    void SccStratosphereCheck(IndDatatypeDecl startingPoint, Graph<IndDatatypeDecl/*!*/>/*!*/ dependencies) {
+    bool SccStratosphereCheck(IndDatatypeDecl startingPoint, Graph<IndDatatypeDecl/*!*/>/*!*/ dependencies) {
       Contract.Requires(startingPoint != null);
       Contract.Requires(dependencies != null);  // more expensive check: Contract.Requires(Cce.NonNullElements(dependencies));
 
       var scc = dependencies.GetSCC(startingPoint);
-      int totalCleared = 0;
+      var clearedSome = false;
       while (true) {
-        int clearedThisRound = 0;
+        var clearedThisRound = false;
         foreach (var dt in scc) {
           if (dt.GroundingCtor != null) {
             // previously cleared
           } else if (ComputeGroundingCtor(dt)) {
             Contract.Assert(dt.GroundingCtor != null);  // should have been set by the successful call to ComputeGroundingCtor)
-            clearedThisRound++;
-            totalCleared++;
+            clearedThisRound = true;
           }
         }
-        if (totalCleared == scc.Count) {
-          // all is good
-          return;
-        } else if (clearedThisRound != 0) {
-          // some progress was made, so let's keep going
-        } else {
-          return;
+        if (!clearedThisRound) {
+          return clearedSome;
         }
+        // some progress was made, so let's keep going
+        clearedSome = true;
       }
     }
 
@@ -2825,6 +2833,11 @@ namespace Microsoft.Dafny {
         // treat a type parameter like a ground type
         typeParametersUsed.Add((TypeParameter)cl);
         return true;
+      } else if (cl is AbstractTypeDecl or InternalTypeSynonymDecl or NewtypeDecl or SubsetTypeDecl &&
+                 cl.TypeArgs.Zip(udt.TypeArgs).Any(pair => pair.First.Characteristics.IsNonempty &&
+                                                           !CheckCanBeConstructed(pair.Second, typeParametersUsed))) {
+        // the type may have a value only if its type arguments do, as in "type S<X(00)>"
+        return false;
       } else if (cl is AbstractTypeDecl) {
         // an opaque is like a ground type
         return true;
@@ -2874,7 +2887,9 @@ namespace Microsoft.Dafny {
       Contract.Assert(udt.TypeArgs.Count == dependee.TypeParametersUsedInConstructionByGroundingCtor.Length);
       var i = 0;
       foreach (var ta in udt.TypeArgs) {
-        if (dependee.TypeParametersUsedInConstructionByGroundingCtor[i] && !CheckCanBeConstructed(ta, typeParametersUsed)) {
+        // for a tuple, TypeParametersUsedInConstructionByGroundingCtor leaves out the ghost components
+        if ((dependee is TupleTypeDecl || dependee.TypeParametersUsedInConstructionByGroundingCtor[i]) &&
+            !CheckCanBeConstructed(ta, typeParametersUsed)) {
           return false;
         }
         i++;
@@ -3168,9 +3183,6 @@ namespace Microsoft.Dafny {
       }
       foreach (var p in iter.Outs) {
         ResolveType(p.Origin, p.Type, iter, option, iter.TypeArgs);
-        if (!p.Type.KnownToHaveToAValue(p.IsGhost)) {
-          reporter.Error(MessageSource.Resolver, p.Origin, "type of yield-parameter must support auto-initialization (got '{0}')", p.Type);
-        }
       }
       // resolve the types of the added fields (in case some of these types would cause the addition of default type arguments)
       if (prevErrorCount == reporter.Count(ErrorLevel.Error)) {
