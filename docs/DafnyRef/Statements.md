@@ -2162,6 +2162,9 @@ predicate ComplicatedBody(x: int) {
 }
 ```
 
+A hide or reveal statement applies to a function at all arguments and type arguments, so it names the function
+without them: `reveal F;` and `reveal F();` are the same, and `reveal F(5);` and `reveal F<int>;` are errors.
+
 Here is a larger example that shows the rules for hide and reveal statements when used on functions:
 
 <!-- %check-verify Statements.8b.expect %options --isolate-assertions --type-system-refresh -->
