@@ -25,7 +25,7 @@ module Std.Ordinal {
     decreases right
   {
     if right == 0 then
-      0
+      left
     else if right.IsLimit then
       PlusLimit(left, right)
     else
@@ -48,16 +48,15 @@ module Std.Ordinal {
     requires a < b
     ensures a + 1 < b + 1
   {
-    PlusDefinition(a, 1);
-    PlusDefinition(b, 1);
+    Succ(a, b);
+    Succ(b, b + 1);
   }
 
   lemma SuccIncreasing(a: ORDINAL, b: ORDINAL)
     requires a <= b
     ensures a + 1 <= b + 1
   {
-    PlusDefinition(a, 1);
-    PlusDefinition(b, 1);
+    PlusIncreasingOnLeft(a, b, 1);
   }
 
   lemma {:axiom} PlusIsAssociative(x: ORDINAL, y: ORDINAL, z: ORDINAL)
@@ -103,7 +102,7 @@ module Std.Ordinal {
 
   lemma {:axiom} TimesIncreasingOnLeft(left: ORDINAL, left': ORDINAL, right: ORDINAL)
     requires left <= left'
-    ensures Times(left, right) < Times(left', right)
+    ensures Times(left, right) <= Times(left', right)
 
   lemma {:axiom} TimesDistributesOnLeft(left: ORDINAL, right: ORDINAL, right': ORDINAL)
     ensures Times(left, right + right') == Times(left, right) + Times(left, right')
