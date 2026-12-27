@@ -1,5 +1,4 @@
-﻿#nullable disable
-namespace Microsoft.Dafny.Plugins;
+﻿namespace Microsoft.Dafny.Plugins;
 
 public abstract class DocstringRewriter {
   /// Retrieves the content of what Dafny believes is the Docstring
@@ -14,7 +13,8 @@ public abstract class DocstringRewriter {
   /// { ... }
   /// ```
   /// The argument docstring will contain "Returns the number of\nnumbers smaller than i"
-  public virtual string RewriteDocstring(string extractedDocString) {
+  /// Returning null leaves the docstring unchanged.
+  public virtual string? RewriteDocstring(string extractedDocString) {
     return extractedDocString;
   }
 }

@@ -283,11 +283,18 @@ public partial class BoogieGenerator {
           var fields = Concat(cl.InheritedMembers, cl.Members).ConvertAll(member =>
             member is Field && !member.IsStatic && !member.IsInstanceIndependentConstant ? (Field)member : null);
           fields.RemoveAll(f => f == null);
-          var localSurrogates = fields.ConvertAll(f =>
-            new Bpl.LocalVariable(f.Origin, new TypedIdent(f.Origin, SurrogateName(f), TrType(f.Type))));
-          locals.AddRange(localSurrogates);
           fields.ForEach(f =>
             AddDefiniteAssignmentTrackerSurrogate(f, cl, locals, codeContext is Constructor && codeContext.IsGhost));
+          var localSurrogates = fields.ConvertAll(f => {
+            var type = f.Type.Subst(cl.ParentFormalTypeParametersToActuals);
+            var surrogate = new Bpl.IdentifierExpr(f.Origin, SurrogateName(f), TrType(f.Type));
+            var wh = GetWhereClause(f.Origin, CondApplyUnbox(f.Origin, surrogate, f.Type, type), type, etran, NOALLOC);
+            if (wh != null && DefiniteAssignmentTrackers.TryGetValue(SurrogateName(f), out var defass)) {
+              wh = BplImp(defass, wh);
+            }
+            return new Bpl.LocalVariable(f.Origin, new TypedIdent(f.Origin, SurrogateName(f), TrType(f.Type), wh));
+          });
+          locals.AddRange(localSurrogates);
 
           Contract.Assert(!inBodyInitContext);
           inBodyInitContext = true;
