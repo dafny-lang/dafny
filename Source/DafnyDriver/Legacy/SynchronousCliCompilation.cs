@@ -297,17 +297,24 @@ namespace Microsoft.Dafny {
           outcome = PipelineOutcome.Done;
           moduleStats = new Dictionary<string, PipelineStatistics>();
         } else {
-          var boogiePrograms =
-            await DafnyMain.LargeStackFactory.StartNew(() => Translate(engine.Options, dafnyProgram).ToList());
+          var coverageReportDir = options.Get(CommonOptionBag.VerificationCoverageReport);
+          var boogiePrograms = new List<Tuple<string, Bpl.Program>>();
+          IEnumerable<Tuple<string, Bpl.Program>> TranslateModules() {
+            foreach (var program in Translate(engine.Options, dafnyProgram)) {
+              if (coverageReportDir != null) {
+                boogiePrograms.Add(program);
+              }
+              yield return program;
+            }
+          }
 
           string baseName = Cce.NonNull(Path.GetFileName(dafnyFileNames[^1]));
           (verified, outcome, moduleStats) =
-            await BoogieAsync(dafnyProgram.Reporter, options, baseName, boogiePrograms, programId);
+            await BoogieAsync(dafnyProgram.Reporter, options, baseName, TranslateModules(), programId);
 
           if (options.TrackVerificationCoverage) {
             ProofDependencyWarnings.WarnAboutSuspiciousDependenciesUsingStoredPartialResults(options,
               dafnyProgram.Reporter, depManager);
-            var coverageReportDir = options.Get(CommonOptionBag.VerificationCoverageReport);
             if (coverageReportDir != null) {
               await new CoverageReporter(options).SerializeVerificationCoverageReport(
                 depManager, dafnyProgram,
@@ -397,6 +404,11 @@ namespace Microsoft.Dafny {
       }
     }
 
+    /// <summary>
+    /// Verifies each Boogie program as soon as it is enumerated. The enumeration, which may translate the programs,
+    /// runs on a large stack. The verification output waits until the enumeration has finished, so that none is
+    /// printed if it throws.
+    /// </summary>
     public async Task<(bool IsVerified, PipelineOutcome Outcome, IDictionary<string, PipelineStatistics> ModuleStats)>
       BoogieAsync(
         ErrorReporter errorReporter,
@@ -407,22 +419,36 @@ namespace Microsoft.Dafny {
       await using var sw = options.OutputWriter.StatusWriter();
       var writerManager = new ConcurrentToSequentialWriteManager(sw);
 
+      // The solver options are needed to verify the first program, but their messages follow the translation's.
+      var solverOptionMessages = new BatchErrorReporter(options);
       if (options.Verify || options.Get(BoogieOptionBag.HiddenNoVerify)) {
-        var before = errorReporter.ErrorCount;
-        options.ProcessSolverOptions(errorReporter, Token.Cli);
-        if (before != errorReporter.ErrorCount) {
-          return (false, PipelineOutcome.FatalError, concurrentModuleStats);
-        }
+        options.ProcessSolverOptions(solverOptionMessages, Token.Cli);
       }
+      var solverOptionsValid = !solverOptionMessages.HasErrors;
 
-      var moduleTasks = boogiePrograms.Select(async program => {
+      async Task<(PipelineOutcome Outcome, PipelineStatistics Stats)> VerifyModule(Tuple<string, Bpl.Program> program) {
         await using var moduleWriter = writerManager.AppendWriter();
         // ReSharper disable once AccessToDisposedClosure
         var result = await Task.Run(() =>
           BoogieOnceWithTimerAsync(errorReporter, moduleWriter, options, baseName, programId, program.Item1, program.Item2));
         concurrentModuleStats.TryAdd(program.Item1, result.Stats);
         return result;
-      }).ToList();
+      }
+
+      var moduleTasks = new List<Task<(PipelineOutcome Outcome, PipelineStatistics Stats)>>();
+      var translationWriter = writerManager.AppendWriter();
+      await DafnyMain.LargeStackFactory.StartNew(() => {
+        foreach (var program in boogiePrograms) {
+          if (solverOptionsValid) {
+            moduleTasks.Add(VerifyModule(program));
+          }
+        }
+      });
+      solverOptionMessages.CopyDiagnostics(errorReporter);
+      await translationWriter.DisposeAsync();
+      if (!solverOptionsValid) {
+        return (false, PipelineOutcome.FatalError, concurrentModuleStats);
+      }
 
       await Task.WhenAll(moduleTasks);
       var outcome = moduleTasks.Select(t => t.Result.Outcome)
