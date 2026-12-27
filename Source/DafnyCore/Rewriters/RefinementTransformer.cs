@@ -416,38 +416,20 @@ namespace Microsoft.Dafny {
     }
 
     /// <summary>
-    /// The code that the refining module inherits is resolved again, in the scope of the merged body. Complain if a variable
-    /// that the refining module declares in that body captures a name in the inherited code. The refined module has proved
-    /// something about what the name meant there, and that is not proved again.
+    /// Inherited code is resolved again, in the scope of the merged body, but not verified again. Complain if one of its names
+    /// now refers to a variable that the refining module adds.
     /// </summary>
     private void CheckCapturedNames() {
       var reported = new HashSet<IVariable>();
       foreach (var (clone, original) in refinementCloner.InheritedNames) {
-        if (ResolvedVariable(clone) is not { } variable || variable is not (LocalVariable or BoundVar)) {
-          continue; // names of other declarations are not the concern of this check
-        }
-        var originalVariable = ResolvedVariable(original);
-        var isInherited = originalVariable != null &&
-                          (refinementCloner.RefinedLocals.GetValueOrDefault(variable) == originalVariable ||
-                           IsCopyOf(variable, originalVariable));
-        if (!isInherited && reported.Add(variable)) {
+        if (clone.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable } &&
+            !variable.Origin.IsInherited(moduleUnderConstruction) && !refinementCloner.RefinedLocals.Contains(variable) &&
+            reported.Add(variable)) {
           Error(ErrorId.ref_captured_name, new NestedOrigin(variable.Origin, original.Origin, "inherited use of the name"),
             "variable '{0}' captures a name that is used in code inherited from module '{1}'; rename the variable",
             variable.Name, moduleUnderConstruction.Implements.Target.Def.Name);
         }
       }
-    }
-
-    private static IVariable ResolvedVariable(NameSegment name) {
-      return (name.ResolvedExpression?.Resolved as IdentifierExpr)?.Var;
-    }
-
-    /// <summary>
-    /// Whether "variable" is the copy that the refinement cloner made of "original". A copy has the position of the original.
-    /// </summary>
-    private static bool IsCopyOf(IVariable variable, IVariable original) {
-      return variable.Name == original.Name && variable.Origin.Uri == original.Origin.Uri &&
-             variable.Origin.line == original.Origin.line && variable.Origin.col == original.Origin.col;
     }
 
     Function CloneFunction(Function newFunction, Function previousFunction, Expression moreBody, Expression replacementBody, bool checkPrevPostconditions, Attributes moreAttributes) {
@@ -1220,10 +1202,8 @@ namespace Microsoft.Dafny {
             }
             if (doMerge) {
               // Go ahead with the merge:
+              refinementCloner.RefinedLocals.UnionWith(cNew.Locals);
               body.Add(cNew);
-              foreach (var (local, inherited) in cNew.Locals.Zip(((VarDeclStmt)oldS).Locals)) {
-                refinementCloner.RefinedLocals[local] = inherited;
-              }
               i++; j++;
               if (addedAssert != null) {
                 var tok = new BoogieGenerator.ForceCheckOrigin(addedAssert.Origin);
@@ -1629,14 +1609,14 @@ namespace Microsoft.Dafny {
     private bool wrapWithRefinementToken = true;
 
     /// <summary>
-    /// The names in the inherited code: each copy in the refining module, with the name in the refined module that it copies.
+    /// The names in the inherited code: each copy in the refining module, and its original in the refined module.
     /// </summary>
     public readonly List<(NameSegment Clone, NameSegment Original)> InheritedNames = [];
 
     /// <summary>
     /// The local variables of the refining module that refine an inherited one, as "var x := 5;" does with "var x := *;".
     /// </summary>
-    public readonly Dictionary<IVariable, IVariable> RefinedLocals = [];
+    public readonly HashSet<IVariable> RefinedLocals = [];
 
     public RefinementCloner(ModuleDefinition m) : base(false, false) {
       moduleUnderConstruction = m;
@@ -1644,7 +1624,7 @@ namespace Microsoft.Dafny {
 
     public override Expression CloneExpr(Expression expr) {
       var clone = base.CloneExpr(expr);
-      if (expr is NameSegment original && clone is NameSegment copy) {
+      if (wrapWithRefinementToken && expr is NameSegment original && clone is NameSegment copy) {
         InheritedNames.Add((copy, original));
       }
       return clone;
