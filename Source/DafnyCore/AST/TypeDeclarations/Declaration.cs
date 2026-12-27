@@ -101,11 +101,11 @@ public abstract class Declaration : NodeWithOrigin, IAttributeBearingDeclaration
 
   }
 
-  public bool IsRevealedInScope(VisibilityScope scope) {
+  public bool IsRevealedInScope(VisibilityScope? scope) {
     return revealScope.VisibleInScope(scope);
   }
 
-  public bool IsVisibleInScope(VisibilityScope scope) {
+  public bool IsVisibleInScope(VisibilityScope? scope) {
     return IsRevealedInScope(scope) || opaqueScope.VisibleInScope(scope);
   }
 
