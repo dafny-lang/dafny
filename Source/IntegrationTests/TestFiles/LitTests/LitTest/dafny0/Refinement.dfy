@@ -248,13 +248,6 @@ module Modify0 {
 }
 
 module Modify1 refines Modify0 {
-  method M... {
-    modify ... {
-      return; // error: a "return" here would cause a problem with the refinement
-    }
-    ...;
-  }
-
   method N... {
     ...;
     while ... {

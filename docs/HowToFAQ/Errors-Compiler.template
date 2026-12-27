@@ -333,7 +333,7 @@ method m(o: A)
 
 <!-- INSERT-TEXT -->
 
-## **Error: modify statement without a body forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
+## **Error: modify statement forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
 
 <!-- %check-resolve %options --enforce-determinism --allow-deprecation -->
 ```dafny

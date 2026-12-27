@@ -3317,7 +3317,7 @@ namespace Dafny {
       Contract.Requires(localsAllowedInUpdates != null);
       Contract.Requires(where != null);
 
-      if (stmt is AssertStmt or ForallStmt or CalcStmt or ModifyStmt) {
+      if (stmt is AssertStmt or ForallStmt or CalcStmt) {
         // don't recurse, since CheckHintRestrictions will be called on that assert-by separately
         return;
       } else if (stmt is AssignSuchThatStmt) {
@@ -3336,8 +3336,6 @@ namespace Dafny {
       } else if (stmt is VarDeclStmt) {
         var s = (VarDeclStmt)stmt;
         s.Locals.ForEach(local => localsAllowedInUpdates.Add(local));
-      } else if (stmt is ModifyStmt) {
-        // no further complaints (note, ghost interests have already checked for 'modify' statements)
       } else if (stmt is BlockStmt) {
         localsAllowedInUpdates = new HashSet<LocalVariable>(localsAllowedInUpdates);
         // use this new set for the recursive calls

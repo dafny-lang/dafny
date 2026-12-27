@@ -218,21 +218,9 @@ module OrigL {
       c.data := 1;
     }
   }
-
-  method N(c: Cell)
-    modifies c
-  {
-    opaque modifies c
-  }
 }
 module ModifyL refines OrigL {
   method M... {
     modify ...; // error: an opaque block with statements does not stand for a modify statement
-  }
-
-  method N... {
-    modify ... { // error: a modify template with a body does not match an opaque block
-      c.data := 2;
-    }
   }
 }
