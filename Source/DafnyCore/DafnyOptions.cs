@@ -1319,9 +1319,9 @@ namespace Microsoft.Dafny {
       // See: https://github.com/dafny-lang/dafny/discussions/3362
       SetZ3Option("smt.case_split", "3");
 
-      if (3 <= ArithMode) {
-        SetZ3Option("smt.arith.nl", "false");
-      }
+      // Set even when true, Z3's default: a module that disables nonlinear arithmetic sets it to false for its queries,
+      // and Z3 keeps that across the (reset) before the next query.
+      SetZ3Option("smt.arith.nl", 3 <= ArithMode ? "false" : "true");
     }
 
     protected override string HelpBody => DafnyHelpBody + BoogieHelpBody;
