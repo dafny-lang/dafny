@@ -14,6 +14,11 @@ module Library {
   newtype Seq = s: seq<M.T<int>> | true
   function F(x: M.T<int>): M.T<int> { x }
   method Copy(x: M.T<int>) returns (y: M.T<int>) { y := x; }
+  datatype Outcome = Failure | Success {
+    predicate IsFailure() { Failure? }
+    function PropagateFailure(): Outcome { this }
+  }
+  method Try() returns (o: M.T<Outcome>)
 }
 
 module SeesDefinition {
@@ -28,8 +33,15 @@ module SeesDefinition {
     var t: seq<int> := s;
     r := n[0] + Library.F(4);
     var u := n as seq<int>;
+    var v := n[0 := 5];
+    var w: multiset<int> := multiset(n);
     var f: int -> int := Library.F;
     r := Library.Copy(5);
+  }
+
+  method Failures() returns (o: Library.Outcome) {
+    :- Library.Try();
+    o := Library.Success;
   }
 }
 
