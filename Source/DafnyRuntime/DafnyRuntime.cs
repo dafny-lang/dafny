@@ -1045,7 +1045,9 @@ namespace Dafny {
       }
     }
     public static ISequence<T> Update(ISequence<T> sequence, long index, T t) {
-      T[] tmp = sequence.CloneAsArray();
+      // A sequence that was converted from ISequence<S>, for a subtype S of T, clones itself as an S[], which cannot
+      // store every T
+      T[] tmp = sequence is Sequence<T> ? sequence.CloneAsArray() : sequence.ToArray();
       tmp[index] = t;
       return new ArraySequence<T>(tmp);
     }

@@ -77,6 +77,43 @@ public final class Array<T> implements Cloneable {
         return newArray;
     }
 
+    // When a "seq<A>" is converted to a "seq<P>", for a class A that extends the trait P, its elements stay in an A[] with
+    // a type descriptor for A, which cannot store any other P. Unlike set() and copy(), the next two methods then move the
+    // elements to an Object[].
+
+    /**
+     * Returns a copy with "value" at "index". The value need not be an instance of the element type of this array.
+     */
+    Array<T> copyAndSet(int index, T value) {
+        boolean fits = eltType.isPrimitive() || value == null || eltType.boxedClass.isInstance(value);
+        Array<T> result = fits ? copy() : widen(length());
+        result.set(index, value);
+        return result;
+    }
+
+    /**
+     * Copies "source" to position "offset" of this array and returns this array. If the elements do not fit, returns
+     * instead an array that has the first "offset" elements of this array and those of "source".
+     */
+    Array<T> append(int offset, Array<T> source) {
+        Array<T> result = this;
+        try {
+            source.copy(0, result, offset, source.length());
+        } catch (ArrayStoreException e) {
+            result = widen(offset);
+            source.copy(0, result, offset, source.length());
+        }
+        return result;
+    }
+
+    // Returns an Object[] of the length of this array, with the first "count" elements of this array
+    @SuppressWarnings("unchecked")
+    private Array<T> widen(int count) {
+        Array<T> result = newArray((TypeDescriptor<T>) TypeDescriptor.OBJECT, length());
+        copy(0, result, 0, count);
+        return result;
+    }
+
     public boolean shallowEquals(Array<T> other) {
         return eltType.arrayShallowEquals(this.array, other.array);
     }

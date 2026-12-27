@@ -517,9 +517,7 @@ final class ArrayDafnySequence<T> extends NonLazyDafnySequence<T> {
         assert t != null : "Precondition Violation";
         //todo: should we allow i=length, and return a new sequence with t appended to the sequence?
         assert 0 <= i && i < length(): "Precondition Violation";
-        Array<R> newArray = (Array<R>)seq.copy();
-        newArray.set(i, t);
-        return new ArrayDafnySequence<>(newArray);
+        return new ArrayDafnySequence<>(((Array<R>)seq).copyAndSet(i, t));
     }
 
     public ArrayDafnySequence<T> subsequence(int lo, int hi) {
@@ -531,7 +529,7 @@ final class ArrayDafnySequence<T> extends NonLazyDafnySequence<T> {
     @Override
     Copier<T> newCopier(final int length) {
         return new Copier<T>() {
-            private final Array<T> newArray = Array.newArray(seq.elementType(), length);
+            private Array<T> newArray = Array.newArray(seq.elementType(), length);
             private int nextIndex = 0;
 
             @Override
@@ -539,7 +537,7 @@ final class ArrayDafnySequence<T> extends NonLazyDafnySequence<T> {
                 source = source.force();
                 if (source instanceof ArrayDafnySequence<?>) {
                     Array<T> sourceArray = ((ArrayDafnySequence<T>) source).seq;
-                    sourceArray.copy(0, newArray, nextIndex, sourceArray.length());
+                    newArray = newArray.append(nextIndex, sourceArray);
                     nextIndex += sourceArray.length();
                 } else {
                     for (T t : source) {
