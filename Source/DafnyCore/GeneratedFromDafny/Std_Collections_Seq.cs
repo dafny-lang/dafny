@@ -5,6 +5,8 @@
 // Optionally, you may want to include compiler switches like
 //     /debug /nowarn:162,164,168,183,219,436,1717,1718
 
+extern alias DafnyRuntime;
+
 using System;
 using System.Numerics;
 using System.Collections;
@@ -13,6 +15,8 @@ using System.Collections;
 #pragma warning disable CS1717 // Assignment made to same variable
 
 namespace Std.Collections.Seq {
+  using Dafny = DafnyRuntime::Dafny;
+  using _System = DafnyRuntime::_System;
 
   public partial class __default {
     public static __T First<__T>(Dafny.ISequence<__T> xs) {
