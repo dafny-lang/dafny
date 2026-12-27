@@ -1,0 +1,1 @@
+Generated Python code no longer fails with a `NameError` when a class or datatype is declared before a trait that it extends

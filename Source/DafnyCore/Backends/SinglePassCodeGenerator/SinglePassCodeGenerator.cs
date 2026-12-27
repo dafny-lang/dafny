@@ -1608,6 +1608,11 @@ namespace Microsoft.Dafny.Compilers {
       return (classIsExtern, include);
     }
 
+    /// <summary>
+    /// The declarations of "module" in the order in which they are emitted, by default the order of the source
+    /// </summary>
+    protected virtual IEnumerable<TopLevelDecl> DeclarationsInEmissionOrder(ModuleDefinition module) => module.TopLevelDecls;
+
     private void EmitModule(Program program, ConcreteSyntaxTree programNode, ModuleDefinition module) {
       if (!module.CanCompile()) {
         // the purpose of an abstract module is to skip compilation
@@ -1638,7 +1643,7 @@ namespace Microsoft.Dafny.Compilers {
       enclosingModule = module;
       var wr = CreateModule(module, module.GetCompileName(Options), module.IsDefaultModule, externModule, libraryName, module.Attributes, programNode);
       var v = new CheckHasNoAssumesVisitor(this, wr);
-      foreach (TopLevelDecl d in module.TopLevelDecls) {
+      foreach (TopLevelDecl d in DeclarationsInEmissionOrder(module)) {
         if (!ProgramResolver.ShouldCompile(d)) {
           continue;
         }
