@@ -1,5 +1,3 @@
-#nullable disable
-using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 using static Microsoft.Dafny.ResolutionErrors;
 
@@ -26,7 +24,6 @@ public class Abstemious {
   }
 
   private void CheckDestructsAreAbstemiousCompliant(Expression expr) {
-    Contract.Assert(expr != null);
     expr = expr.Resolved;
     if (expr is MemberSelectExpr) {
       var e = (MemberSelectExpr)expr;
