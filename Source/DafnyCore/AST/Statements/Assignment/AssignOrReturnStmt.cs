@@ -12,6 +12,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
   public ExprRhs Rhs; // this is the unresolved RHS, and thus can also be a method call
   public List<AssignmentRhs> Rhss;
   public AttributedToken? KeywordToken;
+  public bool ReverifyPost;  // like ReturnStmt.ReverifyPost, for the return statement that this statement becomes
   [FilledInDuringResolution] public List<Statement> ResolvedStatements = [];
   public override IEnumerable<Statement> SubStatements => ResolvedStatements;
 
@@ -39,6 +40,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
     Rhs = (ExprRhs)cloner.CloneRHS(original.Rhs);
     Rhss = original.Rhss.ConvertAll(cloner.CloneRHS);
     KeywordToken = cloner.AttributedTok(original.KeywordToken);
+    ReverifyPost = original.ReverifyPost;
 
     if (cloner.CloneResolvedFields) {
       ResolvedStatements = original.ResolvedStatements.Select(stmt => cloner.CloneStmt(stmt, false)).ToList();
@@ -312,7 +314,7 @@ public class AssignOrReturnStmt : ConcreteAssignStatement, ICloneable<AssignOrRe
               [new ExprRhs(resolver.VarDotMethod(Origin, temp, "PropagateFailure"))]
             ),
 
-            new ReturnStmt(Origin, null)
+            new ReturnStmt(Origin, null) { ReverifyPost = ReverifyPost }
 
           ], []),
           // ELSE: no else block
