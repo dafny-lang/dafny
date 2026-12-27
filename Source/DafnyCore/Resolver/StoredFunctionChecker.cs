@@ -23,7 +23,7 @@ namespace Microsoft.Dafny;
 ///   * in the constructor parameters of datatypes, and in the datatypes that extend a trait;
 ///   * in values whose type is a type parameter, by looking at every instantiation of that type parameter;
 ///   * in what is stored without an assignment expression: array initializers, results of method calls, and the
-///     parameters of iterators.
+///     parameters and yielded values of iterators.
 /// </summary>
 class StoredFunctionChecker : ASTVisitor<IASTVisitorContext> {
   private const string Prefix = "To prevent the creation of non-terminating functions, ";
@@ -170,6 +170,10 @@ class StoredFunctionChecker : ASTVisitor<IASTVisitorContext> {
 
   protected override bool VisitOneStatement(Statement stmt, IASTVisitorContext context) {
     switch (stmt) {
+      case ProduceStmt { HiddenUpdate: { } update }:
+        // The assignments that "return" and "yield" stand for are not among the substatements
+        VisitStatement(update, context);
+        return false;
       case SingleAssignStmt { Rhs: ExprRhs { Expr: { } value } } assign:
         AddStore(assign.Lhs, value.Type, stmt.Origin);
         break;

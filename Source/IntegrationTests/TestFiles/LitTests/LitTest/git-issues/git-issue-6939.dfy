@@ -47,6 +47,12 @@ module Fields {
   }
 
   iterator Iterator(f: object -> int) // error
+  iterator Yields() yields (p: Pack) {
+    yield Pack(() => true); // error
+  }
+  iterator AcceptedYield() yields (f: object -> int) {
+    yield o => 0;
+  }
 
   class Cell { ghost var f: () ~> bool }
   ghost method Identity(f: () ~> bool) returns (r: () ~> bool) { r := f; }
@@ -138,6 +144,10 @@ module TypeParameters {
     var j := new Function((h: Function<int>) => h.f(0)); // fine, for the same reason
   }
 
+  method Returns(f: object -> bool) returns (o: object) {
+    return new Holder(f); // error
+  }
+
   // Each instance of this type contains a larger one
   datatype Growing<T> = End | More(t: T, next: Growing<(T, T)>)
 
@@ -148,5 +158,9 @@ module TypeParameters {
     puts.Put(f);
     Static<int -> int>.Put(f);
     var d := new (int -> int)[1](_ => f);
+  }
+
+  method AcceptedReturn(f: int -> bool) returns (o: object) {
+    return new Holder(f);
   }
 }
