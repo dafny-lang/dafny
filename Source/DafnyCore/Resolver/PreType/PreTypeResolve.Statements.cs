@@ -834,7 +834,7 @@ namespace Microsoft.Dafny {
         // type check the out-parameter arguments (in-parameters were type checked as part of ResolveActualParameters)
         for (var i = 0; i < callee.Outs.Count && i < s.Lhs.Count; i++) {
           var outFormal = callee.Outs[i];
-          var st = outFormal.PreType.Substitute(typeMap);
+          var st = DeclaredPreType(outFormal).Substitute(typeMap);
           var lhs = s.Lhs[i];
           var what = GetLocationInformation(outFormal, callee.Outs.Count, i, "method out-parameter");
 
@@ -900,7 +900,7 @@ namespace Microsoft.Dafny {
           // We're looking at a method call
           if (callee.Outs.Count != 0) {
             var typeMap = PreType.PreTypeSubstMap(callee.TypeArgs, methodCallInfo.Callee.PreTypeApplicationJustMember);
-            firstPreType = callee.Outs[0].PreType.Substitute(typeMap);
+            firstPreType = DeclaredPreType(callee.Outs[0]).Substitute(typeMap);
           } else {
             ReportError(s.Rhs.Origin, $"Expected '{callee.Name}' to have a success/failure output value, but the method returns nothing.");
           }

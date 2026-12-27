@@ -1,0 +1,1 @@
+Dafny no longer rejects a use of a member, parameter or base type whose type is opaque in the module that declares it, in a module that sees the definition of that type

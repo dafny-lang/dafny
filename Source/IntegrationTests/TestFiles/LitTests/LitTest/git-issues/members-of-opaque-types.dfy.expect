@@ -1,0 +1,4 @@
+members-of-opaque-types.dfy(41,6): Error: RHS (of type T<int>) not assignable to LHS (of type int)
+members-of-opaque-types.dfy(45,21): Error: incorrect return type for method out-parameter 'y' (expected T<int>, got int)
+members-of-opaque-types.dfy(45,22): Error: integer literal used as if it had type T<int>
+3 resolution/type errors detected in members-of-opaque-types.dfy
