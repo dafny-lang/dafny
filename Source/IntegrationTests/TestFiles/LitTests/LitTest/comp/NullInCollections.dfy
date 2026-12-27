@@ -4,6 +4,7 @@
 
 trait Parent extends object { }
 class Child extends Parent { constructor() { } }
+datatype Wrapper = Wrapper(parent: Parent?)
 
 function Get<X>(s: seq<X>): X requires |s| > 0 { s[0] }
 
@@ -27,6 +28,9 @@ method Main() {
 
   var objects: seq<object?> := [null, child];
   print objects[0] == null, " ", objects[1] == child, "\n";
+
+  var wrappers := [Wrapper(null), Wrapper(child)];
+  print wrappers[0].parent == null, " ", wrappers[1].parent == child, "\n";
 
   print forall x | x in s :: x == null, " ", exists x | x in s :: x == null, "\n";
 }
