@@ -4263,7 +4263,9 @@ namespace Microsoft.Dafny {
       } else if ((normType.AsTypeSynonym != null || normType.AsNewtype != null) &&
         (verificationType.IsNumericBased() || verificationType.IsBitVectorType || verificationType.IsBoolType)) {
         var constraint = ModuleResolver.GetImpliedTypeConstraint(new BoogieWrapper(x, normType), normType);
-        isPred = etran.TrExpr(constraint);
+        // Include the can-call assumptions of the constraint, as the $Is axioms do, so that function
+        // definitions used in the constraint (e.g., a predicate in a subset type) can be unfolded.
+        isPred = BplAnd(etran.CanCallAssumption(constraint), etran.TrExpr(constraint));
       } else {
         // go for the symbolic name
         isPred = MkIs(x, normType);
