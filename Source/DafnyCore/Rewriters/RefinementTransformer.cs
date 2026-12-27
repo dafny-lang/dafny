@@ -1185,6 +1185,7 @@ namespace Microsoft.Dafny {
             if (doMerge) {
               // Go ahead with the merge:
               body.Add(cNew);
+              refinedLocals.UnionWith(cNew.Locals);
               i++; j++;
               if (addedAssert != null) {
                 var tok = new BoogieGenerator.ForceCheckOrigin(addedAssert.Origin);
@@ -1530,6 +1531,9 @@ namespace Microsoft.Dafny {
       }
     }
 
+    // The local variables of the parent module that the refining module declares again, to give them a value.
+    private readonly HashSet<IVariable> refinedLocals = [];
+
     // Checks that statement stmt, defined in the constructed module m, is a refinement of skip in the parent module
     void CheckIsOkayUpdateStmt(ConcreteAssignStatement stmt, ModuleDefinition m) {
       foreach (var lhs in stmt.Lhss) {
@@ -1537,13 +1541,16 @@ namespace Microsoft.Dafny {
         if (l is IdentifierExpr) {
           var ident = (IdentifierExpr)l;
           Contract.Assert(ident.Var is LocalVariable || ident.Var is Formal); // LHS identifier expressions must be locals or out parameters (ie. formals)
-          if ((ident.Var is LocalVariable && ((LocalVariable)ident.Var).Origin.IsInherited(m)) || ident.Var is Formal) {
+          if ((ident.Var is LocalVariable && ((LocalVariable)ident.Var).Origin.IsInherited(m)) || ident.Var is Formal ||
+              refinedLocals.Contains(ident.Var)) {
             // for some reason, formals are not considered to be inherited.
             Error(ErrorId.ref_invalid_variable_assignment, l.Origin, "refinement method cannot assign to variable defined in parent module ('{0}')", ident.Var.Name);
           }
         } else if (l is MemberSelectExpr) {
           var member = ((MemberSelectExpr)l).Member;
-          if (member.Origin.IsInherited(m)) {
+          // The refining module may declare an inherited field again, to make it ghost.
+          if (member.Origin.IsInherited(m) ||
+              (member.RefinementBase != null && member.EnclosingClass.EnclosingModuleDefinition == m)) {
             Error(ErrorId.ref_invalid_field_assignment, l.Origin, "refinement method cannot assign to a field defined in parent module ('{0}')", member.Name);
           }
         } else {

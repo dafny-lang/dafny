@@ -1,0 +1,6 @@
+refined-local-assignment.dfy(27,7): Warning: the ... refinement feature in statements is deprecated
+refined-local-assignment.dfy(33,9): Warning: the ... refinement feature in statements is deprecated
+refined-local-assignment.dfy(57,7): Warning: the ... refinement feature in statements is deprecated
+refined-local-assignment.dfy(24,4): Error: refinement method cannot assign to variable defined in parent module ('x')
+refined-local-assignment.dfy(34,6): Error: refinement method cannot assign to a field defined in parent module ('f')
+2 resolution/type errors detected in refined-local-assignment.dfy
