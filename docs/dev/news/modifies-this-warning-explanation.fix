@@ -1,0 +1,1 @@
+The IDE's hover and `dafny --verbose` now show the explanation of the warning about `this` in a constructor's `modifies` clause

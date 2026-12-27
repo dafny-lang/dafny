@@ -1,0 +1,3 @@
+inputFormatRefinement.dfy(23,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 2 verified, 1 error

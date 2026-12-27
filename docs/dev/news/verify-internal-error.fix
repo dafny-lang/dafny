@@ -1,0 +1,1 @@
+`dafny verify` and `dafny measure-complexity` exit with code 4 after an internal error during verification, or a solver error in more than one assertion batch of a symbol, instead of failing with an unhandled exception.

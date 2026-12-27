@@ -1,5 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -338,6 +339,11 @@ internal class TriggersCollector {
             };
           }
         }
+      } else if (expr is TernaryExpr { Op: TernaryExpr.Opcode.PrefixNeqOp } ternary) {
+        expr = new TernaryExpr(ternary.Origin, TernaryExpr.Opcode.PrefixEqOp, ternary.E0, ternary.E1, ternary.E2) {
+          Type = ternary.Type
+        };
+        isKiller = true; // [a !=#[k] b] translates as [!(a ==#[k] b)], which is a trigger killer
       }
     } while (ret != expr);
 

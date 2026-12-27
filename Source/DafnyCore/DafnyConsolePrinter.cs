@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -35,15 +36,16 @@ public class DafnyConsolePrinter : ConsolePrinter {
   public record VerificationResultLogEntry(
     VcOutcome Outcome,
     TimeSpan RunTime,
-    int ResourceCount,
     List<VerificationRunResultPartialCopy> VCResults,
-    List<Counterexample> Counterexamples);
+    List<Counterexample> Counterexamples) {
+    public long ResourceCount => VCResults.Sum(r => (long)r.ResourceCount);
+  }
   public record ConsoleLogEntry(ImplementationLogEntry Implementation, VerificationResultLogEntry Result);
 
   public static VerificationResultLogEntry DistillVerificationResult(ImplementationRunResult verificationResult) {
     return new VerificationResultLogEntry(
       verificationResult.VcOutcome, verificationResult.End - verificationResult.Start,
-      verificationResult.ResourceCount, verificationResult.RunResults.Select(DistillVCResult).ToList(), verificationResult.Errors);
+      verificationResult.RunResults.Select(DistillVCResult).ToList(), verificationResult.Errors);
   }
 
   public static VerificationRunResultPartialCopy DistillVCResult(VerificationRunResult r) {
@@ -61,6 +63,12 @@ public class DafnyConsolePrinter : ConsolePrinter {
   }
 
   public ConcurrentBag<ConsoleLogEntry> VerificationResults { get; } = [];
+
+  /// A ConcurrentBag has no order of its own, and a method's well-formedness and body
+  /// implementations are both given GetToken(m), so the name is what breaks that tie.
+  public IEnumerable<ConsoleLogEntry> OrderedVerificationResults =>
+    VerificationResults.OrderBy(entry => (entry.Implementation.Tok.filename,
+      entry.Implementation.Tok.line, entry.Implementation.Tok.col, entry.Implementation.Name));
 
   public override void AdvisoryWriteLine(TextWriter output, string format, params object[] args) {
     if (output == Console.Out) {
@@ -111,6 +119,9 @@ public class DafnyConsolePrinter : ConsolePrinter {
   }
 
   public override void ReportEndVerifyImplementation(Implementation implementation, ImplementationRunResult result) {
+    // Boogie leaves RunResults null for a check that threw, until boogie-org/boogie#1192,
+    // and its /xml writer reads this same result afterwards.
+    result.RunResults ??= [];
     var impl = new ImplementationLogEntry(implementation.VerboseName, implementation.tok);
     VerificationResults.Add(new ConsoleLogEntry(impl, DistillVerificationResult(result)));
   }

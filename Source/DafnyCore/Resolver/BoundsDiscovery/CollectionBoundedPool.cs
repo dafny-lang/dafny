@@ -15,9 +15,6 @@ public abstract class CollectionBoundedPool : BoundedPool {
   public readonly bool IsFiniteCollection;
 
   public CollectionBoundedPool(Type bvType, Type collectionElementType, bool isFiniteCollection) {
-    Contract.Requires(bvType != null);
-    Contract.Requires(collectionElementType != null);
-
     BoundVariableType = bvType;
     CollectionElementType = collectionElementType;
     IsFiniteCollection = isFiniteCollection;

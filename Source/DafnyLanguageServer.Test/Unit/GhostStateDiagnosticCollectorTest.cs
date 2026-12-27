@@ -8,36 +8,21 @@ using DafnyCore.Test;
 using IntervalTree;
 using Microsoft.Dafny.LanguageServer.Language;
 using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Unit;
 
 public class GhostStateDiagnosticCollectorTest {
   private GhostStateDiagnosticCollector ghostStateDiagnosticCollector;
 
-  class DummyLogger : ILogger<GhostStateDiagnosticCollector> {
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter) {
-      // Do nothing
-    }
-
-    public bool IsEnabled(LogLevel logLevel) {
-      return true;
-    }
-
-    public IDisposable BeginScope<TState>(TState state) {
-      return null;
-    }
-  }
-
   public GhostStateDiagnosticCollectorTest(ITestOutputHelper output) {
     var options = new DafnyOptions(TextReader.Null, (TextWriter)new WriterFromOutputHelper(output), (TextWriter)new WriterFromOutputHelper(output));
     options.Set(GhostStateDiagnosticCollector.GhostIndicators, true);
     ghostStateDiagnosticCollector = new GhostStateDiagnosticCollector(
       options,
-      new DummyLogger());
+      NullLogger<GhostStateDiagnosticCollector>.Instance);
   }
 
   class CollectingErrorReporter : BatchErrorReporter {

@@ -1,0 +1,10 @@
+# RUN: %server "%s" > "%t"
+# RUN: %diff "%s.expect" "%t"
+# Each module reports its first failing assertion's counterexample: x is 1 in A's and 2 in B's.
+counterexample
+eyJhcmdzIjpbXSwiZmlsZW5hbWUiOiJjb3VudGVyZXhhbXBsZV9tb2R1bGVzLmRmeSIsInNvdXJj
+ZSI6Im1vZHVsZSBBIHtcbiAgbWV0aG9kIE0oeDogaW50KVxuICAgIHJlcXVpcmVzIDAgPD0geCA8
+PSAxXG4gIHtcbiAgICBhc3NlcnQgeCA9PSAwO1xuICAgIGFzc2VydCB4ID09IDE7XG4gIH1cbn1c
+blxubW9kdWxlIEIge1xuICBtZXRob2QgTSh4OiBpbnQpXG4gICAgcmVxdWlyZXMgeCA9PSAyXG4g
+ICAgZW5zdXJlcyBmYWxzZVxuICB7XG4gIH1cbn1cbiIsInNvdXJjZUlzRmlsZSI6ZmFsc2V9
+[[DAFNY-CLIENT: EOM]]

@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Dafny.LanguageServer.Workspace;
+using Microsoft.Extensions.DependencyInjection;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization;
@@ -31,6 +31,7 @@ public class VerificationStatusTest : ClientBasedLanguageServerTest {
     verificationStatusReceiver.GetLatestAndClearQueue(_ => true);
     await client.RunSymbolVerification(new TextDocumentIdentifier(b.Uri), methodHeader, CancellationToken);
     var result = await WaitUntilAllStatusAreCompleted(b);
+    Assert.NotNull(result);
     Assert.Equal(PublishedVerificationStatus.Correct, result.NamedVerifiables[0].Status);
   }
 
@@ -44,10 +45,12 @@ public class VerificationStatusTest : ClientBasedLanguageServerTest {
 
     var documentA = await CreateOpenAndWaitForResolve(source);
     var status = await WaitUntilAllStatusAreCompleted(documentA);
-    Assert.Equal(1, status.NamedVerifiables.Count);
+    Assert.NotNull(status);
+    Assert.Single(status.NamedVerifiables);
     ApplyChange(ref documentA, new Range(0, 0, 0, 12), "");
     var status2 = await WaitUntilAllStatusAreCompleted(documentA);
-    Assert.Equal(0, status2.NamedVerifiables.Count);
+    Assert.NotNull(status2);
+    Assert.Empty(status2.NamedVerifiables);
   }
 
   [Fact]
@@ -353,6 +356,7 @@ function fib(n: nat): nat {
     }
 
     var finalStatus = await WaitUntilAllStatusAreCompleted(documentItem);
+    Assert.NotNull(finalStatus);
     Assert.True(finalStatus.NamedVerifiables.All(s => s.Status >= PublishedVerificationStatus.Error));
   }
 
@@ -366,16 +370,16 @@ function fib(n: nat): nat {
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
 
     var translatedStatusBefore = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(1, translatedStatusBefore.NamedVerifiables.Count);
+    Assert.Single(translatedStatusBefore.NamedVerifiables);
 
     // Delete the end of the Foo range, so Foo() becomes F()
     ApplyChange(ref documentItem, new Range(0, 8, 0, 12), "()");
 
     var translatedStatusAfter1 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(0, translatedStatusAfter1.NamedVerifiables.Count);
+    Assert.Empty(translatedStatusAfter1.NamedVerifiables);
 
     var translatedStatusAfter2 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(1, translatedStatusAfter2.NamedVerifiables.Count);
+    Assert.Single(translatedStatusAfter2.NamedVerifiables);
   }
 
   [Fact]
@@ -534,6 +538,7 @@ method Bar() { assert true; }";
       options.Set(BoogieOptionBag.Cores, 1U);
       options.Set(LanguageServer.VerifySnapshots, 1U);
     });
+    Assert.Equal(1, Server.GetRequiredService<DafnyOptions>().VerifySnapshots);
 
     var documentItem = CreateTestDocument(source, "CachingDoesNotWork.dfy");
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
@@ -663,7 +668,7 @@ iterator ThatIterator(x: int) yields (y: int, z: int)
     var documentItem = CreateTestDocument(source, "AddedMethodIsShownBeforeItVerifies.dfy");
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var status1 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);
-    Assert.Equal(1, status1.NamedVerifiables.Count);
+    Assert.Single(status1.NamedVerifiables);
     await WaitUntilAllStatusAreCompleted(documentItem);
     ApplyChange(ref documentItem, new Range(1, 0, 1, 0), "\n" + NeverVerifies); // Remove 'm'
     var status2 = await verificationStatusReceiver.AwaitNextNotificationAsync(CancellationToken);

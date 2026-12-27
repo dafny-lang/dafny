@@ -56,9 +56,9 @@ public record IdeState(
   public static IEnumerable<Diagnostic> MarkDiagnosticsAsOutdated(IEnumerable<Diagnostic> diagnostics) {
     return diagnostics.Select(diagnostic => diagnostic with {
       Severity = diagnostic.Severity == DiagnosticSeverity.Error ? DiagnosticSeverity.Warning : diagnostic.Severity,
-      Message = diagnostic.Message.StartsWith(OutdatedPrefix)
-        ? diagnostic.Message
-        : OutdatedPrefix + diagnostic.Message
+      Message = diagnostic.Message.String is { } message && !message.StartsWith(OutdatedPrefix)
+        ? new StringOrMarkupContent(OutdatedPrefix + message)
+        : diagnostic.Message
     });
   }
 
@@ -525,7 +525,7 @@ public record IdeState(
           new AssertionBatchResult(boogieUpdate.VerificationTask.Split.Implementation, result));
       }
 
-      var resourceCount = results.Sum(e => e.ResourceCount);
+      var resourceCount = results.Sum(e => (long)e.ResourceCount);
       var outcome = results.Select(e => Compilation.GetOutcome(e.Outcome)).Max();
       gutterIconManager.ReportEndVerifyImplementation(this, boogieUpdate.VerificationTask.Split.Implementation, resourceCount, outcome);
     }

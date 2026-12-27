@@ -1,0 +1,1 @@
+JavaScript backend: collections, tuples and generic code no longer crash with "a.equals is not a function" on multi-dimensional arrays, iterators, or extern objects without an `equals` method; these now compare by identity.

@@ -1,3 +1,4 @@
+#nullable disable
 using Microsoft.Dafny;
 
 namespace Microsoft.Dafny;

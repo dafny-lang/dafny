@@ -122,6 +122,9 @@ Then the `Main` method in the Dafny file calls the two Dafny methods, which are
 translated to the two Java methods. The combination is built and run using
 `dafny run --target:java Demo1a.dfy --input Demo1a.java`
 
+A Java class used this way must compare by identity; see
+[Equality of extern types](../DafnyRef#sec-extern-equality).
+
 ## **Calling Dafny from Java**
 
 The simplest way to call a Dafny method from Java is to place the Dafny method in a class within a module. The module should be attributed as {:extern "M"} where _M_ is the desired name for the _Java package_ in which the class resides.

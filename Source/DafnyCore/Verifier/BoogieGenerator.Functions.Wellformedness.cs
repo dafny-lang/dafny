@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -43,12 +44,13 @@ public partial class BoogieGenerator {
 
       var context = new BodyTranslationContext(f.ContainsHide);
       var ens = new List<Bpl.Ensures>();
+      var ensEtran = etran.WithSelfCallAllowance(f);
       foreach (AttributedExpression ensures in ConjunctsOf(f.Ens)) {
         var functionHeight = generator.currentModule.CallGraph.GetSCCRepresentativePredecessorCount(f);
         var splits = new List<SplitExprInfo>();
-        bool splitHappened /*we actually don't care*/ = generator.TrSplitExpr(context, ensures.E, splits, true, functionHeight, true, etran);
+        bool splitHappened /*we actually don't care*/ = generator.TrSplitExpr(context, ensures.E, splits, true, functionHeight, true, ensEtran);
         var (errorMessage, successMessage) = generator.CustomErrorMessage(ensures.Attributes);
-        var canCalls = etran.CanCallAssumption(ensures.E, new CanCallOptions(true, f));
+        var canCalls = ensEtran.CanCallAssumption(ensures.E, new CanCallOptions(true, f));
         generator.AddEnsures(ens, generator.FreeEnsures(ensures.E.Origin, canCalls, null, true));
         foreach (var s in splits) {
           if (s.IsChecked && !s.Tok.IsInherited(generator.currentModule)) {
@@ -69,7 +71,7 @@ public partial class BoogieGenerator {
       var proc = new Procedure(f.Origin, "CheckWellformed" + NameSeparator + f.FullSanitizedName,
         [],
         Concat(Concat(typeInParams, heapParameters), procedureParameters), outParams,
-        false, requires, mod, ens, etran.TrAttributes(f.Attributes, null));
+        false, requires, preserves: [], ens, measureCmds: [], mod, etran.TrAttributes(f.Attributes, null));
       AddVerboseNameAttribute(proc, f.FullDafnyName, MethodTranslationKind.SpecWellformedness);
       generator.sink.AddTopLevelDeclaration(proc);
 
@@ -330,9 +332,10 @@ public partial class BoogieGenerator {
         }
       }
       // Now for the ensures clauses
+      var ensEtran = etran.WithSelfCallAllowance(f);
       foreach (AttributedExpression p in f.Ens) {
         // assume the postcondition for the benefit of checking the remaining postconditions
-        generator.CheckWellformedAndAssume(p.E, new WFOptions(f, doReadsChecks), locals, postCheckBuilder, etran, "ensures clause");
+        generator.CheckWellformedAndAssume(p.E, new WFOptions(f, doReadsChecks), locals, postCheckBuilder, ensEtran, "ensures clause");
       }
 
       postCheckBuilder.Add(TrAssumeCmd(f.Origin, Expr.False));

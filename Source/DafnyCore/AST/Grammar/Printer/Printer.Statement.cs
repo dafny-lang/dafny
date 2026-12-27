@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.IO;
@@ -87,9 +88,9 @@ namespace Microsoft.Dafny {
             wr.Write(s is YieldStmt ? "yield" : "return");
             if (s.Rhss != null) {
               var sep = " ";
-              foreach (var rhs in s.Rhss) {
+              for (var i = 0; i < s.Rhss.Count; i++) {
                 wr.Write(sep);
-                PrintRhs(rhs);
+                PrintRhs(s.Rhss[i], i == s.Rhss.Count - 1);
                 sep = ", ";
               }
             }
@@ -528,8 +529,9 @@ namespace Microsoft.Dafny {
       if (assertStmt != null && assertStmt.Label != null) {
         wr.Write("{0}: ", assertStmt.Label.Name);
       }
-      PrintExpression(expr, true);
-      if (expectStmt is { Message: not null }) {
+      var hasMessage = expectStmt is { Message: not null };
+      PrintExpression(expr, !hasMessage, true);
+      if (hasMessage) {
         wr.Write(", ");
         PrintExpression(expectStmt.Message, true);
       }
@@ -601,9 +603,9 @@ namespace Microsoft.Dafny {
           wr.Write(":= ");
         }
         var sep = "";
-        foreach (var rhs in update.Rhss) {
+        for (var i = 0; i < update.Rhss.Count; i++) {
           wr.Write(sep);
-          PrintRhs(rhs);
+          PrintRhs(update.Rhss[i], i == update.Rhss.Count - 1);
           sep = ", ";
         }
       } else if (s is AssignSuchThatStmt) {
@@ -626,10 +628,10 @@ namespace Microsoft.Dafny {
           });
         }
         wr.Write(" ");
-        PrintRhs(stmt.Rhs);
-        foreach (var rhs in stmt.Rhss) {
+        PrintRhs(stmt.Rhs, stmt.Rhss.Count == 0);
+        for (var i = 0; i < stmt.Rhss.Count; i++) {
           wr.Write(", ");
-          PrintRhs(rhs);
+          PrintRhs(stmt.Rhss[i], i == stmt.Rhss.Count - 1);
         }
         if (options.DafnyPrintResolvedFile != null && stmt.ResolvedStatements.Count > 0) {
           wr.WriteLine();
@@ -764,10 +766,10 @@ namespace Microsoft.Dafny {
       }
     }
 
-    void PrintRhs(AssignmentRhs rhs) {
+    void PrintRhs(AssignmentRhs rhs, bool isRightmost = true) {
       Contract.Requires(rhs != null);
       if (rhs is ExprRhs) {
-        PrintExpression(((ExprRhs)rhs).Expr, true);
+        PrintExpression(((ExprRhs)rhs).Expr, isRightmost, true);
       } else if (rhs is HavocRhs) {
         wr.Write("*");
       } else if (rhs is TypeRhs) {

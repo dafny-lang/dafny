@@ -1,0 +1,1 @@
+Code actions in the IDE no longer fail at an outdated verification error whose related location a parse error has removed.

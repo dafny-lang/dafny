@@ -1,0 +1,1 @@
+Rust backend: programs that store a function in a class field and call it, as in `c.f(1)`, no longer crash the compiler or fail to compile.

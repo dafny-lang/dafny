@@ -25,16 +25,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
-      # The Windows image was recently updated with a .NET 9 CLI which made CI fail, 
-      # We added a global.json to force it to use any .NET CLI with 8 as a major version
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
-      - name: Set up JDK 18
+          global-json-file: global.json
+      - name: Set up JDK
         uses: actions/setup-java@v6
         with:
-          java-version: 18
+          java-version: 17
           distribution: corretto
       - name: Set up oldest supported Go
         uses: actions/setup-go@v7
@@ -52,7 +50,7 @@ jobs:
           GOTOOLCHAIN: auto
         run: go install golang.org/x/tools/cmd/goimports@latest
       - name: Build Dafny
-        run: dotnet build Source/Dafny.sln
+        run: dotnet build Source/Dafny.slnx
       - name: Get Z3
         run: make z3-ubuntu
       - name: Test using outer Makefile
@@ -84,6 +82,21 @@ jobs:
         run: |
           cd ./Source/DafnyRuntime/DafnyRuntimeJava
           make all
+      - name: Check the shipped Java runtime
+        run: |
+          unzip -q Source/DafnyPipeline/obj/DafnyRuntime.jar -d shipped-java-runtime
+          diff -r --exclude=META-INF shipped-java-runtime Source/DafnyRuntime/DafnyRuntimeJava/build/classes/java/main
+          python3 - <<'EOF'
+          import pathlib, struct
+          # Class file major version 52, which is what docs/Installation.md promises.
+          bad = [str(p) for p in pathlib.Path("shipped-java-runtime").rglob("*.class")
+                 if struct.unpack(">H", p.read_bytes()[6:8])[0] != 52]
+          assert not bad, f"not Java 8 class files: {bad}"
+          EOF
+          if find shipped-java-runtime -name '*.class' -exec javap -v -p {} + | grep -q '<no name>'; then
+            echo "javac 21 and later write MethodParameters entries without names, which make getParameters() throw on Java 8 before 8u442 (JDK-8058322)"
+            exit 1
+          fi
       - name: Test DafnyRuntimePython
         run: |
           cd ./Source/DafnyRuntime/DafnyRuntimePython

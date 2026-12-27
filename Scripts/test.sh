@@ -54,6 +54,6 @@ fi
 # Run dotnet test
 echo "Running integration tests..."
 DAFNY_INTEGRATION_TESTS_UPDATE_EXPECT_FILE="$update_flag" \
-dotnet test "$integration_tests_dir" \
+dotnet test --project "$integration_tests_dir" \
   $( [ "$build_flag" = "false" ] && echo "--no-build" ) \
   --filter "DisplayName~$name"

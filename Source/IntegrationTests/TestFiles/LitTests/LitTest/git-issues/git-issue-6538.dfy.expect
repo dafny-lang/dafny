@@ -1,0 +1,3 @@
+git-issue-6538.dfy(5,37): Error: unresolved identifier: labRec
+git-issue-6538.dfy(6,20): Error: unresolved identifier: L
+2 resolution/type errors detected in git-issue-6538.dfy

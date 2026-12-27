@@ -1,10 +1,11 @@
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.Workspace;
+using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
   public class SaveDocumentTest : ClientBasedLanguageServerTest {
@@ -93,6 +94,24 @@ method DoIt() {
       Assert.Single(afterSaveDiagnostics);
       var message = afterSaveDiagnostics.First();
       Assert.Equal(MessageSource.Verifier.ToString(), message.Source);
+    }
+
+    [Fact]
+    public async Task ReportsAFailedSave() {
+      // The document is neither open nor on disk.
+      client.SaveDocument(CreateTestDocument(""));
+      using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+      try {
+        while (true) {
+          var telemetry = await telemetryReceiver.AwaitNextNotificationAsync(timeout.Token);
+          if (telemetry.ExtensionData.TryGetValue("payload", out var payload) &&
+              payload?.ToString()?.Contains("was not loaded before") == true) {
+            return;
+          }
+        }
+      } catch (OperationCanceledException) {
+        Assert.Fail("The failed save was not reported");
+      }
     }
 
     public SaveDocumentTest(ITestOutputHelper output) : base(output) {

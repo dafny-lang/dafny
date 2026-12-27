@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,7 +39,9 @@ public class BlockByProofStmt : Statement, ICanResolveNewAndOld, ICanPrint,
     var prevLoopStack = resolver.LoopStack;
     resolver.EnclosingStatementLabels = new Scope<LabeledStatement>(resolver.Options);
     resolver.LoopStack = [];
+    resolver.DominatingStatementLabels.PushMarker();
     resolver.ResolveStatement(proof, resolutionContext);
+    resolver.DominatingStatementLabels.PopMarker();
     resolver.EnclosingStatementLabels = prevLblStmts;
     resolver.LoopStack = prevLoopStack;
   }

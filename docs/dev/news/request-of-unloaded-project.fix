@@ -1,0 +1,1 @@
+A request such as a hover no longer hangs when the last open file of its project is closed before the request is answered.

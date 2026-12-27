@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
@@ -406,6 +407,9 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
     var tp = (TopLevelDecl)(cl as TypeParameter) ?? cl as AbstractTypeDecl;
     if (tp != null) {
       return string.Format(" (perhaps try declaring {2} '{0}' on line {1} as '{0}(==)', which says it can only be instantiated with a type that supports equality)", tp.Name, tp.Origin.line, tp.WhatKind);
+    }
+    if (cl is TypeSynonymDeclBase synonym && synonym.IsRevealedInScope(Type.GetScope())) {
+      return TypeEqualityErrorMessageHint(synonym.RhsWithArgumentIgnoringScope(argType.TypeArgs));
     }
 
     var typeArgs = argType.TypeArgs;

@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,6 +7,7 @@ using System.Reflection;
 using Microsoft.Dafny.Plugins;
 
 namespace Microsoft.Dafny;
+
 using Dafny.Plugins;
 
 public interface Plugin {

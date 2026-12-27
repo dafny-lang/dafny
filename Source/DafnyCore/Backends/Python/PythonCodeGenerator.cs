@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -151,7 +152,7 @@ namespace Microsoft.Dafny.Compilers {
       var translatedRecord = program.Compilation.AlreadyTranslatedRecord;
       translatedRecord.OptionsByModule.TryGetValue(module.FullDafnyName, out var moduleOptions);
       object dependencyModuleName = null;
-      moduleOptions?.TryGetValue(PythonBackend.PythonModuleNameCliOption.Name, out dependencyModuleName);
+      moduleOptions?.TryGetValue(PythonBackend.PythonModuleNameCliOption.NameWithoutDashes(), out dependencyModuleName);
       if (dependencyModuleName is string && !string.IsNullOrEmpty((string)dependencyModuleName)) {
         dependencyPythonModuleName = dependencyModuleName is string name ? (string)dependencyModuleName + "." : "";
         if (String.IsNullOrEmpty(dependencyPythonModuleName)) {
@@ -241,6 +242,13 @@ namespace Microsoft.Dafny.Compilers {
     }
 
     protected override string GetHelperModuleName() => DafnyRuntimeModule;
+
+    // Python's == and != call __eq__ and __ne__, which an extern class can override, but Dafny compares references by identity.
+    private string EqualityOperator(Type type, bool negated) {
+      return DatatypeWrapperEraser.SimplifyType(Options, type).IsRefType
+        ? (negated ? "is not" : "is")
+        : (negated ? "!=" : "==");
+    }
 
     private static string MangleName(string name) {
       if (ReservedNames.Contains(name)) {
@@ -466,7 +474,7 @@ namespace Microsoft.Dafny.Compilers {
 
       var argList = ctor.Formals
         .Where(f => !f.IsGhost)
-        .Select(f => $"self.{IdProtect(f.CompileName)} == __o.{IdProtect(f.CompileName)}");
+        .Select(f => $"self.{IdProtect(f.CompileName)} {EqualityOperator(f.Type, negated: false)} __o.{IdProtect(f.CompileName)}");
       var suffix = args.Length > 0 ? $" and {string.Join(" and ", argList)}" : "";
 
       wr.NewBlockPy("def __eq__(self, __o: object) -> bool:")
@@ -758,7 +766,7 @@ namespace Microsoft.Dafny.Compilers {
 
     protected override ConcreteSyntaxTree EmitNullTest(bool testIsNull, ConcreteSyntaxTree wr) {
       var wrTarget = wr.ForkInParens();
-      wr.Write(testIsNull ? " == None" : " != None");
+      wr.Write(testIsNull ? " is None" : " is not None");
       return wrTarget;
     }
 
@@ -880,15 +888,14 @@ namespace Microsoft.Dafny.Compilers {
                     var arguments = udt.TypeArgs.SkipLast(1).Comma((_, i) => idGenerator.FreshId("x"));
                     return $"(lambda {arguments}: {rangeDefaultValue})";
                   default:
-                    return TypeInitializationValue(td.RhsWithArgument(udt.TypeArgs), wr, tok, usePlaceboValue,
-                      constructTypeParameterDefaultsFromTypeDescriptors);
+                    return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
                 }
 
               case NewtypeDecl td:
-                if (td.Witness != null) {
+                if (td.WitnessKind == SubsetTypeDecl.WKind.Compiled) {
                   return TypeName_UDT(FullName(cl), udt, wr, udt.Origin) + ".default()";
                 } else {
-                  return TypeInitializationValue(td.ConcreteBaseType(udt.TypeArgs), wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
+                  return WitnessLessInitializationValue(udt, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
                 }
 
               case DatatypeDecl dt:
@@ -1758,14 +1765,18 @@ namespace Microsoft.Dafny.Compilers {
         case BinaryExpr.ResolvedOpcode.Prefix:
           opString = "<="; break;
 
+        case BinaryExpr.ResolvedOpcode.EqCommon:
+          opString = EqualityOperator(e0Type, negated: false); break;
+
         case BinaryExpr.ResolvedOpcode.SeqEq:
         case BinaryExpr.ResolvedOpcode.SetEq:
         case BinaryExpr.ResolvedOpcode.MapEq:
-        case BinaryExpr.ResolvedOpcode.EqCommon:
         case BinaryExpr.ResolvedOpcode.MultiSetEq:
           opString = "=="; break;
 
         case BinaryExpr.ResolvedOpcode.NeqCommon:
+          opString = EqualityOperator(e0Type, negated: true); break;
+
         case BinaryExpr.ResolvedOpcode.SeqNeq:
         case BinaryExpr.ResolvedOpcode.SetNeq:
         case BinaryExpr.ResolvedOpcode.MapNeq:

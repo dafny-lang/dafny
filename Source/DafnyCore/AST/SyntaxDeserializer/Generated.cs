@@ -860,8 +860,8 @@ namespace Microsoft.Dafny
             var parameter2 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
             var parameter3 = ReadSpecification<Expression>();
             var parameter4 = ReadSpecification<FrameExpression>();
-            var parameter5 = ReadBlockStmt();
-            var parameter1 = ReadAbstract<Expression>();
+            var parameter5 = ReadBlockStmtOption();
+            var parameter1 = ReadAbstractOption<Expression>();
             return new WhileStmt(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7);
         }
 
@@ -1896,7 +1896,7 @@ namespace Microsoft.Dafny
             var parameter8 = ReadSpecification<FrameExpression>();
             var parameter9 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
             var parameter10 = ReadSpecification<Expression>();
-            var parameter11 = ReadBlockStmt();
+            var parameter11 = ReadBlockStmtOption();
             var parameter13 = ReadAbstractOption<IOrigin>();
             return new Lemma(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7, parameter8, parameter9, parameter10, parameter11, parameter12, parameter13);
         }
@@ -1932,7 +1932,7 @@ namespace Microsoft.Dafny
             var parameter9 = ReadSpecification<FrameExpression>();
             var parameter10 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
             var parameter11 = ReadSpecification<Expression>();
-            var parameter12 = ReadBlockStmt();
+            var parameter12 = ReadBlockStmtOption();
             var parameter14 = ReadAbstractOption<IOrigin>();
             return new GreatestLemma(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7, parameter8, parameter9, parameter10, parameter11, parameter12, parameter13, parameter14);
         }
@@ -2028,7 +2028,7 @@ namespace Microsoft.Dafny
             var parameter8 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
             var parameter9 = ReadSpecification<FrameExpression>();
             var parameter10 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
-            var parameter11 = ReadAbstract<Expression>();
+            var parameter11 = ReadAbstractOption<Expression>();
             var parameter13 = ReadAbstractOption<IOrigin>();
             return new GreatestPredicate(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7, parameter8, parameter9, parameter10, parameter11, parameter12, parameter13);
         }
@@ -2192,7 +2192,7 @@ namespace Microsoft.Dafny
             var parameter10 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
             var parameter11 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
             var parameter12 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
-            var parameter13 = ReadBlockStmt();
+            var parameter13 = ReadBlockStmtOption();
             var parameter15 = ReadAbstractOption<IOrigin>();
             return new IteratorDecl(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7, parameter8, parameter9, parameter10, parameter11, parameter12, parameter13, parameter14, parameter15);
         }
@@ -2229,16 +2229,61 @@ namespace Microsoft.Dafny
             return ReadDefaultClassDecl();
         }
 
-        public LiteralModuleDecl ReadLiteralModuleDecl()
+        public ModuleExportDecl ReadModuleExportDecl()
         {
-            Microsoft.Dafny.DafnyOptions parameter0 = null;
+            Microsoft.Dafny.DafnyOptions parameter0 = options;
             Microsoft.Dafny.ModuleDefinition parameter4 = null;
             var parameter1 = ReadAbstract<IOrigin>();
             var parameter2 = ReadName();
             var parameter3 = ReadAttributesOption();
-            var parameter5 = ReadString();
-            var parameter6 = ReadModuleDefinition();
-            return new LiteralModuleDecl(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6);
+            var parameter5 = ReadList<ExportSignature>(() => ReadExportSignature());
+            var parameter6 = ReadList<IOrigin>(() => ReadAbstract<IOrigin>());
+            var parameter7 = ReadBoolean();
+            var parameter8 = ReadBoolean();
+            var parameter9 = ReadBoolean();
+            var parameter10 = ReadBoolean();
+            return new ModuleExportDecl(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7, parameter8, parameter9, parameter10);
+        }
+
+        public ModuleExportDecl ReadModuleExportDeclOption()
+        {
+            if (ReadIsNull())
+            {
+                return default;
+            }
+
+            return ReadModuleExportDecl();
+        }
+
+        public ExportSignature ReadExportSignature()
+        {
+            var parameter2 = ReadAbstract<IOrigin>();
+            var parameter0 = ReadAbstractOption<IOrigin>();
+            var parameter1 = ReadStringOption();
+            var parameter3 = ReadString();
+            var parameter4 = ReadBoolean();
+            return new ExportSignature(parameter0, parameter1, parameter2, parameter3, parameter4);
+        }
+
+        public ExportSignature ReadExportSignatureOption()
+        {
+            if (ReadIsNull())
+            {
+                return default;
+            }
+
+            return ReadExportSignature();
+        }
+
+        public LiteralModuleDecl ReadLiteralModuleDecl()
+        {
+            Microsoft.Dafny.DafnyOptions parameter0 = options;
+            Microsoft.Dafny.ModuleDefinition parameter4 = null;
+            var parameter1 = ReadAbstract<IOrigin>();
+            var parameter2 = ReadName();
+            var parameter3 = ReadAttributesOption();
+            var parameter5 = ReadModuleDefinition();
+            return new LiteralModuleDecl(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5);
         }
 
         public LiteralModuleDecl ReadLiteralModuleDeclOption()
@@ -2260,8 +2305,10 @@ namespace Microsoft.Dafny
             var parameter3 = ReadModuleKindEnum();
             var parameter4 = ReadImplementsOption();
             var parameter6 = ReadAttributesOption();
-            var parameter7 = ReadList<TopLevelDecl>(() => ReadAbstract<TopLevelDecl>());
-            return new ModuleDefinition(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7);
+            var parameter7 = ReadDefaultClassDeclOption();
+            var parameter8 = ReadList<TopLevelDecl>(() => ReadAbstract<TopLevelDecl>());
+            var parameter9 = ReadList<PrefixNameModule>(() => ReadPrefixNameModule());
+            return new ModuleDefinition(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7, parameter8, parameter9);
         }
 
         public ModuleDefinition ReadModuleDefinitionOption()
@@ -2272,6 +2319,24 @@ namespace Microsoft.Dafny
             }
 
             return ReadModuleDefinition();
+        }
+
+        public PrefixNameModule ReadPrefixNameModule()
+        {
+            Microsoft.Dafny.DafnyOptions parameter0 = options;
+            var parameter1 = ReadList<IOrigin>(() => ReadAbstract<IOrigin>());
+            var parameter2 = ReadLiteralModuleDecl();
+            return new PrefixNameModule(parameter0, parameter1, parameter2);
+        }
+
+        public PrefixNameModule ReadPrefixNameModuleOption()
+        {
+            if (ReadIsNull())
+            {
+                return default;
+            }
+
+            return ReadPrefixNameModule();
         }
 
         public Implements ReadImplements()
@@ -2301,6 +2366,52 @@ namespace Microsoft.Dafny
         {
             int ordinal = ReadInt32();
             return (ModuleKindEnum)ordinal;
+        }
+
+        public AliasModuleDecl ReadAliasModuleDecl()
+        {
+            Microsoft.Dafny.DafnyOptions parameter0 = options;
+            Microsoft.Dafny.ModuleDefinition parameter5 = null;
+            var parameter1 = ReadAbstract<IOrigin>();
+            var parameter3 = ReadName();
+            var parameter4 = ReadAttributesOption();
+            var parameter2 = ReadModuleQualifiedId();
+            var parameter6 = ReadBoolean();
+            var parameter7 = ReadList<IOrigin>(() => ReadAbstract<IOrigin>());
+            return new AliasModuleDecl(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7);
+        }
+
+        public AliasModuleDecl ReadAliasModuleDeclOption()
+        {
+            if (ReadIsNull())
+            {
+                return default;
+            }
+
+            return ReadAliasModuleDecl();
+        }
+
+        public AbstractModuleDecl ReadAbstractModuleDecl()
+        {
+            Microsoft.Dafny.DafnyOptions parameter0 = options;
+            Microsoft.Dafny.ModuleDefinition parameter5 = null;
+            var parameter1 = ReadAbstract<IOrigin>();
+            var parameter3 = ReadName();
+            var parameter4 = ReadAttributesOption();
+            var parameter2 = ReadModuleQualifiedId();
+            var parameter6 = ReadBoolean();
+            var parameter7 = ReadList<IOrigin>(() => ReadAbstract<IOrigin>());
+            return new AbstractModuleDecl(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7);
+        }
+
+        public AbstractModuleDecl ReadAbstractModuleDeclOption()
+        {
+            if (ReadIsNull())
+            {
+                return default;
+            }
+
+            return ReadAbstractModuleDecl();
         }
 
         private object ReadObject(System.Type actualType)
@@ -2860,6 +2971,16 @@ namespace Microsoft.Dafny
                 return ReadDefaultClassDecl();
             }
 
+            if (actualType == typeof(ModuleExportDecl))
+            {
+                return ReadModuleExportDecl();
+            }
+
+            if (actualType == typeof(ExportSignature))
+            {
+                return ReadExportSignature();
+            }
+
             if (actualType == typeof(LiteralModuleDecl))
             {
                 return ReadLiteralModuleDecl();
@@ -2870,9 +2991,24 @@ namespace Microsoft.Dafny
                 return ReadModuleDefinition();
             }
 
+            if (actualType == typeof(PrefixNameModule))
+            {
+                return ReadPrefixNameModule();
+            }
+
             if (actualType == typeof(Implements))
             {
                 return ReadImplements();
+            }
+
+            if (actualType == typeof(AliasModuleDecl))
+            {
+                return ReadAliasModuleDecl();
+            }
+
+            if (actualType == typeof(AbstractModuleDecl))
+            {
+                return ReadAbstractModuleDecl();
             }
 
             throw new Exception($"Cannot read object of type {actualType.FullName}");

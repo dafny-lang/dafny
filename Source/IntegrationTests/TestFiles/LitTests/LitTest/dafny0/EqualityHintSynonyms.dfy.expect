@@ -1,0 +1,7 @@
+EqualityHintSynonyms.dfy(19,6): Error: set argument type must support equality (got Same<int -> int>)
+EqualityHintSynonyms.dfy(20,6): Error: set argument type must support equality (got Sub<Y>) (perhaps try declaring type parameter 'Y' on line 18 as 'Y(==)', which says it can only be instantiated with a type that supports equality)
+EqualityHintSynonyms.dfy(21,6): Error: set argument type must support equality (got Hidden.Id<Y>)
+EqualityHintSynonyms.dfy(22,6): Error: set argument type must support equality (got O) (perhaps try declaring abstract type 'Opaque' on line 7 as 'Opaque(==)', which says it can only be instantiated with a type that supports equality)
+EqualityHintSynonyms.dfy(23,6): Error: set argument type must support equality (got FnShort)
+EqualityHintSynonyms.dfy(24,6): Error: set argument type must support equality (got Same'<int -> int>)
+6 resolution/type errors detected in EqualityHintSynonyms.dfy

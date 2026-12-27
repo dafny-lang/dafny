@@ -1,0 +1,1 @@
+The legacy CLI's `Invalid filename:` error is now `Invalid argument:`, and internal errors no longer produce it

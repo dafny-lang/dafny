@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.Language;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
   public class GhostDiagnosticsTest : ClientBasedLanguageServerTest {
@@ -77,7 +76,7 @@ class C {
       await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
       await GetLastDiagnostics(documentItem);
       await WaitUntilAllStatusAreCompleted(documentItem);
-      Assert.Equal(0, ghostnessReceiver.History.Count);
+      Assert.Empty(ghostnessReceiver.History);
     }
 
     [Fact]

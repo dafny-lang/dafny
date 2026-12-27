@@ -2539,6 +2539,28 @@ module {:extern "DCOMP"} DafnyToRustCompiler {
       }
     }
 
+    static method TranslateStringEscapes(literal: string) returns (result: string) {
+      if '\\' !in literal {
+        return literal;
+      }
+
+      result := "";
+      var start := 0;
+      var afterBackslash := false;
+      for i := 0 to |literal|
+        invariant 0 <= start <= i
+      {
+        var c := literal[i];
+        if afterBackslash && c == 'U' {
+          result := result + literal[start..i] + "u";
+          start := i + 1;
+        }
+        // A backslash that is itself escaped does not start another escape.
+        afterBackslash := !afterBackslash && c == '\\';
+      }
+      result := result + literal[start..];
+    }
+
     method GenExprLiteral(
       e: Expression,
       selfIdent: SelfInfo,
@@ -2604,7 +2626,11 @@ module {:extern "DCOMP"} DafnyToRustCompiler {
           return;
         }
         case Literal(StringLiteral(l, verbatim)) => {
-          r := R.dafny_runtime.MSel(string_of).AsExpr().Apply1(R.LiteralString(l, binary := false, verbatim := verbatim));
+          var characters := l;
+          if !verbatim {
+            characters := TranslateStringEscapes(l);
+          }
+          r := R.dafny_runtime.MSel(string_of).AsExpr().Apply1(R.LiteralString(characters, binary := false, verbatim := verbatim));
           r, resultingOwnership := FromOwned(r, expectedOwnership);
           readIdents := {};
           return;

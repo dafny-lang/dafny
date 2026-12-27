@@ -1,10 +1,14 @@
 using System;
+using System.Runtime.CompilerServices;
 using Xunit;
-using Xunit.Sdk;
+using Xunit.v3;
 
 namespace XUnitExtensions {
   [AttributeUsage(AttributeTargets.Method)]
-  [XunitTestCaseDiscoverer("XUnitExtensions.FileTheoryDiscoverer", "XUnitExtensions")]
-  public class FileTheoryAttribute : TheoryAttribute {
+  [XunitTestCaseDiscoverer(typeof(FileTheoryDiscoverer))]
+  public class FileTheoryAttribute(
+    [CallerFilePath] string? sourceFilePath = null,
+    [CallerLineNumber] int sourceLineNumber = -1)
+    : TheoryAttribute(sourceFilePath, sourceLineNumber) {
   }
 }

@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable): after `new;`, a constructor could read a local variable declared before `new;` without definitely assigning it

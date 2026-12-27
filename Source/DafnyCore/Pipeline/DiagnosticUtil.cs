@@ -7,21 +7,23 @@ namespace Microsoft.Dafny;
 
 public static class DiagnosticUtil {
   public static Diagnostic ToLspDiagnostic(this DafnyDiagnostic dafnyDiagnostic) {
-    return new Diagnostic {
-      Code = dafnyDiagnostic.ErrorId,
+    var diagnostic = new Diagnostic {
       Severity = ToSeverity(dafnyDiagnostic.Level),
       Message = dafnyDiagnostic.Message,
       Range = dafnyDiagnostic.Range.ToLspRange(),
       Source = dafnyDiagnostic.Source.ToString(),
-      RelatedInformation = dafnyDiagnostic.RelatedInformation.Select(r =>
+      RelatedInformation = dafnyDiagnostic.RelatedInformation.Where(r => r.Range.Uri != null).Select(r =>
         new DiagnosticRelatedInformation {
           Location = CreateLocation(r.Range),
           Message = r.Message
         }).ToList(),
-      CodeDescription = dafnyDiagnostic.ErrorId == null
-        ? null
-        : new CodeDescription { Href = new Uri("https://dafny.org/dafny/HowToFAQ/Errors#" + dafnyDiagnostic.ErrorId) },
     };
+    return dafnyDiagnostic.HasErrorId()
+      ? diagnostic with {
+        Code = dafnyDiagnostic.ErrorId,
+        CodeDescription = new CodeDescription { Href = new Uri("https://dafny.org/dafny/HowToFAQ/Errors#" + dafnyDiagnostic.ErrorId) }
+      }
+      : diagnostic;
   }
 
   public static Location CreateLocation(TokenRange range) {

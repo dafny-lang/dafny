@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Microsoft.Dafny;
 
 public class ConversionExpr : TypeUnaryExpr, ICloneable<ConversionExpr> {

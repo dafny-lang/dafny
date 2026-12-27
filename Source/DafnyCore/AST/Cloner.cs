@@ -1,6 +1,7 @@
 
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -18,6 +19,7 @@ namespace Microsoft.Dafny {
     private readonly Dictionary<IVariable, IVariable> clones = new();
     private readonly Dictionary<MemberDecl, MemberDecl> memberClones = new();
     private readonly Dictionary<TopLevelDecl, TopLevelDecl> typeParameterClones = new();
+    private readonly Dictionary<Label, Label> labelClones = new();
     public bool CloneLiteralModuleDefinition { get; }
 
     public void AddStatementClone(Statement original, Statement clone) {
@@ -25,7 +27,7 @@ namespace Microsoft.Dafny {
     }
 
     public TopLevelDecl GetCloneIfAvailable(TopLevelDecl topLevelDecl) {
-      return typeParameterClones.GetOrDefault(topLevelDecl, () => topLevelDecl);
+      return topLevelDecl == null ? null : typeParameterClones.GetOrDefault(topLevelDecl, () => topLevelDecl);
     }
 
     public Cloner(bool cloneLiteralModuleDefinition = false, bool cloneResolvedFields = false) {
@@ -299,6 +301,16 @@ namespace Microsoft.Dafny {
       return (VT)iv;
     }
 
+    public Label CloneLabel(Label label, bool isReference) {
+      return label == null ? null : labelClones.GetOrCreate(label,
+        () => isReference ? label : new Label(Origin(label.Tok)) { Name = label.Name });
+    }
+
+    public AssertLabel CloneAssertLabel(AssertLabel label, bool isReference) {
+      return label == null ? null : (AssertLabel)labelClones.GetOrCreate(label,
+        () => isReference ? label : new AssertLabel(Origin(label.Tok), label.Name));
+    }
+
     public Specification<Expression> CloneSpecExpr(Specification<Expression> spec) {
       var ee = spec.Expressions == null ? null : spec.Expressions.ConvertAll(CloneExpr);
       return new Specification<Expression>(ee, CloneAttributes(spec.Attributes));
@@ -340,7 +352,7 @@ namespace Microsoft.Dafny {
 
     public AttributedExpression CloneAttributedExpr(AttributedExpression expr) {
       var mfe = new AttributedExpression(CloneExpr(expr.E),
-        expr.Label == null ? null : new AssertLabel(Origin(expr.Label.Tok), expr.Label.Name),
+        CloneAssertLabel(expr.Label, false),
         CloneAttributes(expr.Attributes));
       mfe.Attributes = CloneAttributes(expr.Attributes);
       return mfe;
@@ -515,28 +527,28 @@ namespace Microsoft.Dafny {
           result,
           req, reads, ens, decreases, body, Predicate.BodyOriginKind.OriginalOrInherited,
           f.ByMethodTok == null ? null : Origin(f.ByMethodTok), byMethodBody,
-          CloneAttributes(f.Attributes), null);
+          CloneAttributes(f.Attributes), f.SignatureEllipsis);
       } else if (f is LeastPredicate) {
         return new LeastPredicate(Origin(f.Origin), newNameNode, f.HasStaticKeyword, f.IsOpaque,
           ((LeastPredicate)f).TypeOfK, tps, formals, result,
-          req, reads, ens, body, CloneAttributes(f.Attributes), null);
+          req, reads, ens, body, CloneAttributes(f.Attributes), f.SignatureEllipsis);
       } else if (f is GreatestPredicate greatestPredicate) {
         return new GreatestPredicate(Origin(f.Origin), newNameNode, f.HasStaticKeyword, f.IsOpaque,
           ((GreatestPredicate)f).TypeOfK, tps, formals, result,
-          req, reads, ens, body, CloneAttributes(f.Attributes), null);
+          req, reads, ens, body, CloneAttributes(f.Attributes), f.SignatureEllipsis);
       } else if (f is TwoStatePredicate) {
         return new TwoStatePredicate(Origin(f.Origin), newNameNode, f.HasStaticKeyword, f.IsOpaque, tps, formals,
           result,
-          req, reads, ens, decreases, body, CloneAttributes(f.Attributes), null);
+          req, reads, ens, decreases, body, CloneAttributes(f.Attributes), f.SignatureEllipsis);
       } else if (f is TwoStateFunction) {
         return new TwoStateFunction(Origin(f.Origin), newNameNode, f.HasStaticKeyword, f.IsOpaque, tps, formals,
           result, CloneType(f.ResultType),
-          req, reads, ens, decreases, body, CloneAttributes(f.Attributes), null);
+          req, reads, ens, decreases, body, CloneAttributes(f.Attributes), f.SignatureEllipsis);
       } else {
         return new Function(Origin(f.Origin), newNameNode, f.HasStaticKeyword, f.IsGhost, f.IsOpaque, tps, formals,
           result, CloneType(f.ResultType),
           req, reads, ens, decreases, body, f.ByMethodTok == null ? null : Origin(f.ByMethodTok), byMethodBody,
-          CloneAttributes(f.Attributes), null);
+          CloneAttributes(f.Attributes), f.SignatureEllipsis);
       }
     }
 

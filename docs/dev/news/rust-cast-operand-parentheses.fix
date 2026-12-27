@@ -1,0 +1,1 @@
+Rust backend: a `<`, `<=` or `<<` whose left operand ends in a cast in the generated code, such as the `1 as u32` of `x | 1`, no longer loses its parentheses inside a larger expression: `((x | 1) < y) == b` failed to compile, and `((x | 1) << 18) % (y | 1)` computed `(x | 1) << (18 % (y | 1))`.

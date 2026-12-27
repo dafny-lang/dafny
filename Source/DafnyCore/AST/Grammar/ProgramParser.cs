@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -37,6 +38,7 @@ public class ProgramParser {
     ErrorReporter errorReporter,
     CancellationToken cancellationToken) {
     var options = errorReporter.Options;
+    DafnyCore.Snippets.RememberFiles(options, files);
     var builtIns = new SystemModuleManager(options);
     var defaultModule = new DefaultModuleDefinition();
 
@@ -196,15 +198,7 @@ public class ProgramParser {
 
   public static void MoveModuleContents(ModuleDefinition sourceModule, ModuleDefinition targetModule) {
     foreach (var declToMove in sourceModule.DefaultClasses.Concat(sourceModule.SourceDecls)) {
-      declToMove.EnclosingModuleDefinition = targetModule;
-      if (declToMove is LiteralModuleDecl literalModuleDecl) {
-        literalModuleDecl.ModuleDef.EnclosingModule = targetModule;
-      }
-
-      if (declToMove is ClassLikeDecl { NonNullTypeDecl: { } nonNullTypeDecl }) {
-        nonNullTypeDecl.EnclosingModuleDefinition = targetModule;
-      }
-
+      targetModule.Adopt(declToMove);
       if (declToMove is DefaultClassDecl defaultClassDecl) {
         foreach (var member in defaultClassDecl.Members) {
           targetModule.DefaultClass.Members.Add(member);
@@ -290,11 +284,13 @@ public class ProgramParser {
       return ParseFile(options, fileSnapshot.Version, text, uri, cancellationToken);
     }
 
-    var syntaxDeserializer = new SyntaxDeserializer(new TextDecoder(reader.ReadToEnd()));
+    var syntaxDeserializer = new SyntaxDeserializer(new TextDecoder(reader.ReadToEnd()), options);
     var filesContainer = syntaxDeserializer.ReadFilesContainer();
     var filesModule = new FileModuleDefinition(SourceOrigin.NoToken);
     filesModule.SourceDecls.AddRange(
       filesContainer.Files.SelectMany(f => f.TopLevelDecls));
+    filesModule.PrefixNamedModules.AddRange(
+      filesContainer.Files.SelectMany(f => f.PrefixNamedModules));
 
     return new DfyParseFileResult(null, uri,
       filesContainer.Files.Where(f => !f.IsLibrary).Select(f => DafnyFile.CreateCrossPlatformUri(f.Uri)).ToList(),
@@ -319,8 +315,6 @@ public class ProgramParser {
     ErrorReporter errorReporter /*!*/, CancellationToken cancellationToken) {
     Contract.Requires(s != null);
     Contract.Requires(uri != null);
-    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ParseErrors).TypeHandle);
-    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ResolutionErrors).TypeHandle);
     byte[] /*!*/ buffer = Cce.NonNull(Encoding.Default.GetBytes(s));
     var ms = new MemoryStream(buffer, false);
     var firstToken = new Token {

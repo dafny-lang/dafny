@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -20,7 +19,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   public List<AttributedExpression> Ensures;
   public List<AttributedExpression> YieldRequires;
   public List<AttributedExpression> YieldEnsures;
-  public BlockStmt Body;
+  public BlockStmt? Body;
   public bool SignatureIsOmitted => SignatureEllipsis != null;
   public IOrigin? SignatureEllipsis;
   public List<Field> OutsFields;
@@ -35,14 +34,14 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   public LocalVariable YieldCountVariable;
 
   [SyntaxConstructor]
-  public IteratorDecl(IOrigin origin, Name nameNode, ModuleDefinition enclosingModuleDefinition, List<TypeParameter> typeArgs,
+  public IteratorDecl(IOrigin origin, Name nameNode, ModuleDefinition? enclosingModuleDefinition, List<TypeParameter> typeArgs,
     List<Formal> ins, List<Formal> outs,
     Specification<FrameExpression> reads, Specification<FrameExpression> modifies, Specification<Expression> decreases,
     List<AttributedExpression> requires,
     List<AttributedExpression> ensures,
     List<AttributedExpression> yieldRequires,
     List<AttributedExpression> yieldEnsures,
-    BlockStmt body, Attributes? attributes, IOrigin? signatureEllipsis)
+    BlockStmt? body, Attributes? attributes, IOrigin? signatureEllipsis)
     : base(origin, nameNode, attributes, typeArgs, enclosingModuleDefinition, [], [], signatureEllipsis != null) {
     Ins = ins;
     Outs = outs;
@@ -300,7 +299,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
       if (fr.FieldName != null) {
         resolver.reporter.Error(MessageSource.Resolver, fr.Origin,
           "sorry, a reads clause for an iterator is not allowed to designate specific fields");
-      } else if (fr.E.Type != null ? fr.E.Type.IsRefType : fr.E.PreType.IsRefType) {
+      } else if (IsRefType(fr.E)) {
         modSetSingletons.Add(fr.E);
       } else {
         frameSet = new BinaryExpr(fr.Origin, BinaryExpr.Opcode.Add, frameSet, fr.E);
@@ -317,7 +316,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
       if (fr.FieldName != null) {
         resolver.reporter.Error(MessageSource.Resolver, fr.Origin,
           "sorry, a modifies clause for an iterator is not allowed to designate specific fields");
-      } else if (fr.E.Type != null ? fr.E.Type.IsRefType : fr.E.PreType.IsRefType) {
+      } else if (IsRefType(fr.E)) {
         modSetSingletons.Add(fr.E);
       } else {
         frameSet = new BinaryExpr(fr.Origin, BinaryExpr.Opcode.Add, frameSet, fr.E);
@@ -326,6 +325,9 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
     iteratorCtorEnsures.Add(new AttributedExpression(new BinaryExpr(tok, BinaryExpr.Opcode.Eq,
       new ExprDotName(tok, new ThisExpr(tok), new Name("_modifies"), null),
       new OldExpr(tok, frameSet))));
+
+    // A frame expression without a type was resolved by the pre-type resolver, which gave it a pre-type.
+    static bool IsRefType(Expression e) => e.Type != null ? e.Type.IsRefType : e.PreType!.IsRefType;
   }
 
   public void Resolve(ModuleResolver resolver) {

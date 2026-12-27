@@ -8,13 +8,13 @@ default: exe
 all: exe refman
 
 exe:
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln ) ## includes parser
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx ) ## includes parser
 
 exe-2:
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln ) ## includes parser
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx ) ## includes parser
 
 exe-3:
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln ) ## includes parser
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx ) ## includes parser
 
 format-dfy:
 	(cd "${DIR}"/Source/DafnyCore ; make format)
@@ -33,7 +33,7 @@ dfy-to-cs-noverify-exe: dfy-to-cs-noverify exe
 boogie: ${DIR}/boogie/Binaries/Boogie.exe
 
 tests:
-	(cd "${DIR}"; dotnet test Source/IntegrationTests)
+	(cd "${DIR}"; dotnet test --project Source/IntegrationTests)
 
 # make test name=<integration test filter>
 # make test name=<integration test filter> update=true                to update the test
@@ -47,7 +47,7 @@ test-dafny:
 	@name="$(name)" DIR="$(DIR)" action="$(action)" NO_BUILD=$$( [ "${build}" = "false" ] && echo "true" || echo "false" ) bash Scripts/test-dafny.sh
 
 tests-verbose:
-	(cd "${DIR}"; dotnet test --logger "console;verbosity=normal" Source/IntegrationTests )
+	(cd "${DIR}"; dotnet test --project Source/IntegrationTests --output Detailed )
 
 ${DIR}/boogie/Binaries/Boogie.exe:
 	(cd "${DIR}"/boogie ; dotnet build -c Release Source/Boogie.sln )
@@ -92,14 +92,14 @@ z3-ubuntu:
 	chmod +x "${DIR}"/Binaries/z3/bin/z3-*
 
 format:
-	dotnet format whitespace Source/Dafny.sln --exclude boogie --exclude Source/DafnyCore/GeneratedFromDafny/* --exclude Source/DafnyCore.Test/GeneratedFromDafny/* --exclude Source/DafnyRuntime/DafnyRuntimeSystemModule.cs
+	dotnet format whitespace Source/Dafny.slnx --exclude boogie --exclude Source/DafnyCore/GeneratedFromDafny/* --exclude Source/DafnyCore.Test/GeneratedFromDafny/* --exclude Source/DafnyRuntime/DafnyRuntimeSystemModule.cs
 
 clean:
 	(cd "${DIR}"; cd Source; rm -rf Dafny/bin Dafny/obj DafnyDriver/bin DafnyDriver/obj DafnyRuntime/obj DafnyRuntime/bin DafnyServer/bin DafnyServer/obj DafnyPipeline/obj DafnyPipeline/bin DafnyCore/obj DafnyCore/bin)
-	(cd "${DIR}" ; dotnet build Source/Dafny.sln -v:q --nologo -target:clean )
+	(cd "${DIR}" ; dotnet build Source/Dafny.slnx -v:q --nologo -target:clean )
 	make -C "${DIR}"/Source/DafnyCore -f Makefile clean
 	(cd "${DIR}"/Source/Dafny && rm -rf Scanner.cs Parser.cs obj )
-	(cd "${DIR}"/Source/DafnyRuntime/DafnyRuntimeJava; ./gradlew clean)
+	rm -rf "${DIR}"/Source/DafnyRuntime/DafnyRuntimeJava/build
 	make -C "${DIR}"/docs/DafnyRef clean
 	(cd "${DIR}"; cd Source; rm -rf Dafny/bin Dafny/obj DafnyDriver/bin DafnyDriver/obj DafnyRuntime/obj DafnyRuntime/bin DafnyServer/bin DafnyServer/obj DafnyPipeline/obj DafnyPipeline/bin DafnyCore/obj DafnyCore/bin)
 	echo Source/*/bin Source/*/obj
@@ -147,9 +147,9 @@ PARSED_AST_FILE=Source/Scripts/Syntax.cs-schema
 gen-schema:
 	./script.sh generate-syntax-schema $(PARSED_AST_FILE)
   
-GENERATED_DESERIALIZER_FILE=Source/DafnyCore/AST/SyntaxDeserializer/generated.cs
+GENERATED_DESERIALIZER_FILE=Source/DafnyCore/AST/SyntaxDeserializer/Generated.cs
 gen-deserializer:
 	./script.sh generate-syntax-deserializer ${GENERATED_DESERIALIZER_FILE}
 
 test-integration: gen-integration
-	(git status --porcelain || (echo 'Consider running `make gen-integration`'; exit 1; ))
+	(git diff --exit-code -- $(PARSED_AST_FILE) $(GENERATED_DESERIALIZER_FILE) || (echo 'Consider running `make gen-integration`'; exit 1; ))
