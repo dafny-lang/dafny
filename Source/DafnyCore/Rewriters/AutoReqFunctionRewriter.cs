@@ -47,8 +47,11 @@ public class AutoReqFunctionRewriter : IRewriter {
             foreach (Expression e in GenerateAutoReqs(fn.Body)) {
               auto_reqs.Add(CreateAutoAttributedExpression(e));
             }
-            fn.Req.AddRange(auto_reqs);
-            addAutoReqToolTipInfoToFunction("post", fn, auto_reqs);
+            // Calls that a refining module inherits are not verified again, so the inherited precondition must not change
+            if (fn.RefinementBase == null) {
+              fn.Req.AddRange(auto_reqs);
+              addAutoReqToolTipInfoToFunction("post", fn, auto_reqs);
+            }
           }
         }
       } else if (scComponent is MethodOrConstructor method) {

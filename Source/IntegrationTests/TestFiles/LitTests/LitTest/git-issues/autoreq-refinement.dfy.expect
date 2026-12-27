@@ -1,0 +1,5 @@
+autoreq-refinement.dfy(12,36): Error: function precondition could not be proved
+autoreq-refinement.dfy(5,15): Related location: this proposition could not be proved
+autoreq-refinement.dfy(10,7): Related location: refining module
+
+Dafny program verifier finished with 1 verified, 1 error
