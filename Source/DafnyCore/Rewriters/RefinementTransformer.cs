@@ -1323,16 +1323,12 @@ namespace Microsoft.Dafny {
               MergeAddStatement(cur, body);
               i++;
             }
-          } else if (cur is LabeledStatement) {
-            // "label L:" in front of a simple statement is a statement of its own. It takes the place of the same label in
-            // the inherited list. The statements after the two labels are merged separately. Any other statement that gets
-            // here, such as "for" or "if { case ... }", is new and does not replace the inherited statement.
-            if (IsSameBareLabel(cur, oldS)) {
-              ((LabeledStatement)cur).Labels = MergeLabels((LabeledStatement)cur, (LabeledStatement)oldS);
-              j++;
-            }
+          } else if (cur.GetType() == typeof(LabeledStatement) && oldS.GetType() == typeof(LabeledStatement) &&
+                     ((LabeledStatement)oldS).Labels.All(o => ((LabeledStatement)cur).Labels.Any(l => l.Name == o.Name))) {
+            // Both are only labels ("if", loops and blocks are subclasses). If an inherited label L got lost, "old@L" could refer to another L.
             MergeAddStatement(cur, body);
             i++;
+            j++;
           } else {
             MergeAddStatement(cur, body);
             i++;
@@ -1348,15 +1344,6 @@ namespace Microsoft.Dafny {
         sep = "\n";
       }
       return body;
-    }
-
-    /// <summary>
-    /// Whether each of the two statements is only a label, as "label L:" in front of a simple statement is, and the two
-    /// have a name in common.
-    /// </summary>
-    private static bool IsSameBareLabel(Statement cur, Statement old) {
-      return cur.GetType() == typeof(LabeledStatement) && old.GetType() == typeof(LabeledStatement) &&
-             ((LabeledStatement)cur).Labels.Any(l => ((LabeledStatement)old).Labels.Any(o => o.Name == l.Name));
     }
 
     private bool LeftHandSidesAgree(List<Expression> old, List<Expression> nw) {
