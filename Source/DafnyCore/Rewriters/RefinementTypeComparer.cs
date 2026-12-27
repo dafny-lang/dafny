@@ -48,26 +48,17 @@ internal class RefinementTypeComparer(ModuleDefinition refining, ModuleDefinitio
   }
 
   private bool SameTypes(List<Type> refiningTypes, List<Type> refinedTypes) {
-    return refiningTypes.Count == refinedTypes.Count &&
-           refiningTypes.Zip(refinedTypes).All(pair => SameType(pair.First, pair.Second));
+    return refiningTypes.Zip(refinedTypes).All(pair => SameType(pair.First, pair.Second));
   }
 
   /// <summary>
   /// Whether "refiningDecl" is what the refining module has for "refinedDecl": the same declaration, a copy, or a refinement.
+  /// A type parameter has no enclosing module. Those with the same name correspond, since a refining declaration keeps
+  /// the names of its type parameters.
   /// </summary>
   private bool Corresponds(TopLevelDecl refiningDecl, TopLevelDecl refinedDecl) {
-    if (refiningDecl == refinedDecl) {
-      return true;
-    }
-    if (refiningDecl.Name != refinedDecl.Name) {
-      return false;
-    }
-    if (refiningDecl is TypeParameter a && refinedDecl is TypeParameter b) {
-      // The two types are used in corresponding methods, and a refining declaration keeps the names of the type parameters.
-      return a.Parent is TopLevelDecl == b.Parent is TopLevelDecl;
-    }
     // "C" and "C?" have declarations of the same name
-    return refiningDecl is not TypeParameter && refinedDecl is not TypeParameter &&
+    return refiningDecl.Name == refinedDecl.Name &&
            refiningDecl is NonNullTypeDecl == refinedDecl is NonNullTypeDecl &&
            Corresponds(refiningDecl.EnclosingModuleDefinition, refinedDecl.EnclosingModuleDefinition);
   }
@@ -76,20 +67,11 @@ internal class RefinementTypeComparer(ModuleDefinition refining, ModuleDefinitio
     if (refiningModule == refinedModule) {
       return true;
     }
-    if (refiningModule == null || refinedModule == null) {
-      return false;
-    }
     if (refinedModule == refined) {
       return refiningModule == refining;
     }
-    // a nested module or an import, where the refining module may have bound an abstract import to another module
-    if (refined.TopLevelDecls.OfType<ModuleDecl>().Any(d => d.Signature?.ModuleDef == refinedModule &&
-          refining.TopLevelDecls.OfType<ModuleDecl>().Any(e => e.Name == d.Name && e.Signature?.ModuleDef == refiningModule))) {
-      return true;
-    }
-    // a module inside a nested module
-    return refiningModule.Name == refinedModule.Name &&
-           refiningModule.EnclosingModule != null && refinedModule.EnclosingModule != null &&
-           Corresponds(refiningModule.EnclosingModule, refinedModule.EnclosingModule);
+    // an abstract import, which the refining module may have bound to another module
+    return refined.TopLevelDecls.OfType<ModuleDecl>().Any(d => d.Signature?.ModuleDef == refinedModule &&
+      refining.TopLevelDecls.OfType<ModuleDecl>().Any(e => e.Name == d.Name && e.Signature?.ModuleDef == refiningModule));
   }
 }

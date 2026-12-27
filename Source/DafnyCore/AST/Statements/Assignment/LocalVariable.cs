@@ -76,7 +76,14 @@ public class LocalVariable : NodeWithOrigin, IVariable, IAttributeBearingDeclara
     return compileName ??= $"_{generator.FreshNumericId()}_{CompileNameShadowable}";
   }
 
-  public Type? SyntacticType;
+  private Type? syntacticType;
+  public Type? SyntacticType {
+    get => syntacticType;
+    set {
+      syntacticType = value;
+      safeSyntacticType = null; // the printer, for example, may have asked for it already
+    }
+  }
 
   private Type? safeSyntacticType;
   public Type SafeSyntacticType =>

@@ -1,0 +1,1 @@
+A local variable keeps its type when a refining method gives it a value, as `var x := 5;` does with an inherited `var x: nat := *;`. Before, the variable could get another type, such as `int`, for which the inherited code had not been checked. Declaring it with another type is now an error.

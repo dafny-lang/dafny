@@ -1,93 +1,93 @@
-// RUN: %exits-with 2 %verify "%s" > "%t"
-// RUN: %exits-with 2 %verify --type-system-refresh=false --general-newtypes=false --general-traits=legacy "%s" >> "%t"
-// RUN: %exits-with 4 %verify --allow-deprecation "%S/Inputs/git-issue-6786-types-value.dfy" >> "%t"
-// RUN: %run --allow-deprecation "%S/Inputs/git-issue-6786-types-run.dfy" >> "%t"
-// RUN: %diff "%s.expect" "%t"
+// RUN: %testDafnyForEachResolver --expect-exit-code=2 "%s"
 
-// A refining method that gives a value to an inherited local variable could also change its type. The inherited code was
-// not verified again, although it may rely on the type.
+module P { type V = int  datatype W = W }
+module Q { datatype W = W }
+abstract module I { type V(0)  module N { datatype E = E } }
+module J refines I { type V = int }
 
 abstract module A {
-  datatype D = D(x: int)
+  import P
+  import Q
+  import X : I
+  module N { module O { datatype E = E } }
+  class C<G> { }
+  datatype D<G> = D(g: G)
+  datatype W = W
   type T(0)
-  type E(0)
-  class C { }
-  method Wide() returns (r: int)
-    ensures r >= 0
-  {
-    var x: nat :| true;
-    r := x;
+  type U(0)
+  type S(0)
+  type Pair<G> = (G, nat)
+
+  method Different() {
+    var constraint: nat := *;
+    var kind: int := *;
+    var width: bv2 := *;
+    var finiteSet: set<int> := *;
+    var finiteMap: map<int, int> := *;
+    var nullable: C<int> := *;
+    var argument: seq<nat> := *;
+    var inferred :| inferred == 3;
+    var replaced: T := *;
+    var subset: S := *;
+    var moduleOf: P.W := *;
+    var own: W := *;
+    var datatypeArgument: D<nat> := *;
+    var first: int, second: nat := *, *;
   }
-  method Narrow() returns (r: int)
-    ensures r == -1
-  {
-    var x: int;
-    x := -1;
-    r := x;
-  }
-  method Unrelated() returns (r: bool)
-    ensures r
-  {
-    var x: int := *;
-    r := x + 1 > x;
-  }
-  method Inferred() returns (r: bool)
-    ensures r
-  {
-    var x :| x == 3;
-    r := x + 1 > x;
-  }
-  method Null(c: C) returns (r: bool)
-    ensures r
-  {
-    var x: C :| true;
-    var y: C? := x;
-    r := y != null;
-  }
-  method Inner() {
-    var x: seq<nat> := *;
-  }
-  method Replaced() {
-    var x: T := *;
-  }
-  method Constrained() {
-    var x: E := *;
-  }
-  method Second() {
-    var x: int, y: nat := *, *;
+
+  method Same<G(0)>(g: G, c: C<G>) {
+    var argument: D<T> := *;
+    var datatypeForAbstract: U := *;
+    var subset: S := *;
+    var synonym: Pair<int> := *;
+    var expanded: (int, nat) := *;
+    var nested: N.O.E := *;
+    var imported: P.V := *;
+    var bound: X.V := *;
+    var boundNested: X.N.E := *;
+    var parameter: G := *;
+    var nonNull: C<G> := *;
+    var arrow: G -> bool := *;
+    var inferred :| inferred == 3;
   }
 }
 
 module B refines A {
+  import X = J
   type T = int
-  type E = nat
-  method Wide() returns (r: int) {
-    var x: int := -1;  // error: nat
+  datatype U = U
+  type S = x: int | x == 0
+
+  method Different() { // each of these declarations is an error
+    var constraint: int := 1;
+    var kind: bv2 := 1;
+    var width: bv3 := 1;
+    var finiteSet: iset<int> := iset{};
+    var finiteMap: imap<int, int> := imap[];
+    var nullable: C?<int> := null;
+    var argument: seq<int> := [];
+    var inferred := 3 as bv2;
+    var replaced: nat := 1;
+    var subset: int := 0;
+    var moduleOf: Q.W := Q.W;
+    var own: P.W := P.W;
+    var datatypeArgument: D<int> := D(1);
+    var first: int, second: int := 1, 1;
   }
-  method Narrow() returns (r: int)
-    ensures false
-  {
-    var x: nat := 0;  // error: int
-  }
-  method Unrelated() returns (r: bool) {
-    var x: bv1 := 1;  // error: int
-  }
-  method Inferred() returns (r: bool) {
-    var x := 3 as bv2;  // error: int
-  }
-  method Null(c: C) returns (r: bool) {
-    var x: C? := null;  // error: C
-  }
-  method Inner() {
-    var x: seq<int> := [-1];  // error: seq<nat>
-  }
-  method Replaced() {
-    var x: nat := 1;  // error: T
-  }
-  method Constrained() {
-    var x: int := 1;  // error: E
-  }
-  method Second() {
-    var x: int, y: int := 1, 2;  // error: nat
+
+  method Same<G(0)>(g: G, c: C<G>) {
+    var argument: D<int> := D(1);
+    var datatypeForAbstract: U := U;
+    var subset: S := 0;
+    var synonym: (int, nat) := (1, 1);
+    var expanded: Pair<int> := (1, 1);
+    var nested: N.O.E := N.O.E;
+    var imported: int := 1;
+    var bound: X.V := 1;
+    var boundNested: X.N.E := X.N.E;
+    var parameter: G := g;
+    var nonNull: C<G> := c;
+    var arrow: G -> bool := _ => true;
+    var inferred := 3;
   }
 }
