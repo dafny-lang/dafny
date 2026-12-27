@@ -439,6 +439,9 @@ public class ExpressionTester {
       var B_T = UserDefinedType.FromTopLevelDecl(B.Origin, B);
 
       var A = fromType.NormalizeExpand(); // important to NOT keep constraints here, since they won't be evident at run time
+      if (toType.IsObject && A.IsRefType) {
+        A = toType.NormalizeExpand(); // the declared parents of "fromType" do not include "object"
+      }
       Type A_U;
       if (A is UserDefinedType udtA) {
         A_U = B_T.AsParentType(udtA.ResolvedClass);

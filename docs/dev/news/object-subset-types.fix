@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable): the constraint of a subset type of `object` is no longer skipped when a value of a class or trait type is converted to it

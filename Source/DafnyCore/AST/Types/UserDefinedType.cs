@@ -521,7 +521,7 @@ public class UserDefinedType : NonProxyType, IHasReferences {
     // it can't be returned in ParentTypes().
     if (super.IsObjectQ) {
       return IsRefType;
-    } else if (super.IsObject) {
+    } else if (super.IsObject && super.AsRedirectingType is NonNullTypeDecl) {
       return ignoreNullity ? IsRefType : IsNonNullRefType;
     }
 
