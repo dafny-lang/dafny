@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.IO;
 
 namespace Microsoft.Dafny {
@@ -8,7 +6,6 @@ namespace Microsoft.Dafny {
     public readonly string Filename;
 
     public FileSyntax(string filename) {
-      Contract.Requires(filename != null);
       Filename = filename;
       Tree = new ConcreteSyntaxTree();
     }
