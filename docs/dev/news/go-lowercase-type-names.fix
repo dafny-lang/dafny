@@ -1,0 +1,1 @@
+Go code compiles for a codatatype or trait whose name starts with a lowercase letter, for a datatype with a name such as `Default`, and for a datatype, newtype, or subset type with a lowercase `{:extern}` name

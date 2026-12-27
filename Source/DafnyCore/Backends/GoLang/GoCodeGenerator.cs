@@ -496,6 +496,9 @@ namespace Microsoft.Dafny.Compilers {
 
     protected override IClassWriter CreateTrait(string name, bool isExtern, List<TypeParameter> typeParameters /*?*/,
       TraitDecl trait, List<Type> superClasses /*?*/, IOrigin tok, ConcreteSyntaxTree wr) {
+      if (!isExtern) {
+        name = IdName(trait);
+      }
       //
       // type Trait interface {
       //   String() string
@@ -810,7 +813,7 @@ namespace Microsoft.Dafny.Compilers {
         return null;
       }
 
-      string name = Capitalize(dt.GetCompileName(Options));
+      string name = IdName(dt);
       string companionTypeName = FormatCompanionTypeName(name);
       string dataName = FormatDatatypeInterfaceName(name);
       string ifaceName = FormatLazyInterfaceName(name);
@@ -2746,7 +2749,7 @@ namespace Microsoft.Dafny.Compilers {
         Contract.Assert(!cl.EnclosingModuleDefinition.IsDefaultModule);  // default module is not marked ":extern"
         return enclosingModuleDefinitionId;
       } else {
-        if (cl.IsExtern(Options, out var qual, out _)) {
+        if (cl.IsExtern(Options, out var qual, out _) && !(qual == null && IsAlwaysDeclared(cl))) {
           // No need to take into account the second argument to extern, since
           // it'll already be cl.CompileName
           if (qual == null) {
@@ -2766,6 +2769,12 @@ namespace Microsoft.Dafny.Compilers {
         }
       }
     }
+
+    /// <summary>
+    /// Whether the generated code declares "cl", with a capitalized name, even if it is extern
+    /// </summary>
+    private static bool IsAlwaysDeclared(TopLevelDecl cl) =>
+      cl is DatatypeDecl or NewtypeDecl or SubsetTypeDecl && ProgramResolver.ShouldCompile(cl);
 
     private bool IsExternMemberOfExternModule(MemberDecl/*?*/ member, TopLevelDecl cl) {
       return cl is DefaultClassDecl && Attributes.Contains(cl.EnclosingModuleDefinition.Attributes, "extern") &&
@@ -2817,7 +2826,7 @@ namespace Microsoft.Dafny.Compilers {
       } else {
         // Co-recursive call
         // Generate:  Companion_Dt_.LazyDt(func () Dt => Companion_Dt_.CreateCtor(args))
-        wr.Write("{0}.{1}({2}{3}func () {4} ", companionName, FormatLazyConstructorName(dt.GetCompileName(Options)),
+        wr.Write("{0}.{1}({2}{3}func () {4} ", companionName, FormatLazyConstructorName(IdName(dt)),
           typeDescriptorArguments, sep,
           TypeName(UserDefinedType.FromTopLevelDecl(dt.Origin, dt), wr, dt.Origin));
         wr.Write("{{ return {0}.{1}({2}{3}{4}) }}", companionName, FormatDatatypeConstructorName(ctorName), typeDescriptorArguments, sep, arguments);
