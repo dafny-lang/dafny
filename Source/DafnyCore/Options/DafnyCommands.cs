@@ -120,6 +120,7 @@ public static class DafnyCommands {
     CommonOptionBag.ShowHints,
     CommonOptionBag.WarnShadowing,
     CommonOptionBag.WarnMissingConstructorParenthesis,
+    CommonOptionBag.WarnRedundantReveals,
     PrintStmt.TrackPrintEffectsOption,
     CommonOptionBag.AllowAxioms,
     CommonOptionBag.EnforceDeterminism,
