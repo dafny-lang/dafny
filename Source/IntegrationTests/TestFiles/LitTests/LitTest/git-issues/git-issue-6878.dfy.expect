@@ -1,0 +1,4 @@
+git-issue-6878.dfy(11,6): Error: assertion could not be proved
+git-issue-6878.dfy(27,6): Error: assertion could not be proved
+
+Dafny program verifier finished with 0 verified, 2 errors

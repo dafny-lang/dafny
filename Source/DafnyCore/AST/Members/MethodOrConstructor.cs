@@ -239,7 +239,7 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
 
   public abstract BlockLikeStmt? Body { get; }
 
-  public abstract void SetBody(BlockLikeStmt newBody);
+  public abstract void SetBody(BlockLikeStmt? newBody);
 
   protected override bool Bodyless => Body == null;
   protected override string TypeName => "method";

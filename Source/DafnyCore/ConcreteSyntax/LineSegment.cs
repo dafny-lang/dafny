@@ -1,13 +1,12 @@
-#nullable disable
 using System.Collections.Generic;
 using System.IO;
 
 namespace Microsoft.Dafny {
 
   class LineSegment : ICanRender {
-    private readonly string _value;
+    private readonly string? _value;
 
-    public LineSegment(string value) {
+    public LineSegment(string? value) {
       this._value = value;
     }
 

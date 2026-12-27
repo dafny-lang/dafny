@@ -4368,6 +4368,11 @@ namespace Microsoft.Dafny {
       return "this." + field.Name;
     }
 
+    /// <summary>
+    /// The surrogates (see SurrogateName) of the fields of "this" that the translation has assigned so far.
+    /// </summary>
+    internal List<Bpl.IdentifierExpr> AssignedSurrogates { get; } = [];
+
     // Surrounds the given subrange-check expression with necessary context (e.g. quantifier bounds)
     public delegate Expression SubrangeCheckContext(Expression check);
 
