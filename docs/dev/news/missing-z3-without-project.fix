@@ -1,0 +1,1 @@
+`dafny build`, `run`, `test`, `translate`, `generate-tests` and `find-dead-code`, and the legacy CLI, report a missing Z3 instead of crashing when no project file is used. DafnyServer no longer stops at startup when Z3 cannot be found.
