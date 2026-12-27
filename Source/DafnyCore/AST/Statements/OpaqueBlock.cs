@@ -12,9 +12,15 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
    */
   public Specification<FrameExpression> Modifies;
 
+  /// <summary>
+  /// False if the block was written without a body. A block with statements always has one.
+  /// </summary>
+  public bool HasBody { get; }
+
   protected OpaqueBlock(Cloner cloner, OpaqueBlock original) : base(cloner, original) {
     Ensures = original.Ensures.Select(cloner.CloneAttributedExpr).ToList();
     Modifies = cloner.CloneSpecFrameExpr(original.Modifies);
+    HasBody = original.HasBody;
     if (cloner.CloneResolvedFields) {
       inGhostContext = original.inGhostContext;
     }
@@ -34,13 +40,18 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
   [SyntaxConstructor]
   public OpaqueBlock(IOrigin origin, List<Statement> body,
     List<AttributedExpression> ensures,
-    Specification<FrameExpression> modifies, List<Label> labels, Attributes? attributes = null)
+    Specification<FrameExpression> modifies, List<Label> labels, Attributes? attributes = null, bool hasBody = true)
     : base(origin, body, labels, attributes) {
     Ensures = ensures;
     Modifies = modifies;
+    HasBody = hasBody || body.Count != 0;
   }
 
   public override void GenResolve(INewOrOldResolver resolver, ResolutionContext resolutionContext) {
+    if (!HasBody && !resolutionContext.IsGhost && resolver.Options.ForbidNondeterminism) {
+      resolver.Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_bodyless_opaque_block_forbidden, Origin,
+        "opaque block without a body forbidden by the --enforce-determinism option");
+    }
 
     resolver.Scope.PushMarker();
     foreach (Statement ss in Body) {
