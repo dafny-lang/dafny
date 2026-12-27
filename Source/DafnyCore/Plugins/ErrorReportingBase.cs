@@ -1,6 +1,3 @@
-#nullable disable
-using System.Diagnostics.Contracts;
-
 namespace Microsoft.Dafny.Plugins;
 
 /// <summary>
@@ -27,7 +24,6 @@ public abstract class ErrorReportingBase {
   /// </summary>
   /// <param name="reporter">The error reporter. Usually outputs automatically to IDE or command-line</param>
   public ErrorReportingBase(ErrorReporter reporter) {
-    Contract.Requires(reporter != null);
     Reporter = reporter;
   }
 }

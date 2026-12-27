@@ -238,6 +238,10 @@ public class ExpectContracts : IRewriter {
             moduleDefinition.CallRedirector?.Visit(callable, decl);
           }
         }
+        if (topLevelDecl is IteratorDecl { Body: { } body } iterator) {
+          // The body runs in MoveNext, whose own body is null
+          moduleDefinition.CallRedirector?.Visit(body, iterator.Member_MoveNext);
+        }
       }
     }
 

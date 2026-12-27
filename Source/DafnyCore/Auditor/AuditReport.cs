@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -179,6 +178,8 @@ public class AuditReport {
     AuditReport report = new(program.Options);
 
     report.allAssumptionsByDecl = program.Assumptions(null)
+      // As for a member below, don't audit an included body
+      .Where(a => a.decl is not IteratorDecl iter || !iter.Origin.FromIncludeDirective(program) || a.Tok == iter.Origin)
       .GroupBy(a => a.decl)
       .ToDictionary(g => g.Key,
                     g => g.Select(a => a));
