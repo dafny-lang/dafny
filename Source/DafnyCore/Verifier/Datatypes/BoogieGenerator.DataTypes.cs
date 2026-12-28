@@ -78,10 +78,9 @@ namespace Microsoft.Dafny {
     ///       { Dt#Equal(a, b) }
     ///       (Dt#Equal(a, b) ==> X#Equal(a.x, b.x) && Y#Equal(a.y, b.y)) &&
     ///       (Ctor?(a) && Ctor?(b) && X#Equal(a.x, b.x) && Y#Equal(a.y, b.y) ==> Dt#Equal(a, b))
-    /// Dt#Equal is equality (see AddExtensionalityAxiom), so the first conjunct holds of all values and needs
-    /// no antecedent (one makes tuple proofs far costlier, e.g. Std's LittleEndianNat.LemmaSeqAdd). The second
-    /// one does: a and b range over all of DatatypeType, the sort that every datatype shares, and without the
-    /// antecedent it would make equal any two values, of any datatypes, whose projections agree.
+    /// The first conjunct follows from extensionality (see AddExtensionalityAxiom), so it holds of all values. But if
+    /// it is dropped or given an antecedent, lemmas such as Std.Arithmetic.LittleEndianNat.LemmaSeqAdd don't verify
+    /// with Z3 4.16.0. The second one is sound only with its antecedent: a and b range over values of all datatypes.
     /// </summary>
     private void AddInductiveDatatypeAxioms(Dictionary<DatatypeCtor, Bpl.Function> constructorFunctions,
       IndDatatypeDecl dt) {
