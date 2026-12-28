@@ -20,8 +20,8 @@ namespace DafnyTestGeneration {
     /// </summary>
     /// <returns></returns>
     public static async IAsyncEnumerable<string> GetDeadCodeStatistics(Program program, Modifications cache) {
-      lock (program.Options.ProverOptions) {
-        program.Options.ProcessSolverOptions(new ConsoleErrorReporter(program.Options), Token.Cli);
+      if (!ProcessSolverOptions(program, cache)) {
+        yield break;
       }
       if (program.Options.Printer is NullPrinter) {
         program.Options.Printer = new DafnyConsolePrinter(program.Options);
@@ -93,6 +93,15 @@ namespace DafnyTestGeneration {
           function.Body = new StmtExpr(entryPoint.StartToken, trivialAssertion, function.Body);
         }
       }
+    }
+
+    private static bool ProcessSolverOptions(Program program, Modifications cache) {
+      var reporter = new ConsoleErrorReporter(program.Options);
+      lock (program.Options.ProverOptions) {
+        program.Options.ProcessSolverOptions(reporter, Token.Cli);
+      }
+      cache.Failed |= reporter.HasErrors;
+      return !reporter.HasErrors;
     }
 
     private static IEnumerable<ProgramModification> GetModifications(Modifications cache, Program program, out DafnyInfo? dafnyInfo) {
@@ -182,15 +191,15 @@ namespace DafnyTestGeneration {
         program.Options.Printer = new DafnyConsolePrinter(program.Options);
       }
 
-      lock (program.Options.ProverOptions) {
-        program.Options.ProcessSolverOptions(new ConsoleErrorReporter(program.Options), Token.Cli);
+      cache ??= new Modifications(program.Options);
+      if (!ProcessSolverOptions(program, cache)) {
+        yield break;
       }
 
       var options = program.Options;
       options.PrintMode = PrintModes.Everything;
       // Generate tests based on counterexamples produced from modifications
 
-      cache ??= new Modifications(options);
       var modifications = GetModifications(cache, program, out var dafnyInfo);
       if (dafnyInfo == null) {
         yield break;
@@ -259,9 +268,10 @@ namespace DafnyTestGeneration {
       PopulateCoverageReport(report, program, cache);
 
       if (methodsGenerated == 0) {
-        await options.ErrorWriter.WriteLineAsync(
-          "*** Error: No tests were generated, because no code points could be " +
-          "proven reachable (do you have a false assumption in the program?)");
+        var reason = cache.Failed
+          ? ""
+          : ", because no code points could be proven reachable (do you have a false assumption in the program?)";
+        await options.ErrorWriter.WriteLineAsync($"*** Error: No tests were generated{reason}");
         cache.Failed = true;
       }
     }
