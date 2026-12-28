@@ -803,10 +803,10 @@ namespace Microsoft.Dafny {
       } else if (expr is ApproximateExpr) {
         var e = (ApproximateExpr)expr;
 
-        // Verify no space between ~ and literal
-        var tildePos = e.Origin.EntireRange.StartToken;
-        var literalPos = e.Expr.Origin.EntireRange.StartToken;
-        if (tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
+        // Verify no space between ~ and literal. An origin that is a token, as that of a field location such as t`x, has
+        // no range; a field location is not a literal, which is reported below.
+        if (e.Origin.EntireRange is { StartToken: var tildePos } && e.Expr.Origin.EntireRange is { StartToken: var literalPos } &&
+            tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
           reporter.Error(MessageSource.Resolver, expr, "~ prefix must immediately precede the literal with no intervening space");
         }
 

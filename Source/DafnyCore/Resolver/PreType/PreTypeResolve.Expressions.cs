@@ -494,10 +494,10 @@ namespace Microsoft.Dafny {
             var e = approximateExpr;
             ResolveExpression(e.Expr, resolutionContext);
 
-            // Check that there's no space between ~ and the literal
-            var tildePos = e.Origin.EntireRange.StartToken;
-            var literalPos = e.Expr.Origin.EntireRange.StartToken;
-            if (tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
+            // Check that there's no space between ~ and the literal. An origin that is a token, as that of a field
+            // location such as t`x, has no range; a field location is not a literal, which is reported below.
+            if (e.Origin.EntireRange is { StartToken: var tildePos } && e.Expr.Origin.EntireRange is { StartToken: var literalPos } &&
+                tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
               ReportError(e, "~ prefix must immediately precede the literal with no intervening space");
             }
 
