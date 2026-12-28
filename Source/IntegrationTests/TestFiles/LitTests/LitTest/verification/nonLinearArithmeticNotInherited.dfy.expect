@@ -1,2 +1,4 @@
+nonLinearArithmeticNotInherited.dfy(12,2): Error: a postcondition could not be proved on this return path
+nonLinearArithmeticNotInherited.dfy(11,14): Related location: this is the postcondition that could not be proved
 
-Dafny program verifier finished with 2 verified, 0 errors
+Dafny program verifier finished with 1 verified, 1 error
