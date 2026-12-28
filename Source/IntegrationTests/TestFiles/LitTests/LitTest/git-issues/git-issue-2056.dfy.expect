@@ -75,7 +75,7 @@ git-issue-2056.dfy(519,23): Related location
 git-issue-2056.dfy(598,23): Error: a postcondition could not be proved on this return path
 git-issue-2056.dfy(526,17): Related location: this is the postcondition that could not be proved
 
-Dafny program verifier finished with 60 verified, 31 errors
+Dafny program verifier finished with 61 verified, 31 errors
 git-issue-2056.dfy(142,4): Warning: this loop has no body (loop frame: i)
 git-issue-2056.dfy(237,4): Warning: this loop has no body (loop frame: i, $Heap)
 git-issue-2056.dfy(359,11): Warning: assume keyword in assign-such-that statement has no {:axiom} annotation
@@ -153,4 +153,4 @@ git-issue-2056.dfy(519,23): Related location
 git-issue-2056.dfy(598,23): Error: a postcondition could not be proved on this return path
 git-issue-2056.dfy(526,17): Related location: this is the postcondition that could not be proved
 
-Dafny program verifier finished with 60 verified, 31 errors
+Dafny program verifier finished with 61 verified, 31 errors

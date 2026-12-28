@@ -3865,8 +3865,8 @@ namespace Microsoft.Dafny {
       List<Expression> args = Attributes.FindExpressions(attrs, "error");
       if (args == null) { return (null, null); }
       if (args.Count > 0) {
-        var lErr = (string)(args[0] as StringLiteralExpr)?.Value;
-        var lSucc = args.Count > 1 ? (string)(args[1] as StringLiteralExpr).Value : null;
+        var lErr = args[0].AsStringLiteral();
+        var lSucc = args.Count > 1 ? args[1].AsStringLiteral() : null;
         return (lErr, lSucc);
       } else {
         return (null, null);
@@ -4356,6 +4356,11 @@ namespace Microsoft.Dafny {
       Contract.Requires(field != null);
       return "this." + field.Name;
     }
+
+    /// <summary>
+    /// The surrogates (see SurrogateName) of the fields of "this" that the translation has assigned so far.
+    /// </summary>
+    internal List<Bpl.IdentifierExpr> AssignedSurrogates { get; } = [];
 
     // Surrounds the given subrange-check expression with necessary context (e.g. quantifier bounds)
     public delegate Expression SubrangeCheckContext(Expression check);
