@@ -31,32 +31,28 @@ check-binary: build-binary
 		(echo "ERROR: doo file built with --hidden-no-verify, rebuild without this option" && exit 1)
 
 
-check-binary-all:
-	make check-binary TARGETLANG=notarget
-	make check-binary TARGETLANG=cs
-	make check-binary TARGETLANG=java
-	make check-binary TARGETLANG=js
-	make check-binary TARGETLANG=go
-	make check-binary TARGETLANG=py
+TARGETLANGS = notarget cs java js go py
+
+check-binary-all: $(addprefix check-binary-,$(TARGETLANGS)) ;
+
+check-binary-%:
+	$(MAKE) check-binary TARGETLANG=$*
 
 update-binary: build-binary
 	cp ${DOO_FILE_SOURCE} ${DOO_FILE_TARGET}
 
-update-binary-all:
-	make update-binary TARGETLANG=notarget
-	make update-binary TARGETLANG=cs
-	make update-binary TARGETLANG=java
-	make update-binary TARGETLANG=js
-	make update-binary TARGETLANG=go
-	make update-binary TARGETLANG=py
+update-binary-all: $(addprefix update-binary-,$(TARGETLANGS)) ;
+
+update-binary-%:
+	$(MAKE) update-binary TARGETLANG=$*
 
 test:
 	$(DAFNY) test -t:${TARGETLANG} ../../../examples/TargetSpecific/dfyconfig.toml --output:../../../build/stdlibexamples_targetspecific \
 		`find ../../../examples/TargetSpecific -name '*-${TARGETLANG}*.dfy' | sort`
 
 test-all:
-	make test TARGETLANG=cs
-	make test TARGETLANG=java
-	make test TARGETLANG=js
-	make test TARGETLANG=go
-	make test TARGETLANG=py
+	$(MAKE) test TARGETLANG=cs
+	$(MAKE) test TARGETLANG=java
+	$(MAKE) test TARGETLANG=js
+	$(MAKE) test TARGETLANG=go
+	$(MAKE) test TARGETLANG=py
