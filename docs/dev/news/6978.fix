@@ -1,0 +1,1 @@
+Predicates in the constraint of a subset type or newtype based on a numeric type can again be unfolded for parameters and local variables of that type (a regression since 4.10.0).
