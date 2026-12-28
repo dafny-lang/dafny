@@ -1374,9 +1374,10 @@ module Std.Arithmetic.DivMod {
     ensures q == x / d
     ensures r == x % d
   {
-    LemmaDivAuto(d);
-    LemmaMulInductionAuto(q, u => u == (u * d + r) / d);
-    LemmaMulInductionAuto(q, u => r == (u * d + r) % d);
+    LemmaMulIsCommutative(q, d);
+    LemmaDivMultiplesVanishFancy(q, r, d);
+    LemmaModMultiplesVanish(q, r, d);
+    LemmaSmallMod(r, d);
   }
 
   @TimeLimitMultiplier(5)

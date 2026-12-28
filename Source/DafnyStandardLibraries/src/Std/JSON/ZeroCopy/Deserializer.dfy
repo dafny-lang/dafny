@@ -717,6 +717,7 @@ module Std.JSON.ZeroCopy.Deserializer {
     }
 
     @ResourceLimit("10e6")
+    @IsolateAssertions
     function String(cs: FreshCursor): (pr: ParseResult<jstring>)
       ensures pr.Success? ==> pr.value.StrictlySplitFrom?(cs, Spec.String)
     {
