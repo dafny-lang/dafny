@@ -1,0 +1,1 @@
+The statements in the initializer of a `const` are now checked like those in the body of a function. Before, Dafny accepted statements such as the `expect` in `const k: nat := expect false; -1`, which was unsound, and crashed on a possibly non-terminating loop or a call to a possibly non-terminating method there.
