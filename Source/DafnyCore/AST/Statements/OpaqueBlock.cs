@@ -7,7 +7,8 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
   public List<AttributedExpression> Ensures;
 
   /**
-   * Default is empty. Does not assume the method modifies as a default
+   * Empty if the block has no modifies clause. Its frame is then the enclosing context's, though the verifier
+   * forgets the whole heap after such a block (https://github.com/dafny-lang/dafny/issues/7017).
    */
   public Specification<FrameExpression> Modifies;
 
@@ -69,8 +70,8 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
   public bool InGhostContext => inGhostContext == true;
 
   /// <summary>
-  /// Whether the block's frame may include a non-ghost field: one in its modifies clause, or any if it has none, since
-  /// the code after such a block knows nothing of the heap.
+  /// Whether the block's frame may include a non-ghost field: one in its modifies clause, or, if it has none, one in
+  /// the enclosing context's frame, which is then its frame.
   /// </summary>
   public bool MayModifyNonGhostFields => Modifies.Expressions!.Count == 0 || Modifies.Expressions.Any(frame =>
     frame.Field == null ? frame.E is not SetDisplayExpr { Elements.Count: 0 } : !frame.Field.IsGhost);
