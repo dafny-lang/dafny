@@ -941,8 +941,11 @@ namespace Microsoft.Dafny {
           nd.Var.PreType = nd.BasePreType;
         }
         var onProxyAction = () => {
+          // report this also without a bound variable: nothing checks the base type again, and a later use of the subset
+          // type it comes from, as `S` in `newtype T = S`, could make it one that no newtype may have
+          var variable = nd.Var == null ? $"the bound variable of '{nd.BaseType}'" : $"bound variable '{nd.Var.Name}'";
           resolver.ReportError(ResolutionErrors.ErrorId.r_newtype_base_undetermined, nd.Origin,
-            $"base type of {nd.WhatKindAndName} is not fully determined; add an explicit type for bound variable '{nd.Var.Name}'");
+            $"base type of {nd.WhatKindAndName} is not fully determined; add an explicit type for {variable}");
         };
         if (resolver.Options.Get(CommonOptionBag.GeneralNewtypes)) {
           AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IsNewtypeBaseTypeGeneral, nd.BasePreType, nd.Origin,
