@@ -1,6 +1,6 @@
 
-# Invoking the CLI this way just to stay platform-independent
-DAFNY = dotnet run --project ../Dafny --no-build --roll-forward LatestMajor --
+# Invoking the CLI this way just to stay platform-independent. `dotnet run` would add a second per call.
+DAFNY = dotnet --roll-forward LatestMajor ../../Binaries/Dafny.dll
 
 NO_VERIFY := false # Use make update-binary NO_VERIFY=true to generate the binaries without verification
 DOO_FILE_SOURCE=build/DafnyStandardLibraries.doo

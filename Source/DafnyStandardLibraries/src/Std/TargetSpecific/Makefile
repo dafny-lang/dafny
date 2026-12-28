@@ -7,8 +7,8 @@
 # DafnyStandardLibraries-notarget is used for non-compiled contexts
 # such as `dafny verify`.
 
-# Invoking the CLI this way just to stay platform-independent
-DAFNY = dotnet run --project ../../../../Dafny --no-build --roll-forward LatestMajor --
+# Invoking the CLI this way just to stay platform-independent. `dotnet run` would add a second per call.
+DAFNY = dotnet --roll-forward LatestMajor ../../../../../Binaries/Dafny.dll
 
 NO_VERIFY := false
 DOO_FILE_SOURCE=../../../build/DafnyStandardLibraries-${TARGETLANG}.doo
