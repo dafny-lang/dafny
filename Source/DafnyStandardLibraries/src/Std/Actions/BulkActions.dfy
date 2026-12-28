@@ -112,7 +112,6 @@ module Std.BulkActions {
       TMNat(|elements| - index)
     }
 
-    @IsolateAssertions
     method Invoke(t: ()) returns (value: Option<Batched<T, E>>)
       requires Requires(t)
       reads Reads(t)
@@ -138,8 +137,11 @@ module Std.BulkActions {
         index := index + 1;
       }
 
+      assert {:split_here} true;
       assert Valid();
+      assert {:split_here} true;
       assert ValidChange();
+      assert {:split_here} true;
     }
 
     method ForEach(consumer: IConsumer<Batched<T, E>>, ghost totalActionProof: TotalActionProof<Batched<T, E>, ()>)
@@ -208,6 +210,7 @@ module Std.BulkActions {
       history := history + Seq.Zip(Seq.Repeat((), |s| + 1), outputs);
       assert Seq.Last(Outputs()) == None;
       assert Outputs() == old(Outputs()) + outputs;
+      assert {:split_here} true;
       if |s| == 0 {
         assert Seq.AllNot(outputs, IsSome);
         Seq.PartitionedCompositionRight(old(Outputs()), outputs, IsSome);
@@ -217,7 +220,9 @@ module Std.BulkActions {
       }
       ProducedComposition(old(Outputs()), outputs);
 
+      assert {:split_here} true;
       assert Valid();
+      assert {:split_here} true;
     }
 
   }

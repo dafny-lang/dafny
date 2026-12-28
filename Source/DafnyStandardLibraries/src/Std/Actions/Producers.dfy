@@ -152,7 +152,6 @@ module Std.Producers {
         && newer.remaining == Some(remaining.value - |newProduced|)
     }
 
-    @ResourceLimit("0")
     lemma ValidChangeTransitive(newer: ProducerState<T>, now: ProducerState<T>)
       requires ValidChange(newer) && newer.ValidChange(now)
       ensures ValidChange(now)
@@ -165,12 +164,14 @@ module Std.Producers {
       assert now.outputs == outputs + (newerOutputs + nowOutputs);
       assert newOutputs == newerOutputs + nowOutputs;
       assert now.outputs == outputs + newOutputs;
+      assert {:split_here} true;
       Seq.PartitionedDecomposition(outputs, newOutputs, IsSome);
       assert Seq.Partitioned(outputs + newerOutputs + nowOutputs, IsSome);
       Seq.PartitionedDecomposition(outputs + newerOutputs, nowOutputs, IsSome);
       Seq.PartitionedDecomposition(outputs, newerOutputs, IsSome);
       Seq.PartitionedDecomposition(outputs, newerOutputs + nowOutputs, IsSome);
       assert Seq.Partitioned(newOutputs, IsSome);
+      assert {:split_here} true;
       var newerProduced := ProducedOf(newerOutputs);
       var nowProduced := ProducedOf(nowOutputs);
       var newProduced := ProducedOf(newOutputs);
@@ -178,14 +179,20 @@ module Std.Producers {
       ProducedComposition(newerOutputs, nowOutputs);
       ProducedComposition(outputs + newerOutputs, nowOutputs);
       assert newProduced == newerProduced + nowProduced;
+      assert {:split_here} true;
       Seq.PartitionedDecomposition(outputs, newOutputs, IsSome);
       ProducedComposition(outputs, newOutputs);
 
+      assert {:split_here} true;
       if remaining.Some? {
         assert |newProduced| <= remaining.value;
-        assert (!Seq.All(outputs, IsSome) ==> |newProduced| == remaining.value);
+        assert (!Seq.All(now.outputs, IsSome) ==> |newProduced| == remaining.value);
         assert now.remaining == Some(remaining.value - |newProduced|);
       }
+      assert NewProduced(now) == newProduced;
+      assert NewProduced(newer) == newerProduced;
+      assert newer.NewProduced(now) == nowProduced;
+      assert {:split_here} true;
     }
 
     ghost function NewProduced(newer: ProducerState<T>): seq<T>
@@ -554,7 +561,6 @@ module Std.Producers {
   }
 
   @ResourceLimit("1e7")
-  @IsolateAssertions
   method DefaultForEach<T>(producer: Producer<T>, consumer: IConsumer<T>, ghost totalActionProof: TotalActionProof<T, ()>)
     requires producer.Valid()
     requires consumer.Valid()
@@ -590,6 +596,7 @@ module Std.Producers {
       ProducedComposition(old@before(producer.Outputs()), [t]);
 
       old(producer.State()).ValidChangeTransitive(old@before(producer.State()), producer.State());
+      assert {:split_here} true;
 
       if t == None {
         assert Seq.Last(producer.Outputs()).None?;
@@ -599,13 +606,14 @@ module Std.Producers {
 
       totalActionProof.AnyInputIsValid(consumer.history, t.value);
       consumer.Accept(t.value);
+      assert {:split_here} true;
 
       assert Seq.Last(consumer.Inputs()) == t.value;
     }
+    assert {:split_here} true;
   }
 
   @ResourceLimit("1e7")
-  @IsolateAssertions
   method DefaultFill<T>(producer: Producer<T>, consumer: Consumer<T>, ghost totalActionProof: TotalActionProof<T, bool>)
     requires producer.Valid()
     requires consumer.Valid()
@@ -643,6 +651,7 @@ module Std.Producers {
 
       old(producer.State()).ValidChangeTransitive(old@before(producer.State()), producer.State());
       assert producer.ValidChange();
+      assert {:split_here} true;
 
       if t == None {
         assert Seq.Last(producer.Outputs()).None?;
@@ -656,6 +665,7 @@ module Std.Producers {
       totalActionProof.AnyInputIsValid(consumer.history, t.value);
       assert 0 < consumer.Capacity().value;
       assert !consumer.Done();
+      assert {:split_here} true;
       label beforeAccept:
       var accepted := consumer.Accept(t.value);
       old(consumer.State()).ValidChangeTransitive(old@before(consumer.State()), consumer.State());
@@ -669,10 +679,12 @@ module Std.Producers {
       reveal Seq.Repeat();
       assert [accepted] == [true];
       assert accepted == true;
+      assert {:split_here} true;
 
       assert Seq.Last(consumer.Inputs()) == t.value;
       assert producer.NewProduced() == consumer.NewConsumed();
     }
+    assert {:split_here} true;
   }
 
   predicate IsNone<T>(o: Option<T>) {
@@ -1126,7 +1138,6 @@ module Std.Producers {
       TMNat(|elements| - index)
     }
 
-    @IsolateAssertions
     method Invoke(t: ()) returns (value: Option<T>)
       requires Requires(t)
       reads Reads(t)
@@ -1152,8 +1163,11 @@ module Std.Producers {
         index := index + 1;
       }
 
+      assert {:split_here} true;
       assert Valid();
+      assert {:split_here} true;
       assert old(State()).ValidChange(State());
+      assert {:split_here} true;
     }
 
     method ForEach(consumer: IConsumer<T>, ghost totalActionProof: TotalActionProof<T, ()>)
@@ -1315,6 +1329,7 @@ module Std.Producers {
         ProduceSome(v);
       }
 
+      assert {:split_here} true;
       Repr := {this} + original.Repr + originalTotalAction.Repr;
       assert Valid();
       assert old(State()).ValidChange(State());
@@ -1619,7 +1634,6 @@ module Std.Producers {
     }
 
     @ResourceLimit("1e8")
-    @IsolateAssertions
     method Invoke(t: ()) returns (result: Option<T>)
       requires Requires(t)
       reads Reads(t)
@@ -1633,6 +1647,7 @@ module Std.Producers {
 
       DecreasesMetric().TupleDecreasesToFirst();
       assert (Decreases(t), 0 decreases to first.Decreases(t), 0);
+      assert {:split_here} true;
       result := first.Next();
       Repr := {this} + first.Repr + second.Repr;
       first.NewProducedAfterInvoke(result);
@@ -1643,13 +1658,19 @@ module Std.Producers {
 
         OutputsPartitionedAfterOutputtingSome(result.value);
         ProduceSome(result.value);
-
+        assert {:split_here} true;
+        assert Valid();
+        assert {:split_here} true;
         old(DecreasesMetric()).TupleDecreasesToTuple(DecreasesMetric());
+        assert old(State()).ValidChange(State());
+        assert {:split_here} true;
+        assert Ensures(t, result);
       } else {
         first.OutputtingNoneMeansNotAllSome();
 
         label before:
         old(DecreasesMetric()).TupleDecreasesToSecond();
+        assert {:split_here} true;
         result := second.Next();
         Repr := {this} + first.Repr + second.Repr;
         second.NewProducedAfterInvoke@before(result);
@@ -1660,22 +1681,33 @@ module Std.Producers {
 
           OutputsPartitionedAfterOutputtingSome(result.value);
           ProduceSome(result.value);
-
+          assert {:split_here} true;
+          assert Valid();
+          assert {:split_here} true;
           old(DecreasesMetric()).TupleDecreasesToTuple(DecreasesMetric());
+          assert old(first.State()).ValidChange(first.State());
+          assert old(second.State()).ValidChange(second.State());
+          assert {:split_here} true;
+          assert old(State()).ValidChange(State());
+          assert {:split_here} true;
+          assert Ensures(t, result);
         } else {
           second.OutputtingNoneMeansNotAllSome();
 
           OutputsPartitionedAfterOutputtingNone();
           ProduceNone();
-
+          assert {:split_here} true;
           assert Valid();
+          assert {:split_here} true;
           old(DecreasesMetric()).TupleNonIncreasesToTuple(DecreasesMetric());
+          assert old(first.State()).ValidChange(first.State());
+          assert old(second.State()).ValidChange(second.State());
+          assert {:split_here} true;
+          assert old(State()).ValidChange(State());
+          assert {:split_here} true;
+          assert Ensures(t, result);
         }
       }
-
-      assert old(State()).ValidChange(State());
-
-      assert Ensures(t, result);
     }
 
     method ForEach(consumer: IConsumer<T>, ghost totalActionProof: TotalActionProof<T, ()>)
@@ -1835,6 +1867,7 @@ module Std.Producers {
         assert !IsSome(Seq.Last(Outputs()));
       }
 
+      assert {:split_here} true;
       Repr := {this} + original.Repr + mapping.Repr + mappingTotalProof.Repr;
       assert Valid();
       assert original.DecreasedBy(next);
@@ -2270,6 +2303,7 @@ module Std.Producers {
           label beforeOriginalNext:
           ghost var historyBefore := original.history;
           old(DecreasesMetric()).TupleDecreasesToFirst();
+          assert {:split_here} true;
           // Need to use Invoke() here for the extra postcondition from ProducerOfNewProducers
           currentInner := original.Invoke(());
 
@@ -2277,7 +2311,9 @@ module Std.Producers {
           if currentInner.Some? {
             Repr := {this} + original.Repr + currentInner.value.Repr;
 
-            assert ValidComponent(currentInner.value);
+            assert original.ProducedFresh@beforeOriginalNext(currentInner.value);
+            assert this !in currentInner.value.Repr;
+            assert {:isolate} ValidComponent(currentInner.value);
 
             assert old@beforeOriginalNext(original.Valid());
             assert currentInner.value.history == [];
@@ -2287,12 +2323,14 @@ module Std.Producers {
             assert !original.Done() && currentInner.Some? && !currentInner.value.Done();
             original.DoneIsOneWay();
 
+            assert {:split_here} true;
             old(DecreasesMetric()).TupleDecreasesToTuple(DecreasesMetric());
             assert old(Decreasing()) >= Decreasing();
           } else {
             Repr := {this} + original.Repr;
 
             assert currentInner == Seq.Last(original.Outputs());
+            assert !IsSome(Seq.Last(original.Outputs()));
             assert original.Done() && currentInner.None?;
 
             old@beforeOriginalNext(DecreasesMetric()).TupleNonIncreasesToTuple(DecreasesMetric()) by {
@@ -2307,6 +2345,7 @@ module Std.Producers {
           DecreasesMetric().TupleDecreasesToSecond();
           assert DecreasesMetric().second == TMSucc(currentInner.value.DecreasesMetric());
           DecreasesMetric().second.SuccDecreasesToOriginal();
+          assert {:split_here} true;
           result := currentInner.value.Next();
           this.Repr := {this} + original.Repr + currentInner.value.Repr;
 
@@ -2344,6 +2383,7 @@ module Std.Producers {
         }
       }
 
+      assert {:split_here} true;
       label beforeUpdatingHistory:
       if result.Some? {
         OutputsPartitionedAfterOutputtingSome(result.value);
