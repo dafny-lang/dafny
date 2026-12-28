@@ -17,8 +17,9 @@ verify:
 	$(DAFNY) verify src/Std/dfyconfig.toml
 	$(MAKE) -C src/Std/TargetSpecific verify-all
 
+# The library build is the longest step, so it gives the verifier all cores, not Dafny's default of half.
 build-binary:
-	$(DAFNY) build -t:lib --hidden-no-verify=$(NO_VERIFY) src/Std/dfyconfig.toml --output:${DOO_FILE_SOURCE}
+	$(DAFNY) build -t:lib --hidden-no-verify=$(NO_VERIFY) --cores 100% src/Std/dfyconfig.toml --output:${DOO_FILE_SOURCE}
 
 check-binary: build-binary
 	unzip -o ${DOO_FILE_SOURCE} -d build/current
