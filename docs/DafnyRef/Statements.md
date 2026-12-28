@@ -2164,6 +2164,8 @@ predicate ComplicatedBody(x: int) {
 
 A hide or reveal statement applies to a function at all arguments and type arguments, so it names the function
 without them: `reveal F;` and `reveal F();` are the same, and `reveal F(5);` and `reveal F<int>;` are errors.
+Type arguments of a generic type are allowed, as in `reveal C<int>.F;`, since `reveal C.F;` does not determine them,
+but the statement applies to `F` in all instantiations of `C`.
 
 Here is a larger example that shows the rules for hide and reveal statements when used on functions:
 
