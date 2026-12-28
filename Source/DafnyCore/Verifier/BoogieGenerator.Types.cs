@@ -1166,8 +1166,12 @@ public partial class BoogieGenerator {
     Contract.Requires(toType != null);
     toType = toType.NormalizeToAncestorType();
     fromType = fromType.NormalizeToAncestorType();
-    if (fromType.IsTypeParameter) {
-      return UnboxUnlessInherentlyBoxed(r, toType);
+
+    if (!(fromType.IsNumericBased() && toType.IsNumericBased()) && !(IsDiscreteOrReal(fromType) && IsDiscreteOrReal(toType))) {
+      // The value does not change, but its representation may. If neither type is represented as a box, then the types have no
+      // value in common. Such a cast comes from a cast of "this" in a trait, after "this" has been replaced by a receiver
+      // whose type implements the trait.
+      return TrType(fromType).Equals(TrType(toType)) ? r : UnboxUnlessInherentlyBoxed(BoxIfNecessary(tok, r, fromType), toType);
     } else if (fromType.IsNumericBased(Type.NumericPersuasion.Int)) {
       if (toType.IsNumericBased(Type.NumericPersuasion.Int)) {
         // do nothing
@@ -1355,31 +1359,13 @@ public partial class BoogieGenerator {
         Contract.Assert(false, $"No translation implemented from {fromType} to {toType}");
       }
       return r;
-    } else if (fromType.IsRefType && toType.IsRefType) {
-      return r;
-    } else if (fromType.IsRefType) {
-      Contract.Assert(toType.IsTraitType);
-      return BoxIfNecessary(r.tok, r, fromType);
-    } else if (toType.IsRefType) {
-      Contract.Assert(fromType.IsTraitType);
-      return UnboxUnlessInherentlyBoxed(r, toType);
-    } else if (toType.IsTraitType) {
-      // cast to a non-reference trait
-      return BoxIfNecessary(r.tok, r, fromType);
-    } else if (fromType.IsTraitType) {
-      // cast from a non-reference trait
-      return UnboxUnlessInherentlyBoxed(r, toType);
-    } else if (fromType.IsSubtypeOf(toType, false, false)) {
-      return AdaptBoxing(r.tok, r, fromType, toType);
     } else {
-      // In all other legal cases, the representations of "fromType" and "toType" are the same.
-      // The following assertion shows which cases we expect.
-      Contract.Assert(
-        Type.SameHead(fromType, toType) ||
-        fromType.AsNewtype != null ||
-        toType.AsNewtype != null
-      );
+      Contract.Assert(false, $"No translation implemented from {fromType} to {toType}");
       return r;
+    }
+
+    static bool IsDiscreteOrReal(Type type) {
+      return type.IsNumericBased() && !type.IsFloatingPointType || type.IsBitVectorType || type.IsCharType || type.IsBigOrdinalType;
     }
   }
 
