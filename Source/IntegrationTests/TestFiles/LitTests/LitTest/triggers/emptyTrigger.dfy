@@ -14,7 +14,7 @@ method Assign(a: array<int>)
   forall i {:trigger} | 1 <= i < a.Length {
     a[i - 1] := 0;
   }
-  assert a.Length > 1 ==> a[0] == 0;
+  assert a.Length > 1 ==> a[0] == 0; // needs the quantifier over the index
 }
 
 iterator Iter() {
