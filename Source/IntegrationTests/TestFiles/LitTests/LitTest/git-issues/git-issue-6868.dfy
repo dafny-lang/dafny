@@ -1,3 +1,4 @@
+// NONUNIFORM: The compiled code is not what is tested; one run shows that the rejected assertions do not hold
 // RUN: %exits-with 4 %verify "%s" > "%t"
 // RUN: %exits-with 4 %verify --type-system-refresh=false --general-newtypes=false --general-traits=legacy "%s" >> "%t"
 // RUN: %verify "%S/Inputs/git-issue-6868-positive.dfy" >> "%t"
