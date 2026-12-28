@@ -749,7 +749,6 @@ module Std.Arithmetic.DivMod {
   }
 
   /* this is the same as writing x + (b/d) == x when b is less than d; this is true because (b/d) == 0 */
-  @IsolateAssertions
   lemma LemmaDivMultiplesVanishFancy(x: int, b: int, d: int)
     requires 0 < d
     requires 0 <= b < d
@@ -778,6 +777,7 @@ module Std.Arithmetic.DivMod {
         }
       }
     }
+    assert {:split_here} true;
     forall i
       ensures IsLe(i, 0) && f(i) ==> f(i - 1)
     {

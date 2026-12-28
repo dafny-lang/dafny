@@ -65,7 +65,6 @@ module Std.Consumers {
     }
 
     @ResourceLimit("0")
-    @IsolateAssertions
     lemma ValidChangeTransitive(newer: ConsumerState<T>, now: ConsumerState<T>)
       requires ValidChange(newer) && newer.ValidChange(now)
       ensures ValidChange(now)
@@ -283,7 +282,6 @@ module Std.Consumers {
     }
   }
 
-  @IsolateAssertions
   lemma ConsumedComposition<T>(left: seq<(T, bool)>, right: seq<(T, bool)>)
     requires Seq.Partitioned(left, WasConsumed)
     requires Seq.Partitioned(right, WasConsumed)
@@ -377,7 +375,6 @@ module Std.Consumers {
       Some(n - consumedCount)
     }
 
-    @IsolateAssertions
     method Invoke(t: T) returns (r: bool)
       requires Requires(t)
       reads Reads(t)
@@ -468,7 +465,6 @@ module Std.Consumers {
       Some(storage.Length - size)
     }
 
-    @IsolateAssertions
     method Invoke(t: T) returns (r: bool)
       requires Requires(t)
       reads Reads(t)

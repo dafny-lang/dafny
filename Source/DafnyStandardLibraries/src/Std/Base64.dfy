@@ -117,7 +117,6 @@ module Std.Base64 {
     }
   }
 
-  @IsolateAssertions
   lemma IndexToCharToIndex(i: index)
     ensures (IndexToCharIsBase64(i); CharToIndex(IndexToChar(i)) == i)
   {

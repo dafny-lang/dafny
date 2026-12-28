@@ -59,7 +59,6 @@ module Std.JSON.ZeroCopy.Serializer {
     .Append(js.after)
   }
 
-  @IsolateAssertions
   function Value(v: Grammar.Value, writer: Writer) : (wr: Writer)
     decreases v, 4
     ensures wr.Bytes() == writer.Bytes() + Spec.Value(v)
@@ -125,7 +124,6 @@ module Std.JSON.ZeroCopy.Serializer {
     .Append(str.rq)
   }
 
-  @IsolateAssertions
   lemma NumberHelper1(num: jnumber, writer: Writer)
     ensures
       if num.exp.NonEmpty? then (
@@ -155,7 +153,6 @@ module Std.JSON.ZeroCopy.Serializer {
     }
   }
 
-  @IsolateAssertions
   lemma NumberHelper2a(num: jnumber, writer: Writer)
     ensures Spec.Number(num) == num.minus.Bytes() + num.num.Bytes() + Spec.Maybe(num.frac, Spec.Frac) + Spec.Maybe(num.exp, Spec.Exp)
   {}
@@ -224,7 +221,6 @@ module Std.JSON.ZeroCopy.Serializer {
     }
   }
 
-  @IsolateAssertions
   function Number(num: jnumber, writer: Writer) : (wr: Writer)
     decreases num, 0
     ensures wr.Bytes() == writer.Bytes() + Spec.Number(num)
@@ -274,7 +270,6 @@ module Std.JSON.ZeroCopy.Serializer {
   }
 
   // DISCUSS: Can't be opaque, due to the lambda
-  @IsolateAssertions
   function StructuralView(st: Structural<View>, writer: Writer) : (wr: Writer)
     ensures wr.Bytes() == writer.Bytes() + Spec.Structural(st, Spec.View)
   {
@@ -412,7 +407,6 @@ module Std.JSON.ZeroCopy.Serializer {
   }
 
 
-  @IsolateAssertions
   ghost function SequenceSpec<T>(v: Value, items: seq<T>,
                                  spec: T -> bytes, impl: (Value, T, Writer) --> Writer,
                                  writer: Writer)

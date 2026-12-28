@@ -142,7 +142,6 @@ module Std.BulkActions {
       assert ValidChange();
     }
 
-    @IsolateAssertions
     method ForEach(consumer: IConsumer<Batched<T, E>>, ghost totalActionProof: TotalActionProof<Batched<T, E>, ()>)
       requires Valid()
       requires consumer.Valid()
@@ -186,7 +185,6 @@ module Std.BulkActions {
       DefaultFill(this, consumer, totalActionProof);
     }
 
-    @IsolateAssertions
     @ResourceLimit("5e7")
     method Read() returns (s: seq<T>)
       requires Valid()
@@ -279,7 +277,6 @@ module Std.BulkActions {
       0
     }
 
-    @IsolateAssertions
     method Invoke(t: Batched<T, E>) returns (r: ())
       requires Requires(t)
       reads Reads(t)
@@ -427,7 +424,6 @@ module Std.BulkActions {
       Some(storage.Length - size - otherInputs)
     }
 
-    @IsolateAssertions
     method Invoke(t: Batched<T, E>) returns (r: bool)
       requires Requires(t)
       reads Reads(t)

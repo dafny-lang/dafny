@@ -703,7 +703,6 @@ abstract module Std.Parsers.Core
   type RecursiveCallback<!R> = Parser<RecursiveNoStackResult<R>>
 
   /** Tail-recursive auxiliary function for RecursiveNoStack() */
-  @IsolateAssertions
   function RecursiveNoStack_<R>(
     continuation: Parser<RecursiveNoStackResult<R>>,
     underlying: Parser<RecursiveNoStackResult<R>>,

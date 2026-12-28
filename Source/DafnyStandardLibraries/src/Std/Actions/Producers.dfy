@@ -153,7 +153,6 @@ module Std.Producers {
     }
 
     @ResourceLimit("0")
-    @IsolateAssertions
     lemma ValidChangeTransitive(newer: ProducerState<T>, now: ProducerState<T>)
       requires ValidChange(newer) && newer.ValidChange(now)
       ensures ValidChange(now)
@@ -743,7 +742,6 @@ module Std.Producers {
     ensures ProducedOf(outputs) == []
   {}
 
-  @IsolateAssertions
   lemma ProducedComposition<T>(left: seq<Option<T>>, right: seq<Option<T>>)
     requires Seq.Partitioned(left, IsSome)
     requires Seq.Partitioned(right, IsSome)
@@ -762,6 +760,7 @@ module Std.Producers {
         ProducedOfAllNonesEmpty(left);
         assert ProducedOf(left + right) == ProducedOf(left) + ProducedOf(right);
       } else {
+        assert {:split_here} true;
         assert ProducedOf(left) == [left[0].value] + ProducedOf(left[1..]);
         assert Seq.Partitioned(left[1..], IsSome);
         assert left + right == [left[0]] + (left[1..] + right);
@@ -771,6 +770,7 @@ module Std.Producers {
         assert ProducedOf(left + right) == [left[0].value] + ProducedOf(left[1..] + right);
         assert Seq.Partitioned(left[1..] + right, IsSome);
 
+        assert {:split_here} true;
         ProducedComposition(left[1..], right);
 
         assert ProducedOf(left + right) == ProducedOf(left) + ProducedOf(right);
@@ -857,7 +857,6 @@ module Std.Producers {
       TMNat(0)
     }
 
-    @IsolateAssertions
     method Invoke(t: ()) returns (value: Option<T>)
       requires Requires(t)
       reads Reads(t)
@@ -991,7 +990,6 @@ module Std.Producers {
       TMNat(n - producedCount)
     }
 
-    @IsolateAssertions
     method Invoke(i: ()) returns (value: Option<T>)
       requires Requires(i)
       reads Reads(i)
