@@ -893,16 +893,19 @@ module Std.Base64 {
   {  }
 
   @IsolateAssertions
-  @ResourceLimit("5e7")
   lemma EncodeBVLengthCongruentToZeroMod4(b: seq<bv8>)
     ensures |EncodeBV(b)| % 4 == 0
   {
     if |b| % 3 == 0 {
       EncodeUnpaddedBounds(b);
     } else if |b| % 3 == 1 {
+      RemainderRemovedIsDivisibleBy3(|b|, 1);
       EncodeUnpaddedBounds(b[..(|b| - 1)]);
+      EncodeBVIs2Padded(b);
     } else {
+      RemainderRemovedIsDivisibleBy3(|b|, 2);
       EncodeUnpaddedBounds(b[..(|b| - 2)]);
+      EncodeBVIs1Padded(b);
     }
   }
 
@@ -916,14 +919,33 @@ module Std.Base64 {
     } else if |b| % 3 == 1 {
       var bStart := b[..(|b| - 1)];
       var bEnd := b[(|b| - 1)..];
+      RemainderRemovedIsDivisibleBy3(|b|, 1);
       EncodeUnpaddedBase64(bStart);
       Encode2PaddingIs2Padding(bEnd);
+      UnpaddedThenPaddingIsBase64(EncodeUnpadded(bStart), Encode2Padding(bEnd));
     } else {
       var bStart := b[..(|b| - 2)];
       var bEnd := b[(|b| - 2)..];
+      RemainderRemovedIsDivisibleBy3(|b|, 2);
       EncodeUnpaddedBase64(bStart);
       Encode1PaddingIs1Padding(bEnd);
+      UnpaddedThenPaddingIsBase64(EncodeUnpadded(bStart), Encode1Padding(bEnd));
     }
+  }
+
+  lemma RemainderRemovedIsDivisibleBy3(n: nat, r: nat)
+    requires n % 3 == r
+    ensures r <= n && (n - r) % 3 == 0
+  {}
+
+  lemma UnpaddedThenPaddingIsBase64(unpadded: string, padding: string)
+    requires IsUnpaddedBase64String(unpadded)
+    requires Is1Padding(padding) || Is2Padding(padding)
+    ensures IsBase64String(unpadded + padding)
+  {
+    var s := unpadded + padding;
+    assert s[..(|s| - 4)] == unpadded;
+    assert s[(|s| - 4)..] == padding;
   }
 
   lemma EncodeBVLengthExact(b: seq<bv8>)
@@ -1185,6 +1207,7 @@ module Std.Base64 {
     ensures EncodeBV(DecodeValid(s)) == s
   {
     assert |DecodeValid(s)| % 3 == 1 by { DecodeValid2PaddingLengthMod3(s); }
+    UnpaddedBase64Prefix(s);
     calc {
       EncodeBV(DecodeValid(s));
     ==

@@ -94,7 +94,7 @@ module Std.Strings {
     {
       if str == [] then 0
       else
-        LemmaMulNonnegativeAuto();
+        LemmaMulNonnegative(ToNat(str[..|str| - 1]), base);
         var c := str[|str| - 1];
         assert IsDigitChar(c);
         ToNat(str[..|str| - 1]) * base + charToDigit[c]
