@@ -366,6 +366,18 @@ public class MultiBackendTest {
     return !compileOptions.Contains(name);
   }
 
+  /// <summary>
+  /// Nothing reads the build output after the program has run. It is no reason to fail the test if some of it can't be deleted.
+  /// </summary>
+  private static void DeleteBuildOutput(string directory) {
+    try {
+      if (Directory.Exists(directory)) {
+        Directory.Delete(directory, true);
+      }
+    } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+    }
+  }
+
   private async Task<int> RunWithCompiler(ForEachCompilerOptions options, IExecutableBackend backend, string expectedOutput,
     string? checkFile, bool includeRuntime = true) {
     var expectFailure = options.RunShouldFail;
@@ -414,6 +426,9 @@ public class MultiBackendTest {
       // When DAFNY_INTEGRATION_TESTS_IN_PROCESS is set to true, Dafny runs in the same process
       // so we catch the exception manually
       (exitCode, outputString, error) = (3, "", e.ToString());
+    }
+    finally {
+      DeleteBuildOutput(tempOutputDirectory);
     }
 
     var compilationOutputPrior = new Regex("\r?\nDafny program verifier[^\r\n]*\r?\n").Match(outputString);
