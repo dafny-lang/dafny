@@ -1210,7 +1210,7 @@ namespace Microsoft.Dafny {
             initCallTok = rr.Origin;
           }
 
-          var cl = (rr.Type as UserDefinedType).ResolvedClass as NonNullTypeDecl;
+          var cl = (rr.Type as UserDefinedType)?.ResolvedClass as NonNullTypeDecl;
           if (cl == null || allocateClass.Type.IsTraitType) {
             ReportError(rr.Origin, "new can be applied only to class types (got {0})", rr.Type);
           } else {
