@@ -6,7 +6,36 @@ using Microsoft.Boogie;
 namespace Dafny;
 
 public class HideRevealStmt : Statement, ICloneable<HideRevealStmt>, ICanFormat, ICanResolveNewAndOld {
-  public const string RevealLemmaPrefix = "reveal_";
+  // The prefix of the name of the lemma that OpaqueMemberRewriter generates for each opaque function or constant.
+  // Identifiers cannot contain '#', so programs can neither call these lemmas nor declare members that clash with them.
+  public const string RevealLemmaPrefix = "reveal#";
+
+  /// <summary>
+  /// For a name reveal_F that does not resolve, a hint with the reveal statement for F, which keeps the qualifier that
+  /// the name is written with at origin: "reveal C.F;" for C.reveal_F.
+  /// </summary>
+  public static string RevealLemmaHint(IOrigin origin, string name) {
+    const string prefix = "reveal_";
+    if (!name.StartsWith(prefix) || name.Length == prefix.Length) {
+      return "";
+    }
+    var written = origin.EntireRangeWithFallback.PrintOriginal();
+    var qualifier = written.EndsWith(name) ? written[..^name.Length] : "";
+    var revealed = name[prefix.Length..];
+    return $" (if '{revealed}' is an opaque function or constant, use the reveal statement 'reveal {qualifier}{revealed};')";
+  }
+
+  /// <summary>
+  /// The member that messages should name in place of member: for the reveal lemma of a function or constant, which
+  /// programs cannot name, that function or constant; otherwise member itself.
+  /// </summary>
+  public static MemberDecl NamedInMessages(MemberDecl member) {
+    if (!member.Name.StartsWith(RevealLemmaPrefix) || member.EnclosingClass is not TopLevelDeclWithMembers enclosing) {
+      return member;
+    }
+    var revealedName = member.Name[RevealLemmaPrefix.Length..];
+    return enclosing.Members.Find(m => m is Function or ConstantField && m.Name == revealedName) ?? member;
+  }
 
   public string Kind => Mode == HideRevealCmd.Modes.Hide ? "hide" : "reveal";
   public string KindVerb => Mode == HideRevealCmd.Modes.Hide ? "hidden" : "revealed";

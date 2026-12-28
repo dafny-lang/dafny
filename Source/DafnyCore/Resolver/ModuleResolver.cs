@@ -2476,6 +2476,10 @@ namespace Dafny {
 
         var baseMember = member.OverriddenMember;
         var baseType = baseMember.EnclosingClass;
+        if (Attributes.Contains(baseMember.Attributes, "opaque_reveal")) {
+          // the reveal lemma of a re-declared opaque function or constant, whose re-declaration is reported on its own
+          continue;
+        }
         if (baseType is not TraitDecl) {
           reporter.Error(MessageSource.Resolver, member.Origin,
             $"{baseMember.WhatKindAndName} is inherited from {baseType.WhatKindAndName} and is not allowed to be re-declared in {cl.WhatKindAndName}");

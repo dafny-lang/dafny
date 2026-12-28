@@ -1,0 +1,1 @@
+In DafnyCore, `HideRevealStmt.RevealLemmaPrefix` is `reveal#` instead of `reveal_`; code compiled against the former constant must be recompiled. DafnyCore also drops the `RevealLemmaCallDeprecation` rewriter, which reported calls of the lemmas, and its `RewriterErrors.ErrorId.rw_reveal_lemma_call_deprecated`.

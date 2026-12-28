@@ -1,4 +1,4 @@
-// RUN: %verify --relax-definite-assignment --allow-axioms --allow-deprecation "%s" > "%t"
+// RUN: %verify --relax-definite-assignment --allow-axioms "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
 type globalsmap = map<string, seq<int>>
@@ -53,7 +53,7 @@ ghost function sp_update_reg(r:reg, sM:map<reg, int>, sK:map<reg, int>): map<reg
     requires ValidRegState(sK) && ValidRegState(sM)
     ensures ValidRegState(sp_update_reg(r, sM, sK))
 {
-    reveal_ValidRegState();
+    reveal ValidRegState();
     sK[r := sM[r]]
 }
 
@@ -62,7 +62,7 @@ lemma test2() {
     assume ValidRegState(s0) && ValidRegState(s1);
     assume s0 == s1;
     var r: reg;
-    //reveal_ValidRegState();
+    //reveal ValidRegState();
 
     // Cannot simplify this because ValidRegState is not revealed in scope.
     assert r in s0 ==> s0 == sp_update_reg(r, s1, s0);

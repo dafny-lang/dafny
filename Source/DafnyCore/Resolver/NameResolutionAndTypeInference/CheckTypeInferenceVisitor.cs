@@ -292,6 +292,7 @@ class CheckTypeInferenceVisitor : ASTVisitor<TypeInferenceCheckingContext> {
     } else if (expr is MemberSelectExpr) {
       var e = (MemberSelectExpr)expr;
       if (e.Member is Function or MethodOrConstructor) {
+        var namedMember = HideRevealStmt.NamedInMessages(e.Member);
         var i = 0;
         foreach (var p in Util.Concat(e.TypeApplicationAtEnclosingClass, e.TypeApplicationJustMember)) {
           var tp = i < e.TypeApplicationAtEnclosingClass.Count ?
@@ -306,10 +307,10 @@ class CheckTypeInferenceVisitor : ASTVisitor<TypeInferenceCheckingContext> {
           }
           if (!IsDetermined(p.Normalize())) {
             resolver.ReportError(ResolutionErrors.ErrorId.r_type_parameter_not_determined, e.Origin,
-              $"type parameter '{tp.Name}' (inferred to be '{p}') to the {e.Member.WhatKind} '{e.Member.Name}' could not be determined");
+              $"type parameter '{tp.Name}' (inferred to be '{p}') to the {namedMember.WhatKind} '{namedMember.Name}' could not be determined");
           } else if (!context.IsPrefixPredicate) { // this check is done in extreme predicates, so no need to repeat it here for prefix predicates
             CheckContainsNoOrdinal(ResolutionErrors.ErrorId.r_type_parameter_may_not_be_ORDINAL, e.Origin, p,
-              $"type parameter '{tp.Name}' (passed in as '{p}') to the {e.Member.WhatKind} '{e.Member.Name}' is not allowed to use ORDINAL");
+              $"type parameter '{tp.Name}' (passed in as '{p}') to the {namedMember.WhatKind} '{namedMember.Name}' is not allowed to use ORDINAL");
           }
           i++;
         }
@@ -322,11 +323,8 @@ class CheckTypeInferenceVisitor : ASTVisitor<TypeInferenceCheckingContext> {
           ? e.Function.EnclosingClass.TypeArgs[i]
           : e.Function.TypeArgs[i - e.TypeApplication_AtEnclosingClass.Count];
         if (!IsDetermined(p.Normalize())) {
-          var hint = e.Name.StartsWith(HideRevealStmt.RevealLemmaPrefix)
-            ? ". If you are making an opaque function, make sure that the function can be called."
-            : "";
           resolver.ReportError(ResolutionErrors.ErrorId.r_function_type_parameter_undetermined, e.Origin,
-            $"type parameter '{tp.Name}' (inferred to be '{p}') in the function call to '{e.Name}' could not be determined{hint}");
+            $"type parameter '{tp.Name}' (inferred to be '{p}') in the function call to '{e.Name}' could not be determined");
         } else if (!context.IsPrefixPredicate) { // this check is done in extreme predicates, so no need to repeat it here for prefix predicates
           CheckContainsNoOrdinal(ResolutionErrors.ErrorId.r_function_type_parameter_may_not_be_ORDINAL, e.Origin, p,
             $"type parameter '{tp.Name}' (passed in as '{p}') to function call '{e.Name}' is not allowed to use ORDINAL");

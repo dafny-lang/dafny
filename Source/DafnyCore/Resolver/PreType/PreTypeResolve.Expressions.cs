@@ -1554,7 +1554,7 @@ namespace Dafny {
           ReportError(tok, $"cannot reveal '{nameToBeRevealed}'");
         }
       } else {
-        ReportError(tok, $"member '{memberName}' does not exist in {receiverDecl.WhatKindAndName}");
+        ReportError(tok, $"member '{memberName}' does not exist in {receiverDecl.WhatKindAndName}{HideRevealStmt.RevealLemmaHint(tok, memberName)}");
       }
     }
 
@@ -1768,7 +1768,7 @@ namespace Dafny {
           "cannot reveal '{0}' because no revealable constant, function, assert label, or requires label in the current scope is named '{0}'",
           nameToReport);
       } else {
-        ReportError(tok, "unresolved identifier: {0}", name);
+        ReportError(tok, "unresolved identifier: {0}{1}", name, HideRevealStmt.RevealLemmaHint(tok, name));
       }
     }
 

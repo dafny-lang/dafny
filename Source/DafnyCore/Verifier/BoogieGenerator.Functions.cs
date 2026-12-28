@@ -566,7 +566,7 @@ public partial class BoogieGenerator {
   Expr TrFunctionSideEffect(Expression expr, ExpressionTranslator etran) {
     Expr e = Bpl.Expr.True;
     if (expr is StmtExpr) {
-      // if there is a call to reveal_ lemma, we need to record its side effect.
+      // if there is a call to a reveal lemma, we need to record its side effect.
       var stmt = ((StmtExpr)expr).S;
       e = TrFunctionSideEffect(stmt, etran);
     }
