@@ -1,58 +1,11 @@
-git-issue-6868.dfy(127,17): Warning: This ensures clause is part of a bodyless method. Add the {:axiom} attribute to it or the enclosing method to suppress this warning
-git-issue-6868.dfy(31,2): Error: assertion could not be proved
-git-issue-6868.dfy(41,2): Error: assertion could not be proved
-git-issue-6868.dfy(50,4): Error: assertion could not be proved
-git-issue-6868.dfy(55,2): Error: assertion could not be proved
-git-issue-6868.dfy(68,2): Error: assertion could not be proved
-git-issue-6868.dfy(76,2): Error: assertion could not be proved
-git-issue-6868.dfy(87,2): Error: assertion could not be proved
-git-issue-6868.dfy(101,2): Error: possible violation of yield-ensures condition
-git-issue-6868.dfy(94,23): Related location: this is the yield ensures that could not be proved
-git-issue-6868.dfy(109,2): Error: assertion could not be proved
-git-issue-6868.dfy(116,2): Error: assertion could not be proved
-git-issue-6868.dfy(122,2): Error: assertion could not be proved
-git-issue-6868.dfy(133,2): Error: assertion could not be proved
-git-issue-6868.dfy(147,2): Error: assertion could not be proved
+git-issue-6868.dfy(15,2): Error: assertion could not be proved
+git-issue-6868.dfy(21,2): Error: assertion could not be proved
+git-issue-6868.dfy(28,2): Error: assertion could not be proved
+git-issue-6868.dfy(39,2): Error: possible violation of yield-ensures condition
+git-issue-6868.dfy(32,30): Related location: this is the yield ensures that could not be proved
+git-issue-6868.dfy(50,2): Error: assertion could not be proved
+git-issue-6868.dfy(57,2): Error: assertion could not be proved
+git-issue-6868.dfy(65,2): Error: assertion could not be proved
+git-issue-6868.dfy(107,2): Error: assertion could not be proved
 
-Dafny program verifier finished with 19 verified, 13 errors
-git-issue-6868.dfy(127,17): Warning: This ensures clause is part of a bodyless method. Add the {:axiom} attribute to it or the enclosing method to suppress this warning
-git-issue-6868.dfy(31,2): Error: assertion could not be proved
-git-issue-6868.dfy(41,2): Error: assertion could not be proved
-git-issue-6868.dfy(50,4): Error: assertion could not be proved
-git-issue-6868.dfy(55,2): Error: assertion could not be proved
-git-issue-6868.dfy(68,2): Error: assertion could not be proved
-git-issue-6868.dfy(76,2): Error: assertion could not be proved
-git-issue-6868.dfy(87,2): Error: assertion could not be proved
-git-issue-6868.dfy(101,2): Error: possible violation of yield-ensures condition
-git-issue-6868.dfy(94,23): Related location: this is the yield ensures that could not be proved
-git-issue-6868.dfy(109,2): Error: assertion could not be proved
-git-issue-6868.dfy(116,2): Error: assertion could not be proved
-git-issue-6868.dfy(122,2): Error: assertion could not be proved
-git-issue-6868.dfy(133,2): Error: assertion could not be proved
-git-issue-6868.dfy(147,2): Error: assertion could not be proved
-
-Dafny program verifier finished with 19 verified, 13 errors
-
-Dafny program verifier finished with 10 verified, 0 errors
-
-Dafny program verifier finished with 10 verified, 0 errors
-git-issue-6868-false.dfy(12,2): Error: assertion could not be proved
-git-issue-6868-false.dfy(18,2): Error: assertion could not be proved
-git-issue-6868-false.dfy(26,2): Error: assertion could not be proved
-git-issue-6868-false.dfy(34,2): Error: assertion could not be proved
-git-issue-6868-false.dfy(40,2): Error: assertion could not be proved
-git-issue-6868-false.dfy(48,2): Error: assertion could not be proved
-git-issue-6868-false.dfy(62,2): Error: assertion could not be proved
-git-issue-6868-false.dfy(69,2): Error: assertion could not be proved
-
-Dafny program verifier finished with 9 verified, 8 errors
-git-issue-6868-run.dfy(17,2): Error: possible violation of yield-ensures condition
-git-issue-6868-run.dfy(10,18): Related location: this is the yield ensures that could not be proved
-git-issue-6868-run.dfy(31,2): Error: possible violation of yield-ensures condition
-git-issue-6868-run.dfy(21,36): Related location: this is the yield ensures that could not be proved
-
-Dafny program verifier finished with 4 verified, 2 errors
-
-Dafny program verifier did not attempt verification
-7
-8
+Dafny program verifier finished with 18 verified, 8 errors

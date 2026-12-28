@@ -66,9 +66,8 @@ public static class OpaqueBlockVerifier {
 
     generator.PathAsideBlock(block.Origin, blockBuilder, builder);
 
-    generator.ApplyModifiesEffect(block, beforeBlockExpressionTranslator, etran, builder, block.Modifies, true, block.IsGhost, block);
-    var havocTargets = assignedVariables.Select(v => new BoogieIdentifierExpr(v.Origin, v.UniqueName))
-      .Concat(generator.VariablesUpdatedByYield(block)).ToList();
+    generator.ApplyModifiesEffect(block, beforeBlockExpressionTranslator, etran, builder, block.Modifies, true, block.IsGhost);
+    var havocTargets = assignedVariables.Select(v => new BoogieIdentifierExpr(v.Origin, v.UniqueName)).ToList();
     havocTargets.AddRange(generator.AssignedSurrogates.Skip(surrogateCount).DistinctBy(surrogate => surrogate.Name));
     builder.Add(new HavocCmd(Token.NoToken, havocTargets));
 
@@ -76,6 +75,7 @@ public static class OpaqueBlockVerifier {
       generator.CheckWellformedAndAssume(ensure.E, new WFOptions(null, false),
         locals, builder, etran, null);
     }
+    generator.ForgetYieldState(block, builder, locals);
   }
 
   private static BoogieGenerator.ExpressionTranslator GetBodyTranslator(BoogieGenerator generator, OpaqueBlock block, Variables locals,
