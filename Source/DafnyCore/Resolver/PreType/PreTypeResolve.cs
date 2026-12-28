@@ -791,6 +791,11 @@ namespace Microsoft.Dafny {
       if (d is DatatypeDiscriminator or DatatypeDestructor) {
         // their pre-types are filled in with the datatype's signature
         d = ((MemberDecl)d).EnclosingClass;
+      } else if (d is PrefixPredicate prefixPredicate) {
+        // the pre-types of a prefix predicate or lemma are filled in with the signature of its extreme predicate or lemma
+        d = prefixPredicate.ExtremePred;
+      } else if (d is PrefixLemma prefixLemma) {
+        d = prefixLemma.ExtremeLemma;
       }
       ResolvePreTypeSignature(d, preTypeInferenceModuleState, resolver);
     }
@@ -985,8 +990,12 @@ namespace Microsoft.Dafny {
           // This is a special case that, with the legacy type inference, handled the .Rotate{Left, Right} method of
           // bitvector types. That's now handled in a different way, which does not use SelfType.
         } else {
+          var prefixPredicate = (function as ExtremePredicate)?.PrefixPredicate;
+          // through a cycle, computing the pre-types of an extreme predicate can resolve a call of its prefix predicate too
+          // (a call of a prefix lemma is a statement, which is dropped once the cycle is reported)
+          prefixPredicate?.Ins.ForEach(formal => formal.PreType = CreateTemporaryPreTypeProxy());
           ComputePreTypeFunction(function);
-          if (function is ExtremePredicate { PrefixPredicate: { } prefixPredicate }) {
+          if (prefixPredicate != null) {
             ComputePreTypeFunction(prefixPredicate);
           }
         }

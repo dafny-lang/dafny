@@ -31,3 +31,16 @@ newtype IN = x | x < 5 && forall i: I :: i.I? // error: cycle
 
 function FJ(a: J, b: int): int { 0 } // error: cycle
 type J = x | FJ(x, 0) == 0
+
+greatest predicate PK(a: K) { true } // error: cycle
+type K = x | PK#[3](x)
+
+greatest lemma LL(a: L) { } // error: cycle
+type L = x | (LL#[3](x); true)
+
+// the signature of a prefix predicate or lemma is resolved on demand, with that of its extreme predicate or lemma
+type M = x | CM.P#[3](x) && (CM.L#[3](x); true)
+class CM {
+  static greatest predicate P(a: int) { true }
+  static least lemma L(a: int) { }
+}
