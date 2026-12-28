@@ -352,13 +352,13 @@ namespace Microsoft.Dafny {
           exitValue = ExitValue.DAFNY_ERROR;
           await options.OutputWriter.Status($"Returning exit code {exitValue} because {failBecauseOfDiagnostics}");
         }
-      }
 
-      if (err == null && dafnyProgram != null && options.PrintStats) {
-        await Util.PrintStats(dafnyProgram);
-      }
-      if (err == null && dafnyProgram != null && options.PrintFunctionCallGraph) {
-        await Util.PrintFunctionCallGraph(dafnyProgram);
+        if (options.PrintStats) {
+          await Util.PrintStats(dafnyProgram);
+        }
+        if (options.PrintFunctionCallGraph) {
+          await Util.PrintFunctionCallGraph(dafnyProgram);
+        }
       }
       if (dafnyProgram != null && options.ExtractCounterexample && exitValue == ExitValue.VERIFICATION_ERROR) {
         await PrintCounterexample(options);
