@@ -436,7 +436,7 @@ public partial class BoogieGenerator {
   /// <summary>
   /// Generate:
   ///   assume (forall x,y :: Types(x,y) ==>
-  ///                         Range#canCall AND
+  ///                        (Range#canCall AND
   ///                         (Range(x,y)[$Heap:=oldHeap] ==>
   ///                           $Heap[ Object(x,y)[$Heap:=oldHeap], Field(x,y)[$Heap:=oldHeap] ] == G[$Heap:=oldHeap])));
   /// where
