@@ -1688,9 +1688,7 @@ namespace Microsoft.Dafny.Compilers {
         return TypeName(a, wr, tok);
       }
       // It would be nice to use Meet(a, b) here. Unfortunately, Resolver.Meet also needs a Builtins argument, which we
-      // don't have here.
-      Contract.Assert(a.IsRefType);
-      Contract.Assert(b.IsRefType);
+      // don't have here. C# represents both types by reference types if they are different.
       return "object";
     }
 
@@ -2977,7 +2975,9 @@ namespace Microsoft.Dafny.Compilers {
           CoercedExpr(index, resultMapType.Domain, inLetExprBody, wStmts),
           CoercedExpr(value, resultMapType.Range, inLetExprBody, wStmts)));
       } else {
-        TrParenExpr(source, wr, inLetExprBody, wStmts);
+        // The source may be a multiset of a subtype, which cannot store the new element
+        wr.Write(TypeHelperName(resultCollectionType, wr, source.Origin) + ".FromIMultiSet");
+        wr.Append(ParensList(Expr(source, inLetExprBody, wStmts)));
         wr.Write(".Update");
         wr.Append(ParensList(
           CoercedExpr(index, resultCollectionType.ValueArg, inLetExprBody, wStmts),
@@ -3427,11 +3427,11 @@ namespace Microsoft.Dafny.Compilers {
           staticCallString = TypeHelperName(resultType, errorWr, tok) + ".Subtract"; break;
 
         case BinaryExpr.ResolvedOpcode.ProperPrefix:
-          staticCallString = TypeHelperName(e0Type, errorWr, e0Type.Origin) + ".IsProperPrefixOf"; break;
+          staticCallString = TypeHelperName(e0Type, errorWr, tok, e1Type) + ".IsProperPrefixOf"; break;
         case BinaryExpr.ResolvedOpcode.Prefix:
-          staticCallString = TypeHelperName(e0Type, errorWr, e0Type.Origin) + ".IsPrefixOf"; break;
+          staticCallString = TypeHelperName(e0Type, errorWr, tok, e1Type) + ".IsPrefixOf"; break;
         case BinaryExpr.ResolvedOpcode.Concat:
-          staticCallString = TypeHelperName(e0Type, errorWr, e0Type.Origin) + ".Concat"; break;
+          staticCallString = TypeHelperName(resultType, errorWr, tok) + ".Concat"; break;
 
         default:
           base.CompileBinOp(op, e0Type, e1Type, tok, resultType,

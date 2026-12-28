@@ -901,9 +901,10 @@ namespace Dafny {
       return new Map<U, V>(d, a.hasNullKey || b.hasNullKey, b.hasNullKey ? b.nullValue : a.nullValue);
     }
 
-    public static IMap<U, V> Subtract(IMap<U, V> th, ISet<U> keys) {
+    // The element type of "keys" may be a supertype of "U"
+    public static IMap<U, V> Subtract<K>(IMap<U, V> th, ISet<K> keys) {
       var a = FromIMap(th);
-      ImmutableDictionary<U, V> d = a.dict.RemoveRange(keys.Elements);
+      ImmutableDictionary<U, V> d = a.dict.RemoveRange(keys.Elements.OfType<U>());
       return new Map<U, V>(d, a.hasNullKey && !keys.Contains<object>(null), a.nullValue);
     }
 
