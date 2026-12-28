@@ -28,6 +28,10 @@ abstract module A {
     assert L: x == 1;
     assert x == 1 by { reveal L; }
   }
+
+  method Break() {
+    if true { while true { break; } }
+  }
 }
 
 // The merged statements keep the inherited labels, which the inherited assertions refer to
@@ -37,6 +41,7 @@ module Kept refines A {
   method IfStar(c: C) { label M: if true { } assert old@M(c.f) == old@L(c.f); }
   method While(c: C) { while ... { } }
   method Assert(x: int) { assert ...; }
+  method Break() { if ... { label L: assert true; while ... { } } label L: assert true; }
 }
 
 // So the refining module cannot use them for another statement

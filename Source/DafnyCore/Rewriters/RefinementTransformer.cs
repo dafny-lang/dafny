@@ -947,10 +947,11 @@ namespace Microsoft.Dafny {
 
     /// <summary>
     /// The labels of the statement that merges the two. If an inherited label L got lost, "old@L" in inherited code could
-    /// refer to another L that the refining module declares.
+    /// refer to another L that the refining module declares. Labels without a name are not inherited: the resolver adds them to
+    /// the targets of "break" and "continue", and it will do so for the merged statement.
     /// </summary>
     private List<Label> MergeLabels(LabeledStatement skeleton, LabeledStatement old) {
-      var missing = old.Labels.Where(o => skeleton.Labels.All(l => l.Name != o.Name));
+      var missing = old.Labels.Where(o => o.Name != null && skeleton.Labels.All(l => l.Name != o.Name));
       return [.. skeleton.Labels, .. missing.Select(l => refinementCloner.CloneLabel(l, false))];
     }
 

@@ -1,3 +1,4 @@
+// NONUNIFORM: Which statements a refining method inherits is decided before compilation, so one backend is enough
 // RUN: %run "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
