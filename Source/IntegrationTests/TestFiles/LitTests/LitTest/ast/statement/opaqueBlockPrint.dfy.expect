@@ -1,6 +1,8 @@
-opaqueBlockPrint.dfy(19,2): Error: assertion could not be proved
+opaqueBlockPrint.dfy(12,2): Error: assertion could not be proved
+opaqueBlockPrint.dfy(27,2): Error: assertion could not be proved
 
-Dafny program verifier finished with 0 verified, 1 error
-opaqueBlockPrint.dfy.tmp.dfy(15,2): Error: assertion could not be proved
+Dafny program verifier finished with 0 verified, 2 errors
+opaqueBlockPrint.dfy.tmp.dfy(9,2): Error: assertion could not be proved
+opaqueBlockPrint.dfy.tmp.dfy(24,2): Error: assertion could not be proved
 
-Dafny program verifier finished with 0 verified, 1 error
+Dafny program verifier finished with 0 verified, 2 errors

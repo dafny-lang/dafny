@@ -4,6 +4,14 @@
 
 class C { var x: int  var y: int }
 
+method NoClauses() {
+  var t := 0;
+  opaque {
+    t := 5;
+  }
+  assert t == 5; // error: the block may have changed t
+}
+
 method M(c: C)
   modifies c
 {
