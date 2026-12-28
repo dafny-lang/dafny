@@ -1,7 +1,5 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.Linq;
 using Microsoft.Dafny.Auditor;
 
@@ -9,12 +7,6 @@ namespace Microsoft.Dafny;
 
 public class Program : NodeWithoutOrigin {
   public CompilationData Compilation { get; }
-
-  [ContractInvariantMethod]
-  void ObjectInvariant() {
-    Contract.Invariant(FullName != null);
-    Contract.Invariant(DefaultModule != null);
-  }
 
   public override TokenRange EntireRange => new TokenRange(Token.NoToken, Token.NoToken);
 
@@ -30,13 +22,14 @@ public class Program : NodeWithoutOrigin {
 
   // Resolution essentially flattens the module hierarchy, for
   // purposes of translation and compilation.
-  [FilledInDuringResolution] public Dictionary<ModuleDefinition, ModuleSignature> ModuleSigs;
+  // Null until resolution sets it, which it does unless computing the module dependency graph reports an error.
+  [FilledInDuringResolution] public Dictionary<ModuleDefinition, ModuleSignature>? ModuleSigs;
 
   [FilledInDuringResolution]
   public IEnumerable<ModuleDefinition> CompileModules => new[] { SystemModuleManager.SystemModule }.Concat(Modules());
   // Contains the definitions to be used for compilation.
 
-  public Method MainMethod; // Method to be used as main if compiled
+  public Method? MainMethod; // Method to be used as main if compiled; null unless compilation found one
   public LiteralModuleDecl DefaultModule;
   public IList<FileModuleDefinition> Files { get; } = new List<FileModuleDefinition>();
   public DefaultModuleDefinition DefaultModuleDef => (DefaultModuleDefinition)DefaultModule.ModuleDef;
@@ -62,14 +55,13 @@ public class Program : NodeWithoutOrigin {
   /// This could be captured somewhere else, such as on the Program itself,
   /// if having this state here hampers reuse in the future,
   /// especially parallel processing.
+  ///
+  /// Null unless the program is parsed without errors for the library backend.
   /// </summary>
-  public Program AfterParsingClone { get; set; }
+  public Program? AfterParsingClone { get; set; }
 
   public Program(string name, LiteralModuleDecl module, SystemModuleManager systemModuleManager, ErrorReporter reporter,
     CompilationData compilation) {
-    Contract.Requires(name != null);
-    Contract.Requires(module != null);
-    Contract.Requires(reporter != null);
     FullName = name;
     DefaultModule = module;
     SystemModuleManager = systemModuleManager;
@@ -94,7 +86,7 @@ public class Program : NodeWithoutOrigin {
   //Set appropriate visibilty before presenting module
   public IEnumerable<ModuleDefinition> Modules() {
 
-    foreach (var msig in ModuleSigs) {
+    foreach (var msig in ModuleSigs!) {
       Type.PushScope(msig.Value.VisibilityScope);
       yield return msig.Key;
       Type.PopScope(msig.Value.VisibilityScope);
@@ -103,7 +95,7 @@ public class Program : NodeWithoutOrigin {
   }
 
   public IEnumerable<ModuleDefinition> RawModules() {
-    return ModuleSigs.Keys;
+    return ModuleSigs!.Keys;
   }
 
   public string Name {
@@ -123,7 +115,8 @@ public class Program : NodeWithoutOrigin {
     return GetFirstTokenForUri(uri) ?? new Token(1, 1) { Uri = uri };
   }
 
-  public Token GetFirstTokenForUri(Uri uri) {
+  /// Null if no declaration or include has its origin in the file
+  public Token? GetFirstTokenForUri(Uri uri) {
     return this.FindNodesInUris(uri).MinBy(n => n.StartToken.pos)?.StartToken;
   }
 
@@ -131,9 +124,13 @@ public class Program : NodeWithoutOrigin {
 
   public override IEnumerable<INode> PreResolveChildren => DefaultModuleDef.Includes.Concat<INode>(Files);
 
+  // The auditor passes a null decl, as no declaration contains the program. Left oblivious because Node.Assumptions and
+  // its overrides declare decl not null, though Node.Assumptions documents null.
+#nullable disable
   public override IEnumerable<Assumption> Assumptions(Declaration decl) {
     return Modules().SelectMany(m => m.Assumptions(decl));
   }
+#nullable restore
 }
 
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
