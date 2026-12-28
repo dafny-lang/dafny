@@ -61,13 +61,13 @@ func (_static *CompanionStruct_Default___) AppendRecursive(builder *Vector, e Se
 		var _1_lazy *LazySequence
 		_ = _1_lazy
 		_1_lazy = e.(*LazySequence)
-		var _2_boxed Sequence
+		var _2_boxed interface{}
 		_ = _2_boxed
 		var _out0 interface{}
 		_ = _out0
 		_out0 = ((_1_lazy).Box()).Get()
-		_2_boxed = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_out0))
-		Companion_Default___.AppendRecursive(builder, _2_boxed)
+		_2_boxed = _out0
+		Companion_Default___.AppendRecursive(builder, Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_2_boxed)))
 	} else {
 		var _3_a ImmutableArray
 		_ = _3_a
@@ -88,7 +88,7 @@ TAIL_CALL_START:
 		_ = _0_concat
 		_0_concat = e.(*ConcatSequence)
 		if !(Companion_Default___.SizeAdditionInRange(stack.Size, Companion_Default___.ONE__SIZE())) {
-			panic("dafnyRuntime.dfy(805,6): " + (SeqOfString("expectation violation")).String())
+			panic("dafnyRuntime.dfy(829,6): " + (SeqOfString("expectation violation")).String())
 		}
 		(stack).AddLast((_0_concat).Right())
 		var _in0 *Vector = builder
@@ -107,15 +107,15 @@ TAIL_CALL_START:
 		var _1_lazy *LazySequence
 		_ = _1_lazy
 		_1_lazy = e.(*LazySequence)
-		var _2_boxed Sequence
+		var _2_boxed interface{}
 		_ = _2_boxed
 		var _out0 interface{}
 		_ = _out0
 		_out0 = ((_1_lazy).Box()).Get()
-		_2_boxed = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_out0))
+		_2_boxed = _out0
 		var _in3 *Vector = builder
 		_ = _in3
-		var _in4 Sequence = _2_boxed
+		var _in4 Sequence = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_2_boxed))
 		_ = _in4
 		var _in5 *Vector = stack
 		_ = _in5
@@ -150,7 +150,7 @@ TAIL_CALL_START:
 		}
 	} else {
 		if !(false) {
-			panic("dafnyRuntime.dfy(828,6): " + (SeqOfString("Unsupported Sequence implementation")).String())
+			panic("dafnyRuntime.dfy(852,6): " + (SeqOfString("Unsupported Sequence implementation")).String())
 		}
 	}
 }
@@ -387,7 +387,7 @@ func (_static *CompanionStruct_Sequence_) Concatenate(left Sequence, right Seque
 	var ret Sequence = (Sequence)(nil)
 	_ = ret
 	if !(Companion_Default___.SizeAdditionInRange((left).Cardinality(), (right).Cardinality())) {
-		panic("dafnyRuntime.dfy(616,6): " + (Companion_Sequence_.Concatenate(Companion_Sequence_.Concatenate(SeqOfString("Concatenation result cardinality would be larger than the maximum ("), Companion_Helpers_.DafnyValueToDafnyString(Companion_Default___.SIZE__T__MAX())), SeqOfString(")"))).String())
+		panic("dafnyRuntime.dfy(638,6): " + (Companion_Sequence_.Concatenate(Companion_Sequence_.Concatenate(SeqOfString("Concatenation result cardinality would be larger than the maximum ("), Companion_Helpers_.DafnyValueToDafnyString(Companion_Default___.SIZE__T__MAX())), SeqOfString(")"))).String())
 	}
 	var _0_left_k Sequence
 	_ = _0_left_k
@@ -398,34 +398,40 @@ func (_static *CompanionStruct_Sequence_) Concatenate(left Sequence, right Seque
 		var _1_lazyLeft *LazySequence
 		_ = _1_lazyLeft
 		_1_lazyLeft = left.(*LazySequence)
+		var _2_boxed interface{}
+		_ = _2_boxed
 		var _out0 interface{}
 		_ = _out0
 		_out0 = ((_1_lazyLeft).Box()).Get()
-		_0_left_k = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_out0))
+		_2_boxed = _out0
+		_0_left_k = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_2_boxed))
 	}
-	var _2_right_k Sequence
-	_ = _2_right_k
-	_2_right_k = right
+	var _3_right_k Sequence
+	_ = _3_right_k
+	_3_right_k = right
 	if func(_is_6 Sequence) bool {
 		return InstanceOf(_is_6, (*LazySequence)(nil))
 	}(right) {
-		var _3_lazyRight *LazySequence
-		_ = _3_lazyRight
-		_3_lazyRight = right.(*LazySequence)
+		var _4_lazyRight *LazySequence
+		_ = _4_lazyRight
+		_4_lazyRight = right.(*LazySequence)
+		var _5_boxed interface{}
+		_ = _5_boxed
 		var _out1 interface{}
 		_ = _out1
-		_out1 = ((_3_lazyRight).Box()).Get()
-		_2_right_k = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_out1))
+		_out1 = ((_4_lazyRight).Box()).Get()
+		_5_boxed = _out1
+		_3_right_k = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_5_boxed))
 	}
-	var _4_c *ConcatSequence
-	_ = _4_c
+	var _6_c *ConcatSequence
+	_ = _6_c
 	var _nw0 *ConcatSequence = New_ConcatSequence_()
 	_ = _nw0
-	_nw0.Ctor__(_0_left_k, _2_right_k)
-	_4_c = _nw0
+	_nw0.Ctor__(_0_left_k, _3_right_k)
+	_6_c = _nw0
 	var _nw1 *LazySequence = New_LazySequence_()
 	_ = _nw1
-	_nw1.Ctor__(_4_c)
+	_nw1.Ctor__(_6_c)
 	ret = _nw1
 	return ret
 }
@@ -1239,15 +1245,15 @@ func (_this *LazySequence) PrototypeArray() ImmutableArray {
 	{
 		var ret ImmutableArray = (ImmutableArray)(nil)
 		_ = ret
-		var _0_expr Sequence
-		_ = _0_expr
+		var _0_boxed interface{}
+		_ = _0_boxed
 		var _out0 interface{}
 		_ = _out0
 		_out0 = ((_this).Box()).Get()
-		_0_expr = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_out0))
+		_0_boxed = _out0
 		var _out1 ImmutableArray
 		_ = _out1
-		_out1 = Companion_ImmutableArray_.CastTo_((_0_expr).PrototypeArray())
+		_out1 = Companion_ImmutableArray_.CastTo_((Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_0_boxed))).PrototypeArray())
 		ret = Companion_ImmutableArray_.CastTo_(_out1)
 		return ret
 	}
@@ -1274,29 +1280,32 @@ func (_this *LazySequence) ToArray() ImmutableArray {
 	{
 		var ret ImmutableArray = (ImmutableArray)(nil)
 		_ = ret
-		var _0_expr Sequence
-		_ = _0_expr
+		var _0_boxed interface{}
+		_ = _0_boxed
 		var _out0 interface{}
 		_ = _out0
 		_out0 = ((_this).Box()).Get()
-		_0_expr = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_out0))
+		_0_boxed = _out0
+		var _1_expr Sequence
+		_ = _1_expr
+		_1_expr = Companion_Sequence_.CastTo_(Companion_Sequence_.CastTo_(_0_boxed))
 		if func(_is_7 Sequence) bool {
 			return InstanceOf(_is_7, (*ArraySequence)(nil))
-		}(_0_expr) {
-			ret = (_0_expr.(*ArraySequence)).Values()
+		}(_1_expr) {
+			ret = (_1_expr.(*ArraySequence)).Values()
 			return ret
 		}
 		var _out1 ImmutableArray
 		_ = _out1
-		_out1 = Companion_ImmutableArray_.CastTo_((_0_expr).ToArray())
+		_out1 = Companion_ImmutableArray_.CastTo_((_1_expr).ToArray())
 		ret = Companion_ImmutableArray_.CastTo_(_out1)
-		var _1_arraySeq *ArraySequence
-		_ = _1_arraySeq
+		var _2_arraySeq *ArraySequence
+		_ = _2_arraySeq
 		var _nw0 *ArraySequence = New_ArraySequence_()
 		_ = _nw0
 		_nw0.Ctor__(ret, false)
-		_1_arraySeq = _nw0
-		((_this).Box()).Put(_1_arraySeq)
+		_2_arraySeq = _nw0
+		((_this).Box()).Put(_2_arraySeq)
 		return ret
 	}
 }
