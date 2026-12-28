@@ -626,16 +626,14 @@ module Std.Arithmetic.DivMod {
     }
   }
 
-  @ResourceLimit("5e7")
   lemma {:induction false} LemmaIndistinguishableQuotients(a: int, b: int, d: int)
     requires 0 < d
     requires 0 <= a - a % d <= b < a + d - a % d
     ensures a / d == b / d
   {
-    var f := ab => var u := ab + b; 0 <= u - u % d <= b < u + d - u % d ==> u / d == b / d;
-    assert f(a - b) by {
-      LemmaDivInductionAuto(d, a - b, f);
-    }
+    ModINL.LemmaFundamentalDivMod(a, d);
+    LemmaMulIsCommutative(a / d, d);
+    LemmaFundamentalDivModConverse(b, d, a / d, b - d * (a / d));
   }
 
   lemma LemmaIndistinguishableQuotientsAuto()
@@ -725,15 +723,15 @@ module Std.Arithmetic.DivMod {
 
   /* rounds down when adding an integer r to the dividend a that is smaller than the divisor d, and then
   multiplying by d */
-  @ResourceLimit("5e7")
   lemma LemmaRoundDown(a: int, r: int, d: int)
     requires 0 < d
     requires a % d == 0
     requires 0 <= r < d
     ensures a == d * ((a + r) / d)
   {
-    LemmaMulAuto();
-    LemmaDivInductionAuto(d, a, u => u % d == 0 ==> u == d * ((u + r) / d));
+    ModINL.LemmaFundamentalDivMod(a, d);
+    LemmaMulIsCommutative(a / d, d);
+    LemmaFundamentalDivModConverse(a + r, d, a / d, r);
   }
 
   lemma LemmaRoundDownAuto()
@@ -935,25 +933,16 @@ module Std.Arithmetic.DivMod {
   }
 
   /* expresses the equality of giving fractions common denominators and then adding them together */
-  @ResourceLimit("5e7")
   lemma LemmaHoistOverDenominator(x: int, j: int, d: nat)
     requires 0 < d
     ensures x / d + j == (x + j * d) / d
   {
-    LemmaDivAuto(d);
-    var f := u => x / d + u == (x + u * d) / d;
-    assert f(0) by { LemmaMulAuto(); }
-    forall i ensures IsLe(0, i) && f(i) ==> f(i + 1) {
-      if IsLe(0, i) && f(i) {
-        assert (i + 1) * d == i * d + d by { LemmaMulAuto(); }
-      }
-    }
-    forall i ensures IsLe(i, 0) && f(i) ==> f(i - 1) {
-      if IsLe(i, 0) && f(i) {
-        assert (i - 1) * d == i * d - d by { LemmaMulAuto(); }
-      }
-    }
-    LemmaMulInductionAuto(j, f);
+    ModINL.LemmaFundamentalDivMod(x, d);
+    ModINL.LemmaModRange(x, d);
+    LemmaMulIsDistributiveAdd(d, x / d, j);
+    LemmaMulIsCommutative(x / d + j, d);
+    LemmaMulIsCommutative(j, d);
+    LemmaFundamentalDivModConverse(x + j * d, d, x / d + j, x % d);
   }
 
   lemma LemmaHoistOverDenominatorAuto()
@@ -1365,8 +1354,6 @@ module Std.Arithmetic.DivMod {
   }
 
   /* proves the validity of the quotient and remainder */
-  @ResourceLimit("5e7")
-  @TimeLimitMultiplier(10)
   lemma LemmaFundamentalDivModConverse(x: int, d: int, q: int, r: int)
     requires d != 0
     requires 0 <= r < d
@@ -1374,9 +1361,16 @@ module Std.Arithmetic.DivMod {
     ensures q == x / d
     ensures r == x % d
   {
-    LemmaDivAuto(d);
-    LemmaMulInductionAuto(q, u => u == (u * d + r) / d);
-    LemmaMulInductionAuto(q, u => r == (u * d + r) % d);
+    ModINL.LemmaFundamentalDivMod(x, d);         // x == d * (x / d) + x % d
+    ModINL.LemmaModRange(x, d);                  // 0 <= x % d < d
+    LemmaMulIsCommutative(q, d);                 // q * d == d * q
+    LemmaMulIsDistributiveSub(d, q, x / d);      // d * (q - x / d) == d * q - d * (x / d), which is x % d - r
+    LemmaMulIsCommutative(q - x / d, d);
+    if q - x / d >= 1 {
+      LemmaMulInequality(1, q - x / d, d);       // d <= (q - x / d) * d
+    } else if q - x / d <= -1 {
+      LemmaMulInequality(q - x / d, -1, d);      // (q - x / d) * d <= -d
+    }
   }
 
   @TimeLimitMultiplier(5)
