@@ -55,7 +55,9 @@ module Std.JSON.Serializer {
     ByteStrConversion.OfInt(n, MINUS)
   }
 
-  function Int(n: int): Result<View> {
+  function Int(n: int): (r: Result<View>)
+    ensures 0 <= n && r.Success? ==> Num?(r.value)
+  {
     var bs := Int'(n);
     var o := CheckLength(bs, IntTooLarge(n));
     if o.Pass? then

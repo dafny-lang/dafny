@@ -1295,14 +1295,9 @@ module Std.Collections.Seq {
       } else {
         var before := data[start .. end][firstIncludedIndex .. lastExcludedIndex];
         var after := data[start .. end + 1][firstIncludedIndex .. lastExcludedIndex];
-        calc {
-          data[start .. end][firstIncludedIndex .. lastExcludedIndex];
-          {
-            assert |before| == |after|;
-            assert forall i | 0 <= i < |before| :: before[i] == after[i];
-          }
-          data[start .. end + 1][firstIncludedIndex .. lastExcludedIndex];
-        }
+        assert |before| == |after|;
+        assert forall i | 0 <= i < |before| :: before[i] == data[start + firstIncludedIndex + i] == after[i];
+        assert before == after;
         Slice(data, start, end+1).PrefixRestrict(firstIncludedIndex, lastExcludedIndex);
       }
     }
