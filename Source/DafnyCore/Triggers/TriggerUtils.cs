@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny.Triggers {
+namespace Dafny.Triggers {
   internal static class TriggerUtils {
     public static Attributes CopyAttributes(Attributes source) {
       return source == null ? null : new Attributes(source.Name, source.Args, CopyAttributes(source.Prev));

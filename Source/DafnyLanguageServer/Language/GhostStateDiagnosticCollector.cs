@@ -1,6 +1,6 @@
 ﻿using System;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Util;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Util;
 using Microsoft.Extensions.Options;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Collections.Generic;
@@ -11,7 +11,7 @@ using System.Threading;
 using Microsoft.Extensions.Logging;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.Language {
+namespace Dafny.LanguageServer.Language {
   /// <summary>
   /// Ghost state diagnostic collector that resolves the ghost states by recursively traversing
   /// through the given <see cref="Dafny.Program"/> instance.

@@ -18,9 +18,10 @@ using System.Text;
 using DafnyCore;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using Microsoft.Dafny.Plugins;
+using Dafny.Plugins;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using BaseTypes = Microsoft.BaseTypes;
   public partial class ModuleResolver {
     public List<LabeledStatement> loopStack = [];  // the enclosing loops (from which it is possible to break out)
     private readonly DominatingLabels dominatingLabels;

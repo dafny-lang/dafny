@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Used to capture some shared behavior between DividedBlockStmt and BlockStmt

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The ExtremeLemmaSpecificationSubstituter clones the precondition (or postcondition) declared

@@ -1,11 +1,11 @@
 ﻿using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
 using Xunit;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
+namespace Dafny.LanguageServer.IntegrationTest.Various;
 
 public class PluginsAdvancedTest : PluginsTestBase {
 

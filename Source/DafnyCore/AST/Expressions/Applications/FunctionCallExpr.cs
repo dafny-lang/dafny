@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class FunctionCallExpr : Expression, IHasReferences, ICloneable<FunctionCallExpr> {
   public Name NameNode;

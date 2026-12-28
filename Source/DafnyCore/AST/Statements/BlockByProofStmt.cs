@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class BlockByProofStmt : Statement, ICanResolveNewAndOld, ICanPrint,
   ICloneable<Statement>, ICanFormat {

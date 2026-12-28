@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DafnyCore.Test;
 using DafnyTestGeneration;
-using Microsoft.Dafny;
+using Dafny;
 using Xunit;
 using Bpl = Microsoft.Boogie;
 

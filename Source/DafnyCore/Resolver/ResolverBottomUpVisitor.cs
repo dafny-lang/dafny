@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class ResolverBottomUpVisitor : BottomUpVisitor {
   protected ModuleResolver resolver;

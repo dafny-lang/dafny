@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyCore.Test;
 

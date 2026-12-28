@@ -9,7 +9,10 @@ using System.Text;
 using JetBrains.Annotations;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
+using BaseTypes = Microsoft.BaseTypes;
 
 public abstract class ProofObligationDescription : Boogie.ProofObligationDescription {
   public virtual DafnyDiagnostic GetDiagnostic(TokenRange range) => null;
@@ -232,7 +235,7 @@ public class FloatCollectionEqualityWellformedness : ProofObligationDescription 
   }
 
   public override Expression GetAssertedExpr(DafnyOptions options) {
-    return new LiteralExpr(collectionType?.Origin ?? Microsoft.Dafny.Token.NoToken, false);
+    return new LiteralExpr(collectionType?.Origin ?? Dafny.Token.NoToken, false);
   }
 }
 

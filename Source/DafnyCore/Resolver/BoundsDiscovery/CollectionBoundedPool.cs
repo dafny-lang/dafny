@@ -7,7 +7,7 @@
 
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class CollectionBoundedPool : BoundedPool {
   public readonly Type BoundVariableType;

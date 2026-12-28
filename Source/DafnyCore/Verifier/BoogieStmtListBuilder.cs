@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
   public class BoogieStmtListBuilder {
     public DafnyOptions Options { get; }
     public BodyTranslationContext Context { get; set; }

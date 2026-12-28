@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using DafnyCore.Generic;
 using DafnyCore.Options;
-using Microsoft.Dafny;
+using Dafny;
 using Tomlyn.Serialization;
 
 namespace DafnyCore;

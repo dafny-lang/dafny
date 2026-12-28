@@ -11,7 +11,7 @@ using Microsoft.Extensions.FileSystemGlobbing;
 using Tomlyn;
 using Tomlyn.Model;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class DafnyProject : IEquatable<DafnyProject> {
   public static readonly Option<bool> FindProjectOption = new("--find-project") {

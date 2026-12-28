@@ -5,7 +5,7 @@ using DafnyCore.Verifier;
 using Microsoft.Boogie;
 using VC;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record VerificationTaskResult(IVerificationTask Task, VerificationRunResult Result);
 

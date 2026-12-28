@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class LambdaEqualityComparer<T> : IEqualityComparer<T> {
   private readonly Func<T, T, bool> equals;

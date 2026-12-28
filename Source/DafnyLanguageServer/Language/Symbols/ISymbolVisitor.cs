@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+﻿namespace Dafny.LanguageServer.Language.Symbols {
   /// <summary>
   /// Visitor to traverse the symbol hierarchy.
   /// </summary>
