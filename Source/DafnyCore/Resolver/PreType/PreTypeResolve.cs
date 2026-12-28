@@ -909,7 +909,10 @@ namespace Microsoft.Dafny {
       }
 
       void ComputePreTypeFunction(Function function) {
-        function.Ins.ForEach(ComputePreTypeFormal);
+        // through a cycle, computing the pre-type of an in-parameter can resolve a call of the function, which reads them
+        // all, so they all get a proxy first
+        function.Ins.ForEach(formal => formal.PreType = CreateTemporaryPreTypeProxy());
+        function.Ins.ForEach(formal => formal.PreType = Type2PreType(formal.Type));
         if (function.Result != null) {
           ComputePreTypeFormal(function.Result);
         } else if (function.ByMethodDecl != null) {

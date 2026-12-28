@@ -28,3 +28,6 @@ newtype HN = x | x < H.H1(5).m // error: cycle
 
 datatype I = I(n: IN)
 newtype IN = x | x < 5 && forall i: I :: i.I? // error: cycle
+
+function FJ(a: J, b: int): int { 0 } // error: cycle
+type J = x | FJ(x, 0) == 0
