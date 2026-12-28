@@ -39,25 +39,29 @@ test-cs:
 	$(DAFNY) test $(VERIFY_OPTIONS) -t:cs examples/nondeterministic/dfyconfig.toml --output:build/stdlibexamples_nondeterministic --coverage-report:build/nondeterministic_testcoverage
 	TARGETLANG=cs make -C src/Std/TargetSpecific test
 test-java:
-	$(DAFNY) test $(VERIFY_OPTIONS) -t:java examples/dfyconfig.toml examples/BoundedInts/Externs/NonDefault.java --output:build/stdlibexamples
+	$(DAFNY) test $(VERIFY_OPTIONS) $(OTHER_TARGET_OPTIONS) -t:java examples/dfyconfig.toml examples/BoundedInts/Externs/NonDefault.java --output:build/stdlibexamples
 # Iterators aren't supported on Java so we can't test the nondeterministic examples
 	TARGETLANG=java make -C src/Std/TargetSpecific test
 
 test-go:
-	$(DAFNY) test $(VERIFY_OPTIONS) -t:go examples/dfyconfig.toml examples/BoundedInts/NonDefault.go --output:build/stdlibexamples
-	$(DAFNY) test $(VERIFY_OPTIONS) -t:go examples/nondeterministic/dfyconfig.toml --output:build/stdlibexamples_nondeterministic
+	$(DAFNY) test $(VERIFY_OPTIONS) $(OTHER_TARGET_OPTIONS) -t:go examples/dfyconfig.toml examples/BoundedInts/NonDefault.go --output:build/stdlibexamples
+	$(DAFNY) test $(VERIFY_OPTIONS) $(OTHER_TARGET_OPTIONS) -t:go examples/nondeterministic/dfyconfig.toml --output:build/stdlibexamples_nondeterministic
 	TARGETLANG=go make -C src/Std/TargetSpecific test
 
 test-py:
-	$(DAFNY) test $(VERIFY_OPTIONS) -t:py examples/dfyconfig.toml examples/BoundedInts/NonDefault.py --output:build/stdlibexamples
-	$(DAFNY) test $(VERIFY_OPTIONS) -t:py examples/nondeterministic/dfyconfig.toml --output:build/stdlibexamples_nondeterministic
+	$(DAFNY) test $(VERIFY_OPTIONS) $(OTHER_TARGET_OPTIONS) -t:py examples/dfyconfig.toml examples/BoundedInts/NonDefault.py --output:build/stdlibexamples
+	$(DAFNY) test $(VERIFY_OPTIONS) $(OTHER_TARGET_OPTIONS) -t:py examples/nondeterministic/dfyconfig.toml --output:build/stdlibexamples_nondeterministic
 	TARGETLANG=py make -C src/Std/TargetSpecific test
 
 test-js:
-	$(DAFNY) test $(VERIFY_OPTIONS) -t:js examples/dfyconfig.toml examples/BoundedInts/NonDefault.js --output:build/stdlibexamples
-	$(DAFNY) test $(VERIFY_OPTIONS) -t:js examples/nondeterministic/dfyconfig.toml --output:build/stdlibexamples_nondeterministic
+	$(DAFNY) test $(VERIFY_OPTIONS) $(OTHER_TARGET_OPTIONS) -t:js examples/dfyconfig.toml examples/BoundedInts/NonDefault.js --output:build/stdlibexamples
+	$(DAFNY) test $(VERIFY_OPTIONS) $(OTHER_TARGET_OPTIONS) -t:js examples/nondeterministic/dfyconfig.toml --output:build/stdlibexamples_nondeterministic
 	TARGETLANG=js make -C src/Std/TargetSpecific test
 
+# Importers of a replaceable module are verified against its specifications, not against the replacement that each
+# target supplies in src/Std/TargetSpecific, and the examples import no replacement, so `make test` verifies them with
+# C# only and compiles and runs them for the other targets.
+test: OTHER_TARGET_OPTIONS = --no-verify
 test: test-cs test-java test-go test-py test-js
 
 # We only generate coverage from the C# tests
