@@ -587,7 +587,7 @@ module Std.Base64 {
   {
   }
 
-  lemma {:resource_limit 0} Encode1PaddingIs1Padding(b: seq<bv8>)
+  lemma Encode1PaddingIs1Padding(b: seq<bv8>)
     requires |b| == 2
     ensures Is1Padding(Encode1Padding(b))
   {
@@ -602,11 +602,9 @@ module Std.Base64 {
     IndexToCharIsBase64(e[0]);
     IndexToCharIsBase64(e[1]);
     IndexToCharIsBase64(e[2]);
-
-    // TODO make by penetrate
-    // TODO provide a way to reveal deeply.
-    reveal Encode1Padding, EncodeBlock, IndexToChar, CharToIndex, BV24ToIndexSeq, SeqToBV24;
-    assert CharToIndex(s[2]) & 0x3 == 0 by {
+    IndexToCharToIndex(e[2]);
+    assert e[2] & 0x3 == 0 by {
+      reveal EncodeBlock, BV24ToIndexSeq, SeqToBV24;
     }
 
     assert Is1Padding(s) by {
