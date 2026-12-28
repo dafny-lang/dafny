@@ -479,6 +479,7 @@ module ActionsExamples {
       if next.None? {
         assert Seq.Last(e.Outputs()) == None;
         assert e.Done();
+        e.ProducesSet(e.history);
         assert Seq.ToSet(e.Produced()) == s;
         break;
       }
