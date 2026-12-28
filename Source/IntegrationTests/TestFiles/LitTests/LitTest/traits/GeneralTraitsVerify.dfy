@@ -410,13 +410,14 @@ module MoreEquality {
 
     assert a == mi;
     assert b == yi;
-    assert b == mi;
-    assert a == yi;
-    assert a == b;
+    // A trait value knows its newtype, as it does in the compiled program
+    assert b != mi;
+    assert a != yi;
+    assert a != b;
 
-    assert a is MyInt;
-    assert a is YoInt;
-    assert false; // error: the previous two lines should not cause any contradiction
+    assert a is MyInt && !(a is YoInt);
+    assert b is YoInt && !(b is MyInt);
+    assert false; // error: the previous lines should not cause any contradiction
   }
 }
 

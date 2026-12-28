@@ -1,0 +1,1 @@
+With `--general-traits=full`, a trait value made from a newtype value now records the newtype. So, two newtypes with the same base type can no longer be confused by a type test or by the overrides of a trait member, which made it possible to prove `false`.

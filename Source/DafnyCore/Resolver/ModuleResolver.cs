@@ -1616,6 +1616,50 @@ namespace Microsoft.Dafny {
         // Verifies that, in all compiled places, subset types in comprehensions have a compilable constraint
         new SubsetConstraintGhostChecker(this.Reporter).Traverse(declarations);
       }
+
+      if (reporter.Count(ErrorLevel.Error) == prevErrorCount) {
+        foreach (var newtypeDecl in declarations.OfType<NewtypeDecl>()) {
+          CheckInheritedOverrides(newtypeDecl);
+        }
+      }
+    }
+
+    /// <summary>
+    /// Suppose newtype N extends a trait T and overrides T.M, and newtype "decl" extends T and is based on N, so it inherits
+    /// N.M. The verifier checks N.M against the contract of T.M for a "this" of type N only. That is enough for "decl", unless
+    /// the contract depends on "this": converted to T, a value of "decl" is not the same as its value in N. For example,
+    /// "this is N" does not hold for it.
+    /// </summary>
+    private void CheckInheritedOverrides(NewtypeDecl decl) {
+      if (decl.Traits.Count == 0) {
+        return;
+      }
+      var traits = decl.TraitAncestors();
+      for (var ancestor = decl.BaseType.AsNewtype; ancestor != null; ancestor = ancestor.BaseType.AsNewtype) {
+        foreach (var member in ancestor.Members) {
+          for (var overridden = member.OverriddenMember; overridden != null; overridden = overridden.OverriddenMember) {
+            if (traits.Contains(overridden.EnclosingClass) && overridden is MethodOrFunction traitMember && ContractMentionsThis(traitMember)) {
+              reporter.Error(MessageSource.Resolver, decl.Origin,
+                $"{decl.WhatKindAndName} cannot inherit {member.WhatKindAndName} from {ancestor.WhatKindAndName}, " +
+                $"because the specification of {traitMember.WhatKindAndName} in {traitMember.EnclosingClass.WhatKindAndName} depends on 'this'");
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    private bool ContractMentionsThis(MethodOrFunction member) {
+      var frames = Util.Concat(member.Reads.Expressions, (member as MethodOrConstructor)?.Mod.Expressions ?? []);
+      var contract = Util.Concat(Util.Concat(member.Req, member.Ens).ConvertAll(e => e.E),
+        Util.Concat(member.Decreases.Expressions, frames.ConvertAll(frame => frame.E)));
+      return contract.Exists(e => {
+        bool usesHeap = false, usesOldHeap = false;
+        Type usesThis = null;
+        FreeVariablesUtil.ComputeFreeVariables(Options, e, new HashSet<IVariable>(), ref usesHeap, ref usesOldHeap,
+          new HashSet<Label>(), ref usesThis, true);
+        return usesThis != null;
+      });
     }
 
     /// <summary>

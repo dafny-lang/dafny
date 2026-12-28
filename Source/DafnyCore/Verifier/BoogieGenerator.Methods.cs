@@ -328,9 +328,8 @@ namespace Microsoft.Dafny {
         }
       } else if (f.IsMutable) {
         // generate h[o,f]
-        var ty = TrType(f.Type);
         oDotF = ReadHeap(c.Origin, h, o, new Bpl.IdentifierExpr(c.Origin, GetField(f)));
-        oDotF = ty == Predef.BoxType ? oDotF : ApplyUnbox(c.Origin, oDotF, ty);
+        oDotF = UnboxUnlessBoxType(c.Origin, oDotF, f.Type);
         bvsTypeAxiom.Add(hVar);
         bvsTypeAxiom.Add(oVar);
         bvsAllocationAxiom.Add(hVar);
@@ -355,10 +354,13 @@ namespace Microsoft.Dafny {
         // Note: for the allocation axiom, isGoodHeap is added back in for !f.IsMutable below
       }
 
+      var thisType = ModuleResolver.GetThisType(c.Origin, c);
       Bpl.Expr is_o = BplAnd(
         ReceiverNotNull(o),
         !o.Type.Equals(Predef.RefType) || c is TraitDecl
-          ? MkIs(o, o_ty, ModeledAsBoxType(ModuleResolver.GetThisType(c.Origin, c))) // $Is(o, ..)
+          ? CarriesNewtypeTag(thisType)
+            ? MkIs(BoxIfNecessary(c.Origin, o, thisType), o_ty, true)
+            : MkIs(o, o_ty, ModeledAsBoxType(thisType)) // $Is(o, ..)
           : DType(o, o_ty)); // dtype(o) == o_ty
       ante = BplAnd(ante, is_o);
 
@@ -1430,7 +1432,12 @@ namespace Microsoft.Dafny {
         overridingFuncAppl,
         readsHeap ? etran.HeapExpr : null);
       // { f(Succ(s), args), $Is(this, T') }
-      var exprs = new List<Boogie.Expr>() { funcAppl, isOfSubtype };
+      // If "this" is boxed as a newtype without type parameters, the tag in f(Succ(s), args) already says that it is
+      // one of T'. (There may be no term $Is(this, T'), since a newtype without a constraint has no "where" clause.)
+      var exprs = new List<Boogie.Expr>() { funcAppl };
+      if (!IsNominalNewtype(overridingFunction.EnclosingClass) || overridingFunction.EnclosingClass.TypeArgs.Count != 0) {
+        exprs.Add(isOfSubtype);
+      }
       if (readsHeap) {
         exprs.Add(FunctionCall(overridingFunction.Origin, BuiltinFunction.IsGoodHeap, null, etran.HeapExpr));
       }
@@ -1578,7 +1585,7 @@ namespace Microsoft.Dafny {
 
       for (int i = 0; i < N; i++) {
         Expression e0 = calleeDecreases[i];
-        Expression e1 = sub.Substitute(contextDecreases[i]);
+        Expression e1 = sub.SubstituteDecreases(contextDecreases[i]);
         if (!CompatibleDecreasesTypes(e0.Type, e1.Type)) {
           N = i;
           break;
