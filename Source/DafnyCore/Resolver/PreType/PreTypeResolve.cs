@@ -963,7 +963,9 @@ namespace Microsoft.Dafny {
       } else if (declaration is DatatypeDecl dtd) {
         // through a cycle, computing one of these pre-types can read another, so they all get a proxy first
         var formals = dtd.Ctors.SelectMany(ctor => ctor.Formals).ToList();
-        var fields = dtd.Ctors.SelectMany(ctor => ctor.Destructors.Prepend<Field>(ctor.QueryField)).Distinct().ToList();
+        // a constructor whose name is a duplicate or ends with '?' has no query field; registration reported the error
+        var fields = dtd.Ctors.SelectMany(ctor => ctor.QueryField is { } queryField ? ctor.Destructors.Prepend<Field>(queryField) : ctor.Destructors)
+          .Distinct().ToList();
         formals.ForEach(formal => formal.PreType = CreateTemporaryPreTypeProxy());
         fields.ForEach(field => field.PreType = CreateTemporaryPreTypeProxy());
         formals.ForEach(formal => formal.PreType = Type2PreType(formal.Type));

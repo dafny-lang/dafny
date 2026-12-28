@@ -5561,6 +5561,11 @@ namespace Microsoft.Dafny {
       Expression body = null;
       candidateResultCtors.Reverse();
       foreach (var crc in candidateResultCtors) {
+        if (crc.QueryField == null) {
+          // a constructor whose name is a duplicate or ends with '?' has no query field, and its name does not denote it;
+          // registration reported the error
+          continue;
+        }
         // Build the arguments to the datatype constructor, using the updated value in the appropriate slot
         var actualBindings = new List<ActualBinding>();
         foreach (var f in crc.Formals) {
@@ -5588,7 +5593,9 @@ namespace Microsoft.Dafny {
           body = new ITEExpr(tok, false, guard, ctor_call, body);
         }
       }
-      Contract.Assert(body != null); // because there was at least one element in candidateResultCtors
+      if (body == null) {
+        return root;
+      }
 
       // Wrap the let's around body
       var rewrite = body;
