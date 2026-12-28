@@ -1,5 +1,5 @@
 // RUN: ! %verify "%s" > "%t"
-// RUN: ! %run "%s" >> "%t"
+// RUN: ! %verify --manual-triggers "%s" >> "%t"
 // RUN: %diff "%s.expect" "%t"
 
 method M() {
