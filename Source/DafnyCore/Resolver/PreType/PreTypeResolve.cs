@@ -429,8 +429,8 @@ namespace Microsoft.Dafny {
     }
 
     public static bool IsBitvectorName(string name, out int width) {
-      Contract.Requires(name != null);
-      if (name.StartsWith(PreType.TypeNameBvPrefix)) {
+      // the name is null if it comes from AncestorName for a pre-type whose ancestor is not determined
+      if (name != null && name.StartsWith(PreType.TypeNameBvPrefix)) {
         var bits = name.Substring(2);
         width = 0; // set to 0, in case the first disjunct of the next line evaluates to true
         return bits == "0" || (bits.Length != 0 && bits[0] != '0' && int.TryParse(bits, out width));
