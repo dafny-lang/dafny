@@ -417,7 +417,8 @@ namespace Microsoft.Dafny {
 
     /// <summary>
     /// Inherited code is resolved again, in the scope of the refining module, but not verified again. Complain if one of its
-    /// names now refers to something that the refining module adds.
+    /// names now refers to something that the refining module adds. This leaves out type parameters: a type parameter hides every
+    /// other type, and a refining module may not rename, add, or remove one, so CheckAgreement_TypeParameters has complained.
     /// </summary>
     private void CheckCapturedNames() {
       var reported = new HashSet<object>();
@@ -434,7 +435,8 @@ namespace Microsoft.Dafny {
           if (!variable.Origin.IsInherited(moduleUnderConstruction) && !refinementCloner.RefinedLocals.Contains(variable)) {
             Report(variable, "variable", variable.Name, variable.Origin, original.Origin);
           }
-        } else if (ReferredDeclaration(clone) is { } declaration && ReferredDeclaration(original) is { } originalDeclaration &&
+        } else if (ReferredDeclaration(clone) is { } and not TypeParameter and var declaration &&
+                   ReferredDeclaration(original) is { } and not TypeParameter and var originalDeclaration &&
                    !IsCounterpart(declaration, originalDeclaration)) {
           var kind = declaration switch {
             MemberDecl member => member.WhatKind,
