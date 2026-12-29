@@ -300,6 +300,17 @@ fewer assert statements), but it may also increase verification time,
 so use it with care.  Setting the fuel to 0,0 is similar to making the
 definition opaque, except when used with all literal arguments.
 
+The two values apply in different positions. A call gets `highFuel` in a
+formula that is being proved, such as an assertion, a postcondition or a
+loop invariant on entry, and also in the formulas that the verifier assumes
+from a precondition, from the postcondition of a called method or lemma, or
+from a loop invariant. Once an `assert`, `assume` or `forall` statement has
+been proved (or, for `assume`, taken), its formula is assumed with `lowFuel`.
+A fact established by `assert e;` therefore supports one unfolding less than
+the same fact as a precondition. Restating it as the invariant of an empty
+loop, `while false invariant e {}`, makes it available with `highFuel` (see
+issue [6838](https://github.com/dafny-lang/dafny/issues/6838)).
+
 ### 11.2.9. `{:id <string>}`
 Assign a custom unique ID to a function or a method to be used for verification
 result caching.
