@@ -309,6 +309,7 @@ namespace Microsoft.Dafny {
         }
         // Since the range and postconditions are more likely to infer the types of the bound variables, resolve them
         // first (above) and only then resolve the attributes (below).
+        s.Ens.ForEach(ens => ResolveAttributes(ens, resolutionContext, false));
         ResolveAttributes(s, resolutionContext, false);
 
         if (s.Body != null) {
@@ -1209,7 +1210,7 @@ namespace Microsoft.Dafny {
             initCallTok = rr.Origin;
           }
 
-          var cl = (rr.Type as UserDefinedType).ResolvedClass as NonNullTypeDecl;
+          var cl = (rr.Type as UserDefinedType)?.ResolvedClass as NonNullTypeDecl;
           if (cl == null || allocateClass.Type.IsTraitType) {
             ReportError(rr.Origin, "new can be applied only to class types (got {0})", rr.Type);
           } else {

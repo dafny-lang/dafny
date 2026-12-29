@@ -2163,6 +2163,11 @@ predicate ComplicatedBody(x: int) {
 }
 ```
 
+A hide or reveal statement applies to a function at all arguments and type arguments, so it names the function
+without them: `reveal F;` and `reveal F();` are the same, and `reveal F(5);` and `reveal F<int>;` are errors.
+Type arguments of a generic type are allowed, as in `reveal C<int>.F;`, since `reveal C.F;` does not determine them,
+but the statement applies to `F` in all instantiations of `C`.
+
 Here is a larger example that shows the rules for hide and reveal statements when used on functions:
 
 <!-- %check-verify Statements.8b.expect %options --isolate-assertions --type-system-refresh -->
@@ -2504,3 +2509,24 @@ method OpaqueBlockUser() returns (x: int)
 ```
 
 By default, the modifies clause of an opaque block is the same as that of the enclosing context. Opaque blocks may be nested.
+
+An opaque block with a `modifies` clause and no `ensures` clause may omit its body. It then says only that the
+memory locations in its `modifies` clause may have changed, like an opaque block with an empty body, and it compiles to nothing:
+
+<!-- %check-verify Statements.opaqueBlockWithoutBody.expect -->
+```dafny
+class Cell {
+  var data: int
+}
+
+method M(c: Cell)
+  modifies c
+{
+  c.data := 1;
+  opaque modifies c
+  assert c.data == 1; // error
+}
+```
+
+In compiled code, such a block is not allowed with `--enforce-determinism`. A block statement that follows it is taken
+to be its body.

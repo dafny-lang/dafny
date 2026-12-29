@@ -59,7 +59,6 @@ module Std.JSON.ZeroCopy.Serializer {
     .Append(js.after)
   }
 
-  @IsolateAssertions
   function Value(v: Grammar.Value, writer: Writer) : (wr: Writer)
     decreases v, 4
     ensures wr.Bytes() == writer.Bytes() + Spec.Value(v)
@@ -125,7 +124,6 @@ module Std.JSON.ZeroCopy.Serializer {
     .Append(str.rq)
   }
 
-  @IsolateAssertions
   lemma NumberHelper1(num: jnumber, writer: Writer)
     ensures
       if num.exp.NonEmpty? then (
@@ -155,12 +153,10 @@ module Std.JSON.ZeroCopy.Serializer {
     }
   }
 
-  @IsolateAssertions
   lemma NumberHelper2a(num: jnumber, writer: Writer)
     ensures Spec.Number(num) == num.minus.Bytes() + num.num.Bytes() + Spec.Maybe(num.frac, Spec.Frac) + Spec.Maybe(num.exp, Spec.Exp)
   {}
 
-  @IsolateAssertions
   @ResourceLimit("10e6")
   lemma NumberHelper2(num: jnumber, writer: Writer)
     ensures
@@ -172,6 +168,7 @@ module Std.JSON.ZeroCopy.Serializer {
   {
     if num.exp.NonEmpty? {
       if num.frac.NonEmpty? {
+        assert {:split_here} true;
         calc {
           writer.Bytes() + Spec.Number(num);
           { NumberHelper2a(num, writer); }
@@ -184,6 +181,7 @@ module Std.JSON.ZeroCopy.Serializer {
           writer.Bytes() + num.minus.Bytes() + num.num.Bytes() + num.frac.t.period.Bytes() + num.frac.t.num.Bytes() + num.exp.t.e.Bytes() + num.exp.t.sign.Bytes() + num.exp.t.num.Bytes();
         }
       } else {
+        assert {:split_here} true;
         calc {
           writer.Bytes() + Spec.Number(num);
           { NumberHelper2a(num, writer); }
@@ -200,6 +198,7 @@ module Std.JSON.ZeroCopy.Serializer {
       }
     } else {
       if num.frac.NonEmpty? {
+        assert {:split_here} true;
         calc {
           writer.Bytes() + Spec.Number(num);
           { NumberHelper2a(num, writer); }
@@ -212,6 +211,7 @@ module Std.JSON.ZeroCopy.Serializer {
           writer.Bytes() + num.minus.Bytes() + num.num.Bytes() + num.frac.t.period.Bytes() + num.frac.t.num.Bytes();
         }
       } else {
+        assert {:split_here} true;
         calc {
           writer.Bytes() + Spec.Number(num);
           { NumberHelper2a(num, writer); }
@@ -224,7 +224,6 @@ module Std.JSON.ZeroCopy.Serializer {
     }
   }
 
-  @IsolateAssertions
   function Number(num: jnumber, writer: Writer) : (wr: Writer)
     decreases num, 0
     ensures wr.Bytes() == writer.Bytes() + Spec.Number(num)
@@ -274,7 +273,6 @@ module Std.JSON.ZeroCopy.Serializer {
   }
 
   // DISCUSS: Can't be opaque, due to the lambda
-  @IsolateAssertions
   function StructuralView(st: Structural<View>, writer: Writer) : (wr: Writer)
     ensures wr.Bytes() == writer.Bytes() + Spec.Structural(st, Spec.View)
   {
@@ -412,7 +410,6 @@ module Std.JSON.ZeroCopy.Serializer {
   }
 
 
-  @IsolateAssertions
   ghost function SequenceSpec<T>(v: Value, items: seq<T>,
                                  spec: T -> bytes, impl: (Value, T, Writer) --> Writer,
                                  writer: Writer)
@@ -484,7 +481,6 @@ module Std.JSON.ZeroCopy.Serializer {
   // needs to call ItemsSpec and the termination checker gets confused by
   // that.  Instead, see Items above. // DISCUSS
 
-  @IsolateAssertions
   method MembersImpl(obj: jobject, writer: Writer) returns (wr: Writer)
     decreases obj, 1
     ensures wr == MembersSpec(obj, obj.data, writer)
@@ -492,6 +488,7 @@ module Std.JSON.ZeroCopy.Serializer {
     wr := writer;
     var members := obj.data;
     assert wr == MembersSpec(obj, members[..0], writer);
+    assert {:split_here} true;
     for i := 0 to |members| // FIXME uint32
       invariant wr == MembersSpec(obj, members[..i], writer)
     {
@@ -500,11 +497,11 @@ module Std.JSON.ZeroCopy.Serializer {
       }
       wr := Member(obj, members[i], wr);
     }
+    assert {:split_here} true;
     assert members[..|members|] == members;
     assert wr == MembersSpec(obj, members, writer);
   }
 
-  @IsolateAssertions
   method ItemsImpl(arr: jarray, writer: Writer) returns (wr: Writer)
     decreases arr, 1
     ensures wr == ItemsSpec(arr, arr.data, writer)
@@ -512,6 +509,7 @@ module Std.JSON.ZeroCopy.Serializer {
     wr := writer;
     var items := arr.data;
     assert wr == ItemsSpec(arr, items[..0], writer);
+    assert {:split_here} true;
     for i := 0 to |items| // FIXME uint32
       invariant wr == ItemsSpec(arr, items[..i], writer)
     {
@@ -520,6 +518,7 @@ module Std.JSON.ZeroCopy.Serializer {
       }
       wr := Item(arr, items[i], wr);
     }
+    assert {:split_here} true;
     assert items[..|items|] == items;
   }
 

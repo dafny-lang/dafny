@@ -295,7 +295,7 @@ lemma BitSet_Clauses(n: nat)
 // The following gives an induction principle for any two-argument
 // predicate "P" that satisfies the 5 listed properties.
 // (This lemma is not actually used in this proof of the Lucas theorem.)
-lemma INDUCTION_EVEN_ODD(P: (nat, nat) -> bool, A: nat, B: nat)
+lemma {:isolate_assertions} INDUCTION_EVEN_ODD(P: (nat, nat) -> bool, A: nat, B: nat)
   requires P(0, 0)
   requires forall a: nat, b: nat :: P(a, b) ==> P(2*a, 2*b)
   requires forall a: nat, b: nat :: P(a, b) ==> P(2*a, 2*b + 1)

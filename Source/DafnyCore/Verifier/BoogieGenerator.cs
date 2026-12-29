@@ -3865,8 +3865,8 @@ namespace Microsoft.Dafny {
       List<Expression> args = Attributes.FindExpressions(attrs, "error");
       if (args == null) { return (null, null); }
       if (args.Count > 0) {
-        var lErr = (string)(args[0] as StringLiteralExpr)?.Value;
-        var lSucc = args.Count > 1 ? (string)(args[1] as StringLiteralExpr).Value : null;
+        var lErr = args[0].AsStringLiteral();
+        var lSucc = args.Count > 1 ? args[1].AsStringLiteral() : null;
         return (lErr, lSucc);
       } else {
         return (null, null);
@@ -5001,7 +5001,7 @@ namespace Microsoft.Dafny {
       }
 
       // now translate it with the correct layer and heapExpr
-      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger")) {
+      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger" && aa.Args.Count != 0)) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in trigger.Args) {
           Bpl.Expr term;
