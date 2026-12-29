@@ -127,6 +127,18 @@ namespace Microsoft.Dafny {
             wr.Write("}");
             break;
           }
+        case OpaqueBlock opaqueBlock:
+          wr.Write("opaque");
+          PrintFrameSpecLine("modifies", opaqueBlock.Modifies, indent + IndentAmount);
+          PrintSpec("ensures", opaqueBlock.Ensures, indent + IndentAmount);
+          if (opaqueBlock.Modifies.Expressions.Count == 0 && opaqueBlock.Ensures.Count == 0) {
+            wr.Write(" ");
+          } else {
+            wr.WriteLine();
+            Indent(indent);
+          }
+          PrintBlockStmt(opaqueBlock, indent);
+          break;
         case BlockStmt blockStmt:
           PrintBlockStmt(blockStmt, indent);
           break;
