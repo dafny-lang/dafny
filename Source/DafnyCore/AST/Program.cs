@@ -117,9 +117,10 @@ public class Program : NodeWithoutOrigin {
   }
 
   /// Get the first token that is in the same file as the DefaultModule.RootToken.FileName
-  /// (skips included tokens)
+  /// (skips included tokens), or the start of that file if no declaration or include has its origin in it
   public Token GetStartOfFirstFileToken() {
-    return GetFirstTokenForUri(Compilation.RootSourceUris[0]);
+    var uri = Compilation.RootSourceUris[0];
+    return GetFirstTokenForUri(uri) ?? new Token(1, 1) { Uri = uri };
   }
 
   public Token GetFirstTokenForUri(Uri uri) {
