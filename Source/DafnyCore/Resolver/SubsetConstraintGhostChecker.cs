@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 
 namespace Microsoft.Dafny;
@@ -9,19 +8,17 @@ namespace Microsoft.Dafny;
 /// </summary>
 public class SubsetConstraintGhostChecker : ProgramTraverser {
   private class FirstErrorCollector : ErrorReporter {
-    public DafnyDiagnostic FirstCollectedDiagnostic = null;
-    public bool Collected;
+    public DafnyDiagnostic? FirstCollectedDiagnostic = null;
 
     public override bool MessageCore(DafnyDiagnostic dafnyDiagnostic) {
-      if (!Collected && dafnyDiagnostic.Level == ErrorLevel.Error) {
+      if (FirstCollectedDiagnostic == null && dafnyDiagnostic.Level == ErrorLevel.Error) {
         FirstCollectedDiagnostic = dafnyDiagnostic;
-        Collected = true;
       }
       return true;
     }
 
     public override int Count(ErrorLevel level) {
-      return level == ErrorLevel.Error && Collected ? 1 : 0;
+      return level == ErrorLevel.Error && FirstCollectedDiagnostic != null ? 1 : 0;
     }
 
     public override int CountExceptVerifierAndCompiler(ErrorLevel level) {
@@ -38,15 +35,15 @@ public class SubsetConstraintGhostChecker : ProgramTraverser {
     this.reporter = reporter;
   }
 
-  protected override ContinuationStatus OnEnter(Statement stmt, string field, object parent) {
-    return stmt != null && stmt.IsGhost ? skip : ok;
+  protected override ContinuationStatus OnEnter(Statement stmt, string? field, object? parent) {
+    return stmt.IsGhost ? skip : ok;
   }
 
-  protected override ContinuationStatus OnEnter(MemberDecl memberDecl, string field, object parent) {
+  protected override ContinuationStatus OnEnter(MemberDecl memberDecl, string? field, object? parent) {
     // Includes functions and methods as well.
     // Ghost functions can have a compiled implementation.
     // We want to recurse only on the by method, not on the sub expressions of the function
-    if (memberDecl == null || !memberDecl.IsGhost) { return ok; }
+    if (!memberDecl.IsGhost) { return ok; }
     if (memberDecl is Function f) {
       if (f.ByMethodDecl != null && Traverse(f.ByMethodDecl, "ByMethodDecl", f)) { return stop; }
       if (f.ByMethodDecl == null || f.ByMethodDecl.Body != f.ByMethodBody) {
@@ -56,7 +53,7 @@ public class SubsetConstraintGhostChecker : ProgramTraverser {
     return skip;
   }
 
-  private bool IsFieldSpecification(string field, object parent) {
+  private bool IsFieldSpecification(string? field, object? parent) {
     return field != null && parent != null && (
       (parent is Statement && field == "SpecificationSubExpressions") ||
       (parent is Function && (field is "Req.E" or "Reads.E" or "Ens.E" or "Decreases.Expressions")) ||
@@ -64,7 +61,7 @@ public class SubsetConstraintGhostChecker : ProgramTraverser {
     );
   }
 
-  public override bool Traverse(Expression expr, string field, object parent) {
+  public override bool Traverse(Expression? expr, string? field, object? parent) {
     if (expr == null) {
       return false;
     }
@@ -95,9 +92,9 @@ public class SubsetConstraintGhostChecker : ProgramTraverser {
         var errorCollector = new FirstErrorCollector(reporter.Options);
         ExpressionTester.CheckIsCompilable(null, errorCollector, declWithConstraints.Constraint,
           new CodeContextWrapper(declWithConstraints, true));
-        if (errorCollector.Collected) {
-          relatedInformation.Add(new DafnyRelatedInformation(errorCollector.FirstCollectedDiagnostic.Range,
-            errorCollector.FirstCollectedDiagnostic.ErrorId, errorCollector.FirstCollectedDiagnostic.MessageParts));
+        if (errorCollector.FirstCollectedDiagnostic is { } diagnostic) {
+          // ExpressionTester gives each of its errors an id
+          relatedInformation.Add(new DafnyRelatedInformation(diagnostic.Range, diagnostic.ErrorId!, diagnostic.MessageParts));
         }
       }
       reporter.MessageCore(new DafnyDiagnostic(MessageSource.Resolver, "ConstraintIsNotCompilable",
