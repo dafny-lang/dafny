@@ -284,8 +284,8 @@ public partial class BoogieGenerator {
       if (iteratorChanges is { StillKnown: var stillKnown }) {
         invariants.Add(TrAssumeCmd(loop.Origin, stillKnown));
       }
-      // for iterators, add "fresh(_new)" as an invariant
-      if (codeContext is IteratorDecl iter) {
+      // for loops in an iterator's body, add "fresh(_new)" as an invariant
+      if (codeContext is IteratorDecl iter && yieldCountVariable != null) {
         var th = new ThisExpr(iter);
         var thisDotNew = new MemberSelectExpr(loop.Origin, th, iter.Member_New);
         var fr = new FreshExpr(loop.Origin, thisDotNew);
@@ -390,7 +390,8 @@ public partial class BoogieGenerator {
       // This is a body-less loop. Havoc the targets and then set w to false, to make the loop-invariant
       // maintenance check vacuous.
       var bplTargets = bodySurrogate.LocalLoopTargets.ConvertAll(v => TrVar(loop.Origin, v));
-      if (bodySurrogate.UsesHeap) {
+      // a loop in old(...) or old@L(...) runs in an earlier state, which it cannot change
+      if (bodySurrogate.UsesHeap && !etran.UsesOldHeap) {
         bplTargets.Add(etran.HeapCastToIdentifierExpr);
       }
       loopBodyBuilder.Add(new Bpl.HavocCmd(loop.Origin, bplTargets));

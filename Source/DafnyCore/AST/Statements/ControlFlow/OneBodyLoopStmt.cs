@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using System.Linq;
 using Dafny.Auditor;
 
@@ -45,8 +44,8 @@ public abstract class OneBodyLoopStmt : LoopStmt {
   }
 
   public void ComputeBodySurrogate(ErrorReporter reporter) {
-    if (Body != null) {
-      // the loop already has a body
+    if (Body != null || BodySurrogate != null) {
+      // the loop already has a body, or it is a copy of a loop whose surrogate was computed before
       return;
     }
 
@@ -76,7 +75,6 @@ public abstract class OneBodyLoopStmt : LoopStmt {
       usesHeap = true;  // bearing a modifies clause counts as using the heap
     }
 
-    Contract.Assert(BodySurrogate == null); // .BodySurrogate is set only once
     var loopFrame = new List<IVariable>();
     if (this is ForLoopStmt forLoopStmt) {
       loopFrame.Add(forLoopStmt.LoopIndex);

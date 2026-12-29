@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace Dafny {
   public abstract class FreshIdGenerator {
@@ -72,12 +73,20 @@ namespace Dafny {
   }
 
   public class VerificationIdGenerator : FreshIdGenerator {
+    // copies of a statement share its named labels, and each declaration gives them its own ids; weak keys, as the
+    // generator of a cached declaration outlives the copies of each translation
+    readonly ConditionalWeakTable<Label, string> labelIds = new();
+
     public VerificationIdGenerator() {
     }
     public VerificationIdGenerator(string commonPrefix) : base(commonPrefix) {
     }
     public VerificationIdGenerator NestedFreshIdGenerator(string prefix) {
       return new(FreshId(prefix));
+    }
+
+    public string LabelId(Label label) {
+      return labelIds.GetValue(label, _ => FreshNumericId("label"));
     }
   }
 }

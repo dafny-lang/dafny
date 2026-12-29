@@ -305,35 +305,9 @@ namespace Dafny {
         var cases = new List<NestedMatchCaseExpr>();
         foreach (var mc in nestedMatchExpr.Cases) {
 
-          List<BoundVar> discoveredBvs = [];
-          ExtendedPattern SubstituteForPattern(ExtendedPattern pattern) {
-            switch (pattern) {
-              case DisjunctivePattern disjunctivePattern:
-                return new DisjunctivePattern(disjunctivePattern.Origin,
-                  disjunctivePattern.Alternatives.Select(SubstituteForPattern).ToList(), disjunctivePattern.IsGhost);
-              case IdPattern idPattern:
-                if (idPattern.BoundVar == null) {
-                  return new IdPattern(idPattern.Origin, idPattern.Id, idPattern.Type,
-                    idPattern.Arguments?.Select(SubstituteForPattern).ToList(), idPattern.IsGhost) {
-                    Ctor = idPattern.Ctor
-                  };
-                }
-
-                discoveredBvs.Add((BoundVar)idPattern.BoundVar);
-                var result = new IdPattern(idPattern.Origin, idPattern.Id, idPattern.Type, null, idPattern.IsGhost) {
-                  BoundVar = CreateBoundVarSubstitutions(new[] { (BoundVar)idPattern.BoundVar }.ToList(), false)[0]
-                };
-                if (idPattern.BoundVar != result.BoundVar) {
-                  anythingChanged = true;
-                }
-                return result;
-              case LitPattern litPattern:
-                return litPattern;
-              default:
-                throw new ArgumentOutOfRangeException(nameof(pattern));
-            }
-          }
-          var pattern = SubstituteForPattern(mc.Pat);
+          List<IVariable> discoveredBvs = [];
+          var pattern = SubstituteForPattern(mc.Pat, discoveredBvs);
+          anythingChanged |= discoveredBvs.Any(substMap.ContainsKey);
           var body = Substitute(mc.Body);
           // undo any changes to substMap (could be optimized to do this only if newBoundVars != mc.Arguments)
           foreach (var bv in discoveredBvs) {
@@ -381,7 +355,7 @@ namespace Dafny {
 
       } else if (expr is ComprehensionExpr) {
 
-        newExpr = SubstituteComprehensionExpr((ComprehensionExpr)expr, true);
+        newExpr = SubstituteComprehensionExpr((ComprehensionExpr)expr, false);
 
       } else if (expr is StmtExpr) {
         var e = (StmtExpr)expr;
@@ -470,7 +444,7 @@ namespace Dafny {
         // Note, CreateBoundVarSubstitutions has the side effect of updating the substitution map.
         // For an Exact let expression, this is something that needs to be done after substituting
         // in the RHSs.
-        var newCasePatterns = CreateCasePatternSubstitutions(letExpr.LHSs, true);
+        var newCasePatterns = CreateCasePatternSubstitutions(letExpr.LHSs);
         if (newCasePatterns != letExpr.LHSs) {
           anythingChanged = true;
         }
@@ -488,7 +462,7 @@ namespace Dafny {
 
         return null;
       } else {
-        var newLHSs = CreateCasePatternSubstitutions(letExpr.LHSs, true);
+        var newLHSs = CreateCasePatternSubstitutions(letExpr.LHSs);
         var rhs = Substitute(letExpr.RHSs[0]);
         var body = Substitute(letExpr.Body);
         var newBounds = SubstituteBoundedPoolList(letExpr.Constraint_Bounds);
@@ -603,82 +577,43 @@ namespace Dafny {
     }
 
     /// <summary>
-    /// Return a list of local variables, of the same length as 'vars' but with possible substitutions.
-    /// For any change necessary, update 'substMap' to reflect the new substitution; the caller is responsible for
-    /// undoing these changes once the updated 'substMap' has been used.
-    /// If no changes are necessary, the list returned is exactly 'vars' and 'substMap' is unchanged.
+    /// Return new local variables for 'vars', and map each of 'vars' to its new variable in 'substMap'; the caller is
+    /// responsible for undoing these changes once the updated 'substMap' has been used.
     /// </summary>
-    protected virtual List<LocalVariable> CreateLocalVarSubstitutions(List<LocalVariable> vars, bool forceSubstitutionOfVars) {
-      bool anythingChanged = false;
-      var newVars = new List<LocalVariable>();
-      foreach (var v in vars) {
-        var tt = v.SafeSyntacticType.Subst(typeMap);
-        if (!forceSubstitutionOfVars && tt == v.SafeSyntacticType) {
-          newVars.Add(v);
-        } else {
-          anythingChanged = true;
-          var newVar = new LocalVariable(v.Origin, v.Name, tt, v.IsGhost);
-          newVar.type = tt;  // resolve here
-          newVars.Add(newVar);
-          // update substMap to reflect the new LocalVariable substitutions
-          var ie = new IdentifierExpr(newVar.Origin, newVar.Name) { Var = newVar, Type = newVar.Type };
-          substMap.Add(v, ie);
-        }
-      }
-      return anythingChanged ? newVars : vars;
+    protected virtual List<LocalVariable> CreateLocalVarSubstitutions(List<LocalVariable> vars) {
+      return vars.ConvertAll(v => {
+        var newVar = new LocalVariable(v.Origin, v.Name, v.SafeSyntacticType.Subst(typeMap), v.IsGhost) {
+          type = v.Type.Subst(typeMap)  // resolve here
+        };
+        substMap.Add(v, new IdentifierExpr(newVar.Origin, newVar.Name) { Var = newVar, Type = newVar.Type });
+        return newVar;
+      });
     }
 
     /// <summary>
-    /// Return a list of case patterns, of the same length as 'patterns' but with possible substitutions.
-    /// For any change necessary, update 'substMap' to reflect the new substitution; the caller is responsible for
-    /// undoing these changes once the updated 'substMap' has been used.
-    /// If no changes are necessary, the list returned is exactly 'patterns' and 'substMap' is unchanged.
+    /// Return copies of 'patterns' with new bound variables, and map each old variable to its new one in 'substMap'; the
+    /// caller is responsible for undoing these changes once the updated 'substMap' has been used.
     /// </summary>
-    protected virtual List<CasePattern<BoundVar>> CreateCasePatternSubstitutions(List<CasePattern<BoundVar>> patterns, bool forceSubstitutionOfBoundVars) {
-      bool anythingChanged = false;
-      var newPatterns = new List<CasePattern<BoundVar>>();
-      foreach (var pat in patterns) {
-        var newPat = SubstituteCasePattern(pat, forceSubstitutionOfBoundVars, CloneBoundVar);
-        newPatterns.Add(newPat);
-        if (newPat != pat) {
-          anythingChanged = true;
-        }
-      }
-      return anythingChanged ? newPatterns : patterns;
+    protected virtual List<CasePattern<BoundVar>> CreateCasePatternSubstitutions(List<CasePattern<BoundVar>> patterns) {
+      return patterns.ConvertAll(pat => SubstituteCasePattern(pat, CloneBoundVar));
     }
-    CasePattern<VT> SubstituteCasePattern<VT>(CasePattern<VT> pat, bool forceSubstitutionOfBoundVars,
-        Func<CasePattern<VT>, Type, VT, VT> cloneVt
-      ) where VT : class, IVariable {
+    CasePattern<VT> SubstituteCasePattern<VT>(CasePattern<VT> pat, Func<CasePattern<VT>, Type, VT, VT> cloneVt) where VT : class, IVariable {
       Contract.Requires(pat != null);
       if (pat.Var != null) {
         var bv = pat.Var;
-        var tt = bv.Type.Subst(typeMap);
-        if (forceSubstitutionOfBoundVars || tt != bv.Type) {
-          var newBv = cloneVt(pat, tt, bv);
-          // update substMap to reflect the new BoundVar substitutions
-          var ie = new IdentifierExpr(newBv.Origin, newBv.Name) { Var = newBv, Type = newBv.Type };
-          substMap.Add(bv, ie);
-          var newPat = new CasePattern<VT>(pat.Origin, newBv);
-          newPat.AssembleExpr(null);
-          return newPat;
-        }
+        var newBv = cloneVt(pat, bv.Type.Subst(typeMap), bv);
+        // update substMap to reflect the new BoundVar substitutions
+        var ie = new IdentifierExpr(newBv.Origin, newBv.Name) { Var = newBv, Type = newBv.Type };
+        substMap.Add(bv, ie);
+        var newPat = new CasePattern<VT>(pat.Origin, newBv);
+        newPat.AssembleExpr(null);
+        return newPat;
       } else if (pat.Arguments != null) {
-        bool anythingChanged = false;
-        var newArgs = new List<CasePattern<VT>>();
-        foreach (var arg in pat.Arguments) {
-          var newArg = SubstituteCasePattern(arg, forceSubstitutionOfBoundVars, cloneVt);
-          newArgs.Add(newArg);
-          if (newArg != arg) {
-            anythingChanged = true;
-          }
-        }
-        if (anythingChanged) {
-          var patE = (DatatypeValue)pat.Expr;
-          var newPat = new CasePattern<VT>(pat.Origin, pat.Id, newArgs);
-          newPat.Ctor = pat.Ctor;
-          newPat.AssembleExpr(patE.InferredTypeArgs.ConvertAll(tp => tp.Subst(typeMap)));
-          return newPat;
-        }
+        var newPat = new CasePattern<VT>(pat.Origin, pat.Id, pat.Arguments.ConvertAll(arg => SubstituteCasePattern(arg, cloneVt))) {
+          Ctor = pat.Ctor
+        };
+        newPat.AssembleExpr(((DatatypeValue)pat.Expr).InferredTypeArgs.ConvertAll(tp => tp.Subst(typeMap)));
+        return newPat;
       }
       return pat;
     }
@@ -758,7 +693,7 @@ namespace Dafny {
     }
 
     public LocalVariable CloneLocalVariable(CasePattern<LocalVariable> pat, Type tt, LocalVariable lv) {
-      return new LocalVariable(pat.Origin, pat.Id, tt, lv.IsGhost);
+      return new LocalVariable(pat.Origin, pat.Id, tt, lv.IsGhost) { type = tt };
     }
     public BoundVar CloneBoundVar(CasePattern<BoundVar> pat, Type tt, BoundVar bv) {
       return new BoundVar(pat.Origin, pat.Id, tt);
@@ -767,6 +702,10 @@ namespace Dafny {
     /// This method (which currently is used only internally to class Substituter) performs substitutions in
     /// statements that can occur in a StmtExpr.  (For example, it does not bother to do anything with a
     /// PrintStmt, ReturnStmt, or YieldStmt.)
+    /// The copy declares new local variables and loop indices, new variables for forall statements, binding guards and
+    /// flattened match cases, and new unnamed labels: a shared variable would keep the Boogie name it got for the original,
+    /// which can clash where the copy goes, and two copies of a label in one procedure would declare its Boogie block twice.
+    /// Named labels, which expressions such as old@L(e) refer to, stay shared, as labels get their Boogie names per declaration.
     /// </summary>
     protected virtual Statement SubstStmt(Statement stmt) {
       Statement r;
@@ -790,9 +729,9 @@ namespace Dafny {
           rr = new BreakOrContinueStmt(s.Origin, s.BreakAndContinueCount, s.IsContinue);
         }
         // r.TargetStmt will be filled in as later
-        if (!breaksToBeResolved.TryGetValue(s, out var breaks)) {
+        if (!breaksToBeResolved.TryGetValue(s.TargetStmt, out var breaks)) {
           breaks = [];
-          breaksToBeResolved.Add(s, breaks);
+          breaksToBeResolved.Add(s.TargetStmt, breaks);
         }
         breaks.Add(rr);
         r = rr;
@@ -801,7 +740,8 @@ namespace Dafny {
         r = new SingleAssignStmt(s.Origin, Substitute(s.Lhs), SubstRHS(s.Rhs));
       } else if (stmt is CallStmt) {
         var s = (CallStmt)stmt;
-        var rr = new CallStmt(s.Origin, s.Lhs.ConvertAll(Substitute), (MemberSelectExpr)Substitute(s.MethodSelect), s.Args.ConvertAll(Substitute));
+        // a substituter may wrap the method selection as concrete syntax, as {:autoReq}'s does
+        var rr = new CallStmt(s.Origin, s.Lhs.ConvertAll(Substitute), (MemberSelectExpr)Substitute(s.MethodSelect).Resolved, s.Args.ConvertAll(Substitute));
         r = rr;
       } else if (stmt is DividedBlockStmt) {
         r = SubstDividedBlockStmt((DividedBlockStmt)stmt);
@@ -809,31 +749,44 @@ namespace Dafny {
         r = SubstBlockStmt((BlockStmt)stmt);
       } else if (stmt is IfStmt) {
         var s = (IfStmt)stmt;
-        var guard = s.IsBindingGuard ? SubstituteComprehensionExpr((ExistsExpr)s.Guard, false) : Substitute(s.Guard);
+        var guard = s.IsBindingGuard ? SubstituteComprehensionExpr((ExistsExpr)s.Guard, true) : s.Guard == null ? null : Substitute(s.Guard);
         r = new IfStmt(s.Origin, s.IsBindingGuard, guard, SubstBlockStmt(s.Thn), SubstStmt(s.Els));
       } else if (stmt is AlternativeStmt) {
         var s = (AlternativeStmt)stmt;
         r = new AlternativeStmt(s.Origin, s.Alternatives.ConvertAll(SubstGuardedAlternative), s.UsesOptionalBraces);
       } else if (stmt is WhileStmt) {
         var s = (WhileStmt)stmt;
-        r = new WhileStmt(s.Origin, Substitute(s.Guard), s.Invariants.ConvertAll(SubstMayBeFreeExpr), SubstSpecExpr(s.Decreases), SubstSpecFrameExpr(s.Mod), SubstBlockStmt(s.Body));
+        r = new WhileStmt(s.Origin, s.Guard == null ? null : Substitute(s.Guard), s.Invariants.ConvertAll(SubstMayBeFreeExpr), SubstSpecExpr(s.Decreases), SubstSpecFrameExpr(s.Mod), SubstBlockStmt(s.Body)) {
+          BodySurrogate = SubstBodySurrogate(s.BodySurrogate)
+        };
       } else if (stmt is AlternativeLoopStmt) {
         var s = (AlternativeLoopStmt)stmt;
         r = new AlternativeLoopStmt(s.Origin, s.Invariants.ConvertAll(SubstMayBeFreeExpr), SubstSpecExpr(s.Decreases), SubstSpecFrameExpr(s.Mod), s.Alternatives.ConvertAll(SubstGuardedAlternative), s.UsesOptionalBraces);
+      } else if (stmt is ForLoopStmt forLoopStmt) {
+        var start = Substitute(forLoopStmt.Start);
+        var end = forLoopStmt.End == null ? null : Substitute(forLoopStmt.End);
+        var loopIndex = CreateBoundVarSubstitutions([forLoopStmt.LoopIndex], true)[0];
+        r = new ForLoopStmt(forLoopStmt.Origin, loopIndex, start, end, forLoopStmt.GoingUp,
+          forLoopStmt.Invariants.ConvertAll(SubstMayBeFreeExpr), SubstSpecExpr(forLoopStmt.Decreases), SubstSpecFrameExpr(forLoopStmt.Mod),
+          SubstBlockStmt(forLoopStmt.Body), [], SubstAttributes(forLoopStmt.Attributes)) {
+          BodySurrogate = SubstBodySurrogate(forLoopStmt.BodySurrogate)
+        };
+        substMap.Remove(forLoopStmt.LoopIndex);
       } else if (stmt is ForallStmt) {
         var s = (ForallStmt)stmt;
-        var newBoundVars = CreateBoundVarSubstitutions(s.BoundVars, false);
+        var newBoundVars = CreateBoundVarSubstitutions(s.BoundVars, true);
         var body = SubstStmt(s.Body);
-        // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.Vars)
-        foreach (var bv in s.BoundVars) {
-          substMap.Remove(bv);
-        }
 
         // Put things together
         var rr = new ForallStmt(s.Origin, newBoundVars, SubstAttributes(s.Attributes), Substitute(s.Range), s.Ens.ConvertAll(SubstMayBeFreeExpr), body);
         rr.Kind = s.Kind;
         rr.CanConvert = s.CanConvert;
         rr.Bounds = SubstituteBoundedPoolList(s.Bounds);
+        // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.Vars)
+        foreach (var bv in s.BoundVars) {
+          substMap.Remove(bv);
+        }
+        // after the undo, since these quantify over s.BoundVars themselves
         if (s.EffectiveEnsuresClauses != null) {
           rr.EffectiveEnsuresClauses = s.EffectiveEnsuresClauses.ConvertAll(Substitute);
         }
@@ -850,6 +803,21 @@ namespace Dafny {
         var rr = new MatchStmt(s.Origin, Substitute(s.Source), s.Cases.ConvertAll(SubstMatchCaseStmt), s.UsesOptionalBraces);
         rr.MissingCases.AddRange(s.MissingCases);
         r = rr;
+      } else if (stmt is NestedMatchStmt nestedMatchStmt) {
+        // a copy made before flattening, as by {:autoReq}, is flattened from its cases later
+        var flattened = SubstStmt(nestedMatchStmt.Flattened);
+        var cases = nestedMatchStmt.Cases.ConvertAll(mc => {
+          List<IVariable> discoveredBvs = [];
+          var pattern = SubstituteForPattern(mc.Pat, discoveredBvs);
+          var body = mc.Body.ConvertAll(SubstStmt);
+          foreach (var bv in discoveredBvs) {
+            substMap.Remove(bv);
+          }
+          return new NestedMatchCaseStmt(mc.Origin, pattern, body, mc.Attributes);
+        });
+        r = new NestedMatchStmt(nestedMatchStmt.Origin, Substitute(nestedMatchStmt.Source), cases, nestedMatchStmt.UsesOptionalBraces) {
+          Flattened = flattened
+        };
       } else if (stmt is AssignSuchThatStmt) {
         var s = (AssignSuchThatStmt)stmt;
         r = new AssignSuchThatStmt(s.Origin, s.Lhss.ConvertAll(Substitute), Substitute(s.Expr), s.AssumeToken, null) {
@@ -871,14 +839,19 @@ namespace Dafny {
           rr.ResolvedStatements = s.ResolvedStatements.ConvertAll(SubstStmt);
         }
         r = rr;
+      } else if (stmt is AssignOrReturnStmt assignOrReturnStmt) {
+        // only the resolved statements are translated
+        r = new AssignOrReturnStmt(assignOrReturnStmt.Origin, assignOrReturnStmt.Lhss, assignOrReturnStmt.Rhs, assignOrReturnStmt.KeywordToken, assignOrReturnStmt.Rhss) {
+          ResolvedStatements = assignOrReturnStmt.ResolvedStatements.ConvertAll(SubstStmt)
+        };
       } else if (stmt is VarDeclStmt) {
         var s = (VarDeclStmt)stmt;
-        var lhss = CreateLocalVarSubstitutions(s.Locals, false);
+        var lhss = CreateLocalVarSubstitutions(s.Locals);
         var rr = new VarDeclStmt(s.Origin, lhss, (ConcreteAssignStatement)SubstStmt(s.Assign));
         r = rr;
       } else if (stmt is VarDeclPattern) {
         var s = (VarDeclPattern)stmt;
-        var lhss = SubstituteCasePattern(s.LHS, false, CloneLocalVariable);
+        var lhss = SubstituteCasePattern(s.LHS, CloneLocalVariable);
         var rr = new VarDeclPattern(s.Origin, lhss, (Expression)Substitute(s.RHS), s.HasGhostModifier);
         r = rr;
       } else if (stmt is HideRevealStmt revealStmt) {
@@ -903,10 +876,11 @@ namespace Dafny {
         Contract.Assert(false); throw new Cce.UnreachableException();  // unexpected statement
       }
 
-      r.Attributes = SubstAttributes(stmt.Attributes);
+      // the attributes of a forall statement or a for loop, set above, can mention its variables, which are out of scope here
+      r.Attributes ??= SubstAttributes(stmt.Attributes);
       r.IsGhost = stmt.IsGhost;
       if (stmt is LabeledStatement labelledStatement2) {
-        ((LabeledStatement)r).Labels = labelledStatement2.Labels.ToList();
+        ((LabeledStatement)r).Labels = labelledStatement2.Labels.ConvertAll(label => label.Name == null ? new Label(label.Tok) : label);
         if (breaksToBeResolved.TryGetValue(stmt, out var breaks)) {
           foreach (var b in breaks) {
             b.TargetStmt = (LabeledStatement)r;
@@ -941,9 +915,18 @@ namespace Dafny {
       return b;
     }
 
+    /// <summary>
+    /// The verifier translates a loop without a body from its surrogate, and a loop without either from an empty body.
+    /// </summary>
+    private WhileStmt.LoopBodySurrogate SubstBodySurrogate(WhileStmt.LoopBodySurrogate surrogate) {
+      return surrogate == null ? null : new WhileStmt.LoopBodySurrogate(
+        surrogate.LocalLoopTargets.ConvertAll(v => substMap.TryGetValue(v, out var e) && e is IdentifierExpr { Var: { } copy } ? copy : v),
+        surrogate.UsesHeap);
+    }
+
     protected GuardedAlternative SubstGuardedAlternative(GuardedAlternative alt) {
       Contract.Requires(alt != null);
-      var guard = alt.IsBindingGuard ? SubstituteComprehensionExpr((ExistsExpr)alt.Guard, false) : Substitute(alt.Guard);
+      var guard = alt.IsBindingGuard ? SubstituteComprehensionExpr((ExistsExpr)alt.Guard, true) : Substitute(alt.Guard);
       return new GuardedAlternative(alt.Origin, alt.IsBindingGuard, guard, alt.Body.ConvertAll(SubstStmt));
     }
 
@@ -986,9 +969,39 @@ namespace Dafny {
       return c;
     }
 
+    /// <summary>
+    /// Adds the variables that the pattern binds to discoveredBvs, which the caller removes from substMap after the case's body.
+    /// </summary>
+    private ExtendedPattern SubstituteForPattern(ExtendedPattern pattern, List<IVariable> discoveredBvs) {
+      switch (pattern) {
+        case DisjunctivePattern disjunctivePattern:
+          return new DisjunctivePattern(disjunctivePattern.Origin,
+            disjunctivePattern.Alternatives.Select(p => SubstituteForPattern(p, discoveredBvs)).ToList(), disjunctivePattern.IsGhost);
+        case IdPattern idPattern:
+          if (idPattern.BoundVar != null) {
+            discoveredBvs.Add(idPattern.BoundVar);
+          }
+          return new IdPattern(idPattern.Origin, idPattern.Id, idPattern.Type.Subst(typeMap),
+            idPattern.Arguments?.Select(p => SubstituteForPattern(p, discoveredBvs)).ToList(), idPattern.IsGhost, idPattern.HasParenthesis) {
+            Ctor = idPattern.Ctor,
+            ResolvedLit = idPattern.ResolvedLit,
+            BoundVar = idPattern.BoundVar switch {
+              null => null,
+              // the legacy resolver binds the variables of a statement's patterns as local variables
+              LocalVariable localVariable => CreateLocalVarSubstitutions([localVariable])[0],
+              var boundVar => CreateBoundVarSubstitutions([(BoundVar)boundVar], false)[0]
+            }
+          };
+        case LitPattern litPattern:
+          return litPattern;
+        default:
+          throw new ArgumentOutOfRangeException(nameof(pattern));
+      }
+    }
+
     protected MatchCaseStmt SubstMatchCaseStmt(MatchCaseStmt c) {
       Contract.Requires(c != null);
-      var newBoundVars = CreateBoundVarSubstitutions(c.Arguments, false);
+      var newBoundVars = CreateBoundVarSubstitutions(c.Arguments, true);
       var r = new MatchCaseStmt(c.Origin, c.Ctor, c.FromBoundVar, newBoundVars, c.Body.ConvertAll(SubstStmt), c.Attributes);
       r.Ctor = c.Ctor;
       // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.Vars)
@@ -1044,11 +1057,11 @@ namespace Dafny {
 
     /// <summary>
     /// Substitution in a comprehension expression. 
-    /// Parameter 'forceSubstituteOfBoundVars' should be set to false if and only if
-    /// the expression is a binding guard, in which case a bound variable is introduced.
-    /// Such a variable must not be substituted. 
+    /// Parameter 'isBindingGuard' says whether the expression is a binding guard, whose variables the guarded statements
+    /// use: like the variables that other statements declare, they are new in the copy, and their entries stay in
+    /// substMap until the enclosing block restores substMap.
     /// </summary>
-    protected Expression SubstituteComprehensionExpr(ComprehensionExpr expr, bool forceSubstituteOfBoundVars) {
+    protected Expression SubstituteComprehensionExpr(ComprehensionExpr expr, bool isBindingGuard) {
 
       Expression newExpr = null;
 
@@ -1056,15 +1069,12 @@ namespace Dafny {
       // For quantifiers and setComprehension we want to make sure that we don't introduce name clashes with
       // the enclosing scopes.
 
-      if (e is QuantifierExpr { SplitQuantifier: not null } quantifierExpr) {
-        if (forceSubstituteOfBoundVars) {
-          return Substitute(quantifierExpr.SplitQuantifierExpression);
-        } else {
-          return SubstituteComprehensionExpr((ComprehensionExpr)quantifierExpr.SplitQuantifierExpression, false);
-        }
+      // the verifier binds the variables of a binding guard as written, not from its split
+      if (!isBindingGuard && e is QuantifierExpr { SplitQuantifier: not null } quantifierExpr) {
+        return Substitute(quantifierExpr.SplitQuantifierExpression);
       }
 
-      var newBoundVars = CreateBoundVarSubstitutions(e.BoundVars, forceSubstituteOfBoundVars && expr is ForallExpr or ExistsExpr or SetComprehension);
+      var newBoundVars = CreateBoundVarSubstitutions(e.BoundVars, expr is ForallExpr or ExistsExpr or SetComprehension);
       var newRange = e.Range == null ? null : Substitute(e.Range);
       var newTerm = Substitute(e.Term);
       var newAttrs = SubstAttributes(e.Attributes);
@@ -1077,7 +1087,7 @@ namespace Dafny {
       var readsChanged = lambda is { Reads: { Expressions: { } reads } } &&
                          reads.Zip(newReads.Expressions).Any(pair => pair.First.E != pair.Second.E);
       if (newBoundVars != e.BoundVars || newRange != e.Range || newTerm != e.Term || newAttrs != e.Attributes ||
-          newBounds != e.Bounds || newTermLeft != termLeft || readsChanged || !forceSubstituteOfBoundVars) {
+          newBounds != e.Bounds || newTermLeft != termLeft || readsChanged) {
         if (e is SetComprehension) {
           newExpr = new SetComprehension(e.Origin, ((SetComprehension)e).Finite, newBoundVars,
             newRange, newTerm, newAttrs);
@@ -1093,12 +1103,16 @@ namespace Dafny {
           Contract.Assert(false); // unexpected ComprehensionExpr
         }
 
+        // Substitute sets the type of what it returns, but a statement's binding guard comes here directly
+        newExpr.Type = e.Type.Subst(typeMap);
         ((ComprehensionExpr)newExpr).Bounds = newBounds;
       }
 
       // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.BoundVars)
-      foreach (var bv in e.BoundVars) {
-        substMap.Remove(bv);
+      if (!isBindingGuard) {
+        foreach (var bv in e.BoundVars) {
+          substMap.Remove(bv);
+        }
       }
 
       return newExpr;

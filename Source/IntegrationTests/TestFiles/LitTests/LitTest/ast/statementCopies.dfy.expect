@@ -1,0 +1,11 @@
+statementCopies.dfy(110,71): Warning: this loop has no body (loop frame: k)
+statementCopies.dfy(104,4): Warning: this loop has no body (loop frame: j)
+statementCopies.dfy(127,55): Warning: this loop has no body (loop frame: $Heap)
+statementCopies.dfy(60,58): Error: assertion could not be proved
+statementCopies.dfy(85,51): Error: assertion could not be proved
+statementCopies.dfy(91,75): Error: this loop invariant could not be proved on entry
+ Related message: loop invariant violation
+statementCopies.dfy(105,4): Error: assertion could not be proved
+statementCopies.dfy(150,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 17 verified, 5 errors
