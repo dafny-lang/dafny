@@ -40,7 +40,12 @@ update-binary: build-binary
 # We will likely want a test directory as well,
 # with deeper coverage of module functionality.
 
-test-cs: test-cs-examples test-cs-nondeterministic test-cs-target-specific
+CS_TESTS = test-cs-examples test-cs-nondeterministic test-cs-target-specific
+test-cs: $(CS_TESTS)
+
+# The C# builds of `dafny test` start no compiler server or MSBuild nodes that outlive them.
+$(CS_TESTS): export UseSharedCompilation = false
+$(CS_TESTS): export MSBUILDDISABLENODEREUSE = 1
 
 test-cs-examples:
 	$(DAFNY) test $(VERIFY_OPTIONS) -t:cs examples/dfyconfig.toml examples/BoundedInts/NonDefault.cs --output:build/stdlibexamples --coverage-report:build/testcoverage
