@@ -566,7 +566,7 @@ public partial class BoogieGenerator {
     // it needs to be exported too.
     var se = forallStmt.Body == null ? Bpl.Expr.True : TrFunctionSideEffect(forallStmt.Body, etran);
     var substMap = new Dictionary<IVariable, Expression>();
-    var p = Substitute(forallStmt.EffectiveEnsuresClauses[0], null, substMap);
+    var p = Substitute(forallStmt.EffectiveEnsuresClauses?[0] ?? forallStmt.ProofQuantifier(), null, substMap);
     exporter.Add(TrAssumeCmd(forallStmt.Origin, etran.CanCallAssumption(p)));
     var qq = etran.TrExpr(p);
     if (forallStmt.BoundVars.Count != 0) {
