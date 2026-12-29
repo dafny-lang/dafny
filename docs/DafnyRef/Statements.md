@@ -2508,3 +2508,24 @@ method OpaqueBlockUser() returns (x: int)
 ```
 
 By default, the modifies clause of an opaque block is the same as that of the enclosing context. Opaque blocks may be nested.
+
+An opaque block with a `modifies` clause and no `ensures` clause may omit its body. It then says only that the
+memory locations in its `modifies` clause may have changed, like an opaque block with an empty body, and it compiles to nothing:
+
+<!-- %check-verify Statements.opaqueBlockWithoutBody.expect -->
+```dafny
+class Cell {
+  var data: int
+}
+
+method M(c: Cell)
+  modifies c
+{
+  c.data := 1;
+  opaque modifies c
+  assert c.data == 1; // error
+}
+```
+
+In compiled code, such a block is not allowed with `--enforce-determinism`. A block statement that follows it is taken
+to be its body.
