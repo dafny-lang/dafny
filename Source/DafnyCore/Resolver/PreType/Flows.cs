@@ -4,12 +4,10 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.IO;
-using JetBrains.Annotations;
 
 namespace Microsoft.Dafny;
 
@@ -49,8 +47,8 @@ abstract class Flow {
   public abstract void DebugPrint(TextWriter output);
 
   protected bool UpdateTypeHeldByRefinementWrapper(Type sink, Type sourceType, FlowContext context) {
-    string previousLhs = null;
-    string joinArguments = null;
+    string? previousLhs = null;
+    string? joinArguments = null;
     if (context.DebugPrint) {
       previousLhs = $"{TypeRefinementWrapper.ToStringShowingWrapper(sink)}";
       joinArguments = $"{TypeRefinementWrapper.ToStringAsBottom(sink)} \\/ {TypeRefinementWrapper.ToStringAsBottom(sourceType)}";
@@ -78,8 +76,7 @@ abstract class Flow {
     return a.Equals(b, true);
   }
 
-  [CanBeNull]
-  public static Type JoinAndUpdate(Type a, Type b, FlowContext context) {
+  public static Type? JoinAndUpdate(Type a, Type b, FlowContext context) {
     var wrapperA = TypeRefinementWrapper.NormalizeSansRefinementWrappers(a) as TypeRefinementWrapper;
     var wrapperB = TypeRefinementWrapper.NormalizeSansRefinementWrappers(b) as TypeRefinementWrapper;
     var join = Join(wrapperA?.T ?? a, wrapperB?.T ?? b, context);
@@ -97,8 +94,7 @@ abstract class Flow {
     return wrapperA;
   }
 
-  [CanBeNull]
-  public static Type CopyAndUpdate(Type a, Type b, FlowContext context) {
+  public static Type? CopyAndUpdate(Type a, Type b, FlowContext context) {
     var wrapperA = TypeRefinementWrapper.NormalizeSansRefinementWrappers(a) as TypeRefinementWrapper;
     // compute the "copy" of aa and b:
     Type copy;
@@ -130,13 +126,8 @@ abstract class Flow {
   /// If there is no join (for example, if type parameters in a non-variant position are
   /// incompatible), then return null;
   /// </summary>
-  [CanBeNull]
-  public static Type Join(Type a, Type b, FlowContext context) {
-    Contract.Requires(a != null);
-    Contract.Requires(b != null);
-
-    [CanBeNull]
-    Type JoinChildren(UserDefinedType udtA, UserDefinedType udtB) {
+  public static Type? Join(Type a, Type b, FlowContext context) {
+    Type? JoinChildren(UserDefinedType udtA, UserDefinedType udtB) {
       if (udtA.ResolvedClass == udtB.ResolvedClass) {
         // We have two subset types with equal heads
         Contract.Assert(a.TypeArgs.Count == b.TypeArgs.Count);
@@ -255,9 +246,6 @@ abstract class Flow {
   /// incompatible), then use a bottom type for the common base types of "a" and "b".
   /// </summary>
   public static Type Meet(Type a, Type b, FlowContext context) {
-    Contract.Requires(a != null);
-    Contract.Requires(b != null);
-
     // a crude implementation for now
     if (Type.IsSupertype(a, b)) {
       return b;
@@ -275,18 +263,14 @@ abstract class Flow {
   /// For a Contra direction (Co), use Meet(a[i], b[i]).
   /// For a Non direction, use a[i], provided a[i] and b[i] are equal, or otherwise use the base type of a[i].
   /// </summary>
-  [CanBeNull]
-  public static List<Type> Joins(List<TypeParameter.TPVariance> directions, List<Type> a, List<Type> b, FlowContext context) {
-    Contract.Requires(directions != null);
-    Contract.Requires(a != null);
-    Contract.Requires(b != null);
+  public static List<Type>? Joins(List<TypeParameter.TPVariance> directions, List<Type> a, List<Type> b, FlowContext context) {
     Contract.Requires(directions.Count == a.Count);
     Contract.Requires(directions.Count == b.Count);
 
     var count = directions.Count;
     var extrema = new List<Type>(count);
     for (var i = 0; i < count; i++) {
-      Type output;
+      Type? output;
       if (directions[i] == TypeParameter.TPVariance.Co) {
         output = JoinAndUpdate(a[i], b[i], context);
       } else if (directions[i] == TypeParameter.TPVariance.Contra) {
@@ -327,7 +311,7 @@ class FlowIntoVariable : Flow {
 
   public override void DebugPrint(TextWriter output) {
     var lhs = TypeRefinementWrapper.ToStringShowingWrapper(sink);
-    var rhs = TypeRefinementWrapper.ToStringShowingWrapper(source.UnnormalizedType);
+    var rhs = TypeRefinementWrapper.ToStringShowingWrapper(source.UnnormalizedType!);
     var bound = PreTypeConstraints.Pad($"{lhs} :> {rhs}", 27);
     var value = PreTypeConstraints.Pad(TypeRefinementWrapper.ToStringAsBottom(sink), 20);
     output.WriteLine($"    {bound}  {value}    {TokDescription()}");
@@ -387,7 +371,7 @@ abstract class FlowIntoExpr : Flow {
 
   protected FlowIntoExpr(Expression sink, IOrigin tok, string description = "")
     : base(sink.Origin, description) {
-    this.sink = sink.UnnormalizedType;
+    this.sink = sink.UnnormalizedType!;
   }
 
   protected abstract Type GetSourceType();

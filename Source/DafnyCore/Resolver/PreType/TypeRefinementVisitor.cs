@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -68,7 +67,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
       flows.Add(new FlowFromType(expr, identifierExpr.Var.UnnormalizedType, identifierExpr.Name));
 
     } else if (expr is SeqSelectExpr selectExpr) {
-      var unnormalizedSeqType = selectExpr.Seq.UnnormalizedType;
+      var unnormalizedSeqType = selectExpr.Seq.UnnormalizedType!;
       var seqType = selectExpr.Seq.Type.NormalizeToAncestorType();
       if (!selectExpr.SelectOne) {
         var sinkType = selectExpr.Type.NormalizeToAncestorType().AsSeqType;
@@ -83,7 +82,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
       }
 
     } else if (expr is MultiSelectExpr multiSelectExpr) {
-      flows.Add(new FlowFromTypeArgument(expr, multiSelectExpr.Array.UnnormalizedType, 0));
+      flows.Add(new FlowFromTypeArgument(expr, multiSelectExpr.Array.UnnormalizedType!, 0));
 
     } else if (expr is ITEExpr iteExpr) {
       flows.Add(new FlowBetweenExpressions(expr, iteExpr.Thn, "if-then"));
@@ -96,7 +95,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
 
     } else if (expr is MemberSelectExpr memberSelectExpr) {
       if (memberSelectExpr.Member is Field field) {
-        var dPreType = (DPreType)memberSelectExpr.Obj.PreType.Normalize();
+        var dPreType = (DPreType)PreType.Of(memberSelectExpr.Obj).Normalize();
         if (dPreType.Decl is ValuetypeDecl valuetypeDecl) {
           flows.Add(new FlowFromComputedType(expr, () => {
             // TypeArgumentSubstitutionsWithParents doesn't work with ValuetypeDecl, so we roll our own type map
@@ -135,8 +134,8 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
       }, $"{functionCallExpr.Name}(...)"));
 
     } else if (expr is DatatypeValue datatypeValue) {
-      var ctor = datatypeValue.Ctor;
-      var datatypeDecl = ctor.EnclosingDatatype;
+      var ctor = datatypeValue.Ctor!;
+      var datatypeDecl = ctor.EnclosingDatatype!;
       for (var i = 0; i < datatypeValue.Arguments.Count; i++) {
         var formal = ctor.Formals[i];
         var actual = datatypeValue.Arguments[i];
@@ -150,7 +149,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
         ctor.Name));
 
     } else if (expr is ApplyExpr applyExpr) {
-      flows.Add(new FlowFromTypeArgument(expr, applyExpr.Function.UnnormalizedType, applyExpr.Args.Count));
+      flows.Add(new FlowFromTypeArgument(expr, applyExpr.Function.UnnormalizedType!, applyExpr.Args.Count));
 
     } else if (expr is SetDisplayExpr setDisplayExpr) {
       foreach (var element in setDisplayExpr.Elements) {
@@ -315,7 +314,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
         return ModuleResolver.SelectAppropriateArrowType(lambdaExpr.Origin,
           lambdaExpr.BoundVars.ConvertAll(v => TypeRefinementWrapper.NormalizeSansBottom(v)),
           TypeRefinementWrapper.NormalizeSansBottom(lambdaExpr.Body),
-          lambdaExpr.Reads.Expressions.Count != 0, lambdaExpr.Range != null, systemModuleManager);
+          lambdaExpr.Reads.Expressions!.Count != 0, lambdaExpr.Range != null, systemModuleManager);
       }, lambdaExpr.WhatKind));
 
     }
@@ -337,7 +336,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
         return () => {
           var sourceType = getPatternRhsType().NormalizeExpand();
           Contract.Assert(sourceType.IsDatatype);
-          Contract.Assert(sourceType.TypeArgs.Count == ctor.EnclosingDatatype.TypeArgs.Count);
+          Contract.Assert(sourceType.TypeArgs.Count == ctor.EnclosingDatatype!.TypeArgs.Count);
           var typeMap = TypeParameter.SubstitutionMap(ctor.EnclosingDatatype.TypeArgs, sourceType.TypeArgs);
           Contract.Assert(argumentIndex < ctor.Formals.Count);
           return ctor.Formals[argumentIndex].Type.Subst(typeMap);
@@ -401,7 +400,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
       foreach (var step in calcStmt.Steps) {
         PostVisitOneExpression(step, context);
       }
-      PostVisitOneExpression(calcStmt.Result, context);
+      PostVisitOneExpression(calcStmt.Result!, context);
     }
 
     base.PostVisitOneStatement(stmt, context);
