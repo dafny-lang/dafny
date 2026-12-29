@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -72,19 +71,19 @@ namespace Microsoft.Dafny {
       iteratorDecl.Requires.ForEach(aexpr => VisitAttributedExpression(aexpr, context));
 
       VisitAttributes(iteratorDecl.Modifies, iteratorDecl.EnclosingModuleDefinition);
-      iteratorDecl.Modifies.Expressions.ForEach(frameExpr => VisitTopLevelFrameExpression(frameExpr, context));
+      iteratorDecl.Modifies.Expressions!.ForEach(frameExpr => VisitTopLevelFrameExpression(frameExpr, context));
 
       iteratorDecl.YieldRequires.ForEach(aexpr => VisitAttributedExpression(aexpr, context));
 
       VisitAttributes(iteratorDecl.Reads, iteratorDecl.EnclosingModuleDefinition);
-      iteratorDecl.Reads.Expressions.ForEach(frameExpr => VisitTopLevelFrameExpression(frameExpr, context));
+      iteratorDecl.Reads.Expressions!.ForEach(frameExpr => VisitTopLevelFrameExpression(frameExpr, context));
 
       iteratorDecl.YieldEnsures.ForEach(aexpr => VisitExpression(aexpr.E, context));
 
       iteratorDecl.Ensures.ForEach(aexpr => VisitExpression(aexpr.E, context));
 
       VisitAttributes(iteratorDecl.Decreases, iteratorDecl.EnclosingModuleDefinition);
-      iteratorDecl.Decreases.Expressions.ForEach(expr => VisitExpression(expr, context));
+      iteratorDecl.Decreases.Expressions!.ForEach(expr => VisitExpression(expr, context));
 
       if (iteratorDecl.Body != null) {
         VisitStatement(iteratorDecl.Body, context);
@@ -148,12 +147,12 @@ namespace Microsoft.Dafny {
       function.Req.ForEach(aexpr => VisitAttributedExpression(aexpr, context));
 
       VisitAttributes(function.Reads, function.EnclosingClass.EnclosingModuleDefinition);
-      function.Reads.Expressions.ForEach(frameExpression => VisitTopLevelFrameExpression(frameExpression, context));
+      function.Reads.Expressions!.ForEach(frameExpression => VisitTopLevelFrameExpression(frameExpression, context));
 
       function.Ens.ForEach(aexpr => VisitAttributedExpression(aexpr, GetContext(function, true)));
 
       VisitAttributes(function.Decreases, function.EnclosingClass.EnclosingModuleDefinition);
-      function.Decreases.Expressions.ForEach(expr => VisitExpression(expr, context));
+      function.Decreases.Expressions!.ForEach(expr => VisitExpression(expr, context));
 
       if (function.Body != null) {
         VisitExpression(function.Body, context);
@@ -176,13 +175,13 @@ namespace Microsoft.Dafny {
 
       method.Req.ForEach(aexpr => VisitAttributedExpression(aexpr, context));
 
-      method.Reads.Expressions.ForEach(frameExpression => VisitTopLevelFrameExpression(frameExpression, context));
+      method.Reads.Expressions!.ForEach(frameExpression => VisitTopLevelFrameExpression(frameExpression, context));
 
       VisitAttributes(method.Mod, method.EnclosingClass.EnclosingModuleDefinition);
-      method.Mod.Expressions.ForEach(frameExpression => VisitTopLevelFrameExpression(frameExpression, context));
+      method.Mod.Expressions!.ForEach(frameExpression => VisitTopLevelFrameExpression(frameExpression, context));
 
       VisitAttributes(method.Decreases, method.EnclosingClass.EnclosingModuleDefinition);
-      method.Decreases.Expressions.ForEach(expr => VisitExpression(expr, context));
+      method.Decreases.Expressions!.ForEach(expr => VisitExpression(expr, context));
 
       method.Ens.ForEach(aexpr => VisitAttributedExpression(aexpr, context));
 
@@ -194,7 +193,7 @@ namespace Microsoft.Dafny {
     private void VisitDefaultParameterValues(List<Formal> formals, VisitorContext context) {
       formals
         .Where(formal => formal.DefaultValue != null)
-        .ForEach(formal => VisitExpression(formal.DefaultValue, context));
+        .ForEach(formal => VisitExpression(formal.DefaultValue!, context));
     }
 
     private void VisitAttributedExpression(AttributedExpression attributedExpression, VisitorContext context) {
@@ -204,7 +203,7 @@ namespace Microsoft.Dafny {
 
     private void VisitAttributes(IAttributeBearingDeclaration parent, ModuleDefinition enclosingModule) {
       foreach (var attribute in parent.Attributes.AsEnumerable()) {
-        foreach (var arg in attribute.Args ?? Enumerable.Empty<Expression>()) {
+        foreach (var arg in attribute.Args) {
           VisitExpression(arg, GetContext(new NoContext(enclosingModule), false));
         }
       }
