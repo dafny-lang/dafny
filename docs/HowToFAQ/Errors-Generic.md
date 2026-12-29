@@ -77,5 +77,6 @@ module {:options "--isolate-assertions"} M {}
 ```
 
 The [`{:options}` attribute](../DafnyRef/DafnyRef#sec-attr-options) accepts only `--function-syntax` and `--quantifier-syntax`.
+Some options have per-method attributes instead, such as [`{:isolate_assertions}`](../DafnyRef/DafnyRef#sec-isolate_assertions) for `--isolate-assertions` and [`{:resource_limit}`](../DafnyRef/DafnyRef#sec-rlimit) for `--resource-limit`.
 
 
