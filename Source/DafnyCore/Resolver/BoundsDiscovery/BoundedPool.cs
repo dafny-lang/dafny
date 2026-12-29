@@ -62,14 +62,26 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
   /// </summary>
   public abstract int Preference(); // higher is better
 
+  /// <summary>
+  /// The position, among the conjuncts that bounds discovery looked at, of the last conjunct that this pool comes from, or -1
+  /// if it comes from the type of the variable, and whether every value of this pool satisfies that conjunct. That is not so
+  /// if the bound was obtained by replacing a later variable in the conjunct by a bound of that variable.
+  /// </summary>
+  internal (int Position, bool Implied) Source = (-1, true);
+
+  /// <summary>
+  /// What has to hold for evaluating the bound of this pool, or null if that cannot fail. Only the compiler uses this.
+  /// </summary>
+  internal BoundDefinedness? Definedness;
+
   public static BoundedPool? GetBest(List<BoundedPool> bounds) {
     bounds = CombineIntegerBounds(bounds);
     BoundedPool? best = null;
     foreach (var bound in bounds) {
       if (best is IntBoundedPool ibp0 && bound is IntBoundedPool ibp1) {
-        best = new IntBoundedPool(
-          ChooseBestIntegerBound(ibp0.LowerBound, ibp1.LowerBound, true),
-          ChooseBestIntegerBound(ibp0.UpperBound, ibp1.UpperBound, false));
+        var (lower, lowerSource) = ChooseBestIntegerBound((ibp0.LowerBound, ibp0.LowerSource), (ibp1.LowerBound, ibp1.LowerSource), true);
+        var (upper, upperSource) = ChooseBestIntegerBound((ibp0.UpperBound, ibp0.UpperSource), (ibp1.UpperBound, ibp1.UpperSource), false);
+        best = new IntBoundedPool(lower, upper) { LowerSource = lowerSource, UpperSource = upperSource };
       } else if (best == null || bound.Preference() > best.Preference()) {
         best = bound;
       }
@@ -77,14 +89,15 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
     return best;
   }
 
-  static Expression? ChooseBestIntegerBound(Expression? a, Expression? b, bool pickMax) {
-    if (a == null || b == null) {
-      return a ?? b;
+  static (Expression? Bound, (int Position, bool Implied) Source) ChooseBestIntegerBound(
+    (Expression? Bound, (int Position, bool Implied) Source) a, (Expression? Bound, (int Position, bool Implied) Source) b, bool pickMax) {
+    if (a.Bound == null || b.Bound == null) {
+      return a.Bound == null ? b : a;
     }
 
-    if (Expression.IsIntLiteral(a, out var aa) && Expression.IsIntLiteral(b, out var bb)) {
+    if (Expression.IsIntLiteral(a.Bound, out var aa) && Expression.IsIntLiteral(b.Bound, out var bb)) {
       var x = pickMax ? BigInteger.Max(aa, bb) : BigInteger.Min(aa, bb);
-      return new LiteralExpr(a.Origin, x) { Type = a.Type };
+      return (new LiteralExpr(a.Bound.Origin, x) { Type = a.Bound.Type }, x == bb ? b.Source : a.Source);
     }
     // we don't know how to determine which of "a" or "b" is better, so we'll just return "a"
     // (better would be to return an expression that computes to the minimum of "a" and "b")
@@ -126,7 +139,10 @@ public abstract class BoundedPool : ICloneable<BoundedPool> {
     // pair up the bounds
     var n = Math.Min(lowerBounds.Count, upperBounds.Count);
     for (var i = 0; i < n; i++) {
-      others.Add(new IntBoundedPool(lowerBounds[i].LowerBound, upperBounds[i].UpperBound));
+      others.Add(new IntBoundedPool(lowerBounds[i].LowerBound, upperBounds[i].UpperBound) {
+        LowerSource = lowerBounds[i].LowerSource,
+        UpperSource = upperBounds[i].UpperSource
+      });
     }
     for (var i = n; i < lowerBounds.Count; i++) {
       others.Add(lowerBounds[i]);

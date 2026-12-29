@@ -16,6 +16,6 @@ public class SetBoundedPool : CollectionBoundedPool {
   }
 
   public override BoundedPool Clone(Cloner cloner) {
-    return new SetBoundedPool(cloner.CloneExpr(Set), BoundVariableType, CollectionElementType, IsFiniteCollection);
+    return new SetBoundedPool(cloner.CloneExpr(Set), BoundVariableType, CollectionElementType, IsFiniteCollection) { Definedness = Definedness?.Map(cloner.CloneExpr) };
   }
 }

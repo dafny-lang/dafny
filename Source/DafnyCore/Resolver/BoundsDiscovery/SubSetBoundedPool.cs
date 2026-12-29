@@ -26,6 +26,6 @@ public class SubSetBoundedPool : BoundedPool {
   }
   public override int Preference() => 3;
   public override BoundedPool Clone(Cloner cloner) {
-    return new SubSetBoundedPool(cloner.CloneExpr(UpperBound), IsFiniteCollection);
+    return new SubSetBoundedPool(cloner.CloneExpr(UpperBound), IsFiniteCollection) { Definedness = Definedness?.Map(cloner.CloneExpr) };
   }
 }

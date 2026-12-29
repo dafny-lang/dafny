@@ -3436,7 +3436,8 @@ namespace Microsoft.Dafny.Compilers {
         var bv = bvs[i];
         var tmpVar = ProtectedFreshId("_guard_loop_");
         var wStmtsLoop = wr.Fork();
-        var elementType = CompileCollection(bound, bv, false, false, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop, bounds, bvs, i);
+        var elementType = CompileCollection(bound, bv, false, false, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop,
+          BoundDefinedness.Guard(bound, bvs, i, false), bounds, bvs, i);
         wr = CreateGuardedForeachLoop(tmpVar, elementType, bv, newtypeConversionsWereExplicit, true, false, range.Origin, collection, wr);
       }
 
@@ -3465,10 +3466,12 @@ namespace Microsoft.Dafny.Compilers {
     /// The output value of "collectionWriter" is an action that emits the enumeration.
     /// Note that, while the values returned by the enumeration have the target representation of "bv.Type", they may
     /// not be legal "bv.Type" values -- that is, it could be that "bv.Type" has further constraints that need to be checked.
+    /// If "guard" is not null, then the bound can be evaluated only where "guard" holds. If it does not hold, then the
+    /// enumeration has no values.
     /// </summary>
     Type CompileCollection(BoundedPool bound, IVariable bv, bool inLetExprBody, bool includeDuplicates,
         Substituter/*?*/ su, out Action<ConcreteSyntaxTree> collectionWriter, out bool newtypeConversionsWereExplicit,
-        ConcreteSyntaxTree wStmts,
+        ConcreteSyntaxTree wStmts, Expression/*?*/ guard,
         List<BoundedPool>/*?*/ bounds = null, List<BoundVar>/*?*/ boundVars = null, int boundIndex = 0) {
       Contract.Requires(bound != null);
       Contract.Requires(bounds == null || (boundVars != null && bounds.Count == boundVars.Count && 0 <= boundIndex && boundIndex < bounds.Count));
@@ -3477,6 +3480,7 @@ namespace Microsoft.Dafny.Compilers {
 
       var propertySuffix = SupportsProperties ? "" : "()";
       su = su ?? new Substituter(null, new Dictionary<IVariable, Expression>(), new Dictionary<TypeParameter, Type>());
+      guard = guard == null ? null : su.Substitute(guard);
 
       newtypeConversionsWereExplicit =
         bound is SetBoundedPool or MapBoundedPool or SeqBoundedPool or MultiSetBoundedPool;
@@ -3494,18 +3498,18 @@ namespace Microsoft.Dafny.Compilers {
             EmitNull(bv.Type, wLo);
           } else if (bounds != null) {
             var low = SubstituteBound(b, bounds, boundVars, boundIndex, true);
-            EmitExpr(su.Substitute(low), inLetExprBody, wLo, wStmts);
+            EmitExpr(BoundDefinedness.GuardedEnd(guard, su.Substitute(low)), inLetExprBody, wLo, wStmts);
           } else {
-            EmitExpr(su.Substitute(b.LowerBound), inLetExprBody, wLo, wStmts);
+            EmitExpr(BoundDefinedness.GuardedEnd(guard, su.Substitute(b.LowerBound)), inLetExprBody, wLo, wStmts);
           }
         }, wHi => {
           if (b.UpperBound == null) {
             EmitNull(bv.Type, wHi);
           } else if (bounds != null) {
             var high = SubstituteBound(b, bounds, boundVars, boundIndex, false);
-            EmitExpr(su.Substitute(high), inLetExprBody, wHi, wStmts);
+            EmitExpr(BoundDefinedness.GuardedEnd(guard, su.Substitute(high)), inLetExprBody, wHi, wStmts);
           } else {
-            EmitExpr(su.Substitute(b.UpperBound), inLetExprBody, wHi, wStmts);
+            EmitExpr(BoundDefinedness.GuardedEnd(guard, su.Substitute(b.UpperBound)), inLetExprBody, wHi, wStmts);
           }
         });
 
@@ -3517,35 +3521,41 @@ namespace Microsoft.Dafny.Compilers {
         return bv.Type;
       } else if (bound is ExactBoundedPool) {
         var b = (ExactBoundedPool)bound;
+        if (guard != null) {
+          var value = su.Substitute(b.E);
+          var values = BoundDefinedness.GuardedCollection(guard, new SeqDisplayExpr(value.Origin, [value]) { Type = new SeqType(value.Type) });
+          collectionWriter = (wr) => EmitSeqBoundedPool(values, includeDuplicates, propertySuffix, inLetExprBody, wr, wStmts);
+          return b.E.Type;
+        }
         collectionWriter = (wr) => EmitSingleValueGenerator(su.Substitute(b.E), inLetExprBody, TypeName(b.E.Type, wr, b.E.Origin), wr, wStmts);
         return b.E.Type;
       } else if (bound is SetBoundedPool setBoundedPool) {
         collectionWriter = (wr) => {
-          EmitSetBoundedPool(su.Substitute(setBoundedPool.Set), propertySuffix, inLetExprBody, wr, wStmts);
+          EmitSetBoundedPool(BoundDefinedness.GuardedCollection(guard, su.Substitute(setBoundedPool.Set)), propertySuffix, inLetExprBody, wr, wStmts);
         };
         return setBoundedPool.CollectionElementType;
       } else if (bound is MultiSetBoundedPool) {
         var b = (MultiSetBoundedPool)bound;
         collectionWriter = (wr) => {
-          EmitMultiSetBoundedPool(su.Substitute(b.MultiSet), includeDuplicates, propertySuffix, inLetExprBody, wr, wStmts);
+          EmitMultiSetBoundedPool(BoundDefinedness.GuardedCollection(guard, su.Substitute(b.MultiSet)), includeDuplicates, propertySuffix, inLetExprBody, wr, wStmts);
         };
         return b.CollectionElementType;
       } else if (bound is SubSetBoundedPool) {
         var b = (SubSetBoundedPool)bound;
         collectionWriter = (wr) => {
-          EmitSubSetBoundedPool(su.Substitute(b.UpperBound), propertySuffix, inLetExprBody, wr, wStmts);
+          EmitSubSetBoundedPool(BoundDefinedness.GuardedCollection(guard, su.Substitute(b.UpperBound)), propertySuffix, inLetExprBody, wr, wStmts);
         };
         return b.UpperBound.Type;
       } else if (bound is MapBoundedPool) {
         var b = (MapBoundedPool)bound;
         collectionWriter = (wr) => {
-          EmitMapBoundedPool(su.Substitute(b.Map), propertySuffix, inLetExprBody, wr, wStmts);
+          EmitMapBoundedPool(BoundDefinedness.GuardedCollection(guard, su.Substitute(b.Map)), propertySuffix, inLetExprBody, wr, wStmts);
         };
         return b.CollectionElementType;
       } else if (bound is SeqBoundedPool) {
         var b = (SeqBoundedPool)bound;
         collectionWriter = (wr) => {
-          EmitSeqBoundedPool(su.Substitute(b.Seq), includeDuplicates, propertySuffix, inLetExprBody, wr, wStmts);
+          EmitSeqBoundedPool(BoundDefinedness.GuardedCollection(guard, su.Substitute(b.Seq)), includeDuplicates, propertySuffix, inLetExprBody, wr, wStmts);
         };
         return b.CollectionElementType;
       } else if (bound is DatatypeBoundedPool) {
@@ -3815,7 +3825,8 @@ namespace Microsoft.Dafny.Compilers {
         }
         var tmpVar = ProtectedFreshId("_assign_such_that_");
         var wStmts = currentBlock.Fork();
-        var elementType = CompileCollection(bound, bv, inLetExprBody, true, null, out var collection, out var newtypeConversionsWereExplicit, wStmts);
+        var elementType = CompileCollection(bound, bv, inLetExprBody, true, null, out var collection, out var newtypeConversionsWereExplicit, wStmts,
+          BoundDefinedness.Guard(bound, lhss, i, false));
         wr = CreateGuardedForeachLoop(tmpVar, elementType, bv, newtypeConversionsWereExplicit, false, inLetExprBody, bv.Origin, collection, wr);
         currentBlock = wr;
         if (needIterLimit) {
