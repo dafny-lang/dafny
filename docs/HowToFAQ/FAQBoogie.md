@@ -13,6 +13,8 @@ If the `-print` option lacks an argument (the file name), the somewhat confusing
 Be cautious: `dafny -print A.dfy B.dfy` may overwrite `A.dfy`.
 You can also use `-print:-` to send the boogie file to the standard output.
 
+To write the Boogie file without verifying the program, use `dafny verify --dry-run --bprint:a.bpl HelloWorld.dfy`.
+
 To run boogie, it is most convenient to install boogie directly. See https://github.com/boogie-org/boogie.
 Dafny invokes Boogie as a library, not as a spawned executable, so there is no Boogie executable in the Dafny installation.
 However, the version of Boogie that Dafny uses corresponds to Boogie 2.15.7 (as of Dafny 3.7.3). 
