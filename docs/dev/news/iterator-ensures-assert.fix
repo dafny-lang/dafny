@@ -1,0 +1,1 @@
+An assertion that reads the heap in an `ensures` or `yield ensures` clause of an iterator no longer crashes the verifier.
