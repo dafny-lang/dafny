@@ -520,12 +520,12 @@ namespace Dafny {
       var hashCode = 1;
       if (occurrencesOfNull > 0) {
         var key = Dafny.Helpers.GetHashCode(default(T));
-        key = (key << 3) | (key >> 29) ^ occurrencesOfNull.GetHashCode();
+        key = Dafny.Helpers.RotateLeft3(key) ^ occurrencesOfNull.GetHashCode();
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = (key << 3) | (key >> 29) ^ kv.Value.GetHashCode();
+        key = Dafny.Helpers.RotateLeft3(key) ^ kv.Value.GetHashCode();
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -852,12 +852,12 @@ namespace Dafny {
       var hashCode = 1;
       if (hasNullKey) {
         var key = Dafny.Helpers.GetHashCode(default(U));
-        key = (key << 3) | (key >> 29) ^ Dafny.Helpers.GetHashCode(nullValue);
+        key = Dafny.Helpers.RotateLeft3(key) ^ Dafny.Helpers.GetHashCode(nullValue);
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = (key << 3) | (key >> 29) ^ Dafny.Helpers.GetHashCode(kv.Value);
+        key = Dafny.Helpers.RotateLeft3(key) ^ Dafny.Helpers.GetHashCode(kv.Value);
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -1162,7 +1162,7 @@ namespace Dafny {
 
       var hashCode = 0;
       for (var i = 0; i < elmts.Length; i++) {
-        hashCode = (hashCode << 3) | (hashCode >> 29) ^ Dafny.Helpers.GetHashCode(elmts[i]);
+        hashCode = Dafny.Helpers.RotateLeft3(hashCode) ^ Dafny.Helpers.GetHashCode(elmts[i]);
       }
       return hashCode;
     }
@@ -1375,6 +1375,11 @@ namespace Dafny {
   public partial class Helpers {
     public static int GetHashCode<G>(G g) {
       return g == null ? 1001 : g.GetHashCode();
+    }
+
+    internal static int RotateLeft3(int hashCode) {
+      var bits = unchecked((uint)hashCode);
+      return unchecked((int)((bits << 3) | (bits >> 29)));
     }
 
     // fp64.IsPositive helper - matches SMT-LIB fp.isPositive semantics

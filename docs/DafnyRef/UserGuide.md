@@ -1833,6 +1833,9 @@ values have equal hashes, every `{:extern}` function gives equal results for
 equal arguments, and external code never changes the state that equality or
 hashing depends on.
 
+When interoperating with C#, collection hash codes from `GetHashCode` may
+change between Dafny releases. Use collection equality to compare values.
+
 ### 13.8.3. Replaceable modules
 To enable easily customising runtime behavior across an entire Dafny program, Dafny has placeholder modules. Here follows an example:
 

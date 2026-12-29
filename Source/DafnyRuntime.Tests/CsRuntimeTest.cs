@@ -31,6 +31,47 @@ public class RuntimeTest {
   class Dummy { }
 
   [Fact]
+  public void SequenceHashIncludesTheStartOfLongStrings() {
+    var suffix = "/archive/" + new string('a', 64) + ".txt";
+    var first = Sequence<Rune>.UnicodeFromString("A" + suffix);
+    var second = Sequence<Rune>.UnicodeFromString("B" + suffix);
+
+    Assert.NotEqual(first.GetHashCode(), second.GetHashCode());
+  }
+
+  [Fact]
+  public void MultiSetHashIncludesMultiplicity() {
+    var once = MultiSet<int>.FromElements(1);
+    var nineTimes = MultiSet<int>.FromCollection(Enumerable.Repeat(1, 9));
+
+    Assert.NotEqual(once.GetHashCode(), nineTimes.GetHashCode());
+  }
+
+  [Fact]
+  public void MultiSetHashIncludesNullMultiplicity() {
+    var eightTimes = MultiSet<Dummy?>.FromCollection(Enumerable.Repeat<Dummy?>(null, 8));
+    var sixtyFourTimes = MultiSet<Dummy?>.FromCollection(Enumerable.Repeat<Dummy?>(null, 64));
+
+    Assert.NotEqual(eightTimes.GetHashCode(), sixtyFourTimes.GetHashCode());
+  }
+
+  [Fact]
+  public void MapHashIncludesValue() {
+    var zero = Map<int, int>.FromElements(new Pair<int, int>(1, 0));
+    var eight = Map<int, int>.FromElements(new Pair<int, int>(1, 8));
+
+    Assert.NotEqual(zero.GetHashCode(), eight.GetHashCode());
+  }
+
+  [Fact]
+  public void MapHashIncludesValueAtNullKey() {
+    var zero = Map<Dummy?, int>.FromElements(new Pair<Dummy?, int>(null, 0));
+    var eight = Map<Dummy?, int>.FromElements(new Pair<Dummy?, int>(null, 8));
+
+    Assert.NotEqual(zero.GetHashCode(), eight.GetHashCode());
+  }
+
+  [Fact]
   public void TestSetAndCoverage() {
     var x = Set<Dummy?>.FromCollectionPlusOne(new List<Dummy?>() { new Dummy(), null }, new Dummy());
     var y = Set<Dummy?>.FromCollectionPlusOne(new List<Dummy?>() { new Dummy(), new Dummy() }, new Dummy());
