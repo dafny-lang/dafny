@@ -973,7 +973,7 @@ module Std.Arithmetic.DivMod {
     ensures 0 < b * c
     ensures (b * (a / b) % (b * c)) <= b * (c - 1)
   {
-    LemmaMulStrictlyPositiveAuto();
+    LemmaMulStrictlyPositive(b, c);
     calc {
       b * (a / b) % (b * c);
       { LemmaFundamentalDivMod(b * (a / b), b * c); }

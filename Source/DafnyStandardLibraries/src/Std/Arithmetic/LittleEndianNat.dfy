@@ -36,7 +36,7 @@ abstract module Std.Arithmetic.LittleEndianNat {
   {
     if |xs| == 0 then 0
     else
-      LemmaMulNonnegativeAuto();
+      LemmaMulNonnegative(ToNatRight(DropFirst(xs)), BASE());
       ToNatRight(DropFirst(xs)) * BASE() + First(xs)
   }
 
@@ -46,8 +46,8 @@ abstract module Std.Arithmetic.LittleEndianNat {
   {
     if |xs| == 0 then 0
     else
-      LemmaPowPositiveAuto();
-      LemmaMulNonnegativeAuto();
+      LemmaPowPositive(BASE(), |xs| - 1);
+      LemmaMulNonnegative(Last(xs), Pow(BASE(), |xs| - 1));
       assert Last(xs) * Pow(BASE(), |xs| - 1) >= 0;
       ToNatLeft(DropLast(xs)) + Last(xs) * Pow(BASE(), |xs| - 1)
   }
@@ -165,8 +165,8 @@ abstract module Std.Arithmetic.LittleEndianNat {
          }
         pow + Last(xs) * pow;
       <= {
-           LemmaPowPositiveAuto();
-           LemmaMulInequalityAuto();
+           LemmaPowPositive(BASE(), len');
+           LemmaMulInequality(Last(xs), BASE() - 1, pow);
          }
         pow + (BASE() - 1) * pow;
          { LemmaMulIsDistributiveAuto(); }
@@ -450,7 +450,9 @@ abstract module Std.Arithmetic.LittleEndianNat {
   {
     if |xs| == 0 {
     } else {
-      LemmaMulNonnegativeAuto();
+      LemmaMulNonnegative(ToNatRight(DropFirst(xs)), BASE());
+      // Z3 5.5.0 needs this restatement of the call's postcondition
+      assert 0 <= ToNatRight(DropFirst(xs)) * BASE();
       assert First(xs) == 0;
 
       LemmaMulNonzeroAuto();

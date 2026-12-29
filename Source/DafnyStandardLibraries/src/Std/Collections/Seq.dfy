@@ -685,6 +685,7 @@ module Std.Collections.Seq {
     } else {
       LemmaFlattenLengthLeMul(xs[..|xs|-1], j);
       assert |FlattenReverse(xs[..|xs|-1])| <= (|xs|-1) * j;
+      assert (|xs|-1) * j + j == |xs| * j;
     }
   }
 

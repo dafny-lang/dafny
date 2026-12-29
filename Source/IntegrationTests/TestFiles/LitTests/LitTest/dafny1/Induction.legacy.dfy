@@ -99,7 +99,7 @@ class IntegerInduction {
 
   // Another way to prove the lemma is to supply a postcondition on the Gauss function
 
-  lemma Theorem3(n: int)
+  lemma {:isolate_assertions} Theorem3(n: int)
     requires 0 <= n
     ensures SumOfCubes(n) == GaussWithPost(n) * GaussWithPost(n)
   {
