@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Text;
 using System.Transactions;
 using DafnyCore;
 using DafnyCore.Options;
@@ -130,8 +131,8 @@ public static class BoogieOptionBag {
   internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(BoogieArguments, (o, boogieOptions) => {
       var splitOptions = boogieOptions.SelectMany(SplitArguments).ToArray();
-      if (splitOptions.Any()) {
-        o.BaseParse(splitOptions.ToArray(), false);
+      if (splitOptions.Any() && !o.BaseParse(splitOptions, false)) {
+        o.InvalidBoogieArguments = true;
       }
     });
     DafnyOptions.RegisterLegacyBinding(Cores,
@@ -186,34 +187,29 @@ public static class BoogieOptionBag {
   }
 
   private static IReadOnlyList<string> SplitArguments(string commandLine) {
-    if (string.IsNullOrEmpty(commandLine)) {
-      return Array.Empty<string>();
-    }
-
-    var inSingleQuote = false;
-    var inDoubleQuote = false;
     var result = new List<string>();
-    var start = 0;
-    for (var end = 0; end < commandLine.Length; end++) {
-      var store = false;
-      if (commandLine[end] == '"' && !inSingleQuote) {
-        store = inDoubleQuote;
-        inDoubleQuote = !inDoubleQuote;
-      }
-      if (commandLine[end] == '\'' && !inDoubleQuote) {
-        store = inSingleQuote;
-        inSingleQuote = !inSingleQuote;
-      }
-      if (!inSingleQuote && !inDoubleQuote && commandLine[end] == ' ') {
-        store = true;
-      }
-
-      if (store) {
-        result.Add(commandLine.Substring(start, end - start));
-        start = end + 1; // Skip the single or double quote or space in the next entry
+    var argument = new StringBuilder();
+    for (var i = 0; i < commandLine.Length; i++) {
+      var c = commandLine[i];
+      // A quote without a closing one, as in Bob's.bpl, is an ordinary character.
+      var closingQuote = c is '"' or '\'' ? commandLine.IndexOf(c, i + 1) : -1;
+      if (closingQuote >= 0) {
+        argument.Append(commandLine, i + 1, closingQuote - i - 1);
+        i = closingQuote;
+      } else if (c == ' ') {
+        AddArgument();
+      } else {
+        argument.Append(c);
       }
     }
-    result.Add(commandLine.Substring(start, commandLine.Length - start));
+    AddArgument();
     return result;
+
+    void AddArgument() {
+      if (argument.Length > 0) {
+        result.Add(argument.ToString());
+        argument.Clear();
+      }
+    }
   }
 }

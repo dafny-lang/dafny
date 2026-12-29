@@ -330,7 +330,7 @@ namespace Microsoft.Dafny {
         state.nextIndex = state.i;
         if (flag) {
           if (!ParseOption(state.s.Substring(1), state)) {
-            if (Path.DirectorySeparatorChar == '/' && state.s.StartsWith("/")) {
+            if (allowFile && Path.DirectorySeparatorChar == '/' && state.s.StartsWith("/")) {
               AddFile(file, state);
             } else {
               UnknownSwitch(state);
@@ -381,6 +381,11 @@ namespace Microsoft.Dafny {
     }
 
     public bool RunLanguageServer { get; set; }
+
+    /// <summary>
+    /// Set when the arguments of --boogie had errors, which the parser has already reported.
+    /// </summary>
+    public bool InvalidBoogieArguments { get; set; }
 
     public enum DiagnosticsFormats {
       PlainText,
