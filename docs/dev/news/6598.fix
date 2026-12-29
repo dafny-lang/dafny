@@ -1,1 +1,1 @@
-Fixed a typo in the JavaScript runtime's `AllUnicodeChars` generator (`0xE0000` instead of `0xE000`) that caused `char` quantifiers and set comprehensions to skip Unicode scalar values `U+E000` through `U+DFFFF`.
+JavaScript backend: quantifiers, comprehensions and `:|` no longer skip the `char` values `'\U{E000}'` through `'\U{DFFFF}'`.
