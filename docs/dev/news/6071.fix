@@ -1,0 +1,1 @@
+An assign-such-that statement whose condition quantifies over the elements of the assigned set no longer crashes the verifier with "trigger must mention all quantified variables".
