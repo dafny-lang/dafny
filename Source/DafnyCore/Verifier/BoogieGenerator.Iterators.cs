@@ -110,12 +110,17 @@ namespace Microsoft.Dafny {
           HeapSucc(oldIterHeap, etran.HeapExpr));
         outParams.GetOrAdd(new Bpl.Formal(iter.Origin, new Bpl.TypedIdent(iter.Origin, "$_OldIterHeap", Predef.HeapType, wh), false));
         var ensEtran = new ExpressionTranslator(this, Predef, etran.HeapExpr, oldIterHeap, iter);
+        outParams.GetOrAdd(new Bpl.Formal(iter.Origin,
+          new Bpl.TypedIdent(iter.Origin, FinishedIterHeap(iter.Origin).Name, Predef.HeapType), false));
         comment = "user-defined postconditions";
         foreach (var p in iter.Ensures) {
-          var canCalls = ensEtran.CanCallAssumption(p.E);
+          var clauseEtran = MayDependOnIteratorValidity(p.E)
+            ? new ExpressionTranslator(ensEtran, FinishedIterHeap(iter.Origin))
+            : ensEtran;
+          var canCalls = clauseEtran.CanCallAssumption(p.E);
           AddEnsures(ens, FreeEnsures(p.E.Origin, canCalls, comment, true));
 
-          foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(false), p.E, ensEtran, kind)) {
+          foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(false), p.E, clauseEtran, kind)) {
             if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule)) {
               // this postcondition was inherited into this module, so just ignore it
             } else {
@@ -318,7 +323,9 @@ namespace Microsoft.Dafny {
       YieldHavoc(iter.Origin, iter, builder, etran);
 
       // translate the body of the iterator
-      var stmts = TrStmt2StmtList(builder, iter.Body, localVariables, etran);
+      TrStmtList([iter.Body], builder, localVariables, etran, null, processLabels: false);
+      FinishIterator(iter, builder, etran);
+      var stmts = builder.Collect(iter.Body.StartToken);
 
       if (EmitImplementation(iter.Attributes)) {
         // emit the impl only when there are proof obligations.
@@ -330,6 +337,72 @@ namespace Microsoft.Dafny {
 
       yieldCountVariable = null;
       Reset();
+    }
+
+    private Bpl.IdentifierExpr FinishedIterHeap(IOrigin tok) => new(tok, "$_FinishedIterHeap", Predef.HeapType);
+
+    /// <summary>
+    /// Generate, at the end of the body of an iterator:
+    ///   $_FinishedIterHeap := update($Heap, this, _finished, $Box(true));
+    ///   assume $IsGoodHeap($_FinishedIterHeap);
+    /// MoveNext must not be called on a finished iterator, but its caller may assume the "ensures" clauses, so these must
+    /// not say that the iterator is still Valid(). Valid() has no definition and reads all fields of "this". Think of it
+    /// as implying !this._finished, and of MoveNext as setting this._finished when it returns false. No program can name
+    /// the field, so only a clause that says something about the validity of "this" can depend on it.
+    /// </summary>
+    private void FinishIterator(IteratorDecl iter, BoogieStmtListBuilder builder, ExpressionTranslator etran) {
+      var tok = iter.Origin;
+      // The field is not a member of the class, so nothing else declares it. Without the declaration, the axiom that tells
+      // it from other fields would be pruned.
+      var declared = fields.ContainsKey(iter.FinishedField);
+      var field = GetField(iter.FinishedField);
+      if (!declared) {
+        sink.AddTopLevelDeclaration(field);
+      }
+      builder.Add(Bpl.Cmd.SimpleAssign(tok, FinishedIterHeap(tok),
+        UpdateHeap(tok, etran.HeapExpr, new Bpl.IdentifierExpr(tok, etran.This, Predef.RefType),
+          new Bpl.IdentifierExpr(tok, field), ApplyBox(tok, Bpl.Expr.True))));
+      builder.Add(TrAssumeCmd(tok, FunctionCall(tok, BuiltinFunction.IsGoodHeap, null, FinishedIterHeap(tok))));
+    }
+
+    /// <summary>
+    /// Returns false only if the value of "expression" is determined by the parts of the state that a program can name.
+    /// All other state is what a function without a body may read, such as Valid() of an iterator. So the result is true if
+    /// the expression or the body of a function it uses, directly or indirectly, uses such a function, applies a function
+    /// value (which may be such a function), or compares all fields of an object. Bodies are used even if they are opaque
+    /// or not exported: they determine the value, whether or not the verifier may use them.
+    ///
+    /// Other clauses are checked in the final state of the body, although their value is the same in the state of
+    /// FinishIterator: the verifier often can't show this for a function that may read "this" by way of a set of objects.
+    /// </summary>
+    private static bool MayDependOnIteratorValidity(Expression expression) {
+      var visited = new HashSet<Function>();
+      var todo = new Stack<Expression>();
+      todo.Push(expression);
+      while (todo.TryPop(out var root)) {
+        foreach (var e in root.DescendantsAndSelf) {
+          switch (e) {
+            case ApplyExpr or UnchangedExpr:
+              return true;
+            case SeqConstructionExpr { Initializer: var initializer } when initializer.Resolved is not LambdaExpr:
+              return true;
+          }
+          // A function that is selected but not applied is not used: the value of the selection is the same in all states.
+          if (e is not FunctionCallExpr { Function: var function }) {
+            continue;
+          }
+          if (!function.ReadsHeap) {
+            continue; // the state is not an argument of the function
+          }
+          if (function.Body == null) {
+            return true;
+          }
+          if (visited.Add(function)) {
+            todo.Push(function.Body);
+          }
+        }
+      }
+      return false;
     }
 
     Bpl.Expr YieldCountAssumption(IteratorDecl iter, ExpressionTranslator etran) {

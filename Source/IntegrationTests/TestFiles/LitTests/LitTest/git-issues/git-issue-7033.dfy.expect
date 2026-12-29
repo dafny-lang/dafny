@@ -1,0 +1,21 @@
+git-issue-7033.dfy(11,0): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(10,15): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(30,61): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(30,45): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(32,101): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(32,98): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(39,48): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(39,38): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(42,41): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(42,34): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(41,45): Related location: this proposition could not be proved
+git-issue-7033.dfy(46,68): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(46,58): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(50,53): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(50,43): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(54,37): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(54,28): Related location: this is the postcondition that could not be proved
+git-issue-7033.dfy(56,49): Error: a postcondition could not be proved on this return path
+git-issue-7033.dfy(56,43): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 34 verified, 9 errors

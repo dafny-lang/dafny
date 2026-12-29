@@ -1,0 +1,1 @@
+An iterator can no longer promise in its `ensures` clauses that it is still `Valid()` after it has finished, which allowed another call of `MoveNext`

@@ -29,6 +29,11 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   [FilledInDuringResolution] public SpecialField Member_Modifies = null!;
   [FilledInDuringResolution] public SpecialField Member_Reads = null!;
   [FilledInDuringResolution] public SpecialField Member_New = null!;
+  /// <summary>
+  /// A ghost field for the verifier only, which records whether the iterator has finished. It is not among the Members,
+  /// so no program can name it. See BoogieGenerator.FinishIterator.
+  /// </summary>
+  [FilledInDuringResolution] public SpecialField FinishedField = null!;
   [FilledInDuringResolution] public Constructor Member_Init = null!;  // created during registration phase of resolution;
   [FilledInDuringResolution] public Predicate Member_Valid = null!;  // created during registration phase of resolution;
   [FilledInDuringResolution] public Method Member_MoveNext = null!;  // created during registration phase of resolution;
@@ -427,6 +432,10 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
       members.Add(field.Name, field);
       Members.Add(field);
     }
+    FinishedField = new SpecialField(Origin, "_finished", SpecialField.ID.UseIdParam, "_finished", true, true, false,
+      Type.Bool, null);
+    FinishedField.EnclosingClass = this; // resolve here
+    FinishedField.InheritVisibility(this);
 
     // finally, add special variables to hold the components of the (explicit or implicit) decreases clause
     new InferDecreasesClause(resolver).FillInDefaultDecreases(this, false);
