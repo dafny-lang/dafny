@@ -1,0 +1,1 @@
+When the body of an iterator is checked against its `ensures` clauses, `old` now refers to the heap on entry to the call of `MoveNext` that returns `false`, as it does for the iterator's clients. Before, it referred to the heap when the iterator was created, so a client could prove `false`, and some clauses that hold were rejected.

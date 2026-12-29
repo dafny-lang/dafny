@@ -316,7 +316,8 @@ module Paths {
       options.TestGenOptions.Mode =
         TestGenerationOptions.Modes.InlinedBlock;
       var methods = await GetTestMethodsForProgram(program);
-      Assert.True(methods.Count is >= 2 and <= 6);
+      // The first test takes one branch of each call, and each further test takes a branch that no earlier test took
+      Assert.True(methods.Count is >= 2 and <= 4);
       Assert.True(methods.All(m => m.MethodName == "Paths.eightPaths"));
       Assert.True(methods.All(m => m.DafnyInfo.IsStatic("Paths.eightPaths")));
       Assert.True(methods.All(m => m.ArgValues.Count == 1));
@@ -557,6 +558,33 @@ module M {
 
     [Theory]
     [MemberData(nameof(OptionSettings))]
+    public async Task DeadCodeAfterLoop(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  method {:testEntry} Count(b: bool) returns (r: int) {
+    var i := 0;
+    while i < 10 {
+      i := i + 1;
+    }
+    if i > 10 {
+      r := 1;
+    } else if b {
+      r := 2;
+    }
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      options.TestGenOptions.WarnDeadCode = true;
+      var stats = await TestGenerator.GetDeadCodeStatistics(program, new Modifications(options)).ToListAsync();
+      // The loop body is not the first block queried
+      Assert.Contains(stats, s => s.Contains("(8,12) is potentially unreachable."));
+      Assert.Equal(1, stats.Count(line => line.Contains("unreachable")));
+    }
+
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
     public async Task CoverageReport(List<Action<DafnyOptions>> optionSettings) {
       var source = @"
 module M {
@@ -606,6 +634,37 @@ method {:testEntry} m(a:int) returns (b:int)
       options.TestGenOptions.WarnDeadCode = true;
       var stats = await TestGenerator.GetDeadCodeStatistics(program, new Modifications(options)).ToListAsync();
       Assert.Single(stats); // the only line with stats
+    }
+
+    [Theory]
+    [MemberData(nameof(OptionSettings))]
+    public async Task NoDeadCodeInLoop(List<Action<DafnyOptions>> optionSettings) {
+      var source = @"
+module M {
+  method {:testEntry} Count(n: int) returns (r: int)
+    requires 0 <= n <= 3
+  {
+    r := 0;
+    var i := 0;
+    while i < n
+      invariant 0 <= i <= n
+    {
+      if i == 2 {
+        r := r + 10;
+      }
+      r := r + 1;
+      i := i + 1;
+    }
+  }
+}
+".TrimStart();
+      var options = GetDafnyOptions(optionSettings, output);
+      var program = await Parse(new BatchErrorReporter(options), source, false);
+      options.TestGenOptions.WarnDeadCode = true;
+      var stats = await TestGenerator.GetDeadCodeStatistics(program, new Modifications(options)).ToListAsync();
+      // The end of the loop body is queried first
+      Assert.Contains(stats, s => s.Contains("(11,19) is reachable."));
+      Assert.DoesNotContain(stats, line => line.Contains("unreachable"));
     }
 
     [Theory]

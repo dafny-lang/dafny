@@ -839,7 +839,8 @@ namespace Microsoft.Dafny
             var parameter1 = ReadList<Statement>(() => ReadAbstract<Statement>());
             var parameter2 = ReadList<AttributedExpression>(() => ReadAttributedExpression());
             var parameter3 = ReadSpecification<FrameExpression>();
-            return new OpaqueBlock(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5);
+            var parameter6 = ReadBoolean();
+            return new OpaqueBlock(parameter0, parameter1, parameter2, parameter3, parameter4, parameter5, parameter6);
         }
 
         public OpaqueBlock ReadOpaqueBlockOption()

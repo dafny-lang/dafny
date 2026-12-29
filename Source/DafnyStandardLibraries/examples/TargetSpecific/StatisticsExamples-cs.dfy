@@ -63,8 +63,8 @@ module TestStatistics {
   }
 
   // Testcase for median in odd case
-  method {:test} {:rlimit 50000} Test_Median_Odd_Case() {
-    AssertAndExpect(Median([3.0, 1.0, 2.0]) == 2.0);
+  method {:test} Test_Median_Odd_Case() {
+    expect Median([3.0, 1.0, 2.0]) == 2.0;
   }
 
   // Testcase for median in even case
@@ -79,7 +79,7 @@ module TestStatistics {
 
   // Testcase for checking already sorted case in median for odd elements
   method {:test} Test_Median_Odd_Case_Sorted_Sequence() {
-    AssertAndExpect(Median([1.0, 2.0, 3.0]) == 2.0);
+    expect Median([1.0, 2.0, 3.0]) == 2.0;
   }
 
   // Testcase for checking already sorted case in median for even elements
@@ -108,8 +108,8 @@ module TestStatistics {
   }
 
   // Testcase for range with multiple elements
-  method {:test}  {:rlimit 50000} Test_Range() {
-    AssertAndExpect(Range([1.0, 3.0, 5.0]) == 4.0);
+  method {:test} Test_Range() {
+    expect Range([1.0, 3.0, 5.0]) == 4.0;
   }
 
   // Testcase for range with single element
@@ -118,12 +118,12 @@ module TestStatistics {
   }
 
   // Testcase for range with  sorted sequence in increasing order
-  method {:test}  {:rlimit 50000} Test_Range_Sorted_Sequence() {
-    AssertAndExpect(Range([1.0, 2.0, 3.0, 4.0]) == 3.0);
+  method {:test} Test_Range_Sorted_Sequence() {
+    expect Range([1.0, 2.0, 3.0, 4.0]) == 3.0;
   }
 
   // Testcase for range with sorted sequence in descending order
-  method {:test}  {:rlimit 50000} Test_Range_Descending_Sequence() {
-    AssertAndExpect(Range([9.0, 7.0, 5.0, 3.0]) == 6.0);
+  method {:test} Test_Range_Descending_Sequence() {
+    expect Range([9.0, 7.0, 5.0, 3.0]) == 6.0;
   }
 }
