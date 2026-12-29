@@ -5001,7 +5001,7 @@ namespace Microsoft.Dafny {
       }
 
       // now translate it with the correct layer and heapExpr
-      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger")) {
+      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger" && aa.Args.Count != 0)) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in trigger.Args) {
           Bpl.Expr term;
