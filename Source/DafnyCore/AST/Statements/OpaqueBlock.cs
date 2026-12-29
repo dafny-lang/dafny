@@ -7,13 +7,17 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
   public List<AttributedExpression> Ensures;
 
   /**
-   * Default is empty. Does not assume the method modifies as a default
+   * Empty if the block has no modifies clause. Its frame is then the enclosing context's, though the verifier
+   * forgets the whole heap after such a block (https://github.com/dafny-lang/dafny/issues/7017).
    */
   public Specification<FrameExpression> Modifies;
 
   protected OpaqueBlock(Cloner cloner, OpaqueBlock original) : base(cloner, original) {
     Ensures = original.Ensures.Select(cloner.CloneAttributedExpr).ToList();
     Modifies = cloner.CloneSpecFrameExpr(original.Modifies);
+    if (cloner.CloneResolvedFields) {
+      inGhostContext = original.inGhostContext;
+    }
   }
 
   public override IEnumerable<Expression> SpecificationSubExpressions {
@@ -55,6 +59,30 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
       resolver.ConstrainTypeExprBool(ensure.E, "Postcondition must be a boolean (got {0})");
     }
     base.GenResolve(resolver, resolutionContext);
+  }
+
+  private bool? inGhostContext;
+
+  /// <summary>
+  /// Whether the block is in a ghost context, where it may change only ghost fields. Unlike IsGhost, it does not depend
+  /// on the block's statements, since what the code after the block may assume must not.
+  /// </summary>
+  public bool InGhostContext => inGhostContext == true;
+
+  /// <summary>
+  /// Whether the block's frame may include a non-ghost field: one in its modifies clause, or, if it has none, one in
+  /// the enclosing context's frame, which is then its frame.
+  /// </summary>
+  public bool MayModifyNonGhostFields => Modifies.Expressions!.Count == 0 || Modifies.Expressions.Any(frame =>
+    frame.Field == null ? frame.E is not SetDisplayExpr { Elements.Count: 0 } : !frame.Field.IsGhost);
+
+  public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
+    ICodeContext codeContext, string? proofContext,
+    bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
+    // Kept from the first resolution: MatchFlattener resolves a flattened match again, as ghost if its cases all are
+    inGhostContext ??= mustBeErasable;
+    base.ResolveGhostness(resolver, reporter, mustBeErasable, codeContext, proofContext, allowAssumptionVariables,
+      inConstructorInitializationPhase);
   }
 
   public new OpaqueBlock Clone(Cloner cloner) {

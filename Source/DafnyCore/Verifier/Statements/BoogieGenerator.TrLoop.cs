@@ -273,8 +273,12 @@ public partial class BoogieGenerator {
         ];
         modifiesClause.AddRange(explicitModifies);
       }
+      // An opaque block in compiled code may modify the non-ghost fields in its frame, even if its statements, and so
+      // the loop, are ghost
+      var isGhost = loop.IsGhost && loop.DescendantsAndSelf.OfType<OpaqueBlock>()
+        .All(block => block.InGhostContext || !block.MayModifyNonGhostFields);
       // include boilerplate invariants
-      foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(loop.Origin, modifiesClause, loop.IsGhost, codeContext.AllowsAllocation, etranPreLoop, etran, etran.Old)) {
+      foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(loop.Origin, modifiesClause, isGhost, codeContext.AllowsAllocation, etranPreLoop, etran, etran.Old)) {
         if (tri.IsFree) {
           invariants.Add(TrAssumeCmd(loop.Origin, tri.Expr));
         } else {
