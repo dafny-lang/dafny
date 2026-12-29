@@ -14,10 +14,15 @@ public static class DafnyCommands {
 
   static DafnyCommands() {
 
-    FileArgument = new Argument<FileInfo>("file", "Dafny input file or Dafny project file");
-    FilesArgument = new("file", r => {
-      return r.Tokens.Where(t => !string.IsNullOrEmpty(t.Value)).Select(t => new FileInfo(t.Value)).ToList();
-    }, false, "Dafny input files and/or a Dafny project file");
+    FileArgument = new Argument<FileInfo>("file") {
+      Description = "Dafny input file or Dafny project file"
+    };
+    FilesArgument = new("file") {
+      Description = "Dafny input files and/or a Dafny project file",
+      CustomParser = r => {
+        return r.Tokens.Where(t => !string.IsNullOrEmpty(t.Value)).Select(t => new FileInfo(t.Value)).ToList();
+      }
+    };
   }
 
   public static readonly IReadOnlyList<Option> VerificationOptions = new Option[] {
@@ -111,7 +116,7 @@ public static class DafnyCommands {
     CommonOptionBag.Referrers
   });
 
-  public static IReadOnlyList<Option> ResolverOptions = new List<Option>(new Option[] {
+  public static readonly IReadOnlyList<Option> ResolverOptions = new List<Option>(new Option[] {
     CommonOptionBag.ShowHints,
     CommonOptionBag.WarnShadowing,
     CommonOptionBag.WarnMissingConstructorParenthesis,

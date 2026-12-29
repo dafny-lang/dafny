@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
@@ -15,15 +16,13 @@ class ExtremeLemmaBodyCloner : ExtremeCloner {
   public ExtremeLemmaBodyCloner(ExtremeLemma context, Expression k,
     ISet<ExtremePredicate> focalPredicates, ISet<CoDatatypeDecl> focalCodatatypeEquality, ErrorReporter reporter)
     : base(k, reporter) {
-    Contract.Requires(context != null);
-    Contract.Requires(k != null);
-    Contract.Requires(reporter != null);
     this.context = context;
     this.focalPredicates = focalPredicates;
     this.focalCodatatypeEquality = focalCodatatypeEquality;
   }
 
-  public override Expression CloneExpr(Expression expr) {
+  [return: NotNullIfNotNull(nameof(expr))]
+  public override Expression? CloneExpr(Expression? expr) {
     if (reporter.Options.RewriteFocalPredicates) {
       if (expr is FunctionCallExpr functionCallExpr) {
         // Note, we don't actually ever get here, because all calls will have been parsed as ApplySuffix.

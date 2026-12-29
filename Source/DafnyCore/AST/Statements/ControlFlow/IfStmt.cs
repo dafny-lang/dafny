@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
@@ -75,7 +74,9 @@ public class IfStmt : LabeledStatement, ICloneable<IfStmt>, ICanFormat {
       switch (token.val) {
         case "if": {
             formatter.SetOpeningIndentedRegion(token, indentBefore);
-            formatter.Visit(Guard, indentBefore);
+            if (Guard != null) {
+              formatter.Visit(Guard, indentBefore);
+            }
             formatter.SetIndentBody(Thn, indentBefore);
             break;
           }

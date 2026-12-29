@@ -96,6 +96,9 @@ Then the `Main` method in the Dafny file calls the two Dafny methods, which are
 translated to the two C# methods. The combination is built and run using
 `dafny run --target:cs Demo1a.dfy --input Demo1x.cs`
 
+A C# class used this way must compare by identity; see
+[Equality of extern types](../DafnyRef#sec-extern-equality).
+
 ## Calling Dafny from C#
 
 The simplest way to call a Dafny method from C# is to place the Dafny

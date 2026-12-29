@@ -6,7 +6,6 @@ using Microsoft.Dafny.LanguageServer.Workspace;
 using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
 using OmniSharp.Extensions.JsonRpc;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.GutterStatus;
 
@@ -23,7 +22,7 @@ public class ConcurrentLinearVerificationGutterStatusTester : LinearVerification
     }
   }
 
-  protected override async Task SetUp(Action<DafnyOptions> modifyOptions) {
+  protected override async Task SetUp(Action<DafnyOptions>? modifyOptions) {
     for (var i = 0; i < verificationStatusGutterReceivers.Length; i++) {
       verificationStatusGutterReceivers[i] = new(logger);
     }

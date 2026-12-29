@@ -1,0 +1,1 @@
+Verification no longer fails with an internal error, "more than one declaration of function name", in a module that calls a function of a class or reference trait that an imported export set only provides.

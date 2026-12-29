@@ -1,0 +1,1 @@
+Errors about a trait that is not a reference type in `reads`, `modifies`, `unchanged` or `fresh` now suggest declaring the trait with `extends object`

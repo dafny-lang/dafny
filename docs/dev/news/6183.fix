@@ -1,0 +1,1 @@
+Fix a crash ("undeclared identifier") on some quantifiers that use a variable bound inside them, such as by a `match` case. Some matching loops through such a variable now get a warning.

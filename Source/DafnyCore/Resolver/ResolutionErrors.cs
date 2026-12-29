@@ -92,7 +92,7 @@ public class ResolutionErrors {
     r_decreases_to_only_in_specification
   }
 
-  static ResolutionErrors() {
+  internal static void RegisterErrors() {
     Add(ErrorId.r_assume_statement_without_axiom,
       @"
 ".TrimStart(), InsertBefore("{:axiom}"));
@@ -118,8 +118,5 @@ This warning is a reminder about it.
 The `@VerifyOnly` attribute on members does not accept optional argument like ""after"" or ""before"" like the `{:only}` attribute on assertions can.
 ",
         Remove(true, "Remove this unused argument"));
-  }
-
-  public static void RunStaticConstructor() {
   }
 }

@@ -13,15 +13,15 @@ using OmniSharp.Extensions.JsonRpc;
 using OmniSharp.Extensions.LanguageServer.Client;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Serilog;
-using Xunit.Abstractions;
+using Xunit;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.GutterStatus;
 
 public abstract class LinearVerificationGutterStatusTester : ClientBasedLanguageServerTest {
-  protected TestNotificationReceiver<VerificationStatusGutter> verificationStatusGutterReceiver;
+  protected TestNotificationReceiver<VerificationStatusGutter> verificationStatusGutterReceiver = null!;
 
-  protected override async Task SetUp(Action<DafnyOptions> modifyOptions) {
+  protected override async Task SetUp(Action<DafnyOptions>? modifyOptions) {
     verificationStatusGutterReceiver = new(logger);
 
     void ModifyOptions(DafnyOptions options) {
@@ -190,7 +190,7 @@ public abstract class LinearVerificationGutterStatusTester : ClientBasedLanguage
     var changes = new List<List<Change>>();
     while (matches.Count > 0) {
       var firstChange = 0;
-      Match firstChangeMatch = null;
+      Match? firstChangeMatch = null;
       for (var i = 0; i < matches.Count; i++) {
         if (matches[i].Groups["id"].Value != "") {
           var intValue = Int32.Parse(matches[i].Groups["id"].Value);
@@ -263,8 +263,8 @@ public abstract class LinearVerificationGutterStatusTester : ClientBasedLanguage
   }
 
   // If testTrace is false, codeAndTree should not contain a trace to test.
-  public async Task VerifyTrace(string codeAndTrace, bool explicitProject, string fileName = null, bool testTrace = true, bool intermediates = true,
-    TestNotificationReceiver<VerificationStatusGutter> verificationStatusGutterReceiver = null) {
+  public async Task VerifyTrace(string codeAndTrace, bool explicitProject, string? fileName = null, bool testTrace = true, bool intermediates = true,
+    TestNotificationReceiver<VerificationStatusGutter>? verificationStatusGutterReceiver = null) {
     if (verificationStatusGutterReceiver == null) {
       verificationStatusGutterReceiver = this.verificationStatusGutterReceiver;
     }
@@ -291,7 +291,7 @@ public abstract class LinearVerificationGutterStatusTester : ClientBasedLanguage
       var ignoreQuestionMarks = AcceptQuestionMarks(traceObtained, codeAndTrace);
       var expected = "\n" + codeAndTrace + "\n";
       var actual = "\n" + ignoreQuestionMarks + "\n";
-      AssertWithDiff.Equal(expected, actual, fileName);
+      AssertWithDiff.Equal(expected, actual, fileName ?? "");
     }
   }
 

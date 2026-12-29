@@ -1,0 +1,1 @@
+Fix a crash in a module that refines one with an assign-such-that (`:|`) statement whose trigger calls a function or selects a member

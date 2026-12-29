@@ -1,0 +1,1 @@
+An error whose related location has no file is now reported: `dafny verify` crashed on it when it showed snippets, and the IDE never showed it

@@ -19,6 +19,19 @@ using OmniSharpLanguageServer = OmniSharp.Extensions.LanguageServer.Server.Langu
 namespace Microsoft.Dafny.LanguageServer {
   public class LanguageServer {
 
+    static LanguageServer() {
+      DafnyOptions.RegisterLegacyBinding(VerifySnapshots, (options, u) => options.VerifySnapshots = (int)u);
+
+      OptionRegistry.RegisterOption(ProjectManager.Verification, OptionScope.Cli);
+      OptionRegistry.RegisterOption(GhostStateDiagnosticCollector.GhostIndicators, OptionScope.Cli);
+      OptionRegistry.RegisterOption(GutterIconAndHoverVerificationDetailsManager.LineVerificationStatus, OptionScope.Cli);
+      OptionRegistry.RegisterOption(VerifySnapshots, OptionScope.Cli);
+      OptionRegistry.RegisterOption(DafnyLangSymbolResolver.UseCaching, OptionScope.Cli);
+      OptionRegistry.RegisterOption(ProjectManager.UpdateThrottling, OptionScope.Cli);
+      OptionRegistry.RegisterOption(ProjectManager.ReuseSolvers, OptionScope.Cli);
+      OptionRegistry.RegisterOption(LegacySignatureAndCompletionTable.MigrateSignatureAndCompletionTable, OptionScope.Cli);
+    }
+
     public static IEnumerable<Option> Options => new Option[] {
         BoogieOptionBag.NoVerify,
         ProjectManager.Verification,
@@ -36,7 +49,8 @@ namespace Microsoft.Dafny.LanguageServer {
       }.Concat(DafnyCommands.VerificationOptions).
       Concat(DafnyCommands.ResolverOptions);
 
-    public static readonly Option<uint> VerifySnapshots = new("--cache-verification", @"
+    public static readonly Option<uint> VerifySnapshots = new("--cache-verification") {
+      Description = @"
 (experimental)
 0 - do not use any verification result caching (default)
 1 - use the basic verification result caching
@@ -44,8 +58,8 @@ namespace Microsoft.Dafny.LanguageServer {
 3 - use the more advanced caching and report errors according
   to the new source locations for errors and their
   related locations
-".TrimStart()) {
-      ArgumentHelpName = "level"
+".TrimStart(),
+      HelpName = "level"
     };
 
     public static void ConfigureDafnyOptionsForServer(DafnyOptions dafnyOptions) {

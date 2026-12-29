@@ -1,0 +1,1 @@
+No longer crash on a `reveal` of an assertion's label inside that assertion or its `by` block; the label is now in scope only after the assertion

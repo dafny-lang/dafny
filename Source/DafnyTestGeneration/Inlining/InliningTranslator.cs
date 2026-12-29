@@ -1,8 +1,9 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Threading;
 using Microsoft.Boogie;
 using Microsoft.Dafny;
@@ -20,9 +21,10 @@ public static class InliningTranslator {
   /// Take an unresolved <param name="dafnyProgram"></param> and translate it to Boogie while enabling inlining.
   /// Return false if encountered any errors along the way
   /// </summary>
-  public static bool TranslateForFutureInlining(Program dafnyProgram, DafnyOptions options, out Microsoft.Boogie.Program boogieProgram) {
+  public static bool TranslateForFutureInlining(Program dafnyProgram, DafnyOptions options,
+    [NotNullWhen(true)] out Microsoft.Boogie.Program? boogieProgram) {
     boogieProgram = null;
-    // Substitute all :testInline-annotated functions with function-by-methods and remove all opaque attributes
+    // Substitute all :testEntry- and :testInline-annotated functions with function-by-methods
     new AddByMethodRewriter(new ConsoleErrorReporter(options), ShouldProcessForInlining).PreResolve(dafnyProgram);
     // Remove short-circuiting expressions from method and byMethod bodies
     new RemoveShortCircuitingRewriter(ShouldProcessForInlining).PreResolve(dafnyProgram);
@@ -32,6 +34,11 @@ public static class InliningTranslator {
 #pragma warning restore VSTHRD002
     if (dafnyProgram.Reporter.HasErrors) {
       return false;
+    }
+    // Make opaque functions and constants transparent, after resolution, since reveal_F() resolves only while F is opaque
+    foreach (var member in dafnyProgram.RawModules().SelectMany(module => module.TopLevelDecls)
+               .OfType<TopLevelDeclWithMembers>().SelectMany(decl => decl.Members)) {
+      member.MakeTransparent();
     }
     // Change by-method function calls to method calls
     new FunctionCallToMethodCallRewriter(ShouldProcessForInlining).PostResolve(dafnyProgram);
@@ -61,7 +68,7 @@ public static class InliningTranslator {
       program.AddTopLevelDeclarations(p.TopLevelDeclarations);
     }
     // Remove duplicates:
-    var declarations = new Dictionary<string, HashSet<string/*?*/>>();
+    var declarations = new Dictionary<string, HashSet<string?>>();
     var toRemove = new List<Microsoft.Boogie.Declaration>();
     foreach (var declaration in program.TopLevelDeclarations) {
       var typeName = declaration.GetType().Name;
@@ -88,7 +95,7 @@ public static class InliningTranslator {
       return base.Visit(node);
     }
 
-    private QKeyValue RemoveIdAttribute(QKeyValue attributes, string attributeName) {
+    private QKeyValue? RemoveIdAttribute(QKeyValue? attributes, string attributeName) {
       if (attributes == null) {
         return null;
       }

@@ -1,5 +1,3 @@
-#nullable enable
-
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -124,7 +122,7 @@ public abstract class ExtendedPattern : NodeWithOrigin {
       IdPattern idpat = (IdPattern)this;
 
       var dtd = type.AsDatatype;
-      Dictionary<string, DatatypeCtor> ctors = dtd.ConstructorsByName;
+      var ctors = dtd.ConstructorsByName;
       if (ctors == null) {
         Contract.Assert(false); throw new Cce.UnreachableException();  // Datatype not found
       }

@@ -5,6 +5,8 @@
 // Optionally, you may want to include compiler switches like
 //     /debug /nowarn:162,164,168,183,219,436,1717,1718
 
+extern alias DafnyRuntime;
+
 using System;
 using System.Numerics;
 using System.Collections;
@@ -13,6 +15,8 @@ using System.Collections;
 #pragma warning disable CS1717 // Assignment made to same variable
 
 namespace RASTCoverage {
+  using Dafny = DafnyRuntime::Dafny;
+  using _System = DafnyRuntime::_System;
 
   public partial class __default {
     public static void AssertCoverage(bool x)
@@ -277,6 +281,7 @@ Back to normal
       RASTCoverage.__default.AssertCoverage(object.Equals((RAST.Expr.create_BinaryOp(Dafny.Sequence<Dafny.Rune>.UnicodeFromString(">>="), _0_x, _1_y, _2_bnf)).printingInfo, RAST.PrintingInfo.create_PrecedenceAssociativity(new BigInteger(110), RAST.Associativity.create_RightToLeft())));
       RASTCoverage.__default.AssertCoverage(object.Equals((RAST.Expr.create_BinaryOp(Dafny.Sequence<Dafny.Rune>.UnicodeFromString("?!?"), _0_x, _1_y, _2_bnf)).printingInfo, RAST.PrintingInfo.create_PrecedenceAssociativity(BigInteger.Zero, RAST.Associativity.create_RequiresParentheses())));
       RASTCoverage.__default.AssertCoverage(object.Equals((RAST.Expr.create_Break(Std.Wrappers.Option<Dafny.ISequence<Dafny.Rune>>.create_None())).printingInfo, RAST.PrintingInfo.create_UnknownPrecedence()));
+      RASTCoverage.__default.AssertEq<Dafny.ISequence<Dafny.Rune>>((RAST.Expr.create_BinaryOp(Dafny.Sequence<Dafny.Rune>.UnicodeFromString("<"), RAST.Expr.create_TypeAscription(_0_x, RAST.Type.create_USIZE()), _1_y, _2_bnf))._ToString(Dafny.Sequence<Dafny.Rune>.UnicodeFromString("")), Dafny.Sequence<Dafny.Rune>.UnicodeFromString("(x as usize) < y"));
     }
     public static void TestNoExtraSemicolonAfter()
     {

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -442,7 +443,11 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.E, resolutionContext);
             e.AtLabel = ResolveDominatingLabelInExpr(freshExpr.Origin, e.At, "fresh", resolutionContext);
             // the type of e.E must be either an object or a set/seq of objects
-            AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, e.E.PreType, e.E.Origin, "the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})");
+            Constraints.AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, e.E.PreType, e.E.Origin, () => {
+              var element = e.E.PreType.Normalize() is DPreType dp ? PreTypeConstraints.FreshableElement(dp) : null;
+              return NonReferenceTraitError("a fresh expression", element?.Decl) ??
+                     ["the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})", e.E.PreType];
+            });
             ConstrainTypeExprBool(e, "result of 'fresh' is boolean, but is used as if it had type {0}");
             break;
           }
@@ -489,10 +494,10 @@ namespace Microsoft.Dafny {
             var e = approximateExpr;
             ResolveExpression(e.Expr, resolutionContext);
 
-            // Check that there's no space between ~ and the literal
-            var tildePos = e.Origin.EntireRange.StartToken;
-            var literalPos = e.Expr.Origin.EntireRange.StartToken;
-            if (tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
+            // Check that there's no space between ~ and the literal. An origin that is a token, as that of a field
+            // location such as t`x, has no range; a field location is not a literal, which is reported below.
+            if (e.Origin.EntireRange is { StartToken: var tildePos } && e.Expr.Origin.EntireRange is { StartToken: var literalPos } &&
+                tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
               ReportError(e, "~ prefix must immediately precede the literal with no intervening space");
             }
 
@@ -809,7 +814,9 @@ namespace Microsoft.Dafny {
         case StmtExpr stmtExpr: {
             var e = stmtExpr;
             int prevErrorCount = ErrorCount;
+            DominatingStatementLabels.PushMarker();
             ResolveStatement(e.S, resolutionContext);
+            AssertStmt.PushLabel(this, e.S);
             if (ErrorCount == prevErrorCount) {
               if (e.S is AssignStatement updateStmt && updateStmt.ResolvedStatements.Count == 1) {
                 var call = (CallStmt)updateStmt.ResolvedStatements[0];
@@ -819,6 +826,7 @@ namespace Microsoft.Dafny {
               }
             }
             ResolveExpression(e.E, resolutionContext);
+            DominatingStatementLabels.PopMarker();
             stmtExpr.PreType = e.E.PreType;
             break;
           }
@@ -1824,8 +1832,6 @@ namespace Microsoft.Dafny {
         }
       }
 
-      ResolveDeclarationSignature(datatypeDecl);
-
       var rr = new DatatypeValue(expr.Origin, datatypeDecl.Name, name, args ?? []);
       var ok = ResolveDatatypeValue(resolutionContext, rr, datatypeDecl, null, complain);
       if (!ok) {
@@ -2414,6 +2420,11 @@ namespace Microsoft.Dafny {
       Expression body = null;
       candidateResultCtors.Reverse();
       foreach (var crc in candidateResultCtors) {
+        if (crc.QueryField == null) {
+          // a constructor whose name is a duplicate or ends with '?' has no query field, and its name does not denote it;
+          // registration reported the error
+          continue;
+        }
         // Build the arguments to the datatype constructor, using the updated value in the appropriate slot
         var actualBindings = new List<ActualBinding>();
         foreach (var f in crc.Formals) {
@@ -2440,7 +2451,9 @@ namespace Microsoft.Dafny {
           body = new ITEExpr(tok, false, guard, ctorCall, body);
         }
       }
-      Contract.Assert(body != null); // because there was at least one element in candidateResultCtors
+      if (body == null) {
+        return root;
+      }
 
       // Wrap the let bindings around body
       var rewrite = body;
@@ -2538,6 +2551,7 @@ namespace Microsoft.Dafny {
             ReportError(pat.Origin, "pattern for constructor {0} has wrong number of formals (found {1}, expected {2})", pat.Id, pat.Arguments.Count, ctor.Formals.Count);
           }
         }
+        ResolvePreTypeSignature(dtd);
         // build the type-parameter substitution map for this use of the datatype
         Contract.Assert(dtd.TypeArgs.Count == sourceTypeArguments.Count);  // follows from the type previously having been successfully resolved
         var subst = PreType.PreTypeSubstMap(dtd.TypeArgs, sourceTypeArguments);
@@ -2570,6 +2584,7 @@ namespace Microsoft.Dafny {
       Contract.Requires(datatypeDecl != null);
       Contract.Requires(ty == null || (ty.Decl == datatypeDecl && ty.Arguments.Count == datatypeDecl.TypeArgs.Count));
 
+      ResolvePreTypeSignature(datatypeDecl);
       var ok = true;
       List<PreType> gt;
       if (ty == null) {

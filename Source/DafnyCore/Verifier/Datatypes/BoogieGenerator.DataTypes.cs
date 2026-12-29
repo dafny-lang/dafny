@@ -1,3 +1,4 @@
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -76,9 +77,11 @@ namespace Microsoft.Dafny {
     /// Except, in the event that the datatype has exactly one constructor, then instead generate:
     ///     forall a, b ::
     ///       { Dt#Equal(a, b) }
-    ///       true
-    ///       ==>
-    ///       ...as before
+    ///       (Dt#Equal(a, b) ==> X#Equal(a.x, b.x) && Y#Equal(a.y, b.y)) &&
+    ///       (Ctor?(a) && Ctor?(b) && X#Equal(a.x, b.x) && Y#Equal(a.y, b.y) ==> Dt#Equal(a, b))
+    /// The first conjunct follows from extensionality (see AddExtensionalityAxiom), so it holds of all values. But if
+    /// it is dropped or given an antecedent, lemmas such as Std.Arithmetic.LittleEndianNat.LemmaSeqAdd don't verify
+    /// with Z3 4.16.0. The second one is sound only with its antecedent: a and b range over values of all datatypes.
     /// </summary>
     private void AddInductiveDatatypeAxioms(Dictionary<DatatypeCtor, Bpl.Function> constructorFunctions,
       IndDatatypeDecl dt) {
@@ -98,21 +101,10 @@ namespace Microsoft.Dafny {
       var dtEqual = FunctionCall(dt.Origin, dtEqualName, Bpl.Type.Bool, a, b);
 
       foreach (var ctor in dt.Ctors) {
-        Bpl.Trigger trigger;
-        Bpl.Expr ante;
-        if (dt.Ctors.Count == 1) {
-          ante = Bpl.Expr.True;
-          trigger = BplTrigger(dtEqual);
-        } else {
-          var ctorQ = GetReadonlyField(ctor.QueryField);
-          var ctorQa = FunctionCall(ctor.Origin, ctorQ.Name, Bpl.Type.Bool, a);
-          var ctorQb = FunctionCall(ctor.Origin, ctorQ.Name, Bpl.Type.Bool, b);
-          ante = BplAnd(ctorQa, ctorQb);
-          trigger = dt.Ctors.Count == 1
-            ? BplTrigger(dtEqual)
-            : new Bpl.Trigger(ctor.Origin, true, new List<Bpl.Expr> { dtEqual, ctorQa },
-              new Bpl.Trigger(ctor.Origin, true, new List<Bpl.Expr> { dtEqual, ctorQb }));
-        }
+        var ctorQ = GetReadonlyField(ctor.QueryField);
+        var ctorQa = FunctionCall(ctor.Origin, ctorQ.Name, Bpl.Type.Bool, a);
+        var ctorQb = FunctionCall(ctor.Origin, ctorQ.Name, Bpl.Type.Bool, b);
+        var ante = BplAnd(ctorQa, ctorQb);
 
         Bpl.Expr eqs = Bpl.Expr.True;
         for (var i = 0; i < ctor.Formals.Count; i++) {
@@ -124,7 +116,17 @@ namespace Microsoft.Dafny {
           eqs = BplAnd(eqs, eq);
         }
 
-        var ax = BplForall(new List<Variable> { aVar, bVar }, trigger, BplImp(ante, BplIff(dtEqual, eqs)));
+        Bpl.Trigger trigger;
+        Bpl.Expr body;
+        if (dt.Ctors.Count == 1) {
+          trigger = BplTrigger(dtEqual);
+          body = BplAnd(BplImp(dtEqual, eqs), BplImp(BplAnd(ante, eqs), dtEqual));
+        } else {
+          trigger = new Bpl.Trigger(ctor.Origin, true, new List<Bpl.Expr> { dtEqual, ctorQa },
+            new Bpl.Trigger(ctor.Origin, true, new List<Bpl.Expr> { dtEqual, ctorQb }));
+          body = BplImp(ante, BplIff(dtEqual, eqs));
+        }
+        var ax = BplForall(new List<Variable> { aVar, bVar }, trigger, body);
         AddOtherDefinition(constructorFunctions[ctor], new Bpl.Axiom(dt.Origin, ax, $"Datatype extensional equality definition: {ctor.FullName}"));
       }
     }
@@ -829,7 +831,7 @@ namespace Microsoft.Dafny {
       var varlist = new List<Bpl.IdentifierExpr> { heapVar };
       var proc = new Bpl.Procedure(ctor.Origin, "CheckWellformed" + NameSeparator + ctor.FullName, [],
         inParams, [],
-        false, req, varlist, [], etran.TrAttributes(ctor.Attributes, null));
+        false, req, preserves: [], ensures: [], measureCmds: [], varlist, etran.TrAttributes(ctor.Attributes, null));
       AddVerboseNameAttribute(proc, ctor.FullName, MethodTranslationKind.SpecWellformedness);
       sink.AddTopLevelDeclaration(proc);
 

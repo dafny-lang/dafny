@@ -12,7 +12,6 @@ class CoCallResolution {
   public readonly List<CoCallInfo> FinalCandidates = [];
 
   public CoCallResolution(Function currentFunction, bool dealsWithCodatatypes) {
-    Contract.Requires(currentFunction != null);
     this.currentFunction = currentFunction;
     this.dealsWithCodatatypes = dealsWithCodatatypes;
   }
@@ -24,7 +23,6 @@ class CoCallResolution {
   /// Assumes "expr" to have been successfully resolved.
   /// </summary>
   public void CheckCoCalls(Expression expr) {
-    Contract.Requires(expr != null);
     CheckCoCalls(expr, 0, null, FinalCandidates);
   }
 
@@ -32,8 +30,6 @@ class CoCallResolution {
     public readonly FunctionCallExpr CandidateCall;
     public readonly DatatypeValue EnclosingCoConstructor;
     public CoCallInfo(FunctionCallExpr candidateCall, DatatypeValue enclosingCoConstructor) {
-      Contract.Requires(candidateCall != null);
-      Contract.Requires(enclosingCoConstructor != null);
       CandidateCall = candidateCall;
       EnclosingCoConstructor = enclosingCoConstructor;
     }
@@ -54,15 +50,12 @@ class CoCallResolution {
   /// not considered an asset, and any immediately enclosing co-constructor is passed in as a non-null "coContext" anyway.
   /// "coContext" is non-null if the immediate context is a co-constructor.
   /// </summary>
-  void CheckCoCalls(Expression expr, int destructionLevel, DatatypeValue coContext, List<CoCallInfo> coCandidates, Function functionYouMayWishWereAbstemious = null) {
-    Contract.Requires(expr != null);
-
+  void CheckCoCalls(Expression expr, int destructionLevel, DatatypeValue? coContext, List<CoCallInfo> coCandidates, Function? functionYouMayWishWereAbstemious = null) {
     Contract.Requires(0 <= destructionLevel);
-    Contract.Requires(coCandidates != null);
     expr = expr.Resolved;
     if (expr is DatatypeValue) {
       var e = (DatatypeValue)expr;
-      if (e.Ctor.EnclosingDatatype is CoDatatypeDecl) {
+      if (e.Ctor!.EnclosingDatatype is CoDatatypeDecl) {
         int dl = destructionLevel == int.MaxValue ? int.MaxValue : destructionLevel == 0 ? 0 : destructionLevel - 1;
         foreach (var arg in e.Arguments) {
           CheckCoCalls(arg, dl, e, coCandidates);
@@ -153,7 +146,7 @@ class CoCallResolution {
           } else {
             e.CoCall = FunctionCallExpr.CoCallResolution.NoBecauseIsNotGuarded;
           }
-        } else if (e.Function.Reads.Expressions.Count != 0) {
+        } else if (e.Function.Reads.Expressions!.Count != 0) {
           // this call is disqualified from being a co-call, because of side effects
           if (!dealsWithCodatatypes) {
             e.CoCall = FunctionCallExpr.CoCallResolution.No;
@@ -182,7 +175,7 @@ class CoCallResolution {
       if (e.Range != null) {
         CheckCoCalls(e.Range, int.MaxValue, null, coCandidates);
       }
-      foreach (var read in e.Reads.Expressions) {
+      foreach (var read in e.Reads.Expressions!) {
         CheckCoCalls(read.E, int.MaxValue, null, coCandidates);
       }
       return;
@@ -228,16 +221,14 @@ class CoCallResolution {
   }
 
   public static int GuaranteedCoCtors(Function function) {
-    Contract.Requires(function != null);
     return function.Body != null ? GuaranteedCoCtorsAux(function.Body) : 0;
   }
 
   private static int GuaranteedCoCtorsAux(Expression expr) {
-    Contract.Requires(expr != null);
     expr = expr.Resolved;
     if (expr is DatatypeValue) {
       var e = (DatatypeValue)expr;
-      if (e.Ctor.EnclosingDatatype is CoDatatypeDecl) {
+      if (e.Ctor!.EnclosingDatatype is CoDatatypeDecl) {
         var minOfArgs = int.MaxValue;  // int.MaxValue means: not yet encountered a formal whose type is a co-datatype
         Contract.Assert(e.Arguments.Count == e.Ctor.Formals.Count);
         for (var i = 0; i < e.Arguments.Count; i++) {

@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -43,7 +44,7 @@ namespace Microsoft.Dafny.Compilers {
     /// </summary>
     public abstract string PublicIdProtect(string name);
 
-    public static Plugin Plugin =
+    public static readonly Plugin Plugin =
       new ConfiguredPlugin(InternalBackendsPluginConfiguration.Singleton);
 
     public abstract IReadOnlySet<Feature> UnsupportedFeatures { get; }
@@ -54,7 +55,7 @@ namespace Microsoft.Dafny.Compilers {
     /// into just X, including the case where "Record" is a tuple type with 1 non-ghost component.
     /// </summary>
     public virtual bool SupportsDatatypeWrapperErasure => true;
-    public static string DefaultNameMain = "Main";
+    public static readonly string DefaultNameMain = "Main";
 
     public virtual string ModuleSeparator => ".";
     protected virtual string StaticClassAccessor => ".";
@@ -105,7 +106,6 @@ namespace Microsoft.Dafny.Compilers {
       this.Options = options;
       Reporter = reporter;
       Coverage = new CoverageInstrumenter(this);
-      System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(GeneratorErrors).TypeHandle);
     }
 
     protected static void ReportError(ErrorId errorId, ErrorReporter reporter, IOrigin tok, ConcreteSyntaxTree/*?*/ wr, params object[] messageParts) {
@@ -363,6 +363,27 @@ namespace Microsoft.Dafny.Compilers {
     ///                  but the Dafny program will soon assign a new value).
     /// </summary>
     protected abstract string TypeInitializationValue(Type type, ConcreteSyntaxTree wr, IOrigin tok, bool usePlaceboValue, bool constructTypeParameterDefaultsFromTypeDescriptors);
+
+    /// <summary>
+    /// The initialization value of a newtype or subset type "udt" without a compiled witness. Without a witness clause, the
+    /// verifier checks that the zero of the ancestor type (Type.HasZero), rather than a base type's witness, is a value of
+    /// "udt". If the ancestor has no zero, "udt" doesn't verify, so it keeps its base type's value. With a ghost witness or
+    /// witness *, "udt" doesn't support auto-initialization, so its value is never observed.
+    /// </summary>
+    protected string WitnessLessInitializationValue(UserDefinedType udt, ConcreteSyntaxTree wr, IOrigin tok, bool usePlaceboValue, bool constructTypeParameterDefaultsFromTypeDescriptors) {
+      var runtimeType = udt.GetRuntimeType();
+      if (runtimeType.AsNewtype is { NativeType: { } nativeType }) {
+        return NativeZero(nativeType);
+      }
+      var type = udt.HasZero ? runtimeType
+        : udt.ResolvedClass is NewtypeDecl newtype ? newtype.ConcreteBaseType(udt.TypeArgs)
+        : ((SubsetTypeDecl)udt.ResolvedClass).RhsWithArgument(udt.TypeArgs);
+      return TypeInitializationValue(type, wr, tok, usePlaceboValue, constructTypeParameterDefaultsFromTypeDescriptors);
+    }
+
+    protected virtual string NativeZero(NativeType nativeType) {
+      return "0";
+    }
 
     protected string TypeName_UDT(string fullCompileName, UserDefinedType udt, ConcreteSyntaxTree wr, IOrigin tok, bool omitTypeArguments = false) {
       Contract.Requires(fullCompileName != null);
@@ -1086,7 +1107,7 @@ namespace Microsoft.Dafny.Compilers {
           for (var i = 0; i < formals.Count; i++) {
             r.Add(new TypeArgumentInstantiation(formals[i], actuals[i]));
           }
-        };
+        }
 
         if (classActuals != null && classActuals.Count != 0) {
           Contract.Assert(member.EnclosingClass.TypeArgs.TrueForAll(ta => ta.Parent is TopLevelDecl));
@@ -1680,6 +1701,7 @@ namespace Microsoft.Dafny.Compilers {
           if (iter.Body == null) {
             Error(ErrorId.c_iterator_has_no_body, iter.Origin, wIter, "iterator {0} has no body", iter.FullName);
           } else {
+            v.Visit(iter.Body);
             TrStmtList(iter.Body.Body, wIter);
           }
         } else if (d is TraitDecl trait) {
@@ -5168,7 +5190,7 @@ namespace Microsoft.Dafny.Compilers {
           return EmitBetaRedex(bvars.ConvertAll(IdName), fexprs, bvars.ConvertAll(bv => bv.Type), expr.Type, expr.Origin, inLetExprBody, wr, ref wStmts);
         }
       }
-      su = Substituter.EMPTY;
+      su = new Substituter(null, new(), new());
       return wr;
     }
 

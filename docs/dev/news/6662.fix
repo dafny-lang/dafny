@@ -1,0 +1,1 @@
+C# programs built into the same directory at the same time no longer race on MSBuild's intermediate files, which could fail a build or give one program another's executable: each now keeps them in `obj/<program name>/`

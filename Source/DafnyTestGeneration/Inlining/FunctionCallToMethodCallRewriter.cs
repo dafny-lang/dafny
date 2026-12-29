@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,7 +40,7 @@ public class FunctionCallToMethodCallRewriter : Cloner {
   private void Visit(Function function) {
     if (function.ByMethodBody != null) {
       function.ByMethodBody = CloneBlockStmt(function.ByMethodBody);
-      function.ByMethodDecl.SetBody(function.ByMethodBody);
+      function.ByMethodDecl!.SetBody(function.ByMethodBody);
     }
   }
 
@@ -58,14 +57,14 @@ public class FunctionCallToMethodCallRewriter : Cloner {
     }
     var clonedUpdate = (AssignStatement)base.CloneStmt(updateStmt, isReference);
     var newResolvedStmts = new List<Statement>();
-    foreach (var resolvedStmt in clonedUpdate.ResolvedStatements) {
+    foreach (var resolvedStmt in clonedUpdate.ResolvedStatements!) {
       if (!resolvedStmt.IsGhost &&
           resolvedStmt is SingleAssignStmt { Rhs: ExprRhs exprRhs } &&
           exprRhs.Expr.Resolved is FunctionCallExpr { IsByMethodCall: true } funcCallExpr) {
         var memberSelectExpr = new MemberSelectExpr(
           funcCallExpr.Origin,
           CloneExpr(funcCallExpr.Receiver.Resolved),
-          funcCallExpr.Function.ByMethodDecl.NameNode);
+          funcCallExpr.Function.ByMethodDecl!.NameNode);
         memberSelectExpr.Member = funcCallExpr.Function.ByMethodDecl;
         memberSelectExpr.TypeApplicationJustMember = funcCallExpr.TypeApplication_JustFunction;
         newResolvedStmts.Add(new CallStmt(stmt.Origin,

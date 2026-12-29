@@ -18,6 +18,8 @@ newtype {:nativeType  "ulong"}  NewNat = n:nat | n <= -(1 as bv64) as nat
 
 newtype {:rust_erase false} uint32_noterased = x: int | 0 <= x < 0x1_00000000
 newtype another_int = x: int | true
+newtype Short<T> = s: seq<T> | |s| <= 5
+type CharShort = Short<char>
 
 newtype uint32WithMethods = x: int | 0 <= x < 0x1_00000000 {
   static const zero: uint32WithMethods := 0 as uint32WithMethods
@@ -134,6 +136,26 @@ datatype {:rust_rc false} TwoIntWrappers = TwoIntWrappers(
     }
 }
 
+// A const without an initializer has its type's witness, or else the zero the verifier checks
+newtype Five = x: int | true witness 5
+newtype FiveWithMembers = x: int | true witness 5 {
+  const five := 5
+}
+type Sevens = x: Five | x % 7 == 0
+type Evens = x: Five | x % 2 == 0 witness 6
+type SevensOverMembers = x: FiveWithMembers | x % 7 == 0
+newtype ErasedSevens = x: FiveWithMembers | x % 7 == 0
+newtype SevensWithMembers = x: FiveWithMembers | x % 7 == 0 {
+  const seven := 7
+}
+type Upper = c: char | 'A' <= c <= 'Z'
+const sevens: Sevens
+const evens: Evens
+const sevensOverMembers: SevensOverMembers
+const erasedSevens: ErasedSevens
+const sevensWithMembers: SevensWithMembers
+const upper: Upper
+
 method Main(){
   print INT2_MAX as int, "\n";
   print Zero as int16, "\n";
@@ -144,6 +166,12 @@ method Main(){
   var arr := new bool[INT2_MAX](i => true);
   print arr.Length, "\n";
   print DChar as uint32, "\n";
+  expect sevens == 0;
+  expect evens == 6;
+  expect sevensOverMembers == 0;
+  expect erasedSevens == 0;
+  expect sevensWithMembers == 0;
+  expect upper == 'D';
 
   var three := uint32WithMethods.ctor(3);
   var six := three.plus(three);
@@ -192,4 +220,8 @@ method Main(){
   expect x == 3;
   var bb := 1 as bv8;
   expect !bb == 254;
+  var s: Short<char> := "ab";
+  expect s == ['a', 'b'];
+  var ab: CharShort := "ab";
+  expect ab == ['a', 'b'];
 }

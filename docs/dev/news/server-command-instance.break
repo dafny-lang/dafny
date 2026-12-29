@@ -1,0 +1,1 @@
+In DafnyDriver, `ServerCommand` is no longer public, and its `Instance` is gone: reading it before the Dafny CLI was used broke the CLI for the rest of the process. The `server` command is among the subcommands of `DafnyNewCli.RootCommand`.

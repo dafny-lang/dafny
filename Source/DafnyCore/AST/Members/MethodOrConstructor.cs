@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.CommandLine;
 using System.Diagnostics.Contracts;
@@ -14,18 +13,18 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
   IMethodCodeContext, ICanFormat, IHasDocstring, IHasSymbolChildren, ICanAutoRevealDependencies, ICanVerify {
   public abstract List<Formal> Outs { get; }
 
-  public static readonly Option<bool> ReadsClausesOnMethods = new("--reads-clauses-on-methods",
-    "Allows reads clauses on methods (with a default of 'reads *') as well as functions."
-  );
+  public static readonly Option<bool> ReadsClausesOnMethods = new("--reads-clauses-on-methods") {
+    Description = "Allows reads clauses on methods (with a default of 'reads *') as well as functions."
+  };
 
-  static MethodOrConstructor() {
+  internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyUi(ReadsClausesOnMethods, DafnyOptions.ParseBoolean, "Language feature selection", "readsClausesOnMethods", @"
 0 (default) - Reads clauses on methods are forbidden.
 1 - Reads clauses on methods are permitted (with a default of 'reads *').".TrimStart(), defaultValue: false);
     OptionRegistry.RegisterGlobalOption(ReadsClausesOnMethods, OptionCompatibility.CheckOptionLocalImpliesLibrary);
   }
 
-  public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body!, Decreases).
+  public override IEnumerable<INode> Children => Util.IgnoreNulls<Node>(Body, Decreases).
     Concat(Ins).Concat(Outs).Concat<Node>(TypeArgs).
     Concat(Req).Concat(Ens).Concat(Reads.Expressions!).Concat(Mod.Expressions!);
 
@@ -240,7 +239,7 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
 
   public abstract BlockLikeStmt? Body { get; }
 
-  public abstract void SetBody(BlockLikeStmt newBody);
+  public abstract void SetBody(BlockLikeStmt? newBody);
 
   protected override bool Bodyless => Body == null;
   protected override string TypeName => "method";
@@ -345,10 +344,10 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
         resolver.DominatingStatementLabels.PushMarker();
         foreach (var req in Req) {
           if (req.Label != null) {
-            if (resolver.DominatingStatementLabels.Find(req.Label.Name) != null) {
+            if (resolver.DominatingStatementLabels.Find(req.Label.Name!) != null) {
               resolver.reporter.Error(MessageSource.Resolver, req.Label.Tok, "assert label shadows a dominating label");
             } else {
-              var rr = resolver.DominatingStatementLabels.Push(req.Label.Name, req.Label);
+              var rr = resolver.DominatingStatementLabels.Push(req.Label.Name!, req.Label);
               Contract.Assert(rr == Scope<Label>.PushResult.Success);  // since we just checked for duplicates, we expect the Push to succeed
             }
           }

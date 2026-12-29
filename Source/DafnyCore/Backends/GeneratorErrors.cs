@@ -1,5 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System.Collections.Generic;
 using static Microsoft.Dafny.ErrorRegistry;
@@ -39,6 +40,7 @@ public class GeneratorErrors {
     c_case_based_loop_forbidden,
     c_no_assignments_to_seven_d_arrays,
     c_bodyless_modify_statement_forbidden,
+    c_bodyless_opaque_block_forbidden,
     c_let_such_that_is_too_complex,
     c_possibly_unsatisfied_postconditions,
     c_stubbing_fields_not_recommended,
@@ -50,7 +52,7 @@ public class GeneratorErrors {
 
   }
 
-  static GeneratorErrors() {
+  internal static void RegisterErrors() {
 
     Add(ErrorId.c_process_exit,
     @"
@@ -321,6 +323,16 @@ or series of `if` statements in which the then-branch ends in a continue stateme
 _The documentation of this problem is in progress._
 ".TrimStart());
 
+    Add(ErrorId.c_bodyless_opaque_block_forbidden,
+    @"
+The `--enforce-determinism` option requires a target program to be deterministic and predictable:
+there may be no program statements that have an arbitrary, even if deterministic, result.
+
+An [opaque block](../DafnyRef/DafnyRef#sec-opaque-block) without a body allows the program to modify
+the memory locations in its `modifies` clause in an arbitrary way.
+Hence such a block is not permitted in compiled code with `--enforce-determinism`. An opaque block with an empty body is.
+".TrimStart());
+
     Add(ErrorId.c_bodyless_modify_statement_forbidden,
     @"
 The `--enforce-determinism` option requires a target program to be deterministic and predictable:
@@ -366,8 +378,5 @@ _Documentation of the Go compiler errors is in progress._
     @"
 _Documentation of the Go compiler errors is in progress._
 ".TrimStart());
-  }
-
-  public static void RunStaticConstructor() {
   }
 }

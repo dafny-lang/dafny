@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using Microsoft.Dafny.Compilers;
 
@@ -36,6 +37,7 @@ public static class RewriterCollection {
 
     result.Add(new InductionRewriter(reporter));
     result.Add(new PrintEffectEnforcement(reporter));
+    result.Add(new RevealLemmaCallDeprecation(reporter));
     result.Add(new BitvectorOptimization(program, reporter));
 
     if (reporter.Options.DisallowConstructorCaseWithoutParentheses) {

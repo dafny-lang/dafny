@@ -259,9 +259,9 @@ is interpreted as a label in which the user forgot the `label` keyword.
 
 ### 8.5.6. Method call with a `by` proof
 
-The purpose of this form of a method call is to separate the called method's
-precondition and its proof from the rest of the correctness proof of the
-calling method.
+The purpose of this form of a method call is to separate the proof of the
+call's obligations, chiefly the called method's precondition, from the rest of
+the correctness proof of the calling method.
 
 <!-- %check-verify Statements.16.expect -->
 ```dafny
@@ -277,7 +277,7 @@ method M(i: int) returns (r: int)
 { r := i; }
 
 method C() {
-  var v := M(1/3) by { // We prove 3 != 0 outside of the by proof
+  var v := M(1/3) by {
     ProveP();          // Prove precondition  
   }
   assert v == 0;       // Use postcondition
@@ -286,8 +286,10 @@ method C() {
 ```
 
 By placing the call to lemma `ProveP` inside of the by block, we cannot use
-`P` after the method call. The well-formedness checks of the arguments to the
-method call are not subject to the separation.
+`P` after the method call. Besides the precondition, the call's obligations
+include that its arguments are well-formed, that the called method's reads and
+modifies clauses are within those of the caller, and that a recursive call
+decreases the termination measure.
 
 ## 8.6. Update with Failure Statement (`:-`) ([grammar](#g-update-with-failure-statement)) {#sec-update-with-failure-statement}
 
@@ -652,6 +654,7 @@ There are several points to note.
   and the caller's first out-parameter type matches `PropagateFailure`.
 * If there is more than one LHS, the LHSs must denote different l-values, 
   unless the RHS is a list of expressions and the corresponding RHS values are equal.
+  This exception does not apply to the LHS that receives the result of `Extract`.
 * The LHS l-values are evaluated before the RHS method call,
   in case the method call has side-effects or return values that modify the l-values prior to assignments being made.
 
@@ -2159,6 +2162,11 @@ predicate ComplicatedBody(x: int) {
 }
 ```
 
+A hide or reveal statement applies to a function at all arguments and type arguments, so it names the function
+without them: `reveal F;` and `reveal F();` are the same, and `reveal F(5);` and `reveal F<int>;` are errors.
+Type arguments of a generic type are allowed, as in `reveal C<int>.F;`, since `reveal C.F;` does not determine them,
+but the statement applies to `F` in all instantiations of `C`.
+
 Here is a larger example that shows the rules for hide and reveal statements when used on functions:
 
 <!-- %check-verify Statements.8b.expect %options --isolate-assertions --type-system-refresh -->
@@ -2500,3 +2508,24 @@ method OpaqueBlockUser() returns (x: int)
 ```
 
 By default, the modifies clause of an opaque block is the same as that of the enclosing context. Opaque blocks may be nested.
+
+An opaque block with a `modifies` clause and no `ensures` clause may omit its body. It then says only that the
+memory locations in its `modifies` clause may have changed, like an opaque block with an empty body, and it compiles to nothing:
+
+<!-- %check-verify Statements.opaqueBlockWithoutBody.expect -->
+```dafny
+class Cell {
+  var data: int
+}
+
+method M(c: Cell)
+  modifies c
+{
+  c.data := 1;
+  opaque modifies c
+  assert c.data == 1; // error
+}
+```
+
+In compiled code, such a block is not allowed with `--enforce-determinism`. A block statement that follows it is taken
+to be its body.

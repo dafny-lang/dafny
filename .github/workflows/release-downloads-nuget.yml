@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 env:
-  dotnet-version: 8.0.x # SDK Version for running Dafny (TODO: should this be an older version?)
+  dotnet-version: 10.0.x # the oldest .NET that can run the published tool
   z3BaseUri: https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03
 
 concurrency:
@@ -31,11 +31,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-22.04, macos-14, windows-2022 ]
+        os: [ ubuntu-22.04, macos-15, windows-2022 ]
         include:
           - os: ubuntu-22.04
             z3_os: ubuntu-24.04
-          - os: macos-14
+          - os: macos-15
             z3_os: macos-15
           - os: windows-2022
             z3_os: windows-2022
@@ -43,10 +43,10 @@ jobs:
     steps:
     - name: OS
       run: echo ${{ runner.os }} ${{ matrix.os }}
-    - name: Set up JDK 18
+    - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: 18
+        java-version: 17
         distribution: corretto
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
@@ -71,9 +71,10 @@ jobs:
         chmod +x bin/z3
     - name: Set Path
       if: runner.os != 'Windows'
-      run: echo "${PWD}/bin" >> $GITHUB_PATH
+      run: echo "${PWD}/bin" >> "$GITHUB_PATH"
     - name: Set Path - Windows
       if: runner.os == 'Windows'
+      shell: pwsh
       run: $((Resolve-Path -Path "bin").providerPath) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append   
     - name: Download NuGet package
       run: dotnet tool install --global Dafny
@@ -81,7 +82,7 @@ jobs:
     - name: Versions
       run: |
         z3 -version
-        dafny -version
+        dafny --version
     - name: Fatch latest release version string
       id: dafny
       continue-on-error: true
@@ -91,7 +92,7 @@ jobs:
         excludes: prerelease, draft
     - name: Verify Dafny version
       if: "${{ steps.dafny.outputs.release != '' }}"
-      run: version="${{ steps.dafny.outputs.release }}"; dafny -version | grep -iE "Dafny "${version:1}".[0-9]+"
+      run: version="${{ steps.dafny.outputs.release }}"; dafny --version | grep -E "^${version:1}([^0-9]|$)"
       shell: bash
     ## Check that a simple program compiles and runs on each supported platform
     ## Now that the dotnet tool distribution doesn't include the Scripts,
@@ -116,7 +117,7 @@ jobs:
         # Hopefully we can automatically populate this list in the future,
         # but note we need to skip Dafny since nuget install doesn't work for dotnet tools.
         library-name: [ DafnyPipeline, DafnyServer, DafnyLanguageServer, DafnyRuntime, DafnyCore, DafnyDriver ]
-        os: [ ubuntu-latest, ubuntu-22.04, macos-14, windows-2022 ]
+        os: [ ubuntu-latest, ubuntu-22.04, macos-15, windows-2022 ]
 
     steps:
     # Verify that the dependencies of the libraries we publish (e.g. DafnyLanguageServer)

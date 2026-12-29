@@ -1,18 +1,18 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Linq;
 
 namespace Microsoft.Dafny;
 
 public class Scope<Thing> where Thing : class {
   private DafnyOptions options;
   [Rep]
-  readonly List<string> names = [];  // a null means a marker
+  readonly List<string?> names = [];  // a null means a marker
   [Rep]
-  readonly List<Thing> things = [];
+  readonly List<Thing?> things = [];  // null exactly where names has a marker
   [ContractInvariantMethod]
   void ObjectInvariant() {
-    Contract.Invariant(names != null);
-    Contract.Invariant(things != null);
     Contract.Invariant(names.Count == things.Count);
     Contract.Invariant(-1 <= scopeSizeWhereInstancesWereDisallowed && scopeSizeWhereInstancesWereDisallowed <= names.Count);
   }
@@ -23,7 +23,9 @@ public class Scope<Thing> where Thing : class {
     this.options = options;
   }
 
-  public List<string> Names => names;
+  public List<string?> Names => names;
+
+  protected int Count => names.Count;
 
   public bool AllowInstance {
     get { return scopeSizeWhereInstancesWereDisallowed == -1; }
@@ -53,6 +55,28 @@ public class Scope<Thing> where Thing : class {
     }
   }
 
+  /// <summary>
+  /// Returns the things pushed after the first "start" entries.
+  /// </summary>
+  protected IEnumerable<Thing> ThingsAfter(int start) {
+    return things.Skip(start).OfType<Thing>();
+  }
+
+  /// <summary>
+  /// Removes the entries after the first "start" ones whose things satisfy "remove", keeping all markers.
+  /// </summary>
+  protected void RemoveAfter(int start, Func<Thing, bool> remove) {
+    for (var i = names.Count - 1; start <= i; i--) {
+      if (things[i] is { } thing && remove(thing)) {
+        names.RemoveAt(i);
+        things.RemoveAt(i);
+      }
+    }
+    if (names.Count < scopeSizeWhereInstancesWereDisallowed) {
+      scopeSizeWhereInstancesWereDisallowed = -1;
+    }
+  }
+
   public enum PushResult { Duplicate, Shadow, Success }
 
   /// <summary>
@@ -62,8 +86,6 @@ public class Scope<Thing> where Thing : class {
   /// name; if it does, then it will return "Shadow" instead of "Success".
   /// </summary>
   public PushResult Push(string name, Thing thing) {
-    Contract.Requires(name != null);
-    Contract.Requires(thing != null);
     if (Find(name, true) != null) {
       return PushResult.Duplicate;
     } else {
@@ -77,15 +99,14 @@ public class Scope<Thing> where Thing : class {
     }
   }
 
-  Thing Find(string name, bool topScopeOnly) {
-    Contract.Requires(name != null);
+  Thing? Find(string name, bool topScopeOnly) {
     for (int n = names.Count; 0 <= --n;) {
       if (names[n] == null) {
         if (topScopeOnly) {
           return null;  // not present
         }
       } else if (names[n] == name) {
-        Thing t = things[n];
+        Thing? t = things[n];
         Contract.Assert(t != null);
         return t;
       }
@@ -93,13 +114,11 @@ public class Scope<Thing> where Thing : class {
     return null;  // not present
   }
 
-  public Thing Find(string name) {
-    Contract.Requires(name != null);
+  public Thing? Find(string name) {
     return Find(name, false);
   }
 
-  public Thing FindInCurrentScope(string name) {
-    Contract.Requires(name != null);
+  public Thing? FindInCurrentScope(string name) {
     return Find(name, true);
   }
 

@@ -1,7 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
@@ -18,8 +17,6 @@ namespace DafnyTestGeneration {
   /// </summary>
   public class BlockBasedModifier : ProgramModifier {
     private readonly Modifications modifications;
-    private Implementation/*?*/ implementation; // the implementation currently traversed
-    private Program/*?*/ program; // the original program
 
     public BlockBasedModifier(Modifications modifications) {
       this.modifications = modifications;
@@ -34,9 +31,6 @@ namespace DafnyTestGeneration {
     /// This method creates a mapping from such a state to all blocks that represent it
     /// </summary>
     private void PopulateStateToBlocksMap(Block block, Dictionary<string, HashSet<Block>> stateToBlocks) {
-      if (program == null || implementation == null) {
-        return;
-      }
       var state = Utils.GetBlockId(block, DafnyInfo.Options);
       if (state == null) {
         return;
@@ -48,51 +42,57 @@ namespace DafnyTestGeneration {
     }
 
     private IEnumerable<ProgramModification> VisitImplementation(
-      Implementation node) {
-      implementation = node;
-      if (!ImplementationIsToBeTested(node) ||
-          !DafnyInfo.IsAccessible(node.VerboseName.Split(" ")[0])) {
+      Implementation implementation, Program program) {
+      if (!ImplementationIsToBeTested(implementation) ||
+          !DafnyInfo.IsAccessible(implementation.VerboseName.Split(" ")[0])) {
         yield break;
       }
       var testEntryNames = Utils.DeclarationHasAttribute(implementation, TestGenerationOptions.TestInlineAttribute)
         ? TestEntries
         : [implementation.VerboseName];
-      var blocks = node.Blocks.ToList();
+      var blocks = implementation.Blocks.ToList();
       blocks.Reverse();
       var stateToBlocksMap = new Dictionary<string, HashSet<Block>>();
-      foreach (var block in node.Blocks) {
+      foreach (var block in implementation.Blocks) {
         PopulateStateToBlocksMap(block, stateToBlocksMap);
+      }
+      // The first query rewrites the implementation in place: Boogie copies its commands and can append some, such as
+      // `assume false` where it cuts a loop. So each block gets a marker at its end now, and its trap goes before it
+      foreach (var block in stateToBlocksMap.Values.SelectMany(twins => twins)) {
+        block.Cmds.Add(new AssumeCmd(new Token(), new LiteralExpr(new Token(), true),
+          new QKeyValue(new Token(), TrapSite, [], null)));
       }
       foreach (var block in blocks) {
         var state = Utils.GetBlockId(block, DafnyInfo.Options);
         if (state == null) {
           continue;
         }
-        foreach (var twinBlock in stateToBlocksMap[state]) {
-          twinBlock.Cmds.Add(new AssertCmd(new Token(), new LiteralExpr(new Token(), false)));
-        }
         var record = modifications.GetProgramModification(program, implementation,
           Utils.AllBlockIds(block, DafnyInfo.Options).ToHashSet(),
           testEntryNames, $"{implementation.VerboseName.Split(" ")[0]} ({state})");
         if (record.IsCovered(modifications)) {
-          foreach (var twinBlock in stateToBlocksMap[state]) {
-            twinBlock.Cmds.RemoveAt(twinBlock.Cmds.Count - 1);
-          }
           continue;
+        }
+        foreach (var twinBlock in stateToBlocksMap[state]) {
+          twinBlock.Cmds.Insert(twinBlock.Cmds.FindIndex(IsTrapSite),
+            new AssertCmd(new Token(), new LiteralExpr(new Token(), false)));
         }
         yield return record;
         foreach (var twinBlock in stateToBlocksMap[state]) {
-          twinBlock.Cmds.RemoveAt(twinBlock.Cmds.Count - 1);
+          twinBlock.Cmds.RemoveAll(cmd => cmd is AssertCmd { Expr: LiteralExpr { IsFalse: true } });
         }
       }
 
     }
 
+    private const string TrapSite = "testGenerationTrapSite";
+
+    private static bool IsTrapSite(Cmd cmd) => cmd is AssumeCmd assume && assume.Attributes.FindBoolAttribute(TrapSite);
+
     private IEnumerable<ProgramModification> VisitProgram(Program node) {
-      program = node;
       var implementations = node.Implementations.ToList();
       foreach (var implementation in implementations) {
-        foreach (var modification in VisitImplementation(implementation)) {
+        foreach (var modification in VisitImplementation(implementation, node)) {
           yield return modification;
         }
       }

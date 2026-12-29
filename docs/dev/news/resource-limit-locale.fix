@@ -1,0 +1,1 @@
+`--resource-limit`, `@ResourceLimit` and `{:resource_limit}` no longer depend on the locale: `1e+6` was rejected in locales such as Arabic, Hebrew and Persian

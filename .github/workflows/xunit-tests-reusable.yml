@@ -25,6 +25,8 @@ on:
 ##  suffix - name used in the description of the job
 ##  z3 - name of the Z3 asset at the 'z3BaseUri' URL
 ##  chmod - whether the Z3 download needs execute permissions added
+##  coverage - whether the tests collect coverage: test-coverage-analysis in msbuild.yml reads it
+##    from the unit-test-results-ubuntu-24.04-* artifacts only
 
 defaults:
   run:
@@ -38,16 +40,16 @@ jobs:
         id: populate-iterations-normal
         if: "!inputs.soak_test"
         working-directory: .
-        run: echo "iterations=[1]" >> $GITHUB_OUTPUT
+        run: echo "iterations=[1]" >> "$GITHUB_OUTPUT"
       - name: Populate iterations (soak test mode)
         id: populate-iterations-soak
         if: inputs.soak_test
         working-directory: .
-        run: echo "iterations=[`seq -s , 1 5`]" >> $GITHUB_OUTPUT
+        run: echo "iterations=[$(seq -s , 1 5)]" >> "$GITHUB_OUTPUT"
       - name: Populate shard list
         id: populate-shard-list
         working-directory: .
-        run: echo "shard-list=[`seq -s , 1 ${{ inputs.num_shards }}`]" >> $GITHUB_OUTPUT
+        run: echo "shard-list=[$(seq -s , 1 ${{ inputs.num_shards }})]" >> "$GITHUB_OUTPUT"
     outputs:
       iterations: ${{ steps.populate-iterations-normal.outputs.iterations }} ${{ steps.populate-iterations-soak.outputs.iterations }}
       shard-list: ${{ steps.populate-shard-list.outputs.shard-list }}
@@ -60,11 +62,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-14]
+        os: [ubuntu-24.04, windows-2022, macos-15]
         iteration: ${{ fromJson(needs.populate-matrix-dimensions.outputs.iterations) }}
         shard: ${{ fromJson(needs.populate-matrix-dimensions.outputs.shard-list) }}
         include:
-          - os: macos-14
+          - os: macos-15
             suffix: osx
             z3_os: macos-15
             chmod: true
@@ -76,10 +78,14 @@ jobs:
             suffix: ubuntu-24.04
             z3_os: ubuntu-24.04
             chmod: true
+            coverage: true
     env:
-      solutionPath: Source/Dafny.sln
+      solutionPath: Source/Dafny.slnx
       z3BaseUri: https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03
       Logging__LogLevel__Microsoft: Debug
+      coverageArgs: ${{ matrix.coverage && '--coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml' || '' }}
+      # A .coverage file outside TestResults, so that test-coverage-analysis reports the language server separately
+      lsCoverage: ${{ matrix.coverage && format('dotnet coverage collect -o DafnyLanguageServer.Test.{0}.coverage --', matrix.shard) || '' }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -88,11 +94,12 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 8.0.x
+        global-json-file: dafny/global.json
     - name: Install dependencies
-      run: |
-        dotnet restore ${{env.solutionPath}}
-        dotnet tool install dotnet-coverage
+      run: dotnet restore ${{env.solutionPath}}
+    - name: Install dotnet-coverage
+      if: matrix.coverage
+      run: dotnet tool install dotnet-coverage
     - name: Load Z3
       shell: pwsh
       run: |
@@ -114,57 +121,61 @@ jobs:
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyCore.Test/coverlet.runsettings Source/DafnyCore.Test
+      run: dotnet test --no-restore --project Source/DafnyCore.Test --results-directory Source/DafnyCore.Test/TestResults --report-trx ${{ env.coverageArgs }}
     - name: Run DafnyLanguageServer Tests (soak test - iteration ${{matrix.iteration}})
       if: inputs.soak_test
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
       run: |
-        dotnet test --no-restore --blame-crash --blame-hang-timeout 360s --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyLanguageServer.Test/coverlet.runsettings Source/DafnyLanguageServer.Test
+        dotnet test --no-restore --project Source/DafnyLanguageServer.Test --results-directory Source/DafnyLanguageServer.Test/TestResults --report-trx --crashdump --hangdump --hangdump-timeout 360s
     - name: Run DafnyLanguageServer Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
       run: |
-        ##  Note that, for some mysterious reason, --collect doesn't work with the DafnyLanguageServer.Test package
-        dotnet coverage collect -o DafnyLanguageServer.Test.${{ matrix.shard }}.coverage dotnet test --no-restore --blame-hang-timeout 360s --logger "console;verbosity=normal" --logger trx Source/DafnyLanguageServer.Test
+        ${{ env.lsCoverage }} dotnet test --no-restore --project Source/DafnyLanguageServer.Test --results-directory Source/DafnyLanguageServer.Test/TestResults --report-trx --crashdump --crashdump-type Mini --hangdump --hangdump-timeout 360s
     - name: Run DafnyDriver Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyDriver.Test/coverlet.runsettings Source/DafnyDriver.Test
+      run: dotnet test --no-restore --project Source/DafnyDriver.Test --results-directory Source/DafnyDriver.Test/TestResults --report-trx ${{ env.coverageArgs }}
     - name: Run DafnyPipeline Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyPipeline.Test/coverlet.runsettings Source/DafnyPipeline.Test
+      run: dotnet test --no-restore --project Source/DafnyPipeline.Test --results-directory Source/DafnyPipeline.Test/TestResults --report-trx ${{ env.coverageArgs }}
     - name: Run DafnyTestGeneration Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --blame-hang-timeout 5m --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyTestGeneration.Test/coverlet.runsettings Source/DafnyTestGeneration.Test
+      run: dotnet test --no-restore --project Source/DafnyTestGeneration.Test --results-directory Source/DafnyTestGeneration.Test/TestResults --report-trx --crashdump --crashdump-type Mini --hangdump --hangdump-timeout 5m ${{ env.coverageArgs }}
     - name: Run AutoExtern Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/AutoExtern.Test/coverlet.runsettings Source/AutoExtern.Test
+      run: dotnet test --no-restore --project Source/AutoExtern.Test --results-directory Source/AutoExtern.Test/TestResults --report-trx ${{ env.coverageArgs }}
     - name: Run DafnyRuntime Tests
       if: "!inputs.soak_test"
       env:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
-      run: dotnet test --no-restore --logger "console;verbosity=normal" --logger trx --collect:"XPlat Code Coverage" --settings Source/DafnyRuntime.Tests/coverlet.runsettings Source/DafnyRuntime.Tests
+      run: dotnet test --no-restore --project Source/DafnyRuntime.Tests --results-directory Source/DafnyRuntime.Tests/TestResults --report-trx ${{ env.coverageArgs }}
+    - name: Name the tests that hung or crashed
+      # dotnet test does not print them; the dump extensions log them next to the dumps.
+      if: failure()
+      shell: bash
+      run: cat Source/*/TestResults/*_hang.log Source/*/TestResults/*_crash.sequence.log 2>/dev/null || true
     - uses: actions/upload-artifact@v7
       if: always() && !inputs.soak_test
       with:
         name: unit-test-results-${{ matrix.os }}-${{ matrix.shard }}
         path: |
           dafny/Source/*/TestResults/*.trx
-          dafny/Source/*/TestResults/*/coverage.cobertura.xml
+          dafny/Source/*/TestResults/*.cobertura.xml
           dafny/DafnyLanguageServer.Test.*.coverage

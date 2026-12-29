@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -7,7 +6,6 @@ public abstract class OriginWrapper : IOrigin {
 
   public readonly IOrigin WrappedOrigin;
   protected OriginWrapper(IOrigin wrappedOrigin) {
-    Contract.Requires(wrappedOrigin != null);
     WrappedOrigin = wrappedOrigin;
   }
 
@@ -23,13 +21,13 @@ public abstract class OriginWrapper : IOrigin {
     return WrappedOrigin.IsInherited(m);
   }
   public virtual bool IncludesRange => WrappedOrigin.IncludesRange;
-  public string ActualFilename => WrappedOrigin.ActualFilename;
+  public string? ActualFilename => WrappedOrigin.ActualFilename;
 
   public virtual string Filepath => WrappedOrigin.Filepath;
 
   public Uri Uri => WrappedOrigin.Uri;
 
-  public virtual TokenRange EntireRange => WrappedOrigin.EntireRange;
+  public virtual TokenRange? EntireRange => WrappedOrigin.EntireRange;
 
   public bool IsValid {
     get { return WrappedOrigin.IsValid; }
@@ -59,7 +57,7 @@ public abstract class OriginWrapper : IOrigin {
     return WrappedOrigin.CompareTo(other);
   }
 
-  public int CompareTo(Boogie.IToken other) {
+  public int CompareTo(Boogie.IToken? other) {
     return WrappedOrigin.CompareTo(other);
   }
 }

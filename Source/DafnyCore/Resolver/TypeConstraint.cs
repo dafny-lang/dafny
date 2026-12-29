@@ -9,12 +9,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny {
   public record TypeConstraint(Type Super, Type Sub, TypeConstraint.ErrorMsg ErrMsg, bool KeepConstraints) {
     public static void ReportErrors(ModuleResolver resolver, ErrorReporter reporter) {
-      Contract.Requires(reporter != null);
       foreach (var err in resolver.TypeConstraintErrorsToBeReported) {
         err.ReportAsError(reporter);
       }
@@ -30,18 +28,13 @@ namespace Microsoft.Dafny {
         resolver.TypeConstraintErrorsToBeReported.Add(this);
       }
       internal void ReportAsError(ErrorReporter reporter) {
-        Contract.Requires(reporter != null);
         if (!reported) {  // this "reported" bit is checked only for the top-level message, but this message and all nested ones get their "reported" bit set to "true" as a result
           Reporting(reporter, "");
         }
       }
       private void Reporting(ErrorReporter reporter, string suffix) {
-        Contract.Requires(reporter != null);
-        Contract.Requires(suffix != null);
-
         if (this is ErrorMsgWithToken) {
           var err = (ErrorMsgWithToken)this;
-          Contract.Assert(err.Tok != null);
           reporter.Error(MessageSource.Resolver, err.Tok, new object[] { err.Msg + suffix }.Concat(RemoveAmbiguity(err.MsgArgs)).ToArray());
         } else {
           var err = (ErrorMsgWithBase)this;
@@ -52,7 +45,7 @@ namespace Microsoft.Dafny {
         reported = true;
       }
       protected object[] RemoveAmbiguity(object[] msgArgs) {
-        var renderedInterpolated = new HashSet<string>();
+        var renderedInterpolated = new HashSet<string?>();
         var ambiguity = false;
         foreach (var x in msgArgs) {
           var str = x.ToString();
@@ -64,7 +57,7 @@ namespace Microsoft.Dafny {
         }
         if (ambiguity) {
           return msgArgs.Select(x =>
-            (object)(x is UserDefinedType udt ? udt.FullName : x.ToString())
+            (object)(x is UserDefinedType udt ? udt.FullName : x.ToString()!)
           ).ToArray();
         }
         return msgArgs;
@@ -79,9 +72,6 @@ namespace Microsoft.Dafny {
       public virtual string Msg => msg;
       public readonly object[] MsgArgs;
       public ErrorMsgWithToken(IOrigin tok, string msg, params object[] msgArgs) {
-        Contract.Requires(tok != null);
-        Contract.Requires(msg != null);
-        Contract.Requires(msgArgs != null);
         this.tok = tok;
         this.msg = msg;
         this.MsgArgs = msgArgs;
@@ -97,9 +87,6 @@ namespace Microsoft.Dafny {
       public readonly string Msg;
       public readonly object[] MsgArgs;
       public ErrorMsgWithBase(ErrorMsg baseMsg, string msg, params object[] msgArgs) {
-        Contract.Requires(baseMsg != null);
-        Contract.Requires(msg != null);
-        Contract.Requires(msgArgs != null);
         BaseMsg = baseMsg;
         Msg = msg;
         MsgArgs = msgArgs;

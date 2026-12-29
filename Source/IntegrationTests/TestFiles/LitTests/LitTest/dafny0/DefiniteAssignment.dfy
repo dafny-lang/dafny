@@ -456,4 +456,12 @@ module AdditionalTests {
 
   lemma DefiniteAssignmentOut3() returns (r: GGG) {
   } // no initialization needed, since we're in a ghost context
+
+  class LocalDeclaredBeforeNew {
+    constructor () {
+      var x: GGG;
+      new;
+      var y := x; // error: x was never assigned
+    }
+  }
 }

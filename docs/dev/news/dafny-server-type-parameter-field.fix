@@ -1,0 +1,1 @@
+DafnyServer no longer stops on a `symbols` request for a program with a field whose type is a type parameter.

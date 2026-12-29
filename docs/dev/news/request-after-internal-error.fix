@@ -1,0 +1,1 @@
+A request such as a hover no longer hangs after the language server reports an internal error in the project of its file.

@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +23,8 @@ using Microsoft.Dafny.Plugins;
 namespace Microsoft.Dafny {
   public partial class ModuleResolver {
     public List<LabeledStatement> loopStack = [];  // the enclosing loops (from which it is possible to break out)
-    public Scope<Label>/*!*/ DominatingStatementLabels { get; private set; }
+    private readonly DominatingLabels dominatingLabels;
+    public Scope<Label>/*!*/ DominatingStatementLabels => dominatingLabels;
 
     public Scope<LabeledStatement> EnclosingStatementLabels {
       get => enclosingStatementLabels;
@@ -801,10 +803,10 @@ namespace Microsoft.Dafny {
       } else if (expr is ApproximateExpr) {
         var e = (ApproximateExpr)expr;
 
-        // Verify no space between ~ and literal
-        var tildePos = e.Origin.EntireRange.StartToken;
-        var literalPos = e.Expr.Origin.EntireRange.StartToken;
-        if (tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
+        // Verify no space between ~ and literal. An origin that is a token, as that of a field location such as t`x, has
+        // no range; a field location is not a literal, which is reported below.
+        if (e.Origin.EntireRange is { StartToken: var tildePos } && e.Expr.Origin.EntireRange is { StartToken: var literalPos } &&
+            tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
           reporter.Error(MessageSource.Resolver, expr, "~ prefix must immediately precede the literal with no intervening space");
         }
 
@@ -1236,6 +1238,7 @@ namespace Microsoft.Dafny {
         int prevErrorCount = reporter.Count(ErrorLevel.Error);
 
         ResolveStatement(e.S, resolutionContext);
+        AssertStmt.PushLabel(this, e.S);
         if (reporter.Count(ErrorLevel.Error) == prevErrorCount) {
           var r = e.S as AssignStatement;
           if (r != null && r.ResolvedStatements.Count == 1) {
@@ -3256,6 +3259,7 @@ namespace Microsoft.Dafny {
         // If the following type constraint does not hold, then: Bummer, there was a use--and a bad use--of the field before, so this won't be the best of error messages
         ConstrainSubtypeRelation(d.Type, e.Type, e, "type of field {0} is {1}, but has been constrained elsewhere to be of type {2}", d.Name, e.Type, d.Type);
       }
+      ResolveAttributes(iter.Reads, new ResolutionContext(iter, false));
       foreach (FrameExpression fe in iter.Reads.Expressions) {
         ResolveFrameExpressionTopLevel(fe, FrameExpressionUse.Reads, iter);
       }
@@ -3414,7 +3418,10 @@ namespace Microsoft.Dafny {
           }
         }
       }
+      dominatingLabels.Enter(stmt);
       ResolveStatement(stmt, resolutionContext);
+      dominatingLabels.Leave(stmt);
+      AssertStmt.PushLabel(this, stmt);
       EnclosingStatementLabels.PopMarker();
     }
 
@@ -3838,6 +3845,9 @@ namespace Microsoft.Dafny {
             reporter.Error(MessageSource.Resolver, s.TargetLabel, $"continue label must designate a loop: {s.TargetLabel.Value}");
           } else {
             s.TargetStmt = target;
+            if (!s.IsContinue) {
+              dominatingLabels.BreakOutOf(target);
+            }
           }
         } else {
           Contract.Assert(1 <= s.BreakAndContinueCount); // follows from BreakStmt class invariant and the guard for this "else" branch
@@ -3853,7 +3863,7 @@ namespace Microsoft.Dafny {
             var target = LoopStack[LoopStack.Count - s.BreakAndContinueCount];
             if (!target.Labels.Any()) {
               // make sure there is a label, because the compiler and translator will want to see a unique ID
-              target.Labels = [new Label(target.Origin, null)];
+              target.Labels = [new Label(target.Origin)];
             }
             s.TargetStmt = target;
           }
@@ -4133,6 +4143,7 @@ namespace Microsoft.Dafny {
         }
         // Since the range and postconditions are more likely to infer the types of the bound variables, resolve them
         // first (above) and only then resolve the attributes (below).
+        s.Ens.ForEach(ens => ResolveAttributes(ens, resolutionContext));
         ResolveAttributes(s, resolutionContext);
 
         if (s.Body != null) {
@@ -4141,7 +4152,9 @@ namespace Microsoft.Dafny {
           var prevLoopStack = LoopStack;
           EnclosingStatementLabels = new Scope<LabeledStatement>(Options);
           LoopStack = [];
+          DominatingStatementLabels.PushMarker();
           ResolveStatement(s.Body, resolutionContext);
+          DominatingStatementLabels.PopMarker();
           EnclosingStatementLabels = prevLblStmts;
           LoopStack = prevLoopStack;
         }
@@ -5548,6 +5561,11 @@ namespace Microsoft.Dafny {
       Expression body = null;
       candidateResultCtors.Reverse();
       foreach (var crc in candidateResultCtors) {
+        if (crc.QueryField == null) {
+          // a constructor whose name is a duplicate or ends with '?' has no query field, and its name does not denote it;
+          // registration reported the error
+          continue;
+        }
         // Build the arguments to the datatype constructor, using the updated value in the appropriate slot
         var actualBindings = new List<ActualBinding>();
         foreach (var f in crc.Formals) {
@@ -5575,7 +5593,9 @@ namespace Microsoft.Dafny {
           body = new ITEExpr(tok, false, guard, ctor_call, body);
         }
       }
-      Contract.Assert(body != null); // because there was at least one element in candidateResultCtors
+      if (body == null) {
+        return root;
+      }
 
       // Wrap the let's around body
       var rewrite = body;

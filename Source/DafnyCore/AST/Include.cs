@@ -19,7 +19,7 @@ public class Include : NodeWithOrigin, IComparable {
 
   public IOrigin PathOrigin => new SourceOrigin(ReportingRange.StartToken, EndToken);
 
-  public int CompareTo(object obj) {
+  public int CompareTo(object? obj) {
     if (obj is Include include) {
       return CanonicalPath.CompareTo(include.CanonicalPath);
     } else {

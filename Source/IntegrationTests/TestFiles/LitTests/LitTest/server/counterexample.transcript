@@ -1,0 +1,10 @@
+# RUN: %server "%s" > "%t"
+# RUN: %diff "%s.expect" "%t"
+# The precondition defines x and c, leaves ch open, and only constrains the set s.
+counterexample
+eyJhcmdzIjpbXSwiZmlsZW5hbWUiOiJjb3VudGVyZXhhbXBsZS5kZnkiLCJzb3VyY2UiOiJkYXRh
+dHlwZSBDb2xvciA9IFJlZCB8IEdyZWVuKHNoYWRlOiBpbnQpXG5cbm1ldGhvZCBNKHg6IGludCwg
+YzogQ29sb3IsIGNoOiBjaGFyLCBzOiBzZXQ8aW50PikgcmV0dXJucyAoYTogaW50KVxuICByZXF1
+aXJlcyB4ID09IDUgJiYgYyA9PSBHcmVlbigzKSAmJiB4IGluIHNcbiAgZW5zdXJlcyBhICE9IHhc
+bntcbiAgYSA6PSB4O1xufVxuIiwic291cmNlSXNGaWxlIjpmYWxzZX0=
+[[DAFNY-CLIENT: EOM]]

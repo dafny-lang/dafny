@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -83,16 +84,22 @@ public class CsharpBackend : ExecutableBackend {
     var itemGroup = @$"
   <ItemGroup>
       {sourceFiles}
-      <PackageReference Include=""System.Runtime.Numerics"" Version=""4.3.0"" />
-      <PackageReference Include=""System.Collections.Immutable"" Version=""1.7.1"" />
       {itemGroupExtra}
   </ItemGroup>";
 
-    var projectFile = @$"<Project Sdk=""Microsoft.NET.Sdk"">
+    // Programs built into the same directory must not share intermediate files like obj/Debug/net10.0/apphost,
+    // or concurrent builds race on them. BaseIntermediateOutputPath has to be set before Sdk.props is imported.
+    var projectFile = @$"<Project>
+
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+  <Import Project=""Sdk.props"" Sdk=""Microsoft.NET.Sdk"" />
 
   <PropertyGroup>
     <OutputType>{outputType}</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS8600;CS8603;CS8604;CS8605;CS8625;CS8629;CS8714;CS8765;CS8769;CS8981</NoWarn>
@@ -101,6 +108,8 @@ public class CsharpBackend : ExecutableBackend {
   </PropertyGroup>
 
   {itemGroup}
+
+  <Import Project=""Sdk.targets"" Sdk=""Microsoft.NET.Sdk"" />
 </Project>
 ";
 
@@ -144,7 +153,7 @@ public class CsharpBackend : ExecutableBackend {
 
     await using var sw = outputWriter.StatusWriter();
     await using var ew = outputWriter.ErrorWriter();
-    return await RunProcess(psi, sw, ew) == 0;
+    return await codeGenerator.Coverage.RunCollectingTallies(psi, program => RunProcess(program, sw, ew)) == 0;
   }
 
   public override void PopulateCoverageReport(CoverageReport coverageReport) {

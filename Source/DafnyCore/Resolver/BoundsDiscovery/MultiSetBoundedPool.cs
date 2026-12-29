@@ -5,8 +5,6 @@
 //
 //-----------------------------------------------------------------------------
 
-using System.Diagnostics.Contracts;
-
 namespace Microsoft.Dafny;
 
 public class MultiSetBoundedPool : CollectionBoundedPool {
@@ -14,9 +12,6 @@ public class MultiSetBoundedPool : CollectionBoundedPool {
 
   public MultiSetBoundedPool(Expression multiset, Type bvType, Type collectionElementType)
     : base(bvType, collectionElementType, true) {
-    Contract.Requires(multiset != null);
-    Contract.Requires(bvType != null);
-    Contract.Requires(collectionElementType != null);
     MultiSet = multiset;
   }
 

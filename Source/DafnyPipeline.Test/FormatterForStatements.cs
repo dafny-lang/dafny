@@ -1,7 +1,6 @@
 ﻿using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test;
 
@@ -229,6 +228,18 @@ module ModifyStmtBreak1 refines ModifyStmtBreak0 {
       } else {
         break L;
       }
+    }
+  }
+}
+");
+  }
+
+  [Fact]
+  public async Task FormatterWorksForNestedAssertBy() {
+    await FormatterWorksFor(@"
+lemma L() {
+  assert true by {
+    assert true by {
     }
   }
 }

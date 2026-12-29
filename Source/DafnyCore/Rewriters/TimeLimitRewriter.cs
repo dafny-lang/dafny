@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using static Microsoft.Dafny.RewriterErrors;
@@ -24,9 +25,7 @@ public class TimeLimitRewriter : IRewriter {
               Attributes attrs = member.Attributes;
               foreach (var attr in attrs.AsEnumerable()) {
                 if (attr.Name == "timeLimitMultiplier") {
-                  if (attr.Args.Count == 1 && attr.Args[0] is LiteralExpr) {
-                    var arg = attr.Args[0] as LiteralExpr;
-                    System.Numerics.BigInteger value = (System.Numerics.BigInteger)arg.Value;
+                  if (attr.Args.Count == 1 && attr.Args[0] is LiteralExpr { Value: System.Numerics.BigInteger value }) {
                     if (value.Sign > 0) {
                       uint currentLimit = 0;
                       string name = "";

@@ -346,7 +346,7 @@ ModuleDefinition<DeclModifierData dmod, ModuleDefinition parent, out ModuleDecl 
    | Ident<out iderr> (. SemErr(ErrorId.p_bad_module_decl, t, $"expected either a '{{' or a 'refines' keyword here, found {iderr.val}"); .)
    ]
    (. module = new ModuleDefinition(SourceOrigin.NoToken, name, prefixIds, GetModuleKind(dmod), 
-                                        idRefined == null ? null : new Implements(implementationKind, new ModuleQualifiedId(idRefined)), parent, dmod.Attributes, []);
+                                        idRefined == null ? null : new Implements(implementationKind, new ModuleQualifiedId(idRefined)), parent, dmod.Attributes, null, [], []);
    .)
    SYNC
    "{"                                 (. module.BodyStartTok = t; .)
@@ -376,17 +376,17 @@ ModuleImport<ModuleDefinition parent, out ModuleDecl submodule>
       ":"
       QualifiedModuleExport<out var namePath, out idExports>
           (. submodule = new AbstractModuleDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), new ModuleQualifiedId(namePath),
-                                               name, null, parent, opened, idExports, Guid.NewGuid()); .)
+                                               name, null, parent, opened, idExports); .)
     | IF(lookAhead == _singleeq)
       ModuleName<out var name>
       "="
       QualifiedModuleExport<out var namePath, out idExports>
           (. submodule = new AliasModuleDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), new ModuleQualifiedId(namePath),
-                                               name, null, parent, opened, idExports, Guid.NewGuid()); .)
+                                               name, null, parent, opened, idExports); .)
     |
       QualifiedModuleExport<out var namePath, out idExports>
           (. submodule = new AliasModuleDecl(theOptions, new SourceOrigin(startToken, t), new ModuleQualifiedId(namePath),
-                                         new Name(SourceOrigin.NoToken, namePath[^1].Value), null, parent, opened, idExports, Guid.NewGuid());
+                                         new Name(SourceOrigin.NoToken, namePath[^1].Value), null, parent, opened, idExports);
           .)
     )
     .
@@ -461,7 +461,7 @@ ModuleExport<ModuleDefinition parent, out ModuleDecl submodule>
      } else {
        name = new Name(exportId);
      }
-     submodule = new ModuleExportDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), name, null, parent, exports, extends, provideAll, revealAll, isDefault, isRefining, Guid.NewGuid());
+     submodule = new ModuleExportDecl(theOptions, new SourceOrigin(startToken, t, name.ReportingRange), name, null, parent, exports, extends, provideAll, revealAll, isDefault, isRefining);
   .)
   // LL Warning: 'least' and 'greatest' are not keywords. They can be the identifier that is the last ExportId of the ModuleExport.
   // Those words can also be the first word of a declaration (e.g. least predicate) that follows the MOduleExport.
@@ -2185,17 +2185,24 @@ OpaqueBlock<out Statement s>
     List<FrameExpression/*!*/> modifies = new List<FrameExpression/*!*/>();
     Attributes modifiesAttributes = null;
     Token start;
+    var hasBody = false;
   .)
   "opaque" (. start = t; .)
   { ModifiesClause<ref modifies, ref modifiesAttributes, false, false>
   | EnsuresClause<ensures, false>
   }
-  "{"
-  { Stmt<body> }
-  "}"
-  (. 
-    s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures, 
-      new Specification<FrameExpression>(modifies, modifiesAttributes), []);
+  [ IF(la.kind == _lbrace)  /* if the input continues like a block statement, take it to be the body of the opaque block */
+    "{"
+    { Stmt<body> }
+    "}"                      (. hasBody = true; .)
+  ]
+  (. if (!hasBody && ensures.Count != 0) {
+       SemErr(ErrorId.p_bodyless_opaque_block_with_ensures, start, "an opaque block with an ensures clause must have a body");
+     } else if (!hasBody && modifies.Count == 0) {
+       SemErr(ErrorId.p_bodyless_opaque_block_without_modifies, start, "an opaque block without a modifies clause must have a body");
+     }
+     s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures,
+       new Specification<FrameExpression>(modifies, modifiesAttributes), [], null, hasBody);
   .)
   .
 
@@ -3791,15 +3798,12 @@ ConstAtomExpression<out Expression e>
 
 /*------------------------------------------------------------------------*/
 LiteralExpression<out Expression e>
-= (. BigInteger n; BaseTypes.BigDec d;
-     e = dummyExpr;
+= (. e = dummyExpr;
   .)
   ( "false"                                    (. e = new LiteralExpr(t, false); .)
   | "true"                                     (. e = new LiteralExpr(t, true); .)
   | "null"                                     (. e = new LiteralExpr(t); .)
-  | IF(la.kind == _digits && scanner.Peek().kind == _dot) Dec<out d> (. e = new DecimalLiteralExpr(t, d); .)
-  | Nat<out n>                                 (. e = new LiteralExpr(t, n); .)
-  | Dec<out d>                                 (. e = new DecimalLiteralExpr(t, d); .)
+  | NumericLiteral<out e>
   | charToken                                  (. string s = t.val.Substring(1, t.val.Length - 2);
                                                   Util.ValidateEscaping(theOptions, t, s, false, errors);
                                                   if (Util.UnescapedCharacters(theOptions, s, false).Count() > 1) {
@@ -3816,14 +3820,22 @@ LiteralExpression<out Expression e>
 
 /*------------------------------------------------------------------------*/
 PossiblyNegatedLiteralExpr<out Expression e>
+= (. e = dummyExpr;
+  .)
+  ( "-"                                        (. var x = t; .)
+    NumericLiteral<out e>                      (. e = new NegationExpression(x, e); .)
+  | LiteralExpression<out e>
+  )
+  .
+
+/*------------------------------------------------------------------------*/
+NumericLiteral<out Expression e>
 = (. BigInteger n; BaseTypes.BigDec d;
      e = dummyExpr;
   .)
-  ( "-"                                        (. var x = t; .)
-    ( Nat<out n>                               (. e = new NegationExpression(x, new LiteralExpr(t, n)); .)
-    | Dec<out d>                               (. e = new NegationExpression(x, new DecimalLiteralExpr(t, d)); .)
-    )
-  | LiteralExpression<out e>
+  ( IF(IsDecimalLiteral()) Dec<out d>          (. e = new DecimalLiteralExpr(t, d); .)
+  | Nat<out n>                                 (. e = new LiteralExpr(t, n); .)
+  | Dec<out d>                                 (. e = new DecimalLiteralExpr(t, d); .)
   )
   .
 

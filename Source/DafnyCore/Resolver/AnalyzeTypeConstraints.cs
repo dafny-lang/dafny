@@ -25,7 +25,7 @@ class AnalyzeTypeConstraints {
       var constraintIsCompilable = true;
 
       // Check base type
-      var baseType = (declWithConstraints.Var?.Type ?? ((NewtypeDecl)declWithConstraints).BaseType).NormalizeExpandKeepConstraints();
+      var baseType = (declWithConstraints.Var?.Type ?? ((NewtypeDecl)declWithConstraints).BaseType!).NormalizeExpandKeepConstraints();
       if (baseType.AsRedirectingType is (SubsetTypeDecl or NewtypeDecl) and var baseDecl) {
         constraintIsCompilable &= baseDecl.ConstraintIsCompilable;
       }

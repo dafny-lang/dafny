@@ -66,3 +66,6 @@ dotnet_naming_symbols.static_readonly_fields.required_modifiers = static,readonl
 
 dotnet_naming_style.static_readonly.capitalization  = pascal_case
 dotnet_naming_style.static_readonly.required_prefix = 
+
+[Source/DafnyCore/GeneratedFromDafny/*.cs]
+generated_code = true

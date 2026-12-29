@@ -13,8 +13,6 @@ class ResolverIdentifierExpr : Expression, IHasReferences, ICloneable<ResolverId
   public List<Type> TypeArgs;
   [ContractInvariantMethod]
   void ObjectInvariant() {
-    Contract.Invariant(Decl != null);
-    Contract.Invariant(TypeArgs != null);
     Contract.Invariant(TypeArgs.Count == Decl.TypeArgs.Count);
     Contract.Invariant(Type is ResolverTypeModule or ResolverTypeType);
   }
@@ -27,7 +25,7 @@ class ResolverIdentifierExpr : Expression, IHasReferences, ICloneable<ResolverId
   public override IEnumerable<INode> Children => TypeArgs.SelectMany(ta => ta.Nodes);
 
   public abstract class ResolverType : Type {
-    public override bool ComputeMayInvolveReferences(ISet<DatatypeDecl>/*?*/ visitedDatatypes) {
+    public override bool ComputeMayInvolveReferences(ISet<DatatypeDecl>? visitedDatatypes) {
       return false;
     }
     public override Type Subst(IDictionary<TypeParameter, Type> subst) {
@@ -40,7 +38,7 @@ class ResolverIdentifierExpr : Expression, IHasReferences, ICloneable<ResolverId
   }
   public class ResolverTypeModule : ResolverType {
     [System.Diagnostics.Contracts.Pure]
-    public override string TypeName(DafnyOptions options, ModuleDefinition context, bool parseAble) {
+    public override string TypeName(DafnyOptions options, ModuleDefinition? context, bool parseAble) {
       Contract.Assert(parseAble == false);
       return "#module";
     }
@@ -50,7 +48,7 @@ class ResolverIdentifierExpr : Expression, IHasReferences, ICloneable<ResolverId
   }
   public class ResolverTypeType : ResolverType {
     [System.Diagnostics.Contracts.Pure]
-    public override string TypeName(DafnyOptions options, ModuleDefinition context, bool parseAble) {
+    public override string TypeName(DafnyOptions options, ModuleDefinition? context, bool parseAble) {
       Contract.Assert(parseAble == false);
       return "#type";
     }
@@ -61,9 +59,7 @@ class ResolverIdentifierExpr : Expression, IHasReferences, ICloneable<ResolverId
 
   public ResolverIdentifierExpr(IOrigin origin, TopLevelDecl decl, List<Type> typeArgs)
     : base(origin) {
-    Contract.Requires(origin != null);
-    Contract.Requires(decl != null);
-    Contract.Requires(typeArgs != null && typeArgs.Count == decl.TypeArgs.Count);
+    Contract.Requires(typeArgs.Count == decl.TypeArgs.Count);
     Decl = decl;
     TypeArgs = typeArgs;
     Type = decl is ModuleDecl ? (Type)new ResolverTypeModule() : new ResolverTypeType();
@@ -71,8 +67,6 @@ class ResolverIdentifierExpr : Expression, IHasReferences, ICloneable<ResolverId
   }
   public ResolverIdentifierExpr(IOrigin origin, TypeParameter tp)
     : this(origin, tp, []) {
-    Contract.Requires(origin != null);
-    Contract.Requires(tp != null);
   }
 
   public IEnumerable<Reference> GetReferences() {

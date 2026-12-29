@@ -1,0 +1,1 @@
+The verifier no longer accepts false postconditions that state the precondition of a lambda whose `requires` clause calls the function itself. Some true ones may now need restating, such as `ensures F(n) == L` for a body `L` whose `requires` calls `F` on `L`'s parameter

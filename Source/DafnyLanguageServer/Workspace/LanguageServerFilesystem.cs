@@ -2,7 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
-using DafnyCore.Options;
+using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -112,7 +112,7 @@ public class LanguageServerFilesystem : IFileSystem {
 
   public DirectoryInfoBase GetDirectoryInfoBase(string root) {
     var inMemoryFiles = openFiles.Keys.Select(openFileUri => openFileUri.LocalPath);
-    var inMemory = new InMemoryDirectoryInfoFromDotNet8(root, inMemoryFiles);
+    var inMemory = new InMemoryDirectoryInfo(root, inMemoryFiles);
 
     return new CombinedDirectoryInfo([inMemory, OnDiskFileSystem.Instance.GetDirectoryInfoBase(root)]);
   }

@@ -1,0 +1,23 @@
+<Solution>
+  <Project Path="AutoExtern.Test/AutoExtern.Test.csproj" />
+  <Project Path="AutoExtern/AutoExtern.csproj" />
+  <Project Path="Dafny/Dafny.csproj" />
+  <Project Path="DafnyBenchmarkingPlugin/DafnyBenchmarkingPlugin.csproj" />
+  <Project Path="DafnyCore.Test/DafnyCore.Test.csproj" />
+  <Project Path="DafnyCore/DafnyCore.csproj" />
+  <Project Path="DafnyDriver.Test/DafnyDriver.Test.csproj" />
+  <Project Path="DafnyDriver/DafnyDriver.csproj" />
+  <Project Path="DafnyLanguageServer.Test/DafnyLanguageServer.Test.csproj" />
+  <Project Path="DafnyLanguageServer/DafnyLanguageServer.csproj" />
+  <Project Path="DafnyPipeline.Test/DafnyPipeline.Test.csproj" />
+  <Project Path="DafnyPipeline/DafnyPipeline.csproj" />
+  <Project Path="DafnyRuntime.Tests/DafnyRuntime.Tests.csproj" />
+  <Project Path="DafnyRuntime/DafnyRuntime.csproj" />
+  <Project Path="DafnyServer/DafnyServer.csproj" />
+  <Project Path="DafnyTestGeneration.Test/DafnyTestGeneration.Test.csproj" />
+  <Project Path="DafnyTestGeneration/DafnyTestGeneration.csproj" />
+  <Project Path="IntegrationTests/IntegrationTests.csproj" />
+  <Project Path="Scripts/Scripts.csproj" />
+  <Project Path="TestDafny/TestDafny.csproj" />
+  <Project Path="XUnitExtensions/XUnitExtensions.csproj" />
+</Solution>

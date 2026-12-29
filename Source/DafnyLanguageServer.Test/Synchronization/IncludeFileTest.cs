@@ -7,7 +7,6 @@ using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
 
@@ -69,8 +68,8 @@ include ""./syntaxError.dfy""
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
     Assert.Single(diagnostics);
-    Assert.Contains("but is part of a different project", diagnostics[0].Message);
-    Assert.Contains("syntaxError.dfy", diagnostics[0].Message);
+    Assert.Contains("but is part of a different project", diagnostics[0].Message.String);
+    Assert.Contains("syntaxError.dfy", diagnostics[0].Message.String);
   }
 
   [Fact]
@@ -83,9 +82,9 @@ include ""./syntaxError.dfy""
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
     Assert.Single(diagnostics);
-    Assert.Contains("but is part of a different project", diagnostics[0].Message);
-    Assert.Contains("The first error is:\nrbrace expected", diagnostics[0].Message);
-    Assert.Contains("syntaxError.dfy", diagnostics[0].Message);
+    Assert.Contains("but is part of a different project", diagnostics[0].Message.String);
+    Assert.Contains("The first error is:\nrbrace expected", diagnostics[0].Message.String);
+    Assert.Contains("syntaxError.dfy", diagnostics[0].Message.String);
   }
 
   [Fact]
@@ -97,9 +96,9 @@ include ""./cycleA.dfy""
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var resolutionDiagnostics = await GetLastDiagnostics(documentItem, DiagnosticSeverity.Hint);
     Assert.Equal(2, resolutionDiagnostics.Length);
-    Assert.Contains(resolutionDiagnostics, d => d.Message.Contains("cycle of includes"));
-    Assert.Contains(resolutionDiagnostics, d => d.Message.Contains("but is part of a different project"));
-    Assert.Contains(resolutionDiagnostics, d => d.Message.Contains("but is part of a different project") && d.Message.Contains("cycleB.dfy"));
+    Assert.Contains(resolutionDiagnostics, d => d.Message.ToString().Contains("cycle of includes"));
+    Assert.Contains(resolutionDiagnostics, d => d.Message.ToString().Contains("but is part of a different project"));
+    Assert.Contains(resolutionDiagnostics, d => d.Message.ToString().Contains("but is part of a different project") && d.Message.ToString().Contains("cycleB.dfy"));
   }
 
   [Fact]
@@ -112,8 +111,8 @@ include ""./semanticError.dfy""
     await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
     var diagnostics = await diagnosticsReceiver.AwaitNextDiagnosticsAsync(CancellationToken);
     Assert.Single(diagnostics);
-    Assert.Contains("but is part of a different project", diagnostics[0].Message);
-    Assert.Contains("semanticError.dfy", diagnostics[0].Message);
+    Assert.Contains("but is part of a different project", diagnostics[0].Message.String);
+    Assert.Contains("semanticError.dfy", diagnostics[0].Message.String);
   }
 
   [Fact]

@@ -3,7 +3,7 @@
 // RUN: %diff "%s.expect" "%t"
 
 // This program models the ownership of a Rust-like MutexGuard using lifetimes to reason about allocation.
-// To speed up the verification: /vcsLoad:0.5 /proverOpt:O:smt.qi.eager_threshold=30
+// To speed up the verification: --cores:50% --solver-option O:smt.qi.eager_threshold=30
 
 // A universe of objects playing under LCI rules
 trait Universe {
