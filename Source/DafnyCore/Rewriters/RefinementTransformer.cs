@@ -570,7 +570,7 @@ namespace Microsoft.Dafny {
 
       BlockStmt newBody;
       if (nw.Body == null) {
-        newBody = prev.Body;
+        newBody = refinementCloner.CloneBlockStmt(prev.Body);
       } else if (prev.Body == null) {
         newBody = nw.Body;
       } else {
@@ -598,7 +598,9 @@ namespace Microsoft.Dafny {
         yens,
         newBody,
         refinementCloner.MergeAttributes(prev.Attributes, nw.Attributes),
-        null);
+        null) {
+        MustReverify = true // a new statement or "yield ensures" clause can keep inherited code from verifying
+      };
     }
 
     TopLevelDeclWithMembers MergeClass(TopLevelDeclWithMembers nw, TopLevelDeclWithMembers prev) {
