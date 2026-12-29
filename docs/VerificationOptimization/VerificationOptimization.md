@@ -216,7 +216,7 @@ Fortunately, Dafny gives you the power to prove complex facts about non-linear a
 
 There are a number of examples in the Dafny [`libraries`](https://github.com/dafny-lang/libraries) repository that do just this. For example, consider the following sequence of lemmas that builds up from basic properties about multiplication all the way to basic properties about exponentiation.
 
-<!-- %check-verify -->
+<!-- %check-verify %options --disable-nonlinear-arithmetic -->
 ```dafny
 lemma LemmaMulBasics(x: int)
   ensures 0 * x == 0
@@ -288,11 +288,11 @@ lemma DropLSBLessAsBV(x: uint32)
 lemma DropLSBLessIntBVLemma(x: uint32)
   ensures ((x as bv32) & 0xFFFFFFFE) as uint32 <= x
 {
-  assume false;
+  assume {:axiom} false;
 }
 ```
 
-These all show that clearing the least significant bit of a 32-bit word results in a value less than or equal to the original. The first lemma operates purely on bit vectors, whereas the second starts with an integer constrained to be in the range representable in a 32-bit integer. Although Dafny is able to prove both both, proving the latter, with Dafny 4.0.0 and Z3 4.12.1, takes around 7x the resource count of the former (and about twice as much time). The third requires reasoning about the relationship between the result of a bit vector operation and its value as an integer, and Dafny is unable to prove this variant at all (hence the `assume false` in the body of the lemma, to allow automatic checking of the examples in this document to succeed).
+These all show that clearing the least significant bit of a 32-bit word results in a value less than or equal to the original. The first lemma operates purely on bit vectors, whereas the second starts with an integer constrained to be in the range representable in a 32-bit integer. Although Dafny is able to prove both, proving the latter, with Dafny 4.0.0 and Z3 4.12.1, takes around 7x the resource count of the former (and about twice as much time). The third requires reasoning about the relationship between the result of a bit vector operation and its value as an integer, and Dafny is unable to prove this variant at all (hence the `assume {:axiom} false` in the body of the lemma, to allow automatic checking of the examples in this document to succeed).
 
 A wiki page providing more detail on optimizing bit-vector verification is available [here](https://github.com/dafny-lang/dafny/wiki/Bit-Vector-Cookbook).
 
@@ -486,7 +486,7 @@ datatype URL = URL(scheme: string, host: string, path: string) {
     scheme + "://" + host + "/" + path
   }
 
-  static function Parse(text: string): (url: URL)
+  static function {:axiom} Parse(text: string): (url: URL)
     ensures url.Valid()
 }
 
@@ -568,7 +568,7 @@ lemma LemmaMulEquality(x: int, y: int, z: int)
 lemma LemmaMulEqualityAuto()
   ensures forall x: int, y: int, z: int :: x == y ==> x * z == y * z
 {
-  forall (x: int, y: int, z: int | x == y)
+  forall x: int, y: int, z: int | x == y
     ensures x * z == y * z
   {
     LemmaMulEquality(x, y, z);
@@ -594,7 +594,7 @@ lemma LemmaMulEquality(x: int, y: int, z: int)
 lemma LemmaMulEqualityAuto()
   ensures forall x: int, y: int, z: int {:trigger x * z, y * z } :: x == y ==> x * z == y * z
 {
-  forall (x: int, y: int, z: int | x == y)
+  forall x: int, y: int, z: int | x == y
     ensures x * z == y * z
   {
     LemmaMulEquality(x, y, z);
@@ -621,12 +621,14 @@ As a general rule, designing a program from the start so that it can be broken i
 ## Conjunction vs. Nested ifs
 
 We have witnessed cases where the following code:
+<!-- %no-check -->
 ```dafny
     if (a && b) {
         assert true;
     }
 ```
 verifies slower than
+<!-- %no-check -->
 ```dafny
     if (a) {
         if (b) {
