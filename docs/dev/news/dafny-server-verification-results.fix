@@ -1,0 +1,1 @@
+DafnyServer no longer keeps every request's verification results for the rest of its session: 300 `verify` requests for one 10-method program peaked at 1.1 GB, and now peak at 0.3 GB.

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -428,8 +429,8 @@ namespace Microsoft.Dafny {
     }
 
     public static bool IsBitvectorName(string name, out int width) {
-      Contract.Requires(name != null);
-      if (name.StartsWith(PreType.TypeNameBvPrefix)) {
+      // the name is null if it comes from AncestorName for a pre-type whose ancestor is not determined
+      if (name != null && name.StartsWith(PreType.TypeNameBvPrefix)) {
         var bits = name.Substring(2);
         width = 0; // set to 0, in case the first disjunct of the next line evaluates to true
         return bits == "0" || (bits.Length != 0 && bits[0] != '0' && int.TryParse(bits, out width));
@@ -476,7 +477,7 @@ namespace Microsoft.Dafny {
 
       scope = new Scope<IVariable>(resolver.Options);
       EnclosingStatementLabels = new Scope<LabeledStatement>(resolver.Options);
-      DominatingStatementLabels = new Scope<Label>(resolver.Options);
+      dominatingLabels = new DominatingLabels(resolver.Options);
       EnclosingInputParameterFormals = new Scope<Formal>(resolver.Options);
       EnclosingMethodCall = null;
       Constraints = new PreTypeConstraints(this);
@@ -535,7 +536,7 @@ namespace Microsoft.Dafny {
     }
 
     void AddConfirmation(PreTypeConstraints.CommonConfirmationBag check, PreType preType, IOrigin tok, string errorFormatString, Action onProxyAction = null) {
-      Constraints.AddConfirmation(check, preType, tok, errorFormatString, onProxyAction);
+      Constraints.AddConfirmation(check, preType, tok, () => [errorFormatString, preType], onProxyAction);
     }
 
     void AddComparableConstraint(PreType a, PreType b, IOrigin tok, bool allowBaseTypeCast, string errorFormatString) {
@@ -575,6 +576,8 @@ namespace Microsoft.Dafny {
     ///
     /// If "!allowConversion", then "X ::> Y" means
     ///     X :> Y
+    /// and A ~~ B also holds if A and B have the same head and, at each type parameter, the same type arguments (if the
+    /// parameter is non-variant) or comparable type arguments (otherwise), like (Number, Integer) ~~ (Integer, Number).
     ///
     /// If "allowConversion", then "X ::> Y" means
     ///     X' :> Y', or
@@ -596,7 +599,8 @@ namespace Microsoft.Dafny {
         return true;
       }
       if (!allowConversion) {
-        return false;
+        return aa.Decl == bb.Decl && aa.Decl.TypeArgs.Zip(aa.Arguments, bb.Arguments).All(x =>
+          x.First.Variance == TypeParameter.TPVariance.Non ? PreType.Same(x.Second, x.Third) : CheckComparableTypes(x.Second, x.Third, false));
       }
       if (IsConversionCompatible(aa, bb) || IsConversionCompatible(bb, aa)) {
         return true;
@@ -716,11 +720,12 @@ namespace Microsoft.Dafny {
 
       if (normalizedA != null && normalizedB != null && normalizedA.Decl == normalizedB.Decl) {
         // Here is where we approximate the answer. We'll only constrain that variant type parameters are *comparable*, not that
-        // they are consistently comparable. For example, if ptA is C<A0, A1> and ptB is C<B0, A1> and C is declared as C<+T, +U>,
-        // then "comparable types" says
-        //     (A0 ::> B0 and A1 ::> B1)  or  (B0 ::> A0 and B1 ::> A1)
+        // they are consistently comparable. For example, if ptA is C<A0, A1> and ptB is C<B0, B1> and C is declared as C<+T, +U>,
+        // then "comparable types" with conversions says
+        //     (A0 :> B0 and A1 :> B1)  or  (B0 :> A0 and B1 :> A1)
         // but we will use only
-        //     (A0 ::> B0 or B0 ::> A0)  and  (A1 ::> B1 or B1 ::> A1)
+        //     A0 ~~ B0  and  A1 ~~ B1
+        // which is what "comparable types" without conversions says.
         Contract.Assert(normalizedA.Decl.TypeArgs.Count == normalizedA.Arguments.Count);
         Contract.Assert(normalizedA.Arguments.Count == normalizedB.Arguments.Count);
         for (var i = 0; i < normalizedA.Decl.TypeArgs.Count; i++) {
@@ -783,6 +788,15 @@ namespace Microsoft.Dafny {
     }
 
     void ResolvePreTypeSignature(Declaration d) {
+      if (d is DatatypeDiscriminator or DatatypeDestructor) {
+        // their pre-types are filled in with the datatype's signature
+        d = ((MemberDecl)d).EnclosingClass;
+      } else if (d is PrefixPredicate prefixPredicate) {
+        // the pre-types of a prefix predicate or lemma are filled in with the signature of its extreme predicate or lemma
+        d = prefixPredicate.ExtremePred;
+      } else if (d is PrefixLemma prefixLemma) {
+        d = prefixLemma.ExtremeLemma;
+      }
       ResolvePreTypeSignature(d, preTypeInferenceModuleState, resolver);
     }
 
@@ -900,7 +914,10 @@ namespace Microsoft.Dafny {
       }
 
       void ComputePreTypeFunction(Function function) {
-        function.Ins.ForEach(ComputePreTypeFormal);
+        // through a cycle, computing the pre-type of an in-parameter can resolve a call of the function, which reads them
+        // all, so they all get a proxy first
+        function.Ins.ForEach(formal => formal.PreType = CreateTemporaryPreTypeProxy());
+        function.Ins.ForEach(formal => formal.PreType = Type2PreType(formal.Type));
         if (function.Result != null) {
           ComputePreTypeFormal(function.Result);
         } else if (function.ByMethodDecl != null) {
@@ -932,8 +949,12 @@ namespace Microsoft.Dafny {
           nd.Var.PreType = nd.BasePreType;
         }
         var onProxyAction = () => {
-          resolver.ReportError(ResolutionErrors.ErrorId.r_newtype_base_undetermined, nd.Origin,
-            $"base type of {nd.WhatKindAndName} is not fully determined; add an explicit type for bound variable '{nd.Var.Name}'");
+          // report this also without a bound variable: nothing checks the base type again, and a later use of the subset
+          // type it comes from, as `S` in `newtype T = S`, could make it one that no newtype may have
+          var message = nd.Var == null
+            ? $"base type of {nd.WhatKindAndName} is not fully determined, since that of '{nd.BaseType}' is not"
+            : $"base type of {nd.WhatKindAndName} is not fully determined; add an explicit type for bound variable '{nd.Var.Name}'";
+          resolver.ReportError(ResolutionErrors.ErrorId.r_newtype_base_undetermined, nd.Origin, message);
         };
         if (resolver.Options.Get(CommonOptionBag.GeneralNewtypes)) {
           AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IsNewtypeBaseTypeGeneral, nd.BasePreType, nd.Origin,
@@ -952,17 +973,15 @@ namespace Microsoft.Dafny {
         // the _ctor Method and for each Field of the iterator class.
         iter.Outs.ForEach(ComputePreTypeFormal);
       } else if (declaration is DatatypeDecl dtd) {
-        foreach (var ctor in dtd.Ctors) {
-          ctor.Formals.ForEach(ComputePreTypeFormal);
-          ComputePreTypeField(ctor.QueryField);
-          foreach (var dtor in ctor.Destructors) {
-            // The following "if" condition makes sure ComputePreTypeField is called just once (since a destructor
-            // can be shared among several constructors).
-            if (dtor.EnclosingCtors[0] == ctor) {
-              ComputePreTypeField(dtor);
-            }
-          }
-        }
+        // through a cycle, computing one of these pre-types can read another, so they all get a proxy first
+        var formals = dtd.Ctors.SelectMany(ctor => ctor.Formals).ToList();
+        // a constructor whose name is a duplicate or ends with '?' has no query field; registration reported the error
+        var fields = dtd.Ctors.SelectMany(ctor => ctor.QueryField is { } queryField ? ctor.Destructors.Prepend<Field>(queryField) : ctor.Destructors)
+          .Distinct().ToList();
+        formals.ForEach(formal => formal.PreType = CreateTemporaryPreTypeProxy());
+        fields.ForEach(field => field.PreType = CreateTemporaryPreTypeProxy());
+        formals.ForEach(formal => formal.PreType = Type2PreType(formal.Type));
+        fields.ForEach(field => field.PreType = Type2PreType(field.Type));
       } else if (declaration is TopLevelDeclWithMembers or ValuetypeDecl or TypeSynonymDecl or ModuleDecl) {
         // nothing to do
       } else if (declaration is Field field) {
@@ -972,8 +991,12 @@ namespace Microsoft.Dafny {
           // This is a special case that, with the legacy type inference, handled the .Rotate{Left, Right} method of
           // bitvector types. That's now handled in a different way, which does not use SelfType.
         } else {
+          var prefixPredicate = (function as ExtremePredicate)?.PrefixPredicate;
+          // through a cycle, computing the pre-types of an extreme predicate can resolve a call of its prefix predicate too
+          // (a call of a prefix lemma is a statement, which is dropped once the cycle is reported)
+          prefixPredicate?.Ins.ForEach(formal => formal.PreType = CreateTemporaryPreTypeProxy());
           ComputePreTypeFunction(function);
-          if (function is ExtremePredicate { PrefixPredicate: { } prefixPredicate }) {
+          if (prefixPredicate != null) {
             ComputePreTypeFunction(prefixPredicate);
           }
         }
@@ -1303,6 +1326,7 @@ namespace Microsoft.Dafny {
         // If the following type constraint does not hold, then: Bummer, there was a use--and a bad use--of the field before, so this won't be the best of error messages
         AddSubtypeConstraint(d.PreType, e.PreType, e.Origin, "type of field '" + d.Name + "' is {1}, but has been constrained elsewhere to be of type {0}");
       }
+      ResolveAttributes(iter.Reads, new ResolutionContext(iter, false), false);
       foreach (FrameExpression fe in iter.Reads.Expressions) {
         ResolveFrameExpression(fe, FrameExpressionUse.Reads, iter);
       }
@@ -1639,22 +1663,27 @@ namespace Microsoft.Dafny {
           }
         }
 
+        var shapeIsAllowed = !hasArrowType || hasCollectionType;
         if (!((DPreType.IsReferenceTypeDecl(dp.Decl) ||
-               DPreType.IsFieldLocationType(dp)) && (!hasArrowType || hasCollectionType))) {
+               DPreType.IsFieldLocationType(dp)) && shapeIsAllowed)) {
           var expressionMustDenoteObject = "expression must denote an object";
           var fieldLocation = ModuleResolver.SingleFieldLocation;
           var collection = ModuleResolver.CollectionOfFieldLocations;
           var instead = "(instead got {0})";
-          var errorMsgFormat = use switch {
+          var (construct, errorMsgFormat) = use switch {
             FrameExpressionUse.Reads =>
-              $"a reads-clause {expressionMustDenoteObject}, {fieldLocation}, {collection}, or a function to {collection} {instead}",
+              ("a reads clause", $"a reads-clause {expressionMustDenoteObject}, {fieldLocation}, {collection}, or a function to {collection} {instead}"),
             FrameExpressionUse.Modifies =>
-              $"a modifies-clause {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}",
+              ("a modifies clause", $"a modifies-clause {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}"),
             FrameExpressionUse.Unchanged =>
-              $"an unchanged {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}",
+              ("an unchanged expression", $"an unchanged {expressionMustDenoteObject}, {fieldLocation}, or {collection} {instead}"),
             _ => throw new ArgumentOutOfRangeException(nameof(use), use, null)
           };
-          ReportError(fe.E.Origin, errorMsgFormat, fe.E.PreType);
+          if (shapeIsAllowed && NonReferenceTraitError(construct, dp.Decl) is { } error) {
+            ReportError(fe.E.Origin, error);
+          } else {
+            ReportError(fe.E.Origin, errorMsgFormat, fe.E.PreType);
+          }
         }
 
         if (fe.FieldName != null) {
@@ -1673,6 +1702,12 @@ namespace Microsoft.Dafny {
 
         return true;
       });
+    }
+
+    static object[] NonReferenceTraitError(string construct, TopLevelDecl decl) {
+      return decl is TraitDecl { IsReferenceTypeDecl: false }
+        ? [$"{construct} can only refer to reference types (consider declaring the trait '{{0}}' with 'extends object')", decl.Name]
+        : null;
     }
 
     // ---------------------------------------- Utilities ----------------------------------------

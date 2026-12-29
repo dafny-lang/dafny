@@ -1,0 +1,1 @@
+A failing condition such as `x in {}` is now reported at its location: `dafny verify` crashed on it when it showed snippets, the IDE showed no verification result for its file, and after a decreases check over a trait, it was reported at that check, even in another file

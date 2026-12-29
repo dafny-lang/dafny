@@ -18,7 +18,6 @@ class TailRecursion {
   // ------------------------------------------------------------------------------------------------------
   #region CheckTailRecursive
   public void DetermineTailRecursion(MethodOrConstructor m) {
-    Contract.Requires(m != null);
     Contract.Requires(m.Body != null);
     bool tail = true;
     bool hasTailRecursionPreference = Attributes.ContainsBool(m.Attributes, "tailrecursion", ref tail);
@@ -32,8 +31,8 @@ class TailRecursion {
       if (hasTailRecursionPreference && 2 <= sccSize) {
         reporter.Error(MessageSource.Resolver, m.Origin, "sorry, tail-call optimizations are not supported for mutually recursive methods");
       } else if (hasTailRecursionPreference || sccSize == 1) {
-        Statement tailCall = null;
-        var status = CheckTailRecursive(m.Body.Body, m, ref tailCall, hasTailRecursionPreference);
+        Statement? tailCall = null;
+        var status = CheckTailRecursive(m.Body!.Body, m, ref tailCall, hasTailRecursionPreference);
         if (status != TailRecursionStatus.NotTailRecursive && tailCall != null) {
           // this means there was at least one recursive call
           m.IsTailRecursive = true;
@@ -63,8 +62,7 @@ class TailRecursion {
   /// If the return value is NoTailRecursive, "tailCall" could be anything.  In this case, an error
   /// message has been reported (provided "reportsErrors" is true).
   /// </summary>
-  TailRecursionStatus CheckTailRecursive(IReadOnlyList<Statement> stmts, MethodOrConstructor enclosingMethod, ref Statement tailCall, bool reportErrors) {
-    Contract.Requires(stmts != null);
+  TailRecursionStatus CheckTailRecursive(IReadOnlyList<Statement> stmts, MethodOrConstructor enclosingMethod, ref Statement? tailCall, bool reportErrors) {
     var status = TailRecursionStatus.CanBeFollowedByAnything;
     foreach (var s in stmts) {
       if (!s.IsGhost) {
@@ -74,7 +72,7 @@ class TailRecursion {
         if (status == TailRecursionStatus.TailCallSpent) {
           // a tail call cannot be followed by non-ghost code
           if (reportErrors) {
-            reporter.Error(MessageSource.Resolver, tailCall.Origin, "this recursive call is not recognized as being tail recursive, because it is followed by non-ghost code");
+            reporter.Error(MessageSource.Resolver, tailCall!.Origin, "this recursive call is not recognized as being tail recursive, because it is followed by non-ghost code");
           }
           return TailRecursionStatus.NotTailRecursive;
         }
@@ -91,8 +89,7 @@ class TailRecursion {
   /// See CheckTailRecursive(List Statement, ...), including its description of "tailCall".
   /// In the current implementation, "enclosingMethod" is not allowed to be a mutually recursive method.
   /// </summary>
-  TailRecursionStatus CheckTailRecursive(Statement stmt, MethodOrConstructor enclosingMethod, ref Statement tailCall, bool reportErrors) {
-    Contract.Requires(stmt != null);
+  TailRecursionStatus CheckTailRecursive(Statement stmt, MethodOrConstructor enclosingMethod, ref Statement? tailCall, bool reportErrors) {
     if (stmt.IsGhost) {
       return TailRecursionStatus.CanBeFollowedByAnything;
     }
@@ -187,7 +184,7 @@ class TailRecursion {
         if (status == TailRecursionStatus.NotTailRecursive) {
           // an error has already been reported
         } else if (reportErrors) {
-          reporter.Error(MessageSource.Resolver, tailCall.Origin, "a recursive call inside a loop is not recognized as being a tail call");
+          reporter.Error(MessageSource.Resolver, tailCall!.Origin, "a recursive call inside a loop is not recognized as being a tail call");
         }
         return TailRecursionStatus.NotTailRecursive;
       }
@@ -200,7 +197,7 @@ class TailRecursion {
           if (status == TailRecursionStatus.NotTailRecursive) {
             // an error has already been reported
           } else if (reportErrors) {
-            reporter.Error(MessageSource.Resolver, tailCall.Origin, "a recursive call inside a loop is not recognized as being a tail call");
+            reporter.Error(MessageSource.Resolver, tailCall!.Origin, "a recursive call inside a loop is not recognized as being a tail call");
           }
           return TailRecursionStatus.NotTailRecursive;
         }
@@ -216,7 +213,7 @@ class TailRecursion {
         if (status == TailRecursionStatus.NotTailRecursive) {
           // an error has already been reported
         } else if (reportErrors) {
-          reporter.Error(MessageSource.Resolver, tailCall.Origin, "a recursive call inside a forall statement is not a tail call");
+          reporter.Error(MessageSource.Resolver, tailCall!.Origin, "a recursive call inside a forall statement is not a tail call");
         }
         return TailRecursionStatus.NotTailRecursive;
       }
@@ -252,7 +249,7 @@ class TailRecursion {
       return TailRecursionStatus.NotTailRecursive;
     } else if (stmt is AssignStatement) {
       var s = (AssignStatement)stmt;
-      var ss = s.ResolvedStatements;
+      var ss = s.ResolvedStatements!;
       if (ss.Count == 1) {
         return CheckTailRecursive(ss, enclosingMethod, ref tailCall, reportErrors);
       } else {
@@ -283,26 +280,18 @@ class TailRecursion {
   /// found.
   /// </summary>
   void DisallowRecursiveCallsInExpressions(Statement stmt, MethodOrConstructor enclosingMethod, bool reportErrors) {
-    Contract.Requires(stmt != null);
-    Contract.Requires(enclosingMethod != null);
-
     if (enclosingMethod is Method { IsByMethod: true } && reportErrors) {
       stmt.SubExpressions.ForEach(e => DisallowRecursiveCallsInExpressions(e, enclosingMethod));
     }
   }
 
-  void DisallowRecursiveCallsInExpressions(Expression/*?*/ expr, MethodOrConstructor enclosingMethod, bool reportErrors) {
-    Contract.Requires(enclosingMethod != null);
-
+  void DisallowRecursiveCallsInExpressions(Expression? expr, MethodOrConstructor enclosingMethod, bool reportErrors) {
     if (expr != null && reportErrors) {
       DisallowRecursiveCallsInExpressions(expr, enclosingMethod);
     }
   }
 
   void DisallowRecursiveCallsInExpressions(Expression expr, MethodOrConstructor enclosingMethod) {
-    Contract.Requires(expr != null);
-    Contract.Requires(enclosingMethod != null);
-
     if (expr is FunctionCallExpr fce && fce.Function.ByMethodDecl == enclosingMethod) {
       reporter.Error(MessageSource.Resolver, expr.Origin, "a recursive call in this context is not recognized as a tail call");
     }
@@ -310,11 +299,6 @@ class TailRecursion {
   }
 
   TailRecursionStatus ConfirmTailCall(IOrigin tok, MethodOrConstructor method, List<Type> typeApplication_JustMember, List<Expression> lhss, bool reportErrors) {
-    Contract.Requires(tok != null);
-    Contract.Requires(method != null);
-    Contract.Requires(typeApplication_JustMember != null);
-    Contract.Requires(lhss != null);
-
     // It's a recursive call.  It can be considered a tail call only if the LHS of the call are the
     // formal out-parameters of the method
     for (int i = 0; i < lhss.Count; i++) {
@@ -358,7 +342,6 @@ class TailRecursion {
   // ------------------------------------------------------------------------------------------------------
   #region CheckTailRecursiveExpr
   public void DetermineTailRecursion(Function f) {
-    Contract.Requires(f != null);
     Contract.Requires(f.Body != null);
     bool tail = true;
     bool hasTailRecursionPreference = Attributes.ContainsBool(f.Attributes, "tailrecursion", ref tail);
@@ -372,7 +355,7 @@ class TailRecursion {
       if (hasTailRecursionPreference && 2 <= sccSize) {
         reporter.Error(MessageSource.Resolver, f.Origin, "sorry, tail-call optimizations are not supported for mutually recursive functions");
       } else if (hasTailRecursionPreference || sccSize == 1) {
-        var status = CheckTailRecursiveExpr(f.Body, f, true, hasTailRecursionPreference);
+        var status = CheckTailRecursiveExpr(f.Body!, f, true, hasTailRecursionPreference);
         if (status != Function.TailStatus.TriviallyTailRecursive && status != Function.TailStatus.NotTailRecursive) {
           // this means there was at least one recursive call
           f.TailRecursion = status;
@@ -420,9 +403,6 @@ class TailRecursion {
   ///     TriviallyTailRecursive, TailRecursive, NotTailRecursive
   /// </summary>
   Function.TailStatus CheckTailRecursiveExpr(Expression expr, Function enclosingFunction, bool allowAccumulator, bool reportErrors) {
-    Contract.Requires(expr != null);
-    Contract.Requires(enclosingFunction != null);
-
     expr = expr.Resolved;
     if (expr is FunctionCallExpr) {
       var e = (FunctionCallExpr)expr;
@@ -603,9 +583,6 @@ class TailRecursion {
   /// reports an error about the recursive call), else returns TailStatus.TriviallyTailRecursive.
   /// </summary>
   Function.TailStatus CheckHasNoRecursiveCall(Expression expr, Function enclosingFunction, bool reportErrors) {
-    Contract.Requires(expr != null);
-    Contract.Requires(enclosingFunction != null);
-
     var status = Function.TailStatus.TriviallyTailRecursive;
 
     if (expr is FunctionCallExpr) {
@@ -657,7 +634,7 @@ class TailRecursion {
     } else if (expr is DatatypeValue) {
       var e = (DatatypeValue)expr;
       // skip ghost subexpressions
-      for (var i = 0; i < e.Ctor.Formals.Count; i++) {
+      for (var i = 0; i < e.Ctor!.Formals.Count; i++) {
         if (!e.Ctor.Formals[i].IsGhost) {
           var s = CheckHasNoRecursiveCall(e.Arguments[i], enclosingFunction, reportErrors);
           status = TRES_Or(status, s);

@@ -10,28 +10,28 @@ public record AssumptionDescription(
   string MitigationIetf,
   bool IsExplicit
 ) {
-  public static AssumptionDescription HasAxiomAttribute = new(
+  public static readonly AssumptionDescription HasAxiomAttribute = new(
     Issue: "Declaration has explicit [{:axiom}] attribute.",
     Mitigation: "Provide a proof or test.",
     MitigationIetf: "SHOULD provide a proof or test.",
     IsExplicit: true);
-  public static AssumptionDescription HasVerifyFalseAttribute = new(
+  public static readonly AssumptionDescription HasVerifyFalseAttribute = new(
     Issue: "Declaration has [{:verify false}] attribute.",
     Mitigation: "Remove [{:verify false}] attribute and prove if possible.",
     MitigationIetf: "MUST remove [{:verify false}] attribute and prove.",
     IsExplicit: false);
-  public static AssumptionDescription ExternFunction = new(
+  public static readonly AssumptionDescription ExternFunction = new(
     Issue: "Function with [{:extern}] attribute.",
     Mitigation: "Turn into a [method] with [modifies {}] and test thoroughly for lack of side effects.",
     MitigationIetf: "SHOULD use [method] with [modifies {}] instead.",
     IsExplicit: false);
 
-  public static AssumptionDescription ExternWithPrecondition = new(
+  public static readonly AssumptionDescription ExternWithPrecondition = new(
     Issue: "Declaration with [{:extern}] has a requires clause.",
     Mitigation: "Test any external callers (maybe with [/testContracts]).",
     MitigationIetf: "MUST test any external callers.",
     IsExplicit: false);
-  public static AssumptionDescription ExternWithPostcondition = new(
+  public static readonly AssumptionDescription ExternWithPostcondition = new(
     Issue: "Declaration with [{:extern}] has a ensures clause.",
     Mitigation: "Test external callee (maybe with [/testContracts]).",
     MitigationIetf: "MUST test external callee.",
@@ -54,27 +54,27 @@ public record AssumptionDescription(
       IsExplicit: false
     );
   }
-  public static AssumptionDescription MayNotTerminate = new(
+  public static readonly AssumptionDescription MayNotTerminate = new(
     Issue: "Method may not terminate (uses [decreases *]).",
     Mitigation: "Provide a valid [decreases] clause.",
     MitigationIetf: "SHOULD provide a valid [decreases] clause.",
     IsExplicit: false);
-  public static AssumptionDescription HasTerminationFalseAttribute = new(
+  public static readonly AssumptionDescription HasTerminationFalseAttribute = new(
     Issue: "Trait method calls may not terminate (uses [{:termination false}]).",
     Mitigation: "Remove if possible.",
     MitigationIetf: "MUST remove [{:termination false}] or justify.",
     IsExplicit: false);
-  public static AssumptionDescription HasAssumeCrossModuleTerminationAttribute = new(
+  public static readonly AssumptionDescription HasAssumeCrossModuleTerminationAttribute = new(
     Issue: "Trait method calls may not terminate (uses [@AssumeCrossModuleTermination]).",
     Mitigation: "Remove if possible.",
     MitigationIetf: "MUST remove [@AssumeCrossModuleTermination] or justify.",
     IsExplicit: false);
-  public static AssumptionDescription ForallWithoutBody = new(
+  public static readonly AssumptionDescription ForallWithoutBody = new(
     Issue: "Definition contains [forall] statement with no body.",
     Mitigation: "Provide a body.",
     MitigationIetf: "MUST provide a body.",
     IsExplicit: false);
-  public static AssumptionDescription LoopWithoutBody = new(
+  public static readonly AssumptionDescription LoopWithoutBody = new(
     Issue: "Definition contains loop with no body.",
     Mitigation: "Provide a body.",
     MitigationIetf: "MUST provide a body.",

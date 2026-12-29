@@ -25,14 +25,14 @@ Any valid dafny invocation requires at least one .dfy file.
 The only exceptions are the special commands like `--help` and `--version`.
 
 
-## ***** Error: _file_: Central Directory corrupt.** {#cli_bad_doo}
+## **Error: malformed doo file _file_** {#cli_bad_doo}
 
 <!-- %no-check --> <!-- TODO - not working on CI because of extra file -->
 ```bash
 dafny resolve --use-basename-for-filename testsource/test1.dfy testsource/BadDoo.doo
 ```
 
-This error message says that the `.doo` file was not able to be successfully unzipped.
+This error message says that the `.doo` file could not be unzipped or that its manifest could not be read.
 It indicates that the file is either corrupted or misnamed (it should not be a .doo file).
 
 ## **Error: file _name_ not found** {#cli_file_not_found}

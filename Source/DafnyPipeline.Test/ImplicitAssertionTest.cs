@@ -139,7 +139,7 @@ method Test(m: map<int, int>, x: int) {
   /** Look at the line containing "// Here", and for every assertion there,
   look if they contain an implicit assertion that, if printed,
   would generate the string "expected" */
-  private async Task ShouldHaveImplicitCode(string program, string expected, DafnyOptions options = null) {
+  private async Task ShouldHaveImplicitCode(string program, string expected, DafnyOptions? options = null) {
     if (program.IndexOf("// Here", StringComparison.Ordinal) == -1) {
       Assert.Fail("Test is missing // Here");
     }
@@ -152,12 +152,12 @@ method Test(m: map<int, int>, x: int) {
     var dafnyProgram = parseResult.Program;
     if (reporter.HasErrors) {
       var error = reporter.AllMessagesByLevel[ErrorLevel.Error][0];
-      Assert.False(true, $"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
+      Assert.Fail($"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
     }
     DafnyMain.Resolve(dafnyProgram);
     if (reporter.HasErrors) {
       var error = reporter.AllMessagesByLevel[ErrorLevel.Error][0];
-      Assert.False(true, $"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
+      Assert.Fail($"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
     }
 
     var boogiePrograms = SynchronousCliCompilation.Translate(options, dafnyProgram).ToList();

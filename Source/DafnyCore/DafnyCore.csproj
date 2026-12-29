@@ -13,33 +13,36 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <AssemblyName>DafnyCore</AssemblyName>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <OutputPath>..\..\Binaries\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
     <RollForward>Major</RollForward>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
 
-    <NoWarn>$(NoWarn);NU5104;CS8981</NoWarn>
-    <!-- NU5104 required because System.CommandLine is in beta. -->
+    <NoWarn>$(NoWarn);CS8981</NoWarn>
     <!-- CS8981 required because Dafny code can use lowercase type names -->
     <IsPackable>true</IsPackable>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- Apart from and before the other package references, so that customBoogie.patch, which replaces it, doesn't depend on them. -->
   <ItemGroup>
-      <PackageReference Include="JetBrains.Annotations" Version="2021.1.0" />
-      <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="5.0.0" />
-      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="5.0.0" />
-      <PackageReference Include="NJsonSchema" Version="11.1.0" />
-      <PackageReference Include="NJsonSchema.Annotations" Version="11.1.0" />
-      <PackageReference Include="OmniSharp.Extensions.LanguageServer" Version="0.19.5" />
-      <PackageReference Include="RangeTree" Version="3.0.1" />
-      <PackageReference Include="Serilog" Version="2.12.0" />
-      <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
-      <PackageReference Include="System.Runtime.Numerics" Version="4.3.0" />
-      <PackageReference Include="System.Collections.Immutable" Version="1.7.1" />
-      <PackageReference Include="Boogie.ExecutionEngine" Version="3.5.5" />
-      <PackageReference Include="Tomlyn" Version="0.17.0" />
+      <PackageReference Include="Boogie.ExecutionEngine" />
+  </ItemGroup>
+
+  <ItemGroup>
+      <PackageReference Include="JetBrains.Annotations" />
+      <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" />
+      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+      <PackageReference Include="NJsonSchema" />
+      <PackageReference Include="NJsonSchema.Annotations" />
+      <PackageReference Include="OmniSharp.Extensions.LanguageServer" />
+      <PackageReference Include="RangeTree" />
+      <PackageReference Include="Serilog" />
+      <PackageReference Include="System.CommandLine" />
+      <!-- Boogie brings in version 6, whose LINQ methods clash with .NET 10's own. Remove once Boogie brings in 7. -->
+      <PackageReference Include="System.Linq.Async" />
+      <PackageReference Include="Tomlyn" />
   </ItemGroup>
 
   <ItemGroup>
@@ -55,7 +58,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\DafnyRuntime\DafnyRuntime.csproj" />
+    <!-- DafnyRuntime declares ISet<T>, Rune and other types in namespace Dafny, where they would hide the imported
+         types of the same names. So DafnyCore names DafnyRuntime only through the extern alias DafnyRuntime, and the
+         projects and packages that build on DafnyCore get it at run time only. -->
+    <ProjectReference Include="..\DafnyRuntime\DafnyRuntime.csproj" Aliases="DafnyRuntime" PrivateAssets="compile;contentfiles;analyzers;build" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DafnyCore.Test" />
   </ItemGroup>
 
 </Project>

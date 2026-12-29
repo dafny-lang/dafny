@@ -1,3 +1,4 @@
+#nullable disable
 #define TI_DEBUG_PRINT
 using System;
 using System.Collections.Generic;
@@ -9,13 +10,13 @@ using System.Threading;
 namespace Microsoft.Dafny;
 
 public abstract class Type : NodeWithOrigin {
-  public static BoolType Bool = new BoolType();
-  public static CharType Char = new CharType();
-  public static IntType Int = new IntType();
-  public static RealType Real = new RealType();
-  public static Fp32Type Fp32 = new Fp32Type();
-  public static Fp64Type Fp64 = new Fp64Type();
-  public static FieldType Field = new FieldType();
+  public static readonly BoolType Bool = new BoolType();
+  public static readonly CharType Char = new CharType();
+  public static readonly IntType Int = new IntType();
+  public static readonly RealType Real = new RealType();
+  public static readonly Fp32Type Fp32 = new Fp32Type();
+  public static readonly Fp64Type Fp64 = new Fp64Type();
+  public static readonly FieldType Field = new FieldType();
 
   [SyntaxConstructor]
   protected Type(IOrigin origin = null) : base(origin) {
@@ -33,9 +34,9 @@ public abstract class Type : NodeWithOrigin {
     return new SeqType(new CharType());
   }
 
-  public static BigOrdinalType BigOrdinal = new();
+  public static readonly BigOrdinalType BigOrdinal = new();
 
-  private static ThreadLocal<List<VisibilityScope>> _scopes = new();
+  private static readonly ThreadLocal<List<VisibilityScope>> _scopes = new();
   private static List<VisibilityScope> Scopes => _scopes.Value ??= [];
 
   [ThreadStatic]
@@ -183,6 +184,13 @@ public abstract class Type : NodeWithOrigin {
       }
     }
   }
+
+  /// <summary>
+  /// Whether the ancestor type has a zero (BoogieGenerator.Zero): its default value, which the verifier checks is a value of
+  /// a subset type or newtype without a witness clause, and which the compilers then give that type. Datatypes and arrow
+  /// types could have one too.
+  /// </summary>
+  public bool HasZero => NormalizeToAncestorType() is var ancestor && (ancestor is BasicType or CollectionType || ancestor.IsRefType);
 
   /// <summary>
   /// Return the type that "this" stands for, getting to the bottom of proxies and following type synonyms, but does
@@ -918,6 +926,50 @@ public abstract class Type : NodeWithOrigin {
   public abstract bool ComputeMayInvolveReferences(ISet<DatatypeDecl> /*?*/ visitedDatatypes);
 
   /// <summary>
+  /// True if values of this type may contain an iset or imap, and so may have infinitely many values below them.
+  /// That includes any type that may stand for such a type.
+  /// </summary>
+  public bool MayInvolveInfiniteCollection => MayInvolve(t => t is SetType { Finite: false } or MapType { Finite: false }, null);
+
+  /// <summary>
+  /// True if values of this type may contain an ORDINAL, so that there may be as many of them as there
+  /// are ordinals. That includes any type that may stand for such a type.
+  /// </summary>
+  public bool MayInvolveOrdinal => MayInvolve(t => t.IsBigOrdinalType, null);
+
+  /// <summary>
+  /// True if values of this type may contain a value of a type that satisfies "isBase", including through
+  /// a type that may stand for one. "visitedDatatypes" plays the same role as in ComputeMayInvolveReferences,
+  /// where it is documented.
+  /// </summary>
+  private bool MayInvolve(Func<Type, bool> isBase, ISet<DatatypeDecl> /*?*/ visitedDatatypes) {
+    var t = NormalizeToAncestorType();
+    if (isBase(t)) {
+      return true;
+    }
+    if (t is UserDefinedType { ResolvedClass: DatatypeDecl dt } udt) {
+      if (udt.TypeArgs.Any(ta => ta.MayInvolve(isBase, visitedDatatypes))) {
+        return true;
+      }
+      if (visitedDatatypes != null && visitedDatatypes.Contains(dt)) {
+        return false;
+      }
+      visitedDatatypes ??= new HashSet<DatatypeDecl>();
+      visitedDatatypes.Add(dt);
+      return dt.Ctors.Any(ctor => ctor.Formals.Any(f => f.Type.MayInvolve(isBase, visitedDatatypes)));
+    }
+    if (t is UserDefinedType { ResolvedClass: TypeParameter }) {
+      // In the second phase this is a datatype's own formal parameter, whose actuals were checked above
+      return visitedDatatypes == null;
+    }
+    if (t is UserDefinedType { ResolvedClass: AbstractTypeDecl or TypeSynonymDeclBase or TraitDecl { IsReferenceTypeDecl: false } }) {
+      // hidden from this scope, abstract, or a trait that any datatype may extend
+      return true;
+    }
+    return t.TypeArgs.Any(ta => ta.MayInvolve(isBase, visitedDatatypes));
+  }
+
+  /// <summary>
   /// Returns true if it is known how to meaningfully compare the type's inhabitants.
   /// </summary>
   public bool IsOrdered {
@@ -1181,7 +1233,8 @@ public abstract class Type : NodeWithOrigin {
     } else if (a is ArrowType) {
       var asuper = (ArrowType)a;
       var asub = b as ArrowType;
-      return asub != null && asuper.Arity == asub.Arity;
+      return asub != null && asuper.Arity == asub.Arity &&
+             asuper.TypeArgs.Zip(asub.TypeArgs).All(args => Equal_Improved(args.First, args.Second));
     } else if (a is UserDefinedType) {
       var udtA = (UserDefinedType)a;
       Contract.Assert(udtA.ResolvedClass != null);

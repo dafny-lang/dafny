@@ -159,3 +159,61 @@ module ClientOfErroneousModule7 {
   datatype C<Z, Z> = R // no error reported here
 }
 
+module FacadeOfErroneousModuleWithMatch {
+  module Template {
+    datatype Packet = Packet(UndeclaredType)  // error: UndeclaredType
+    datatype Color = Red | Blue
+    function F(c: Color): int {
+      match c  // this once caused crash
+      case Red => 0
+      case Blue => 1
+    }
+  }
+
+  abstract module ClientModule {
+    import T : Template
+  }
+}
+
+// Template fails to resolve only because its import does, so its abstract clone fails without an error of its own.
+module FacadeOfModuleWithMatchAndErroneousImport {
+  module Library {
+    datatype Packet = Packet(UndeclaredType)  // error: UndeclaredType
+  }
+
+  module Template {
+    import Library
+    export provides Library reveals Color, F  // makes the abstract clone keep the import and the body of F
+    datatype Color = Red | Blue
+    function F(c: Color): int {
+      match c  // this once caused crash
+      case Red => 0
+      case Blue => 1
+    }
+  }
+
+  abstract module ClientModule {
+    import T : Template
+  }
+}
+
+module RefinementOfFailedImport {
+  module A {}
+  import X = A`E  // error: no export set E
+  module B refines X {}  // this once caused crash
+  module C replaces X {}  // this once caused crash
+}
+
+module ImportOfFailedImport {
+  import X = BadImportNames.MI  // this once caused crash
+  method M() {
+    var u: int := true; // no error is reported here
+  }
+}
+
+module OpenedImportsOfAFailedImport {
+  module Lib {}
+  module M1 { import N = Lib.Nope }  // error (reported twice): module Nope does not exist
+  module M2 { import N = Lib }
+  module P { import opened M1 import opened M2 }  // this once caused crash
+}

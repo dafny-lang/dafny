@@ -11,7 +11,7 @@ namespace Microsoft.Dafny.LanguageServer.Workspace;
 public record FileVerificationStatus(
   DocumentUri Uri,
   int? Version,
-  IReadOnlyList<NamedVerifiableStatus> NamedVerifiables) : IRequest {
+  IReadOnlyList<NamedVerifiableStatus> NamedVerifiables) : IRequest<Unit> {
   public override string ToString() {
     return $"SymbolStatus, {nameof(Uri)}: {Uri}, {nameof(Version)}: {Version}, {nameof(NamedVerifiables)}: {string.Join(", ", NamedVerifiables)}";
   }

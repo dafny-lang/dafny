@@ -7,7 +7,6 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Diagnostics.Contracts;
-using JetBrains.Annotations;
 
 namespace Microsoft.Dafny;
 
@@ -26,13 +25,13 @@ class NativeTypeAnalysis {
       // don't use native type
       return;
     }
-    if (hasNativeTypePreference == true && dd.BaseType.NormalizeToAncestorType() is not (IntType or BitvectorType)) {
+    if (hasNativeTypePreference == true && dd.BaseType!.NormalizeToAncestorType() is not (IntType or BitvectorType)) {
       reporter.Error(MessageSource.Resolver, dd, ":nativeType can only be used on a newtype based on integers or bitvectors");
       return;
     }
 
     var detectedRange = "";
-    List<(NativeType, bool coversEntireIntegerRange)> possibleNativeTypes = GetPossibleNativeTypes(dd, nativeTypeChoices, ref detectedRange);
+    List<(NativeType, bool coversEntireIntegerRange)>? possibleNativeTypes = GetPossibleNativeTypes(dd, nativeTypeChoices, ref detectedRange);
     if (possibleNativeTypes == null) {
       // An error occurred while computing "possibleNativeTypes"
       return;
@@ -81,15 +80,15 @@ class NativeTypeAnalysis {
   ///
   /// For each native type returned, also indicate if that native type covers the entire integer range of "newtypeDecl".
   /// </summary>
-  private List<(NativeType, bool coversEntireIntegerRange)> GetPossibleNativeTypes(NewtypeDecl newtypeDecl,
-    [CanBeNull] List<NativeType> nativeTypeChoices, ref string detectedRange) {
+  private List<(NativeType, bool coversEntireIntegerRange)>? GetPossibleNativeTypes(NewtypeDecl newtypeDecl,
+    List<NativeType>? nativeTypeChoices, ref string detectedRange) {
 
     // Figure out the variable and constraint.  Usually, these would be just .Var and .Constraint, but
     // in the case .Var/.Constraint are null, these can be computed from the .BaseType recursively.
     var ddVar = newtypeDecl.Var;
     var ddConstraint = newtypeDecl.Constraint;
     for (var ddWhereConstraintsAre = newtypeDecl; ddVar == null;) {
-      ddWhereConstraintsAre = ddWhereConstraintsAre.BaseType.AsNewtype;
+      ddWhereConstraintsAre = ddWhereConstraintsAre.BaseType!.AsNewtype;
       if (ddWhereConstraintsAre == null) {
         break;
       }
@@ -97,7 +96,7 @@ class NativeTypeAnalysis {
       ddConstraint = ddWhereConstraintsAre.Constraint;
     }
 
-    var ancestorType = newtypeDecl.BaseType.NormalizeToAncestorType();
+    var ancestorType = newtypeDecl.BaseType!.NormalizeToAncestorType();
     if (ancestorType is BitvectorType bitvectorAncestorType) {
       return FigureOutNativeTypeForBitvectorNewtype(newtypeDecl, bitvectorAncestorType, ddVar == null,
         nativeTypeChoices ?? ModuleResolver.NativeTypes, nativeTypeChoices != null);
@@ -118,7 +117,7 @@ class NativeTypeAnalysis {
   ///   * if nativeTypes is null, then no particular preference about which native type is picked
   ///   * if nativeTypes is non-null, then the choices of native types are restricted to those.
   /// </summary>
-  bool? ReadAttributesForNativePreferences(Attributes attributes, [CanBeNull] out List<NativeType> nativeTypes) {
+  bool? ReadAttributesForNativePreferences(Attributes? attributes, out List<NativeType>? nativeTypes) {
     nativeTypes = null;
     var args = Attributes.FindExpressions(attributes, "nativeType");
     if (args == null) {
@@ -157,8 +156,7 @@ class NativeTypeAnalysis {
   /// all bit patterns of "n" are possible values for "dd".
   /// Returns null if a failure is detected and reported.
   /// </summary>
-  [CanBeNull]
-  private List<(NativeType, bool coversEntireIntegerRange)> FigureOutNativeTypeForBitvectorNewtype(NewtypeDecl dd,
+  private List<(NativeType, bool coversEntireIntegerRange)>? FigureOutNativeTypeForBitvectorNewtype(NewtypeDecl dd,
     BitvectorType bitvectorAncestorType, bool noFurtherConstraints,
     List<NativeType> nativeTypesUnderConsideration, bool reportErrorIfTUCDoesNotFit) {
 
@@ -192,9 +190,8 @@ class NativeTypeAnalysis {
   /// all bit patterns of "n" are possible values for "dd".
   /// Returns null if a failure is detected and reported.
   /// </summary>
-  [CanBeNull]
-  private List<(NativeType, bool coversEntireIntegerRange)> FigureOutNativeTypeForIntegerNewtype(NewtypeDecl dd,
-    [CanBeNull] BoundVar ddVar, [CanBeNull] Expression ddConstraint,
+  private List<(NativeType, bool coversEntireIntegerRange)>? FigureOutNativeTypeForIntegerNewtype(NewtypeDecl dd,
+    BoundVar? ddVar, Expression? ddConstraint,
     List<NativeType> nativeTypesUnderConsideration, bool reportErrorIfTUCDoesNotFit,
     out string detectedRange) {
     Contract.Requires((ddVar == null) == (ddConstraint == null));
@@ -205,7 +202,7 @@ class NativeTypeAnalysis {
     if (ddVar == null) {
       constraintConsistsSolelyOfRangeConstraints = true;
     } else {
-      var bounds = ModuleResolver.DiscoverAllBounds_SingleVar(ddVar, ddConstraint, out constraintConsistsSolelyOfRangeConstraints);
+      var bounds = ModuleResolver.DiscoverAllBounds_SingleVar(ddVar, ddConstraint!, out constraintConsistsSolelyOfRangeConstraints);
 
       foreach (var bound in bounds) {
         void UpdateBounds(BigInteger? lo, BigInteger? hi) {

@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
@@ -19,7 +18,7 @@ public class OldExpr : Expression, ICloneable<OldExpr>, ICanFormat {
     Expr = cloner.CloneExpr(original.Expr);
     At = original.At;
     if (cloner.CloneResolvedFields) {
-      AtLabel = original.AtLabel;
+      AtLabel = cloner.CloneLabel(original.AtLabel, true);
       Useless = original.Useless;
     }
   }

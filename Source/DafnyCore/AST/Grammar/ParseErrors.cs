@@ -1,5 +1,6 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
+#nullable disable
 
 using System.Collections.Generic;
 using static Microsoft.Dafny.ErrorRegistry;
@@ -100,6 +101,8 @@ public class ParseErrors {
     p_deprecated_forall_with_no_bound_variables,
     p_deprecated_forall_statement_with_parentheses_around_bound_variables,
     p_forall_with_ensures_must_have_body,
+    p_bodyless_opaque_block_with_ensures,
+    p_bodyless_opaque_block_without_modifies,
     p_deprecated_modify_statement_with_block,
     p_calc_operator_must_be_transitive,
     p_invalid_calc_op_combination,
@@ -149,7 +152,7 @@ public class ParseErrors {
     p_needs_referrers
   }
 
-  static ParseErrors() {
+  internal static void RegisterErrors() {
     Add(ErrorId.p_extra_attributes,
       @"
 @-attributes are not supported here".TrimStart(), Remove(true, "Remove this @-attribute"));
@@ -869,6 +872,17 @@ Assumptions like that are a risk to soundness because there is no check that the
 Thus in a context in which open assumptions are not allowed, body-less forall statements are also not allowed.
 ".TrimStart());
 
+    Add(ErrorId.p_bodyless_opaque_block_with_ensures,
+    @"
+An opaque block may omit its body only if it has no `ensures` clause.
+Without a body, nothing would establish the clause.
+".TrimStart());
+
+    Add(ErrorId.p_bodyless_opaque_block_without_modifies,
+    @"
+An opaque block may omit its body only if a `modifies` clause says what may have changed.
+".TrimStart());
+
     Add(ErrorId.p_calc_operator_must_be_transitive,
     @"
 A [calc statement](../DafnyRef/DafnyRef#sec-calc-statement)
@@ -1248,8 +1262,5 @@ Please rename your use of opaque as an identifier to some other name.
     Add(ErrorId.p_needs_referrers,
       @"
 Array memory locations are supported only with --referrers here".TrimStart());
-  }
-
-  public static void RunStaticConstructor() {
   }
 }

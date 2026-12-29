@@ -13,5 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// The plugin portal redirects the plugins' dependencies to Maven Central, which rate-limits CI
+// runners (HTTP 429), so its Google mirror comes first.
+pluginManagement {
+    repositories {
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = "sequence-race"
 

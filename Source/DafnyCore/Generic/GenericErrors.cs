@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 namespace Microsoft.Dafny;
+
 using static Microsoft.Dafny.ErrorRegistry;
 
 public class GenericErrors {
@@ -20,7 +21,7 @@ public class GenericErrors {
 
   }
 
-  static GenericErrors() {
+  internal static void RegisterErrors() {
 
     Add(ErrorId.g_deprecated_this_in_constructor_modifies_clause,
      @"

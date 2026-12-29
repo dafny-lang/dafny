@@ -1,6 +1,7 @@
-#nullable enable
+extern alias DafnyRuntime;
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
@@ -9,9 +10,10 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using DafnyAssembly;
+using DafnyRuntime::DafnyAssembly;
 using DafnyCore;
 using DafnyCore.Options;
+using Tomlyn;
 
 namespace Microsoft.Dafny;
 
@@ -29,22 +31,28 @@ public class DafnyFile {
   public Uri Uri { get; private set; }
   public IOrigin? Origin { get; }
 
-  private static readonly Dictionary<Uri, Uri> ExternallyVisibleEmbeddedFiles = new();
+  private static readonly ConcurrentDictionary<Uri, Uri> ExternallyVisibleEmbeddedFiles = new();
 
-  static DafnyFile() {
+  internal static void RegisterOptions() {
     OptionRegistry.RegisterGlobalOption(DoNotVerifyDependencies, OptionCompatibility.OptionLibraryImpliesLocalError);
   }
 
   public static Uri ExposeInternalUri(string externalName, Uri internalUri) {
-    var externalUri = new Uri("dafny:" + externalName);
-    ExternallyVisibleEmbeddedFiles[externalUri] = internalUri;
+    var externalUri = ExternalUri(externalName);
+    ExposeInternalUri(externalUri, internalUri);
     return externalUri;
+  }
+
+  internal static Uri ExternalUri(string externalName) => new("dafny:" + externalName);
+
+  internal static void ExposeInternalUri(Uri externalUri, Uri internalUri) {
+    ExternallyVisibleEmbeddedFiles[externalUri] = internalUri;
   }
 
   public delegate IAsyncEnumerable<DafnyFile> HandleExtension(DafnyOptions options, IFileSystem
     fileSystem, ErrorReporter reporter, Uri uri, IOrigin origin, bool asLibrary);
 
-  private static readonly Dictionary<string, HandleExtension> ExtensionHandlers = new();
+  private static readonly ConcurrentDictionary<string, HandleExtension> ExtensionHandlers = new();
 
   public static void RegisterExtensionHandler(string extension, HandleExtension handler) {
     ExtensionHandlers[extension] = handler;
@@ -55,6 +63,7 @@ public class DafnyFile {
     DafnyOptions options, Uri uri, IOrigin? uriOrigin,
     bool asLibrary = false, string? errorOnNotRecognized = null) {
 
+    Registrations.Ensure();
     var embeddedFile = ExternallyVisibleEmbeddedFiles.GetValueOrDefault(uri);
     if (embeddedFile != null) {
       var embeddedResults = CreateAndValidate(fileSystem, reporter, options, embeddedFile, uriOrigin, asLibrary, errorOnNotRecognized);
@@ -111,8 +120,9 @@ public class DafnyFile {
     }
   }
 
-  public static readonly Option<bool> DoNotVerifyDependencies = new("--dont-verify-dependencies",
-    "Allows Dafny to accept dependencies that may not have been previously verified, which can be useful during development.");
+  public static readonly Option<bool> DoNotVerifyDependencies = new("--dont-verify-dependencies") {
+    Description = "Allows Dafny to accept dependencies that may not have been previously verified, which can be useful during development."
+  };
 
   public static readonly Uri StdInUri = new Uri("stdin:///");
 
@@ -229,7 +239,7 @@ public class DafnyFile {
 
       try {
         dooFile = await DooFile.Read(filePath);
-      } catch (InvalidDataException) {
+      } catch (Exception e) when (e is InvalidDataException or TomlException) {
         reporter.Error(MessageSource.Project, origin, $"malformed doo file {options.GetPrintPath(filePath)}");
         yield break;
       } catch (ArgumentException e) {

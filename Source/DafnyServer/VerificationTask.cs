@@ -14,18 +14,18 @@ namespace Microsoft.Dafny {
   class VerificationTask {
 
     [DataMember]
-    string[] args = null;
+    string[] args;
 
     [DataMember]
-    string filename = null;
+    string? filename;
 
     [DataMember]
-    string source = null;
+    string source;
 
     [DataMember]
     bool sourceIsFile = false;
 
-    public VerificationTask(string[] args, string filename, string source, bool sourceIsFile) {
+    public VerificationTask(string[] args, string? filename, string source, bool sourceIsFile) {
       this.args = args;
       this.filename = filename;
       this.source = source;
@@ -39,7 +39,12 @@ namespace Microsoft.Dafny {
         var json = Encoding.UTF8.GetString(System.Convert.FromBase64String(b64Repr));
         using (MemoryStream ms = new MemoryStream(Encoding.Unicode.GetBytes(json))) {
           DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(VerificationTask));
-          return (VerificationTask)serializer.ReadObject(ms);
+          // Deserialization bypasses the constructor and with it the compiler's null checks.
+          var task = (VerificationTask?)serializer.ReadObject(ms);
+          if (task is not { args: not null, source: not null } || Array.Exists(task.args, arg => arg is null)) {
+            throw new InvalidDataException("the task, its args, one of its args or its source is null");
+          }
+          return task;
         }
       } catch (Exception ex) {
         throw new ServerException("Deserialization failed: {0}.", ex.Message);
@@ -50,7 +55,7 @@ namespace Microsoft.Dafny {
       var task = new VerificationTask([], "<none>", "method selftest() { assert true; }", false);
       try {
         await task.Run(options, engine);
-        Interaction.Eom(options.BaseOutputWriter, Interaction.SUCCESS, (string)null);
+        Interaction.Eom(options.BaseOutputWriter, Interaction.SUCCESS, (string?)null);
       } catch (Exception ex) {
         Interaction.Eom(options.BaseOutputWriter, Interaction.FAILURE, ex);
       }

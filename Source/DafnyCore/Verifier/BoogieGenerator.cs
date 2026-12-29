@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -2872,7 +2873,7 @@ namespace Microsoft.Dafny {
     private string GetClassTyCon(TopLevelDecl dl) {
       Contract.Requires(dl != null);
       if (dl is InternalTypeSynonymDecl isyn) {
-        dl = ((UserDefinedType)isyn.Rhs).ResolvedClass;
+        dl = isyn.UnderlyingDecl;
       }
       string name;
       if (classConstants.TryGetValue(dl, out name)) {
@@ -3006,7 +3007,8 @@ namespace Microsoft.Dafny {
         // the type constructor for "Tuple2" is in DafnyPrelude.bpl
         func = this.Predef.Tuple2TypeConstructor;
       } else {
-        var inner_name = GetClass(td).TypedIdent.Name;
+        // GetClass adds the "?" of a nullable type to the name of its declaration, not of its synonym.
+        var inner_name = GetClass(td is InternalTypeSynonymDecl synonym ? synonym.UnderlyingDecl : td).TypedIdent.Name;
         string name = "T" + inner_name;
 
         Bpl.Variable tyVarOut = BplFormalVar(null, Predef.Ty, false);
@@ -3863,8 +3865,8 @@ namespace Microsoft.Dafny {
       List<Expression> args = Attributes.FindExpressions(attrs, "error");
       if (args == null) { return (null, null); }
       if (args.Count > 0) {
-        var lErr = (string)(args[0] as StringLiteralExpr)?.Value;
-        var lSucc = args.Count > 1 ? (string)(args[1] as StringLiteralExpr).Value : null;
+        var lErr = args[0].AsStringLiteral();
+        var lSucc = args.Count > 1 ? args[1].AsStringLiteral() : null;
         return (lErr, lSucc);
       } else {
         return (null, null);
@@ -4167,7 +4169,18 @@ namespace Microsoft.Dafny {
 
     // Boxes, if necessary
     Bpl.Expr MkIs(Bpl.Expr x, Type t, Bpl.IToken tok = null) {
-      return MkIs(x, TypeToTy(t), ModeledAsBoxType(t), tok);
+      return HasBoxedAxioms(t)
+        ? MkIs(BoxIfNecessary(tok ?? x.tok, x, t), TypeToTy(t), true, tok)
+        : MkIs(x, TypeToTy(t), ModeledAsBoxType(t), tok);
+    }
+
+    /// <summary>
+    /// The $Is and $IsAlloc axioms of a subset type or newtype whose base type is modeled as a box, like a type
+    /// parameter, are stated on boxes, even for an instantiation that is not modeled as a box, like Wrap<int>.
+    /// </summary>
+    static bool HasBoxedAxioms(Type t) {
+      return t.NormalizeExpandKeepConstraints() is UserDefinedType { ResolvedClass: RedirectingTypeDecl decl } &&
+             ((decl as NewtypeDecl)?.BaseType ?? decl.Var?.Type) is { } baseType && ModeledAsBoxType(baseType);
     }
 
     Bpl.Expr MkIs(Bpl.Expr x, Bpl.Expr t, bool box = false, Bpl.IToken tok = null) {
@@ -4180,7 +4193,9 @@ namespace Microsoft.Dafny {
 
     // Boxes, if necessary
     Bpl.Expr MkIsAlloc(Bpl.Expr x, Type t, Bpl.Expr h) {
-      return MkIsAlloc(x, TypeToTy(t), h, ModeledAsBoxType(t));
+      return HasBoxedAxioms(t)
+        ? MkIsAllocBox(BoxIfNecessary(x.tok, x, t), t, h)
+        : MkIsAlloc(x, TypeToTy(t), h, ModeledAsBoxType(t));
     }
 
     Bpl.Expr MkIsAllocBox(Bpl.Expr x, Type t, Bpl.Expr h) {
@@ -4342,6 +4357,11 @@ namespace Microsoft.Dafny {
       return "this." + field.Name;
     }
 
+    /// <summary>
+    /// The surrogates (see SurrogateName) of the fields of "this" that the translation has assigned so far.
+    /// </summary>
+    internal List<Bpl.IdentifierExpr> AssignedSurrogates { get; } = [];
+
     // Surrounds the given subrange-check expression with necessary context (e.g. quantifier bounds)
     public delegate Expression SubrangeCheckContext(Expression check);
 
@@ -4364,8 +4384,7 @@ namespace Microsoft.Dafny {
       targetType = targetType.NormalizeExpandKeepConstraints();
       var udt = targetType as UserDefinedType;
       Bpl.Expr cre;
-      if (udt?.ResolvedClass is RedirectingTypeDecl redirectingTypeDecl &&
-          ModeledAsBoxType((redirectingTypeDecl as NewtypeDecl)?.BaseType ?? redirectingTypeDecl.Var.Type)) {
+      if (HasBoxedAxioms(targetType)) {
         cre = MkIs(BoxIfNecessary(bSource.tok, bSource, sourceType), TypeToTy(targetType), true, tok);
       } else if (ModeledAsBoxType(sourceType)) {
         cre = MkIs(bSource, TypeToTy(targetType), true, tok);
@@ -4574,7 +4593,7 @@ namespace Microsoft.Dafny {
     internal class FuelSetting {
 
       public enum FuelAmount { NONE, LOW, HIGH };
-      public static AsyncLocal<Stack<FuelContext>> SavedContexts = new();
+      public static readonly AsyncLocal<Stack<FuelContext>> SavedContexts = new();
 
       public static FuelSettingPair FuelAttrib(Function f, out bool found) {
         Contract.Requires(f != null);
@@ -4982,7 +5001,7 @@ namespace Microsoft.Dafny {
       }
 
       // now translate it with the correct layer and heapExpr
-      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger")) {
+      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger" && aa.Args.Count != 0)) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in trigger.Args) {
           Bpl.Expr term;

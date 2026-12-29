@@ -1,5 +1,3 @@
-using System.Diagnostics.Contracts;
-
 namespace Microsoft.Dafny;
 
 /// <summary>
@@ -16,8 +14,6 @@ class DetectUnsoundFunctionReferencesVisitor : ResolverBottomUpVisitor {
 
   private DetectUnsoundFunctionReferencesVisitor(ModuleResolver resolver, ICallable context)
     : base(resolver) {
-    Contract.Requires(resolver != null);
-    Contract.Requires(context != null);
     this.context = context;
   }
 

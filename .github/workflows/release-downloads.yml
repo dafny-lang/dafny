@@ -17,27 +17,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, ubuntu-22.04, macos-14, windows-2022 ]
+        os: [ ubuntu-latest, ubuntu-22.04, macos-15, windows-2022 ]
         include:
         - os:  'ubuntu-latest'
           osn: 'ubuntu-22.04'
         - os:  'ubuntu-22.04'
           osn: 'ubuntu-22.04'
-        - os:  'macos-14'
+        - os:  'macos-15'
           osn: 'x64-macos-14'
         - os:  'windows-2022'
           osn: 'x64-windows-2022'
     # There is no hosted environment for Ubuntu 14.04 or for debian
 
-    # Java is installed by default, but we need to select 18
-
     steps:
     - name: OS
       run: echo ${{ runner.os }} ${{ matrix.os }}
-    - name: Set up JDK 18
+    - name: Set up JDK
       uses: actions/setup-java@v6
       with:
-        java-version: 18
+        java-version: 17
         distribution: corretto
     - name: Download ${{matrix.os}} releases
       uses: dsaltares/fetch-gh-release-asset@master
@@ -61,7 +59,7 @@ jobs:
       run: |
         dafny/z3/bin/z3-4.12.1 -version
         dafny/z3/bin/z3-4.16.0 -version
-        dafny/dafny -version
+        dafny/dafny --version
     
     ## Check that a simple program compiles and runs on each supported platform
     - name: run quicktests

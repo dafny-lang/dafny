@@ -1,3 +1,4 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -390,7 +391,7 @@ public partial class BoogieGenerator {
     // Now for the translation of the update itself
 
     Bpl.IdentifierExpr prevHeap = GetPrevHeapVar_IdExpr(s.Origin, locals);
-    var prevEtran = new ExpressionTranslator(this, Predef, prevHeap, etran.scope);
+    var prevEtran = new ExpressionTranslator(etran, prevHeap);
     updater.Add(Bpl.Cmd.SimpleAssign(s.Origin, prevHeap, etran.HeapExpr));
     updater.Add(new Bpl.HavocCmd(s.Origin, [etran.HeapCastToIdentifierExpr]));
     updater.Add(TrAssumeCmd(s.Origin, HeapSucc(prevHeap, etran.HeapExpr)));
@@ -468,7 +469,7 @@ public partial class BoogieGenerator {
     Bpl.Trigger tr = null;
     var argsEtran = etran.WithNoLits();
     foreach (var aa in attributes.AsEnumerable()) {
-      if (aa.Name == "trigger") {
+      if (aa.Name == "trigger" && aa.Args.Count != 0) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in aa.Args) {
           if (arg == lhs) {
@@ -565,7 +566,7 @@ public partial class BoogieGenerator {
     // it needs to be exported too.
     var se = forallStmt.Body == null ? Bpl.Expr.True : TrFunctionSideEffect(forallStmt.Body, etran);
     var substMap = new Dictionary<IVariable, Expression>();
-    var p = Substitute(forallStmt.EffectiveEnsuresClauses[0], null, substMap);
+    var p = Substitute(forallStmt.EffectiveEnsuresClauses?[0] ?? forallStmt.ProofQuantifier(), null, substMap);
     exporter.Add(TrAssumeCmd(forallStmt.Origin, etran.CanCallAssumption(p)));
     var qq = etran.TrExpr(p);
     if (forallStmt.BoundVars.Count != 0) {

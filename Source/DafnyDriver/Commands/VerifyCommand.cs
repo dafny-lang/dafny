@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
@@ -22,24 +21,32 @@ public static class VerifyCommand {
     OptionRegistry.RegisterOption(FilterSymbol, OptionScope.Cli);
     OptionRegistry.RegisterOption(FilterPosition, OptionScope.Cli);
     OptionRegistry.RegisterOption(PerformanceStatisticsOption, OptionScope.Cli);
+    OptionRegistry.RegisterOption(DryRun, OptionScope.Cli);
   }
 
-  public static readonly Option<int> PerformanceStatisticsOption = new("--performance-stats",
-    "Report a summary of the verification performance. " +
-    "The given argument is used to divide all the output with, which can help ignore small differences.") {
-    IsHidden = true
+  public static readonly Option<bool> DryRun = new("--dry-run") {
+    Description = "Do everything that verification does except running the solver: translate the program to Boogie " +
+                  "and split it into verification tasks. Use --bprint to write the Boogie program. No solver is needed."
   };
-  public static readonly Option<string> FilterSymbol = new("--filter-symbol",
-    @"Filter what gets verified by selecting only symbols whose fully qualified name contains the given argument, for example: ""--filter-symbol=MyNestedModule.MyFooFunction"". Place a dot at the end of the argument to indicate the symbol name must end like this, which can be useful if one symbol name is a prefix of another.");
 
-  public static readonly Option<string> FilterPosition = new("--filter-position",
-    @"Filter what gets verified based on a source location. The location is specified as a file path suffix, optionally followed by a colon and a line number or line range. For example, `dafny verify dfyconfig.toml --filter-position=source1.dfy:5-7` will only verify things that between (and including) line 5 and 7 in the file `source1.dfy`. You can also use `:5`, `:5-`, `:-5` to specify individual lines or open ranges. In combination with `--isolate-assertions`, individual assertions can be verified by filtering on the line that contains them. When processing a single file, the filename can be skipped, for example: `dafny verify MyFile.dfy --filter-position=:23`");
+  public static readonly Option<int> PerformanceStatisticsOption = new("--performance-stats") {
+    Description = "Report a summary of the verification performance. " +
+    "The given argument is used to divide all the output with, which can help ignore small differences.",
+    Hidden = true
+  };
+  public static readonly Option<string> FilterSymbol = new("--filter-symbol") {
+    Description = @"Filter what gets verified by selecting only symbols whose fully qualified name contains the given argument, for example: ""--filter-symbol=MyNestedModule.MyFooFunction"". Place a dot at the end of the argument to indicate the symbol name must end like this, which can be useful if one symbol name is a prefix of another."
+  };
+
+  public static readonly Option<string> FilterPosition = new("--filter-position") {
+    Description = @"Filter what gets verified based on a source location. The location is specified as a file path suffix, optionally followed by a colon and a line number or line range. For example, `dafny verify dfyconfig.toml --filter-position=source1.dfy:5-7` will only verify things that between (and including) line 5 and 7 in the file `source1.dfy`. You can also use `:5`, `:5-`, `:-5` to specify individual lines or open ranges. In combination with `--isolate-assertions`, individual assertions can be verified by filtering on the line that contains them. When processing a single file, the filename can be skipped, for example: `dafny verify MyFile.dfy --filter-position=:23`"
+  };
 
   public static Command Create() {
     var result = new Command("verify", "Verify the program.");
-    result.AddArgument(DafnyCommands.FilesArgument);
+    result.Add(DafnyCommands.FilesArgument);
     foreach (var option in VerifyOptions) {
-      result.AddOption(option);
+      result.Add(option);
     }
     DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => HandleVerification(options));
     return result;
@@ -50,12 +57,21 @@ public static class VerifyCommand {
         PerformanceStatisticsOption,
         FilterSymbol,
         FilterPosition,
+        DryRun,
         DafnyFile.DoNotVerifyDependencies
       }.Concat(DafnyCommands.VerificationOptions).
       Concat(DafnyCommands.ConsoleOutputOptions).
       Concat(DafnyCommands.ResolverOptions);
 
   public static async Task<int> HandleVerification(DafnyOptions options) {
+    options.ResolveOnlyUsedLibraryModules = true;
+    if (options.Get(DryRun)) {
+      return await ResolveCommand.HandleWithoutSolver(options, async compilation => {
+        await foreach (var _ in compilation.VerifyAllLazily()) {
+        }
+      });
+    }
+
     if (options.Get(CommonOptionBag.VerificationCoverageReport) != null) {
       options.TrackVerificationCoverage = true;
     }
@@ -129,7 +145,7 @@ public static class VerifyCommand {
     await WriteTrailer(cliCompilation, statistics);
     var performanceStatisticsDivisor = cliCompilation.Options.Get(PerformanceStatisticsOption);
     if (performanceStatisticsDivisor != 0) {
-      int Round(int number) {
+      long Round(long number) {
         var numberForUpRounding = number + performanceStatisticsDivisor / 2;
         return (numberForUpRounding / performanceStatisticsDivisor) * performanceStatisticsDivisor;
       }
@@ -158,7 +174,7 @@ public static class VerifyCommand {
       await trailer.WriteAsync($"{cliCompilation.Options.DescriptiveToolName} finished with {statistics.VerifiedAssertions} assertions verified, {statistics.ErrorCount} error{Util.Plural(statistics.ErrorCount)}");
     } else {
       await trailer.WriteAsync($"{cliCompilation.Options.DescriptiveToolName} finished with {statistics.VerifiedSymbols} verified, {statistics.ErrorCount} error{Util.Plural(statistics.ErrorCount)}");
-    };
+    }
     if (statistics.InconclusiveCount != 0) {
       await trailer.WriteAsync($", {statistics.InconclusiveCount} inconclusive{Util.Plural(statistics.InconclusiveCount)}");
     }

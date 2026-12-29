@@ -1,12 +1,12 @@
 ﻿// Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-#nullable disable
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
+using Microsoft.Boogie.AbstractInterpretation;
 using Microsoft.Dafny;
 using Token = Microsoft.Dafny.Token;
 using IdentifierExpr = Microsoft.Boogie.IdentifierExpr;
@@ -26,8 +26,8 @@ namespace DafnyTestGeneration {
   public abstract class ProgramModifier {
     internal const string ImplPrefix = "Impl$$";
     internal const string CtorPostfix = "__ctor";
-    protected DafnyInfo DafnyInfo;
-    protected HashSet<string> TestEntries;
+    protected DafnyInfo DafnyInfo = null!;
+    protected HashSet<string> TestEntries = null!;
 
     /// <summary>
     /// Create tests and return the list of bpl test files
@@ -60,9 +60,14 @@ namespace DafnyTestGeneration {
       program.RemoveTopLevelDeclarations(declaration => declaration is Implementation or Procedure && Utils.DeclarationHasAttribute(declaration, "inline"));
       program = new RemoveChecks(options).VisitProgram(program);
       if (options.TestGenOptions.Mode is TestGenerationOptions.Modes.InlinedBlock) {
+        // Block IDs include Block.UniqueId in this mode, so the program must not be cloned after this
         program = new AnnotationVisitor(options).VisitProgram(program);
       }
-      program = Utils.DeepCloneResolvedProgram(program, options); // need to make sure the program is resolved and typed
+      if (options.UseAbstractInterpretation) {
+        // Before any trap: abstract interpretation takes `assert false` to end a path, and Boogie inserts the
+        // invariants it infers into the program, which all queries share
+        new NativeAbstractInterpretation(options).RunAbstractInterpretation(program);
+      }
       TestEntries = program.Implementations
         .Where(implementation =>
           Utils.DeclarationHasAttribute(implementation, TestGenerationOptions.TestEntryAttribute) &&
@@ -142,7 +147,7 @@ namespace DafnyTestGeneration {
     /// (2)     the end of each block, to get execution trace.
     /// </summary>
     private class AnnotationVisitor : StandardVisitor {
-      private Implementation/*?*/ implementation;
+      private Implementation? implementation;
       private DafnyOptions options;
 
       public AnnotationVisitor(DafnyOptions options) {
@@ -155,7 +160,7 @@ namespace DafnyTestGeneration {
         afterPartition = afterPartition > -1 ? afterPartition : 0;
         foreach (var state in Utils.AllBlockIds(node, options)) {
           var data = new List<object>
-            { "Block", implementation.Name, state };
+            { "Block", implementation!.Name, state };
           node.Cmds.Insert(afterPartition, GetAssumePrintCmd(data));
         }
         return base.VisitBlock(node);

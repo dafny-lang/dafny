@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
 
@@ -7,8 +6,6 @@ class CheckLocalityVisitor : ResolverBottomUpVisitor {
   readonly ICodeContext codeContext;
   public CheckLocalityVisitor(ModuleResolver resolver, ICodeContext codeContext)
     : base(resolver) {
-    Contract.Requires(resolver != null);
-    Contract.Requires(codeContext != null);
     this.codeContext = codeContext;
   }
   protected override void VisitOneExpr(Expression expr) {

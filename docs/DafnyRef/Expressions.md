@@ -1404,7 +1404,6 @@ Examples:
 assert x != 0; 10/x
 assert x != 0; assert y > 0; y/x
 assume x != 0; 10/x
-expect x != 0; 10/x
 reveal M.f; M.f(x)
 calc { x * 0; == 0; } x/1;
 ```
@@ -1418,7 +1417,7 @@ can be evaluated without error. For example:
 assume x != 0; 10/x
 ```
 
-`Assert`, `assume`, `expect`, `reveal` and `calc` statements can be used in this way.
+`Assert`, `assume`, `reveal` and `calc` statements can be used in this way.
 
 ### 9.31.7. Let and Let or Fail Expression ([grammar](#g-let-expression)) {#sec-let-expression}
 
@@ -1864,6 +1863,9 @@ assigned(x)
 For any variable, constant, out-parameter, or object field `x`,
 the expression `assigned(x)` evaluates to `true` in a state
 if `x` is definitely assigned in that state.
+So `assigned(x)` always holds if `x` is an in-parameter, a bound variable, or a variable
+initialized at its declaration. With `--relax-definite-assignment`, it also holds for a variable
+of an auto-initializable type (or, if it is ghost, of a nonempty type) before it is assigned.
 
 See [Section 12.6](#sec-definite-assignment) for more details on definite assignment.
 

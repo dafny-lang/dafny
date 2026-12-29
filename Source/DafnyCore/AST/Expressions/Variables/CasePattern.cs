@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
@@ -104,7 +102,7 @@ public class CasePattern<VT> : NodeWithOrigin
       var dtValue = new DatatypeValue(this.Origin, this.Ctor!.EnclosingDatatype!.Name, this.Id,
         this.Arguments == null ? [] : this.Arguments.ConvertAll(arg => arg.Expr)) {
         Ctor = this.Ctor,
-        PreType = new DPreType(this.Ctor.EnclosingDatatype, dtvPreTypeArgs)
+        PreType = new DPreType(this.Ctor.EnclosingDatatype, dtvPreTypeArgs!)
       };
       dtValue.InferredPreTypeArgs.AddRange(dtvPreTypeArgs!); // resolve here
       this.Expr = dtValue;

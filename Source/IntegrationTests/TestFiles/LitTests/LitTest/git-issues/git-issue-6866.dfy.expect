@@ -1,0 +1,6 @@
+git-issue-6866.dfy(13,44): Error: function precondition could not be proved
+git-issue-6866.dfy(5,36): Related location: this proposition could not be proved
+git-issue-6866.dfy(23,2): Error: assertion could not be proved
+git-issue-6866.dfy(35,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 4 verified, 3 errors

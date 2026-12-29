@@ -30,13 +30,13 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
     protected override HoverRegistrationOptions CreateRegistrationOptions(HoverCapability capability, ClientCapabilities clientCapabilities) {
       return new HoverRegistrationOptions {
-        DocumentSelector = DocumentSelector.ForLanguage("dafny")
+        DocumentSelector = TextDocumentSelector.ForLanguage("dafny")
       };
     }
 
     public override async Task<Hover?> Handle(HoverParams request, CancellationToken cancellationToken) {
       logger.LogDebug("received hover request for {Document}", request.TextDocument);
-      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument);
+      var state = await projects.GetResolvedDocumentAsyncInternal(request.TextDocument, cancellationToken);
       if (state == null) {
         logger.LogWarning("the document {Document} is not loaded", request.TextDocument);
         return null;
@@ -135,7 +135,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
               var whereToAdd = assertionNode.StatusVerification == GutterVerificationStatus.Error ?
                 errors : other;
-              var content = GetAssertionInformation(state, position, assertionNode, assertionBatch,
+              var content = GetAssertionInformation(position, assertionNode, assertionBatch,
                                             assertionIndex, assertionBatchCount, node);
               var resources = assertionBatch.ResourceCount;
               whereToAdd.Add((content, resources));
@@ -230,7 +230,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
       return information;
     }
 
-    private string GetAssertionInformation(IdeState ideState, Position position, AssertionVerificationTree assertionNode,
+    private string GetAssertionInformation(Position position, AssertionVerificationTree assertionNode,
       AssertionBatchVerificationTree assertionBatch, int assertionIndex, int assertionBatchCount,
       TopLevelDeclMemberVerificationTree node) {
       var assertCmd = assertionNode.GetAssertion();
@@ -269,7 +269,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
           case GutterVerificationStatus.Inconclusive:
             return $"{obsolescence}**Ignored or could not reach conclusion**";
           default: return $"{obsolescence}**Waiting to be verified...**";
-        };
+        }
       }
 
       var counterexample = assertionNode.GetCounterExample();
@@ -299,13 +299,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
           // however, nested postconditions should be displayed
 
           if (dafnyToken.IncludesRange && !hoveringPostcondition) {
-            string originalText;
-            if (dafnyToken.EntireRange != null) {
-              originalText = dafnyToken.EntireRange.PrintOriginal();
-            } else {
-              var tokenNode = ideState.Program.FindNode<Node>(dafnyToken.Uri, dafnyToken.ToDafnyPosition());
-              originalText = tokenNode.EntireRange.PrintOriginal();
-            }
+            var originalText = dafnyToken.EntireRangeWithFallback.PrintOriginal();
             deltaInformation += "  \n" + (token == null ? couldProveOrNotPrefix : "Inside ") + "`" + originalText + "`";
           }
 

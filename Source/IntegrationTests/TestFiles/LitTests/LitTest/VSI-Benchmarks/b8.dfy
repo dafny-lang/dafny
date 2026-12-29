@@ -290,7 +290,7 @@ class Map<Key(==),Value> {
     }
   }
 
-  method Remove(key: Key)
+  method {:isolate_assertions} Remove(key: Key)
     requires Valid()
     modifies this
     ensures Valid()

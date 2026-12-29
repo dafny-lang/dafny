@@ -23,7 +23,6 @@ public class IndexFieldLocation : Expression, ICloneable<IndexFieldLocation> {
   }
 
   public IndexFieldLocation(Cloner cloner, IndexFieldLocation original) : base(cloner, original) {
-    Contract.Requires(original != null);
     Contract.Ensures(type == null);
     this.ResolvedArrayCopy = cloner.CloneExpr(original.ResolvedArrayCopy);
     this.Indices = original.Indices.Select(cloner.CloneExpr).ToList();

@@ -1,0 +1,1 @@
+An `{:options}` attribute that repeats an option, as in `{:options "--function-syntax:4", "--function-syntax:3"}`, now takes its last value also with the old command line format, such as `dafny /compile:0`, which reported errors for it. A repeated `--quantifier-syntax` or `--report-format` now takes its last value instead of its first.

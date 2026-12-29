@@ -1,0 +1,1 @@
+C# programs no longer fail to build with NU1008 under NuGet central package management

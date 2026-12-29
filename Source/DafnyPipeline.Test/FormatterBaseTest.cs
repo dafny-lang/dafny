@@ -1,7 +1,5 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -13,7 +11,6 @@ using Microsoft.Dafny;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace DafnyPipeline.Test {
   // Simple test cases (FormatterWorksFor with only one argument)
@@ -37,9 +34,9 @@ namespace DafnyPipeline.Test {
       CRLF
     };
 
-    private static Regex indentRegex = new Regex(@"(?<=\n|\r(?!\n))[ \t]*");
+    private static readonly Regex indentRegex = new Regex(@"(?<=\n|\r(?!\n))[ \t]*");
 
-    private static Regex removeTrailingNewlineRegex = new Regex(@"(?<=\S|\r|\n)[ \t]+(?=\r?\n|\r(?!\n)|$)");
+    private static readonly Regex removeTrailingNewlineRegex = new Regex(@"(?<=\S|\r|\n)[ \t]+(?=\r?\n|\r(?!\n)|$)");
 
     private Newlines currentNewlines;
 
@@ -67,12 +64,12 @@ namespace DafnyPipeline.Test {
 
         if (reporter.HasErrors) {
           var error = reporter.AllMessagesByLevel[ErrorLevel.Error][0];
-          Assert.False(true, $"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
+          Assert.Fail($"{error.Message}: line {error.Range.StartToken.line} col {error.Range.StartToken.col}");
         }
 
         var firstToken = dafnyProgram.GetFirstTokenForUri(uri);
         if (firstToken == null && !expectNoToken) {
-          Assert.False(true, "Did not find a first token");
+          Assert.Fail("Did not find a first token");
         }
 
         var reprinted = firstToken != null && firstToken.line > 0
@@ -85,39 +82,16 @@ namespace DafnyPipeline.Test {
           Assert.Equal(expectedProgram, reprinted);
         }
 
-        // Formatting should work even if we clone the program after parsing
-        Cloner clone = new();
-        dafnyProgram.Visit((INode n) => {
-          if (n is TopLevelDeclWithMembers nWithMembers) {
-            var newMembers = new List<MemberDecl>();
-            foreach (var member in nWithMembers.MembersBeforeResolution!) {
-              newMembers.Add(clone.CloneMember(member, false));
-            }
-
-            nWithMembers.MembersBeforeResolution = newMembers.ToImmutableList();
-            return false;
-          }
-
-          return true;
-        });
-        var reprintedCloned = firstToken != null && firstToken.line > 0
-          ? Formatting.__default.ReindentProgramFromFirstToken(firstToken,
-            IndentationFormatter.ForProgram(dafnyProgram, firstToken.Uri, reduceBlockiness))
-          : programString;
-        EnsureEveryTokenIsOwned(uri, programNotIndented, dafnyProgram);
-        if (expectedProgram != reprintedCloned) {
-          await Console.Out.WriteLineAsync("Formatting after parsing + cloning generates an error:");
-          Assert.Equal(expectedProgram, reprinted);
-        }
-
-        // Formatting should work after resolution as well.
+        // The IDE formats a copy made right after parsing, usually once the original has been resolved
+        var clonedProgram = new Program(new Cloner(true), dafnyProgram);
         DafnyMain.Resolve(dafnyProgram);
+        Assert.Same(firstToken, clonedProgram.GetFirstTokenForUri(uri));
         reprinted = firstToken != null && firstToken.line > 0
           ? Formatting.__default.ReindentProgramFromFirstToken(firstToken,
-            IndentationFormatter.ForProgram(dafnyProgram, firstToken.Uri, reduceBlockiness))
+            IndentationFormatter.ForProgram(clonedProgram, firstToken.Uri, reduceBlockiness))
           : programString;
         if (expectedProgram != reprinted) {
-          await options.ErrorWriter.WriteLineAsync("Formatting after resolution generates an error:");
+          await options.ErrorWriter.WriteLineAsync("Formatting the copy generates an error:");
           Assert.Equal(expectedProgram, reprinted);
         }
 
@@ -177,9 +151,9 @@ namespace DafnyPipeline.Test {
       errorString = errorString.Substring(0,
         Math.Min(errorString.Length, beforeContextLength + wrappedToken.Length + 50));
 
-      Assert.False(true, $"The token '{notOwnedToken.val}' (L" + notOwnedToken.line + ", C" +
-                         (notOwnedToken.col + 1) + ") or (P" + notOwnedToken.pos + ") is not owned:\n" +
-                         errorString
+      Assert.Fail($"The token '{notOwnedToken.val}' (L" + notOwnedToken.line + ", C" +
+                  (notOwnedToken.col + 1) + ") or (P" + notOwnedToken.pos + ") is not owned:\n" +
+                  errorString
       );
     }
 

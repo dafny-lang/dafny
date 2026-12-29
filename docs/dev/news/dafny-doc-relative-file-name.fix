@@ -1,0 +1,1 @@
+`dafny doc --file-name relative=<prefix>` no longer fails with "Value cannot be null".

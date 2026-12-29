@@ -8,13 +8,12 @@ namespace Microsoft.Dafny;
 class AmbiguousMemberDecl : MemberDecl, IAmbiguousThing<MemberDecl> // only used with "classes"
 {
   public static MemberDecl Create(ModuleDefinition m, MemberDecl a, MemberDecl b) {
-    ISet<MemberDecl> s;
-    var t = AmbiguousThingHelper<MemberDecl>.Create(m, a, b, new Eq(), out s);
-    return t ?? new AmbiguousMemberDecl(m, AmbiguousThingHelper<MemberDecl>.Name(s, member => member.Name), s);
+    return AmbiguousThingHelper<MemberDecl>.Create(a, b, new Eq(),
+      s => new AmbiguousMemberDecl(m, AmbiguousThingHelper<MemberDecl>.Name(s, member => member.Name), s));
   }
 
   class Eq : IEqualityComparer<MemberDecl> {
-    public bool Equals(MemberDecl d0, MemberDecl d1) {
+    public bool Equals(MemberDecl? d0, MemberDecl? d1) {
       return d0 == d1;
     }
 
@@ -31,7 +30,7 @@ class AmbiguousMemberDecl : MemberDecl, IAmbiguousThing<MemberDecl> // only used
 
   public override SymbolKind? Kind => null;
   public override string GetDescription(DafnyOptions options) {
-    return null;
+    return "";
   }
 
   readonly ISet<MemberDecl> pool;
@@ -40,8 +39,7 @@ class AmbiguousMemberDecl : MemberDecl, IAmbiguousThing<MemberDecl> // only used
 
   private AmbiguousMemberDecl(ModuleDefinition m, string name, ISet<MemberDecl> pool)
     : base(pool.First().Origin, new Name(pool.First().Origin, name), pool.First().IsGhost, null) {
-    Contract.Requires(name != null);
-    Contract.Requires(pool != null && 2 <= pool.Count);
+    Contract.Requires(2 <= pool.Count);
     this.pool = pool;
   }
 

@@ -1,4 +1,3 @@
-#nullable enable
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -85,6 +84,7 @@ public class CliCompilation {
   public Task<ResolutionResult?> Resolution => Compilation.Resolution;
 
   public static CliCompilation Create(DafnyOptions options) {
+    ProjectFileLibraries.Ensure();
     var fileSystem = OnDiskFileSystem.Instance;
     ILoggerFactory factory = new LoggerFactory();
     var telemetryPublisher = new CliTelemetryPublisher(factory.CreateLogger<TelemetryPublisherBase>());
@@ -168,7 +168,7 @@ public class CliCompilation {
         }
 
         if (canVerifyResult.CompletedParts.Count == canVerifyResult.TaskCount) {
-          canVerifyResult.Finished.SetResult();
+          canVerifyResult.Finished.TrySetResult();
         }
       }
       if (ev is InternalCompilationException internalCompilationException) {
@@ -179,7 +179,7 @@ public class CliCompilation {
 
       if (ev is BoogieException boogieException) {
         var canVerifyResult = canVerifyResults[boogieException.CanVerify];
-        canVerifyResult.Finished.SetException(boogieException.Exception);
+        canVerifyResult.Finished.TrySetException(boogieException.Exception);
       }
 
       if (ev is BoogieUpdate { BoogieStatus: Completed completed } boogieUpdate) {
@@ -243,6 +243,7 @@ public class CliCompilation {
 
     var canVerifies = FilterCanVerifies(resolution.CanVerifies, out var filterRange);
     VerifiedAssertions = filterRange.Filters;
+    var dryRun = Options.Get(VerifyCommand.DryRun);
 
     int done = 0;
 
@@ -253,7 +254,9 @@ public class CliCompilation {
       foreach (var canVerify in canVerifiesForModule.OrderBy(v => v.Origin.pos)) {
         var results = new CliCanVerifyState();
         canVerifyResults[canVerify] = results;
-        if (VerifiedAssertions) {
+        if (dryRun) {
+          results.TaskFilter = _ => false;
+        } else if (VerifiedAssertions) {
           results.TaskFilter = t => KeepVerificationTask(t, filterRange);
         }
 
@@ -266,7 +269,7 @@ public class CliCompilation {
       foreach (var canVerify in toAwait) {
         var results = canVerifyResults[canVerify];
         try {
-          if (Options.Get(CommonOptionBag.ProgressOption) > CommonOptionBag.ProgressLevel.None) {
+          if (!dryRun && Options.Get(CommonOptionBag.ProgressOption) > CommonOptionBag.ProgressLevel.None) {
             await Options.OutputWriter.Status(
               $"Verified {done}/{canVerifies.ToList().Count} symbols. Waiting for {canVerify.FullDafnyName} to verify.");
           }
@@ -281,7 +284,7 @@ public class CliCompilation {
         } catch (Exception e) {
           Compilation.Reporter.Error(MessageSource.Verifier, ResolutionErrors.ErrorId.none, canVerify.Origin,
             $"Internal error occurred during verification: {e.Message}\n{e.StackTrace}");
-          throw;
+          yield break;
         }
 
         yield return new CanVerifyResult(canVerify,
@@ -389,6 +392,6 @@ record VerificationStatistics {
   public int OutOfResourceCount;
   public int OutOfMemoryCount;
   public int SolverExceptionCount;
-  public int TotalResourcesUsed;
+  public long TotalResourcesUsed;
   public int MaxVcResourcesUsed;
 }

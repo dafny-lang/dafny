@@ -1,0 +1,1 @@
+Functions and predicates that refine with `...`, such as `function F ... { x }`, no longer get wrong-signature errors in the IDE or when a library that contains them is used

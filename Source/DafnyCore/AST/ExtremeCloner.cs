@@ -13,14 +13,11 @@ abstract class ExtremeCloner : Cloner {
   protected readonly ErrorReporter reporter;
   protected readonly string suffix;
   protected ExtremeCloner(Expression k, ErrorReporter reporter) {
-    Contract.Requires(k != null);
-    Contract.Requires(reporter != null);
     this.k = k;
     this.reporter = reporter;
     this.suffix = $"#[{Printer.ExprToString(reporter.Options, k)}]";
   }
   protected Expression CloneCallAndAddK(ApplySuffix e) {
-    Contract.Requires(e != null);
     Contract.Requires(e.Resolved is FunctionCallExpr && ((FunctionCallExpr)e.Resolved).Function is ExtremePredicate);
     Contract.Requires(e.Lhs is NameSegment || e.Lhs is ExprDotName);
     if (this.CloneResolvedFields) {
@@ -48,7 +45,6 @@ abstract class ExtremeCloner : Cloner {
   }
 
   protected Expression CloneCallAndAddK(FunctionCallExpr e) {
-    Contract.Requires(e != null);
     Contract.Requires(e.Function is ExtremePredicate);
     if (CloneResolvedFields) {
       throw new NotImplementedException();

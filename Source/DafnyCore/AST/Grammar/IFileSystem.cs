@@ -1,9 +1,10 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using DafnyCore.Options;
 using Microsoft.Dafny.LanguageServer.Workspace;
+using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 
 namespace Microsoft.Dafny;
@@ -38,7 +39,7 @@ public class InMemoryFileSystem : IFileSystem {
 
   public DirectoryInfoBase GetDirectoryInfoBase(string root) {
     var inMemoryFiles = files.Keys.Select(openFileUri => openFileUri.LocalPath);
-    var inMemory = new InMemoryDirectoryInfoFromDotNet8(root, inMemoryFiles);
+    var inMemory = new InMemoryDirectoryInfo(root, inMemoryFiles);
     return new CombinedDirectoryInfo([inMemory, OnDiskFileSystem.Instance.GetDirectoryInfoBase(root)]);
   }
 }

@@ -9,8 +9,7 @@ namespace Microsoft.Dafny {
     ///   (if 'v' is non-null) 'v' occurs as a free variable in 'expr' or
     ///   (if 'lookForReceiver' is true) 'this' occurs in 'expr'.
     /// </summary>
-    public static bool ContainsFreeVariable(Expression expr, bool lookForReceiver, IVariable v) {
-      Contract.Requires(expr != null);
+    public static bool ContainsFreeVariable(Expression expr, bool lookForReceiver, IVariable? v) {
       Contract.Requires(lookForReceiver || v != null);
 
       if (expr is ThisExpr) {
@@ -24,33 +23,26 @@ namespace Microsoft.Dafny {
     }
 
     public static ISet<IVariable> ComputeFreeVariables(DafnyOptions options, Expression expr) {
-      Contract.Requires(expr != null);
       ISet<IVariable> fvs = new HashSet<IVariable>();
       ComputeFreeVariables(options, expr, fvs);
       return fvs;
     }
     public static void ComputeFreeVariables(DafnyOptions options, Expression expr, ISet<IVariable> fvs) {
-      Contract.Requires(expr != null);
-      Contract.Requires(fvs != null);
       bool dontCare0 = false, dontCare1 = false;
-      Type dontCareT = null;
+      Type? dontCareT = null;
       var dontCareHeapAt = new HashSet<Label>();
       ComputeFreeVariables(options, expr, fvs, ref dontCare0, ref dontCare1, dontCareHeapAt, ref dontCareT, false);
     }
     public static void ComputeFreeVariables(DafnyOptions options, Expression expr, ISet<IVariable> fvs, ref bool usesHeap, bool includeStatements = false) {
-      Contract.Requires(expr != null);
-      Contract.Requires(fvs != null);
       bool dontCare1 = false;
-      Type dontCareT = null;
+      Type? dontCareT = null;
       var dontCareHeapAt = new HashSet<Label>();
       ComputeFreeVariables(options, expr, fvs, ref usesHeap, ref dontCare1, dontCareHeapAt, ref dontCareT, includeStatements);
     }
     public static void ComputeFreeVariables(DafnyOptions options, Expression expr,
       ISet<IVariable> fvs,
-      ref bool usesHeap, ref bool usesOldHeap, ISet<Label> freeHeapAtVariables, ref Type usesThis,
+      ref bool usesHeap, ref bool usesOldHeap, ISet<Label> freeHeapAtVariables, ref Type? usesThis,
       bool includeStatements) {
-      Contract.Requires(expr != null);
-
       if (expr is ThisExpr) {
         Contract.Assert(expr.Type != null);
         usesThis = expr.Type;
@@ -115,7 +107,7 @@ namespace Microsoft.Dafny {
 
       // visit subexpressions
       bool uHeap = false, uOldHeap = false;
-      Type uThis = null;
+      Type? uThis = null;
       if (expr is StmtExpr stmtExpr && includeStatements) {
         foreach (var subExpression in stmtExpr.S.SubExpressionsIncludingTransitiveSubStatements) {
           ComputeFreeVariables(options, subExpression, fvs, ref uHeap, ref uOldHeap, freeHeapAtVariables, ref uThis, includeStatements);
@@ -131,7 +123,7 @@ namespace Microsoft.Dafny {
         usesOldHeap |= uHeap | uOldHeap;
       } else if (asOldExpr != null) {
         if (uHeap) {  // if not, then there was no real point in using an "old" expression
-          freeHeapAtVariables.Add(asOldExpr.AtLabel);
+          freeHeapAtVariables.Add(asOldExpr.AtLabel!);
         }
         usesOldHeap |= uOldHeap;
       } else {
@@ -158,7 +150,9 @@ namespace Microsoft.Dafny {
                    SelectMany(c => c.Pat.DescendantsAndSelf).
                    OfType<IdPattern>().Where(id => id.Arguments == null).
                    Select(id => id.BoundVar)) {
-          fvs.Remove(v);
+          if (v != null) { // null for a pattern that names a constant
+            fvs.Remove(v);
+          }
         }
       }
     }

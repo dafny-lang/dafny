@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 
 namespace Microsoft.Dafny;
@@ -37,9 +36,7 @@ public class BottomUpVisitor {
   }
 
   public void Visit(SubsetTypeDecl ntd) {
-    if (ntd.Constraint != null) {
-      Visit(ntd.Constraint);
-    }
+    Visit(ntd.Constraint);
 
     if (ntd.Witness != null) {
       Visit(ntd.Witness);
@@ -56,10 +53,10 @@ public class BottomUpVisitor {
   }
   public void Visit(MethodOrConstructor method) {
     Visit(method.Req);
-    Visit(method.Reads.Expressions);
-    Visit(method.Mod.Expressions);
+    Visit(method.Reads.Expressions!);
+    Visit(method.Mod.Expressions!);
     Visit(method.Ens);
-    Visit(method.Decreases.Expressions);
+    Visit(method.Decreases.Expressions!);
     if (method.Body != null) { Visit(method.Body); }
     //TODO More?
   }
@@ -69,13 +66,12 @@ public class BottomUpVisitor {
   }
   public void VisitFunctionWithoutByMethod(Function function) {
     Visit(function.Req);
-    Visit(function.Reads.Expressions);
+    Visit(function.Reads.Expressions!);
     Visit(function.Ens);
-    Visit(function.Decreases.Expressions);
+    Visit(function.Decreases.Expressions!);
     if (function.Body != null) { Visit(function.Body); }
   }
   public void Visit(Expression expr) {
-    Contract.Requires(expr != null);
     // recursively visit all subexpressions and all substatements
     expr.SubExpressions.ForEach(Visit);
     if (expr is StmtExpr) {
@@ -86,18 +82,15 @@ public class BottomUpVisitor {
     VisitOneExpr(expr);
   }
   public void Visit(Statement stmt) {
-    Contract.Requires(stmt != null);
     // recursively visit all subexpressions and all substatements
     stmt.SubExpressions.ForEach(Visit);
     stmt.SubStatements.ForEach(Visit);
     VisitOneStmt(stmt);
   }
   protected virtual void VisitOneExpr(Expression expr) {
-    Contract.Requires(expr != null);
     // by default, do nothing
   }
   protected virtual void VisitOneStmt(Statement stmt) {
-    Contract.Requires(stmt != null);
     // by default, do nothing
   }
 }

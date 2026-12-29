@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable): the results of `seq(n, f)`, of sequence, map and multiset updates, and of `decreases to` and `unchanged` are now checked against the constraint of their newtype

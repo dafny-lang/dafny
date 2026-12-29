@@ -28,9 +28,9 @@ public record ResolutionContext(ICodeContext CodeContext, bool IsTwoState, bool 
     return new ResolutionContext(codeContext, isTwoState);
   }
 
-  public IMethodCodeContext AsMethodCodeContext => CodeContext as IMethodCodeContext;
+  public IMethodCodeContext? AsMethodCodeContext => CodeContext as IMethodCodeContext;
 
-  public MethodOrConstructor AsMethod => CodeContext as MethodOrConstructor;
+  public MethodOrConstructor? AsMethod => CodeContext as MethodOrConstructor;
 
   public ResolutionContext WithGhost(bool isGhost) {
     if (CodeContext.IsGhost == isGhost) {

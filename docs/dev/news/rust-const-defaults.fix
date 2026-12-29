@@ -1,0 +1,1 @@
+Rust backend: a `const` of a subset type or newtype without an initializer now gets the type's `witness`, or, if it has no `witness` clause, the zero that the verifier checks, rather than the `witness` of a newtype that the type is based on. The default `char` is now `'D'`, as on the other backends, rather than `'a'`.

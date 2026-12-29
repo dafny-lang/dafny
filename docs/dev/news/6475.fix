@@ -1,0 +1,1 @@
+Under locales such as `fr-FR`, verification no longer reports `Model parsing error`, and counterexample extraction and test generation no longer fail

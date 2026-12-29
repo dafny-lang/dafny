@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Completion {
   public class DotCompletionTest : ClientBasedLanguageServerTest {
@@ -53,6 +52,26 @@ class A {
       Assert.Equal("GetX", completionList[0].Label);
       Assert.Equal(CompletionItemKind.Field, completionList[1].Kind);
       Assert.Equal("x", completionList[1].Label);
+    }
+
+    [Fact]
+    public async Task CompleteOnThisOmitsRevealLemmas() {
+      var source = @"
+class A {
+  opaque function F(): int { 0 }
+
+  function G(): int {
+    0
+  }
+
+  static lemma reveal_X() {}
+}".TrimStart();
+      var documentItem = CreateTestDocument(source, "CompleteOnThisOmitsRevealLemmas.dfy");
+      await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
+      ApplyChange(ref documentItem, new Range(4, 4, 4, 5), "this.");
+
+      var completionList = await RequestCompletionAsync(documentItem, (4, 9));
+      Assert.Equal(new[] { "F", "G", "reveal_X" }, completionList.Select(completion => completion.Label));
     }
 
     [Fact]
