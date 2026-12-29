@@ -298,11 +298,11 @@ namespace Microsoft.Dafny {
           moduleStats = new Dictionary<string, PipelineStatistics>();
         } else {
           var coverageReportDir = options.Get(CommonOptionBag.VerificationCoverageReport);
-          var boogiePrograms = new List<Tuple<string, Bpl.Program>>();
+          var programsForCoverageReport = new List<Tuple<string, Bpl.Program>>();
           IEnumerable<Tuple<string, Bpl.Program>> TranslateModules() {
             foreach (var program in Translate(engine.Options, dafnyProgram)) {
               if (coverageReportDir != null) {
-                boogiePrograms.Add(program);
+                programsForCoverageReport.Add(program);
               }
               yield return program;
             }
@@ -318,7 +318,7 @@ namespace Microsoft.Dafny {
             if (coverageReportDir != null) {
               await new CoverageReporter(options).SerializeVerificationCoverageReport(
                 depManager, dafnyProgram,
-                boogiePrograms.SelectMany(tp => tp.Item2.AllCoveredElements),
+                programsForCoverageReport.SelectMany(tp => tp.Item2.AllCoveredElements),
                 coverageReportDir);
             }
           }
@@ -406,8 +406,8 @@ namespace Microsoft.Dafny {
 
     /// <summary>
     /// Verifies each Boogie program as soon as it is enumerated. The enumeration, which may translate the programs,
-    /// runs on a large stack. The verification output waits until the enumeration has finished, so that none is
-    /// printed if it throws.
+    /// runs on a large stack. The verification output waits until the enumeration has finished, so that it follows
+    /// the translation's messages, and none is printed if the enumeration throws.
     /// </summary>
     public async Task<(bool IsVerified, PipelineOutcome Outcome, IDictionary<string, PipelineStatistics> ModuleStats)>
       BoogieAsync(
