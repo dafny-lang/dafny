@@ -40,3 +40,13 @@ method N(t0: T, t1: T, c: C)
   }
   assert c.y == 1; // error: the block may have changed c.y
 }
+
+method O(t0: T, t1: T) returns (r: int) {
+  r := 0;
+  match t0 {
+    case A =>
+      opaque ensures (match t1 case A => r == 1 case B => r == 2)
+    case B =>
+  }
+  assert r == 0; // error: the block may have changed r
+}
