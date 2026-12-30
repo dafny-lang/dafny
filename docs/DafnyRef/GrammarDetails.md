@@ -1152,7 +1152,7 @@ CalcOp =
 ([discussion](#sec-opaque-block))
 
 ````grammar
-OpaqueBlock = "opaque" OpaqueSpec BlockStmt
+OpaqueBlock = "opaque" OpaqueSpec [ BlockStmt ]
   
 OpaqueSpec = {
   | ModifiesClause(allowLambda: false)

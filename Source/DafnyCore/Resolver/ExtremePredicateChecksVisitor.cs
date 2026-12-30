@@ -1,17 +1,13 @@
-#nullable disable
-using System.Diagnostics.Contracts;
 using System.Linq;
 
 namespace Microsoft.Dafny;
 
 class ExtremePredicateChecksVisitor : FindFriendlyCallsVisitor {
   readonly ExtremePredicate context;
-  Type unboundedVariableType; // the type of the variable that made the enclosing quantifier non-friendly, if any
+  Type? unboundedVariableType; // the type of the variable that made the enclosing quantifier non-friendly, if any
   string whyNotFinite = ""; // why a rank bound of the enclosing non-friendly quantifier is not finite, if one is not
   public ExtremePredicateChecksVisitor(ErrorReporter reporter, ExtremePredicate context)
     : base(reporter, context is GreatestPredicate, context.KNat) {
-    Contract.Requires(reporter != null);
-    Contract.Requires(context != null);
     this.context = context;
   }
   protected override bool VisitOneExpr(Expression expr, ref CallingPosition cp) {

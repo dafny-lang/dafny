@@ -681,8 +681,8 @@ This attribute applies only to modules. It configures Dafny as if
 `OPT0`, `OPT1`, … had been passed on the command line.  Outside of the module,
 options revert to their previous values.
 
-Only a small subset of Dafny's command line options is supported.  Use the
-`/attrHelp` flag to see which ones.
+Only `--function-syntax` and `--quantifier-syntax` are supported, as in
+`{:options "--function-syntax:3"}`.
 
 ## 11.3. Attributes on reads and modifies clauses
 

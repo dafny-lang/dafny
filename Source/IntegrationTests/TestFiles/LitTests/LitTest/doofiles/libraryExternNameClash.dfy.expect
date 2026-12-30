@@ -1,0 +1,8 @@
+
+Dafny program verifier finished with 0 verified, 0 errors
+
+Dafny program verifier finished with 0 verified, 0 errors
+externNameClashLibrary.doo(4,7): Error: modules 'M' and 'L' both have CompileName 'L'
+externNameClashLibrary.doo(8,21): Error: modules 'N' and 'K' both have CompileName 'N'
+externNameClashLibraryB.doo(4,21): Error: modules 'A' and 'B' both have CompileName 'X'
+3 resolution/type errors detected in libraryExternNameClash.dfy

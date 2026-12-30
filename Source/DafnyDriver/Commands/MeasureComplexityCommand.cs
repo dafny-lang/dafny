@@ -69,6 +69,7 @@ static class MeasureComplexityCommand {
   }
 
   private static async Task<int> Execute(DafnyOptions options) {
+    options.ResolveOnlyUsedLibraryModules = true;
     if (options.Get(CommonOptionBag.VerificationCoverageReport) != null) {
       options.TrackVerificationCoverage = true;
     }

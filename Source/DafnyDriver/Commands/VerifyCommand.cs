@@ -21,7 +21,13 @@ public static class VerifyCommand {
     OptionRegistry.RegisterOption(FilterSymbol, OptionScope.Cli);
     OptionRegistry.RegisterOption(FilterPosition, OptionScope.Cli);
     OptionRegistry.RegisterOption(PerformanceStatisticsOption, OptionScope.Cli);
+    OptionRegistry.RegisterOption(DryRun, OptionScope.Cli);
   }
+
+  public static readonly Option<bool> DryRun = new("--dry-run") {
+    Description = "Do everything that verification does except running the solver: translate the program to Boogie " +
+                  "and split it into verification tasks. Use --bprint to write the Boogie program. No solver is needed."
+  };
 
   public static readonly Option<int> PerformanceStatisticsOption = new("--performance-stats") {
     Description = "Report a summary of the verification performance. " +
@@ -51,12 +57,21 @@ public static class VerifyCommand {
         PerformanceStatisticsOption,
         FilterSymbol,
         FilterPosition,
+        DryRun,
         DafnyFile.DoNotVerifyDependencies
       }.Concat(DafnyCommands.VerificationOptions).
       Concat(DafnyCommands.ConsoleOutputOptions).
       Concat(DafnyCommands.ResolverOptions);
 
   public static async Task<int> HandleVerification(DafnyOptions options) {
+    options.ResolveOnlyUsedLibraryModules = true;
+    if (options.Get(DryRun)) {
+      return await ResolveCommand.HandleWithoutSolver(options, async compilation => {
+        await foreach (var _ in compilation.VerifyAllLazily()) {
+        }
+      });
+    }
+
     if (options.Get(CommonOptionBag.VerificationCoverageReport) != null) {
       options.TrackVerificationCoverage = true;
     }

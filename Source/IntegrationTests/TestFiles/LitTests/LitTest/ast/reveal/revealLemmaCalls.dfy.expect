@@ -1,0 +1,14 @@
+revealLemmaCalls.dfy(55,12): Warning: calling 'reveal_H' is deprecated; use the reveal statement 'reveal H;' instead
+revealLemmaCalls.dfy(15,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
+revealLemmaCalls.dfy(16,10): Warning: calling 'reveal_K' is deprecated; use the reveal statement 'reveal K;' instead
+revealLemmaCalls.dfy(17,12): Warning: calling 'reveal_M' is deprecated; use the reveal statement 'reveal C.M;' instead
+revealLemmaCalls.dfy(18,12): Warning: calling 'reveal_M' is deprecated; use the reveal statement 'reveal c.M;' instead
+revealLemmaCalls.dfy(19,14): Warning: calling 'reveal_G' is deprecated; use the reveal statement 'reveal Lib.G;' instead
+revealLemmaCalls.dfy(20,20): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
+revealLemmaCalls.dfy(24,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
+revealLemmaCalls.dfy(34,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
+revealLemmaCalls.dfy(39,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
+revealLemmaCalls.dfy(47,24): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
+revealLemmaCalls.dfy(29,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
+
+Dafny program verifier finished with 10 verified, 0 errors

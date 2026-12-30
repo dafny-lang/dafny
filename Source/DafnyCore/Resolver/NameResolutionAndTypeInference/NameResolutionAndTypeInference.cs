@@ -803,10 +803,10 @@ namespace Microsoft.Dafny {
       } else if (expr is ApproximateExpr) {
         var e = (ApproximateExpr)expr;
 
-        // Verify no space between ~ and literal
-        var tildePos = e.Origin.EntireRange.StartToken;
-        var literalPos = e.Expr.Origin.EntireRange.StartToken;
-        if (tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
+        // Verify no space between ~ and literal. An origin that is a token, as that of a field location such as t`x, has
+        // no range; a field location is not a literal, which is reported below.
+        if (e.Origin.EntireRange is { StartToken: var tildePos } && e.Expr.Origin.EntireRange is { StartToken: var literalPos } &&
+            tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
           reporter.Error(MessageSource.Resolver, expr, "~ prefix must immediately precede the literal with no intervening space");
         }
 
@@ -4089,7 +4089,7 @@ namespace Microsoft.Dafny {
               reporter.Error(MessageSource.Resolver, forS.Decreases.Expressions[0].Origin,
                 "a 'for' loop is allowed an explicit 'decreases' clause only if the end-expression is '*'");
             }
-          } else if (forS.Decreases.Expressions.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination) {
+          } else if (forS.Decreases.Expressions.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination && resolutionContext.CodeContext is not IteratorDecl) {
             // note, the following error message is also emitted elsewhere (if the loop bears a "decreases *")
             reporter.Error(MessageSource.Resolver, forS.Origin,
               "a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating" +
@@ -5561,6 +5561,11 @@ namespace Microsoft.Dafny {
       Expression body = null;
       candidateResultCtors.Reverse();
       foreach (var crc in candidateResultCtors) {
+        if (crc.QueryField == null) {
+          // a constructor whose name is a duplicate or ends with '?' has no query field, and its name does not denote it;
+          // registration reported the error
+          continue;
+        }
         // Build the arguments to the datatype constructor, using the updated value in the appropriate slot
         var actualBindings = new List<ActualBinding>();
         foreach (var f in crc.Formals) {
@@ -5588,7 +5593,9 @@ namespace Microsoft.Dafny {
           body = new ITEExpr(tok, false, guard, ctor_call, body);
         }
       }
-      Contract.Assert(body != null); // because there was at least one element in candidateResultCtors
+      if (body == null) {
+        return root;
+      }
 
       // Wrap the let's around body
       var rewrite = body;

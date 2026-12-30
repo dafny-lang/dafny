@@ -1,0 +1,1 @@
+No longer crash on `new` with an argument list applied to a built-in type, such as `new int()`, which is now reported as an error
