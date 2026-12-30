@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ReturnStmt : ProduceStmt, ICloneable<ReturnStmt> {
   public bool ReverifyPost;  // set during pre-resolution refinement transformation

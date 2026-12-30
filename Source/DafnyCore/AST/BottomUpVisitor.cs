@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class BottomUpVisitor {
   public void Visit(IEnumerable<Expression> exprs) {

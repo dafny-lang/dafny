@@ -2,7 +2,7 @@
 using OmniSharp.Extensions.JsonRpc;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.Handlers.Custom {
+namespace Dafny.LanguageServer.Handlers.Custom {
   [Method(DafnyRequestNames.CounterExample, Direction.ClientToServer)]
   public class CounterExampleParams : ITextDocumentIdentifierParams, IRequest<CounterExampleList> {
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor.

@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using static Microsoft.Dafny.ErrorRegistry;
+using static Dafny.ErrorRegistry;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Removes nesting from matching patterns, such as case Cons(head1, Cons(head2, tail))

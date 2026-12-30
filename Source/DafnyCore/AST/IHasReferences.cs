@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Node that has a token that is used to navigate to this node

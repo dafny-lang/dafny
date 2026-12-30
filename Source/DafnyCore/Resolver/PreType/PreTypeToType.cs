@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The purpose of the PreTypeToTypeVisitor is to fill in a type to each expression and other AST nodes where types make
@@ -96,7 +96,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
       // The choice between these two is done in a later phase during resolution. For now, if there are two, we visit them both.
       // ASTVisitor arranges to visit ResolvedExpression, but we consider ResolvedCompiledExpression here.
       if (datatypeUpdateExpr.ResolvedCompiledExpression != datatypeUpdateExpr.ResolvedExpression) {
-        VisitExpression(datatypeUpdateExpr.ResolvedCompiledExpression, context);
+        VisitExpression(datatypeUpdateExpr.ResolvedCompiledExpression!, context);
       }
     }
     return base.VisitOneExpression(expr, context);

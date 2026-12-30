@@ -9,9 +9,9 @@ using DafnyCore;
 using DafnyCore.Options;
 using DafnyDriver.Commands;
 using Microsoft.Boogie;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class VerifyCommand {
 

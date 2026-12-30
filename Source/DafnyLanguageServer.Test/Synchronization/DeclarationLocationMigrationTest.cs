@@ -1,19 +1,19 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Extensions.Logging;
 using Xunit;
 using Xunit.Sdk;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
+namespace Dafny.LanguageServer.IntegrationTest.Synchronization {
 
   public class DeclarationLocationMigrationTest : SynchronizationTestBase {
     // The assertion Assert.False(document.SymbolTable.Resolved) is used to ensure that

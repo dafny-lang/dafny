@@ -2,9 +2,9 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Boogie;
-using BinaryExprOpcode = Microsoft.Dafny.BinaryExpr.Opcode;
+using BinaryExprOpcode = Dafny.BinaryExpr.Opcode;
 
-namespace Microsoft.Dafny
+namespace Dafny
 {
     partial class SyntaxDeserializer
     {
@@ -1823,7 +1823,7 @@ namespace Microsoft.Dafny
 
         public SubsetTypeDecl ReadSubsetTypeDecl()
         {
-            Microsoft.Dafny.ModuleDefinition parameter4 = null;
+            Dafny.ModuleDefinition parameter4 = null;
             var parameter0 = ReadAbstract<IOrigin>();
             var parameter1 = ReadName();
             var parameter9 = ReadAttributesOption();
@@ -2109,7 +2109,7 @@ namespace Microsoft.Dafny
 
         public IndDatatypeDecl ReadIndDatatypeDecl()
         {
-            Microsoft.Dafny.ModuleDefinition parameter2 = null;
+            Dafny.ModuleDefinition parameter2 = null;
             var parameter0 = ReadAbstract<IOrigin>();
             var parameter1 = ReadName();
             var parameter7 = ReadAttributesOption();
@@ -2133,7 +2133,7 @@ namespace Microsoft.Dafny
 
         public TraitDecl ReadTraitDecl()
         {
-            Microsoft.Dafny.ModuleDefinition parameter2 = null;
+            Dafny.ModuleDefinition parameter2 = null;
             var parameter0 = ReadAbstract<IOrigin>();
             var parameter1 = ReadName();
             var parameter5 = ReadAttributesOption();
@@ -2156,7 +2156,7 @@ namespace Microsoft.Dafny
 
         public ClassDecl ReadClassDecl()
         {
-            Microsoft.Dafny.ModuleDefinition parameter4 = null;
+            Dafny.ModuleDefinition parameter4 = null;
             var parameter0 = ReadAbstract<IOrigin>();
             var parameter1 = ReadName();
             var parameter2 = ReadAttributesOption();
@@ -2179,7 +2179,7 @@ namespace Microsoft.Dafny
 
         public IteratorDecl ReadIteratorDecl()
         {
-            Microsoft.Dafny.ModuleDefinition parameter2 = null;
+            Dafny.ModuleDefinition parameter2 = null;
             var parameter0 = ReadAbstract<IOrigin>();
             var parameter1 = ReadName();
             var parameter14 = ReadAttributesOption();
@@ -2210,7 +2210,7 @@ namespace Microsoft.Dafny
 
         public DefaultClassDecl ReadDefaultClassDecl()
         {
-            Microsoft.Dafny.ModuleDefinition parameter4 = null;
+            Dafny.ModuleDefinition parameter4 = null;
             var parameter0 = ReadAbstract<IOrigin>();
             var parameter1 = ReadName();
             var parameter2 = ReadAttributesOption();
@@ -2232,8 +2232,8 @@ namespace Microsoft.Dafny
 
         public ModuleExportDecl ReadModuleExportDecl()
         {
-            Microsoft.Dafny.DafnyOptions parameter0 = options;
-            Microsoft.Dafny.ModuleDefinition parameter4 = null;
+            Dafny.DafnyOptions parameter0 = options;
+            Dafny.ModuleDefinition parameter4 = null;
             var parameter1 = ReadAbstract<IOrigin>();
             var parameter2 = ReadName();
             var parameter3 = ReadAttributesOption();
@@ -2278,8 +2278,8 @@ namespace Microsoft.Dafny
 
         public LiteralModuleDecl ReadLiteralModuleDecl()
         {
-            Microsoft.Dafny.DafnyOptions parameter0 = options;
-            Microsoft.Dafny.ModuleDefinition parameter4 = null;
+            Dafny.DafnyOptions parameter0 = options;
+            Dafny.ModuleDefinition parameter4 = null;
             var parameter1 = ReadAbstract<IOrigin>();
             var parameter2 = ReadName();
             var parameter3 = ReadAttributesOption();
@@ -2299,7 +2299,7 @@ namespace Microsoft.Dafny
 
         public ModuleDefinition ReadModuleDefinition()
         {
-            Microsoft.Dafny.ModuleDefinition parameter5 = null;
+            Dafny.ModuleDefinition parameter5 = null;
             var parameter0 = ReadAbstract<IOrigin>();
             var parameter1 = ReadName();
             var parameter2 = ReadList<IOrigin>(() => ReadAbstract<IOrigin>());
@@ -2324,7 +2324,7 @@ namespace Microsoft.Dafny
 
         public PrefixNameModule ReadPrefixNameModule()
         {
-            Microsoft.Dafny.DafnyOptions parameter0 = options;
+            Dafny.DafnyOptions parameter0 = options;
             var parameter1 = ReadList<IOrigin>(() => ReadAbstract<IOrigin>());
             var parameter2 = ReadLiteralModuleDecl();
             return new PrefixNameModule(parameter0, parameter1, parameter2);
@@ -2371,8 +2371,8 @@ namespace Microsoft.Dafny
 
         public AliasModuleDecl ReadAliasModuleDecl()
         {
-            Microsoft.Dafny.DafnyOptions parameter0 = options;
-            Microsoft.Dafny.ModuleDefinition parameter5 = null;
+            Dafny.DafnyOptions parameter0 = options;
+            Dafny.ModuleDefinition parameter5 = null;
             var parameter1 = ReadAbstract<IOrigin>();
             var parameter3 = ReadName();
             var parameter4 = ReadAttributesOption();
@@ -2394,8 +2394,8 @@ namespace Microsoft.Dafny
 
         public AbstractModuleDecl ReadAbstractModuleDecl()
         {
-            Microsoft.Dafny.DafnyOptions parameter0 = options;
-            Microsoft.Dafny.ModuleDefinition parameter5 = null;
+            Dafny.DafnyOptions parameter0 = options;
+            Dafny.ModuleDefinition parameter5 = null;
             var parameter1 = ReadAbstract<IOrigin>();
             var parameter3 = ReadName();
             var parameter4 = ReadAttributesOption();

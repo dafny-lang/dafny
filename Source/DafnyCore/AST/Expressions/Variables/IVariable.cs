@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public interface IVariable : ISymbol {
   string Name {

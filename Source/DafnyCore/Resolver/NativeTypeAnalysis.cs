@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class NativeTypeAnalysis {
   private readonly ErrorReporter reporter;

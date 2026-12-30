@@ -404,8 +404,6 @@ module GhostMethodVersusLemma {
     }
     ghost var S: set<object> := {};
     modify S; // error: not allowed modify statement in lemma context
-    modify S { // error: not allowed modify statement in lemma context
-    }
     var c := new Cell; // error: 'new' not allowed in lemma context
     c.m := null; // error: lemma is not allowed to make heap updates
   }
@@ -428,8 +426,6 @@ module GhostMethodVersusLemma {
       }
       ghost var S: set<object> := {};
       modify S; // error: not allowed modify statement in lemma context
-      modify S { // error: not allowed modify statement in lemma context
-      }
       var c := new Cell; // error: 'new' not allowed in lemma context
     }
   }
@@ -452,8 +448,6 @@ module GhostMethodVersusLemma {
     }
     ghost var S: set<object> := {};
     modify S;
-    modify S {
-    }
     var c := new Cell;
   }
 
@@ -497,8 +491,6 @@ module GhostMethodVersusLemma {
       }
       ghost var S: set<object> := {};
       modify S; // error: not allowed modify statement in lemma context
-      modify S { // error: not allowed modify statement in lemma context
-      }
 
       OrdinaryMethod(); // error: cannot call non-ghost method from here
       PlainGhostMethod(); // error: cannot call ghost method from here
@@ -533,8 +525,6 @@ module GhostMethodVersusLemma {
           }
           ghost var S: set<object> := {};
           modify S; // error: not allowed modify statement in lemma context
-          modify S { // error: not allowed modify statement in lemma context
-          }
 
           OrdinaryMethod(); // error: cannot call non-ghost method from here
           PlainGhostMethod(); // error: cannot call ghost method from here

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class Dictionaries {
   public static ImmutableDictionary<TKey, TValue> Merge<TKey, TValue>(this ImmutableDictionary<TKey, TValue> original,

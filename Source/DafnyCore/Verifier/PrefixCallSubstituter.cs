@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public class PrefixCallSubstituter : Substituter {
     readonly ExtremePredicate extremePred;
     readonly Expression unrollDepth;

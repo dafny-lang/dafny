@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace;
+namespace Dafny.LanguageServer.Workspace;
 
 class DiagnosticComparer : IEqualityComparer<Diagnostic> {
   private readonly RelatedInformationComparer relatedInformationComparer = new();

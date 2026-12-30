@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <RootNamespace>Microsoft.Dafny.LanguageServer.IntegrationTest</RootNamespace>
+    <RootNamespace>Dafny.LanguageServer.IntegrationTest</RootNamespace>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 

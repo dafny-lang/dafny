@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This class checks three conditions:
@@ -29,7 +29,7 @@ class DetectUnsoundFunctionReferencesVisitor : ResolverBottomUpVisitor {
       }
       // visit the "decreases" clause again, this time performing check 2
       visitor.whichChecks = Checks.Check2;
-      visitor.Visit(callable.Decreases.Expressions);
+      visitor.Visit(callable.Decreases.Expressions!);
 
     } else {
       // for the non-function, just performs checks 0 and 1

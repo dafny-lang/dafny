@@ -1,8 +1,8 @@
 #nullable disable
 using System.Collections.Generic;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class RewriterCollection {
 
@@ -42,6 +42,10 @@ public static class RewriterCollection {
 
     if (reporter.Options.DisallowConstructorCaseWithoutParentheses) {
       result.Add(new ConstructorWarning(reporter));
+    }
+
+    if (reporter.Options.Get(CommonOptionBag.WarnRedundantReveals)) {
+      result.Add(new RedundantRevealWarning(reporter));
     }
 
     result.Add(new LocalLinter(reporter));

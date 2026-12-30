@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
-using Microsoft.Dafny;
+using Dafny;
 using Tomlyn;
 using Tomlyn.Model;
 using Tomlyn.Parsing;

@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using DafnyCore.Verifier;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class CoverageReporter {
 

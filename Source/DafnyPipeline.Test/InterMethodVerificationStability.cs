@@ -44,9 +44,6 @@ modifies heap
   }
 
   var s := {2,3};
-  modify heap {
-    var z := 3; // modify does not push a Dafny scope, so we can't assign to a fresh x here.
-  }
 
   assert x == 0 by {
     var x := x + 2;
@@ -82,9 +79,6 @@ method M(heap: object)
   }
   
   var s := {2,3};
-  modify heap {
-    var z := 3; // modify does not push a Dafny scope, so we can't assign to a fresh x here.
-  }
   
   assert x == 0 by {
     var i := x + 2;
@@ -117,10 +111,10 @@ method M(heap: object)
 -   var y#5_0: int;
 +   var g#5_0: int;
 +   var h#5_0: int;
--   var x#7_0: int;
--   var y#7_0: int;
-+   var i#7_0: int;
-+   var j#7_0: int;
+-   var x#6_0: int;
+-   var y#6_0: int;
++   var i#6_0: int;
++   var j#6_0: int;
 -     havoc eg$y#0;
 +     havoc eg$k#0;
 -     havoc y#0_0;
@@ -145,10 +139,10 @@ method M(heap: object)
 +         g#5_0 := LitInt(2);
 -         y#5_0 := LitInt(0);
 +         h#5_0 := LitInt(0);
--         x#7_0 := x#0 + 2;
-+         i#7_0 := x#0 + 2;
--         y#7_0 := LitInt(0);
-+         j#7_0 := LitInt(0);
+-         x#6_0 := x#0 + 2;
++         i#6_0 := x#0 + 2;
+-         y#6_0 := LitInt(0);
++         j#6_0 := LitInt(0);
 ";
       Assert.Equal(expectedDiff.Replace("\r\n", "\n"), diff.Replace("\r\n", "\n"));
     }

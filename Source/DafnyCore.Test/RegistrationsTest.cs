@@ -4,7 +4,7 @@ using System.CommandLine.Completions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyCore.Test;
 

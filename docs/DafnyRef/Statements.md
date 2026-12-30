@@ -2361,10 +2361,12 @@ class MyClass {
 }
 ```
 
-Using `...` as the argument of the statement is deprecated.
-
-The form of the `modify` statement which includes a block
-statement is also deprecated.
+The `modify` statement is deprecated. An [opaque block](#sec-opaque-block)
+with the same frame and no body has the same effect, so write
+`opaque modifies this` instead of `modify this;`. If the next statement
+starts with `{` or `(`, write `opaque modifies this {}`, so that the next
+statement does not become part of the opaque block.
+Using `...` as the argument of the statement is deprecated as well.
 
 The [havoc assignment](#sec-havoc-statement) also sets a variable or field
 to some arbitrary (but type-consistent) value. The difference is that
@@ -2510,8 +2512,28 @@ method OpaqueBlockUser() returns (x: int)
 
 By default, the modifies clause of an opaque block is the same as that of the enclosing context. Opaque blocks may be nested.
 
-An opaque block with a `modifies` clause and no `ensures` clause may omit its body. It then says only that the
-memory locations in its `modifies` clause may have changed, like an opaque block with an empty body, and it compiles to nothing:
+An opaque block may omit its body, so that the statements after it can be verified before the body is written. The
+verifier then assumes the block's `ensures` clauses without checking them. Like a loop without a body, the block may
+change the mutable local variables and out-parameters that its `ensures` clauses mention, and afterwards they count as
+assigned. Once the body is written, the block may also change the variables that the body assigns, so the body should
+assign only the variables that it declares and the ones that the `ensures` clauses mention. On the heap, it has the
+same effect as an opaque block with a body and the same `modifies` clause:
+
+<!-- %check-verify-warn Statements.opaqueBlockWithoutBodyEnsures.expect -->
+```dafny
+method Max(a: int, b: int) returns (m: int)
+  ensures m >= a && m >= b
+{
+  opaque
+    ensures m >= a && m >= b
+}
+```
+
+As for a loop without a body, Dafny warns about such a block, the auditor reports it, and a program that contains
+one cannot be compiled.
+
+An opaque block without a body and without an `ensures` clause assumes nothing. It says only that the memory locations
+in its `modifies` clause may have changed, like an opaque block with an empty body, and it compiles to nothing:
 
 <!-- %check-verify Statements.opaqueBlockWithoutBody.expect -->
 ```dafny
@@ -2528,5 +2550,5 @@ method M(c: Cell)
 }
 ```
 
-In compiled code, such a block is not allowed with `--enforce-determinism`. A block statement that follows it is taken
-to be its body.
+In compiled code, such a block is not allowed with `--enforce-determinism`. An opaque block without a body must
+have a `modifies` or an `ensures` clause, and a block statement that follows it is taken to be its body.
