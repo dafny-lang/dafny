@@ -4373,6 +4373,10 @@ namespace Microsoft.Dafny {
     /// </summary>
     internal List<Bpl.IdentifierExpr> AssignedSurrogates { get; } = [];
 
+    internal bool InBodyInitContext => inBodyInitContext;
+
+    internal Bpl.IdentifierExpr Surrogate(Field field) => new(field.Origin, SurrogateName(field), TrType(field.Type));
+
     // Surrounds the given subrange-check expression with necessary context (e.g. quantifier bounds)
     public delegate Expression SubrangeCheckContext(Expression check);
 

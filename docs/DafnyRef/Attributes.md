@@ -187,7 +187,9 @@ See [the section on abstemious functions](#sec-abstemious) for more description.
 ### 11.2.2. `{:autoReq}`
 For a function declaration, if this attribute is set true at the nearest
 level, then its `requires` clause is strengthened sufficiently so that
-it may call the functions that it calls.
+it may call the functions that it calls. The attribute has no effect on a
+function that [refines](#sec-module-refinement) a parent function, which
+keeps the `requires` clause of the parent.
 
 For following example
 <!-- %check-verify -->

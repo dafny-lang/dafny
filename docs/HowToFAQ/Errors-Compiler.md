@@ -287,6 +287,21 @@ However, the body must be supplied before the program can be compiled,
 even if the method is `ghost`. 
 Body-less loops in ghost methods are similar to unchecked assumptions.
 
+## **Error: an opaque block without a body cannot be compiled** {#c_opaque_block_has_no_body}
+
+<!-- %no-check  FIX: the warning about the missing body is reported too -->
+```dafny
+method M() returns (r: int) {
+  opaque
+    ensures r > 0
+}
+```
+
+An opaque block whose `ensures` clauses say what its body does may be verified before the body is written:
+the verifier then assumes the `ensures` clauses after the block.
+However, the body must be supplied before the program can be compiled, even inside a ghost method.
+An opaque block without a body and without an `ensures` clause, such as `opaque modifies c`, compiles to nothing.
+
 ## **Error: nondeterministic assignment forbidden by the --enforce-determinism option** {#c_nondeterminism_forbidden}
 
 <!-- %check-resolve %options --enforce-determinism -->
@@ -456,7 +471,7 @@ Hence such a block is not permitted in compiled code with `--enforce-determinism
 
 ## **Error: modify statement without a body forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
 
-<!-- %check-resolve %options --enforce-determinism -->
+<!-- %check-resolve %options --enforce-determinism --allow-deprecation -->
 ```dafny
 class A { constructor A(){}}
 
