@@ -1,7 +1,7 @@
 #nullable disable
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SubrangeCheck : ProofObligationDescription {
   public override DafnyDiagnostic GetDiagnostic(TokenRange range) {

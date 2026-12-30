@@ -1,8 +1,8 @@
 #nullable disable
 using System.Linq;
 using System.Reactive;
-using Microsoft.Dafny;
-using static Microsoft.Dafny.RewriterErrors;
+using Dafny;
+using static Dafny.RewriterErrors;
 /*
    * Code Example that displays the Warnings
    *

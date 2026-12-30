@@ -1,13 +1,13 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Dafny.LanguageServer.Handlers;
-using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Util;
+using Dafny.LanguageServer.Handlers;
+using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Util;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.Plugins;
+namespace Dafny.LanguageServer.Plugins;
 
 /// <summary>
 /// Plugins implement one or more DafnyCodeActionProvider to offer "quick code fixes".
@@ -17,7 +17,7 @@ namespace Microsoft.Dafny.LanguageServer.Plugins;
 /// To provide code actions for diagnostics related to the selection,
 /// implement the subclass 'DiagnosticDafnyCodeActionProvider'
 ///
-/// To convert a token to an LSP Range include `using Microsoft.Dafny.LanguageServer.Language;`
+/// To convert a token to an LSP Range include `using Dafny.LanguageServer.Language;`
 /// and use `token.GetLspRange()`
 ///
 /// To get the start or end of a range as another range, use

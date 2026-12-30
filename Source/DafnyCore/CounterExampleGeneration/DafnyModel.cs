@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   /// <summary>
   /// A wrapper around Boogie's Model class that allows extracting

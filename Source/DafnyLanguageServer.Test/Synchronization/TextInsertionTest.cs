@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
+namespace Dafny.LanguageServer.IntegrationTest.Synchronization {
   public class TextInsertionTest {
     [Fact]
     public void InsertTextAtStart() {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Describe a single suggestion made to the user, where edits can be

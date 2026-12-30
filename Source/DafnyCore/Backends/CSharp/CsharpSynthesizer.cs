@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 /// <summary>
 /// Below is the full grammar of ensures clauses that can specify

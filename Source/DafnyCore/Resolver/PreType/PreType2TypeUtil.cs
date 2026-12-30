@@ -8,7 +8,7 @@
 using System.Diagnostics.Contracts;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class PreType2TypeUtil {
   public static Type PreType2Type(PreType preType, bool allowFutureRefinements) {

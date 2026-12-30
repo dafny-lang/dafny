@@ -23,11 +23,11 @@ using System.Linq;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
 using System.Diagnostics;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Plugins;
+using Dafny.Compilers;
+using Dafny.Plugins;
 using VC;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   /// <summary>
   /// Calls into different phases of Dafny's compilation pipeline,

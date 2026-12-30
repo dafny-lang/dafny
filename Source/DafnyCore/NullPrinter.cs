@@ -3,7 +3,9 @@ using System.IO;
 using Microsoft.Boogie;
 using VCGeneration;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public class NullPrinter : OutputPrinter {
   public void ErrorWriteLine(TextWriter tw, string s) {

@@ -18,7 +18,7 @@ using DafnyCore;
 using JetBrains.Annotations;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   interface ICanPrint {
     void Render(TextWriter wr, Printer printer, int indent);

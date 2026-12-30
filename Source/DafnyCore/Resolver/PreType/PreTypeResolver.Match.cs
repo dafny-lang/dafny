@@ -10,9 +10,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using ResolutionContext = Microsoft.Dafny.ResolutionContext;
+using ResolutionContext = Dafny.ResolutionContext;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class PreTypeResolver {
 
     void ResolveNestedMatchStmt(NestedMatchStmt stmt, ResolutionContext resolutionContext) {

@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Dafny.Plugins;
+﻿namespace Dafny.Plugins;
 
 public abstract class DocstringRewriter {
   /// Retrieves the content of what Dafny believes is the Docstring

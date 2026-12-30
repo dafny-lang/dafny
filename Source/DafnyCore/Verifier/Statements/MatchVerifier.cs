@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using VCGeneration.Splits;
 using IdentifierExpr = Microsoft.Boogie.IdentifierExpr;
-using Type = Microsoft.Dafny.Type;
+using Type = Dafny.Type;
 
 namespace DafnyCore.Verifier.Statements;
 
@@ -160,7 +160,7 @@ public class MatchStmtVerifier {
         localTypeAssumptions.Add(BoogieGenerator.TrAssumeCmd(p.Origin, wh));
       }
       generator.CheckSubrange(p.Origin, new IdentifierExpr(p.Origin, local), pFormalType, p.Type,
-        new Microsoft.Dafny.IdentifierExpr(p.Origin, p), localTypeAssumptions);
+        new Dafny.IdentifierExpr(p.Origin, p), localTypeAssumptions);
       args.Add(generator.CondApplyBox(mc.Origin, new IdentifierExpr(p.Origin, local), Cce.NonNull(p.Type), mc.Ctor.Formals[i].Type));
     }
     IdentifierExpr id = new IdentifierExpr(mc.Origin, mc.Ctor.FullName, generator.Predef.DatatypeType);

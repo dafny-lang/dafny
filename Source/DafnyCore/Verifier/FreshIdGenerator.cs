@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public abstract class FreshIdGenerator {
     string tipString;  // a string representation of Tip
     int tipChildrenCount = 0;

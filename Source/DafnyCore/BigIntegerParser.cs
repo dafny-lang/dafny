@@ -6,7 +6,7 @@ using System;
 using System.Numerics;
 using System.Globalization;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   internal static class BigIntegerParser {
     /// <summary>
     ///   Mono does not support the BigInteger.TryParse method. In practice,

@@ -1,9 +1,9 @@
 using System.Text.Json.Nodes;
 using DafnyCore.Verifier;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using VC;
-using Token = Microsoft.Dafny.Token;
+using Token = Dafny.Token;
 
 namespace DafnyDriver.Test;
 

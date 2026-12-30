@@ -1,6 +1,6 @@
 using System;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Plugins;
+using Dafny;
+using Dafny.Plugins;
 
 namespace PluginsTestTranslationError {
 

@@ -6,7 +6,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 
 /// <summary>
