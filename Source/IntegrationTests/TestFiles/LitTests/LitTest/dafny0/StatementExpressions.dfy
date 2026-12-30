@@ -252,3 +252,5 @@ function TestForallStatement8(a: int, b: int): int
   }
   PartialToTheDiagonal(GimmieSeven(a), GimmieSeven(b))
 }
+
+const LoopInConstant: int := assert true by { var i := 3; while i > 0 decreases i { i := i - 1; } assert i == 3; } 3 // error: assertion does not hold

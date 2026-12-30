@@ -235,6 +235,30 @@ method Foo()
     }
 
     [Fact]
+    public async Task CodeActionReplacesModifyStatement() {
+      await TestCodeAction(@"
+class C { var x: int }
+method M(c: C, d: C)
+  modifies c, d
+{
+  (>replace with an opaque block->opaque modifies c, d:::modify c, d;<)
+}");
+    }
+
+    [Fact]
+    public async Task CodeActionReplacesModifyStatementFollowedByBlock() {
+      await TestCodeAction(@"
+class C { var x: int }
+method M(c: C)
+  modifies c
+{
+  (>replace with an opaque block->opaque modifies c {}:::modify c;<)
+  {
+  }
+}");
+    }
+
+    [Fact]
     public async Task CodeActionSuggestsInliningPostCondition() {
       await TestCodeAction(@"
 method f() returns (i: int)

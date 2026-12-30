@@ -131,3 +131,24 @@ module SubtlePoint {
     c := Cell(Another);
   }
 }
+
+module ConstantDeclaredLater {
+  // The resolver gets to these matches before it resolves the right-hand side of Z
+  datatype Cell<T> = Cell(value: T)
+
+  method M(x: int) returns (r: int) {
+    match x {
+      case Z => r := 0;  // Z is a const, so it is not a variable
+      case _ => r := 1;
+    }
+  }
+
+  method N(c: Cell<real>) {
+    match c {
+      case Cell(Z) =>     // ERROR: Z is a const int, so a type mismatch is reported
+      case Cell(_) =>
+    }
+  }
+
+  const Z: int := 2
+}

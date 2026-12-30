@@ -1,4 +1,3 @@
-#nullable disable
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
@@ -121,6 +120,7 @@ public static class DafnyCommands {
     CommonOptionBag.ShowHints,
     CommonOptionBag.WarnShadowing,
     CommonOptionBag.WarnMissingConstructorParenthesis,
+    CommonOptionBag.WarnRedundantReveals,
     PrintStmt.TrackPrintEffectsOption,
     CommonOptionBag.AllowAxioms,
     CommonOptionBag.EnforceDeterminism,

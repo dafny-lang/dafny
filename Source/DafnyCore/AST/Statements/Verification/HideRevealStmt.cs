@@ -16,6 +16,7 @@ public class HideRevealStmt : Statement, ICloneable<HideRevealStmt>, ICanFormat,
   [FilledInDuringResolution]
   public List<Statement> ResolvedStatements = [];
   [FilledInDuringResolution] public List<MemberDecl> OffsetMembers = [];
+  [FilledInDuringResolution] public List<MemberSelectExpr> NonOpaqueReveals = [];
   public HideRevealCmd.Modes Mode { get; private set; }
   public bool Wildcard { get; private set; }
 
@@ -37,6 +38,7 @@ public class HideRevealStmt : Statement, ICloneable<HideRevealStmt>, ICanFormat,
     Wildcard = original.Wildcard;
     if (cloner.CloneResolvedFields) {
       OffsetMembers = original.OffsetMembers.ToList();
+      NonOpaqueReveals = original.NonOpaqueReveals.Select(e => (MemberSelectExpr)cloner.CloneExpr(e)).ToList();
       LabeledAsserts = original.LabeledAsserts.Select(a => cloner.CloneAssertLabel(a, true)).ToList();
       ResolvedStatements = original.ResolvedStatements.Select(stmt => cloner.CloneStmt(stmt, false)).ToList();
     }
@@ -88,7 +90,17 @@ public class HideRevealStmt : Statement, ICloneable<HideRevealStmt>, ICanFormat,
           if (applySuffix.AtTok != null) {
             resolver.Reporter.Error(MessageSource.Resolver, expr.Origin, $"an @-label can not be used in a hide or reveal statement");
           }
+          if (applySuffix.Bindings.ArgumentBindings.Count != 0) {
+            resolver.Reporter.Error(MessageSource.Resolver, expr.Origin,
+              "a hide or reveal statement can not give arguments; it applies to all arguments");
+          }
           effectiveExpr = applySuffix.Lhs;
+        }
+        // Empty lists come from the reveal statements that AutoRevealFunctionDependencies adds
+        if (effectiveExpr is NameSegment { OptTypeArguments.Count: > 0 } or ExprDotName { OptTypeArguments.Count: > 0 }) {
+          resolver.Reporter.Error(MessageSource.Resolver, effectiveExpr.Origin,
+            "a hide or reveal statement can not give type arguments; it applies to all instantiations");
+          continue;
         }
         if (effectiveExpr is NameSegment or ExprDotName) {
           if (effectiveExpr is NameSegment segment) {
@@ -105,7 +117,11 @@ public class HideRevealStmt : Statement, ICloneable<HideRevealStmt>, ICanFormat,
           } else {
             if (callee.Member is Function or ConstantField) {
               OffsetMembers.Add(callee.Member);
-              if (!BoogieGenerator.IsOpaque(callee.Member, resolver.Options) || Mode != HideRevealCmd.Modes.Reveal) {
+              if (Mode != HideRevealCmd.Modes.Reveal) {
+                continue;
+              }
+              if (!BoogieGenerator.IsOpaque(callee.Member, resolver.Options)) {
+                NonOpaqueReveals.Add(callee);
                 continue;
               }
 

@@ -116,8 +116,17 @@ public static class DafnyNewCli {
         }
       }
 
+      if (dafnyOptions.InvalidBoogieArguments) {
+        return (int)ExitValue.PREPROCESSING_ERROR;
+      }
+
       dafnyOptions.ApplyDefaultOptionsWithoutSettingsDefault();
       dafnyOptions.UsingNewCli = true;
+
+      if (dafnyOptions.ProverHelpRequested) {
+        await dafnyOptions.OutputWriter.Status(dafnyOptions.ProverHelp);
+        return (int)ExitValue.SUCCESS;
+      }
 
       if (dafnyOptions.Get(CommonOptionBag.WaitForDebugger)) {
         while (!Debugger.IsAttached) {
@@ -136,11 +145,11 @@ public static class DafnyNewCli {
     var result = parseResult.GetResult(option);
     object? projectFileValue = null;
     var hasProjectFileValue = dafnyOptions.DafnyProject?.TryGetValue(option, out projectFileValue) ?? false;
-    object value;
+    object? value;
     if (option.Arity.MaximumNumberOfValues <= 1) {
       // If multiple values aren't allowed, CLI options take precedence over project file options
       value = (result == null || result.Implicit) && hasProjectFileValue
-        ? projectFileValue!
+        ? projectFileValue
         : parseResult.GetValue(option);
     } else {
       // If multiple values ARE allowed, CLI options come after project file options
@@ -152,7 +161,8 @@ public static class DafnyNewCli {
         }
       }
       if (result != null) {
-        foreach (var element in (IEnumerable)parseResult.GetValue(option)) {
+        // A list option's value is never null.
+        foreach (var element in (IEnumerable)parseResult.GetValue(option)!) {
           valueAsList.Add(element);
         }
       }

@@ -13,3 +13,8 @@ module B {
 module C {
   type int0 = x | true // subset type's base type is not fully determined; add an explicit type for 'x'
 }
+
+module D {
+  type int0 = x | true // error with the legacy resolver: subset type's base type is not fully determined
+  newtype int1 = int0 // error with the new resolver: newtype's base type is not fully determined
+}

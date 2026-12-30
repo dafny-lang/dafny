@@ -203,3 +203,17 @@ module RefinementOfFailedImport {
   module B refines X {}  // this once caused crash
   module C replaces X {}  // this once caused crash
 }
+
+module ImportOfFailedImport {
+  import X = BadImportNames.MI  // this once caused crash
+  method M() {
+    var u: int := true; // no error is reported here
+  }
+}
+
+module OpenedImportsOfAFailedImport {
+  module Lib {}
+  module M1 { import N = Lib.Nope }  // error (reported twice): module Nope does not exist
+  module M2 { import N = Lib }
+  module P { import opened M1 import opened M2 }  // this once caused crash
+}

@@ -1044,6 +1044,17 @@ Assert statements, like all statements, end in either a semicolon or a block. Mo
 but an assert-by statement has the form `assert expr by { ... }` where the by-block contains statements such as lemma calls
 that assist in proving the validity of the asserted expression.
 
+## **Error: an opaque block without a body must have a modifies or ensures clause** {#p_bodyless_opaque_block_without_specification}
+
+```dafny
+method M() {
+  opaque
+  var x := 1;
+}
+```
+
+An opaque block may omit its body only if a `modifies` or an `ensures` clause says what the missing body does.
+
 ## **Warning: a forall statement with no bound variables is deprecated; use an 'assert by' statement instead** {#p_deprecated_forall_with_no_bound_variables}
 
 <!-- TODO -->
@@ -1051,6 +1062,25 @@ that assist in proving the validity of the asserted expression.
 ## **Warning: the modify statement with a block statement is deprecated** {#p_deprecated_modify_statement_with_block}
 
 <!-- TODO-->
+
+## **Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'** {#p_deprecated_modify_statement}
+
+<!-- %check-resolve-warn -->
+```dafny
+class C { var x: int }
+
+method M(c: C)
+  modifies c
+{
+  modify c;
+}
+```
+
+The `modify` statement will be removed in a future version of Dafny.
+An opaque block with the same frame and no body has the same effect:
+after it, the locations in the frame may have changed.
+If the next statement starts with `{` or `(`, give the opaque block an empty body, `{}`,
+so that the next statement does not become part of the opaque block.
 
 ## **Error: the main operator of a calculation must be transitive** {#p_calc_operator_must_be_transitive}
 
