@@ -1,10 +1,10 @@
 ﻿using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.GutterStatus;
+namespace Dafny.LanguageServer.IntegrationTest.GutterStatus;
 
 [Collection("Sequential Collection")]
 public class SimpleLinearVerificationGutterStatusTester : LinearVerificationGutterStatusTester {

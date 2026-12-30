@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// AutoContracts is an experimental feature that will fill much of the dynamic-frames boilerplate

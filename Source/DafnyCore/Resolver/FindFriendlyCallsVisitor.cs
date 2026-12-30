@@ -1,7 +1,7 @@
 #nullable disable
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public enum CallingPosition { Positive, Negative, Neither }
 

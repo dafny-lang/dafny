@@ -9,9 +9,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics.Contracts;
-using ResolutionContext = Microsoft.Dafny.ResolutionContext;
+using ResolutionContext = Dafny.ResolutionContext;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class PreTypeResolver {
     /// <summary>
     /// Resolve the actual arguments given in "bindings". Then, check that there is exactly one

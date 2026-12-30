@@ -1,7 +1,7 @@
 using System.Diagnostics.Contracts;
 using System.Text;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public static class ConcreteSyntaxTreeUtils {
     public static string Repeat(string template, int times, string separator = "") {
       Contract.Requires(times >= 0);

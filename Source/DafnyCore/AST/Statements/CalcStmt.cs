@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class CalcStmt : Statement, ICloneable<CalcStmt>, ICanFormat {
   public abstract class CalcOp {

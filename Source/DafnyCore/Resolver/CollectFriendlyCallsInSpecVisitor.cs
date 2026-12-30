@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class CollectFriendlyCallsInSpecVisitor : FindFriendlyCallsVisitor {
   readonly ISet<Expression> friendlyCalls;

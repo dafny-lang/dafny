@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Unit;
+namespace Dafny.LanguageServer.IntegrationTest.Unit;
 
 public class CompilationManagerTest {
   [Fact]

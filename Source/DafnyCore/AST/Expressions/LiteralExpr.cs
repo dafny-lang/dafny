@@ -3,7 +3,9 @@ using System.Diagnostics.Contracts;
 using System.Numerics;
 using Microsoft.BaseTypes;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using BaseTypes = Microsoft.BaseTypes;
 
 public class LiteralExpr : Expression, ICloneable<LiteralExpr> {
   /// <summary>

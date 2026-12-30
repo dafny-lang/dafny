@@ -5,7 +5,7 @@
 //
 //-----------------------------------------------------------------------------
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ExplicitAllocatedBoundedPool : BoundedPool {
   public ExplicitAllocatedBoundedPool() {

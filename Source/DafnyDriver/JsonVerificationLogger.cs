@@ -9,7 +9,7 @@ using DafnyCore.Verifier;
 using Microsoft.Boogie;
 using VC;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class JsonVerificationLogger : IVerificationResultFormatLogger {
   private TextWriter output = null!;

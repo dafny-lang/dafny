@@ -4,7 +4,7 @@ extern alias DafnyRuntime;
 
 using DafnyRuntime::Dafny;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
 
   public abstract class DafnyWrittenCodeGenerator {
 

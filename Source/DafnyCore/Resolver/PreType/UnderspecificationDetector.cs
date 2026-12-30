@@ -12,7 +12,7 @@ using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public class UnderspecificationDetector : ResolverPass {
     public UnderspecificationDetector(ModuleResolver resolver)
       : base(resolver) {

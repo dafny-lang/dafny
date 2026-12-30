@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Microsoft.Dafny.LanguageServer.Handlers;
-using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Handlers;
+using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 using Microsoft.Boogie.SMTLib;
 using Action = System.Action;
 
-namespace Microsoft.Dafny.LanguageServer {
+namespace Dafny.LanguageServer {
   public static class DafnyLanguageServer {
     private static string DafnyVersion {
       get {

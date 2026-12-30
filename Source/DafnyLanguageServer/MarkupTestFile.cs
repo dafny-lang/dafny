@@ -9,11 +9,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer {
+namespace Dafny.LanguageServer {
   /// <summary>
   /// To aid with testing, we define a special type of text file that can encode additional
   /// information in it.  This prevents a test writer from having to carry around multiple sources

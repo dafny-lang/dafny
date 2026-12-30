@@ -11,7 +11,7 @@ using System.Diagnostics.Contracts;
 using System.IO;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The purpose of the TypeRefinementVisitor is to incorporate subset types into the types that were inferred during

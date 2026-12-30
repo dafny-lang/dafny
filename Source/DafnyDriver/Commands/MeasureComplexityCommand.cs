@@ -11,7 +11,7 @@ using DafnyDriver.Commands;
 using Microsoft.Boogie;
 using VC;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class MeasureComplexityCommand {
   public static IEnumerable<Option> Options => new Option[] {

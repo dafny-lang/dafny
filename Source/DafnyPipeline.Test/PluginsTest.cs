@@ -8,7 +8,7 @@ using DafnyTestGeneration;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyPipeline.Test;
 

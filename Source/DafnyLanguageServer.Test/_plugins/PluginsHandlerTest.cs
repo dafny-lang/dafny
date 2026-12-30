@@ -8,7 +8,7 @@ namespace PluginsHandlerTest {
   /// <summary>
   ///  Small plugin that adds a request to the language server, which simply returns a dummy string
   /// </summary>
-  public class TestConfiguration : Microsoft.Dafny.LanguageServer.Plugins.PluginConfiguration {
+  public class TestConfiguration : Dafny.LanguageServer.Plugins.PluginConfiguration {
     public override LanguageServerOptions WithPluginHandlers(LanguageServerOptions options) {
       return options.WithHandler<DummyHandler>();
     }

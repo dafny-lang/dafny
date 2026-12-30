@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using Program = Microsoft.Boogie.Program;
 
 namespace DafnyTestGeneration {

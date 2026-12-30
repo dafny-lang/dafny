@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Dafny.LanguageServer.Language {
+﻿namespace Dafny.LanguageServer.Language {
   /// <summary>
   /// Options for the verifier.
   /// </summary>
