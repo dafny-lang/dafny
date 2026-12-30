@@ -100,7 +100,7 @@ public class ProgramResolver {
     moduleDeclarationPointers[decl](moduleResolutionResult.ResolvedDeclaration);
 
     foreach (var sig in moduleResolutionResult.Signatures) {
-      Program.ModuleSigs[sig.Key] = sig.Value;
+      Program.ModuleSigs![sig.Key] = sig.Value;
     }
 
     foreach (var moduleClassMembers in moduleResolutionResult.ClassMembers) {
