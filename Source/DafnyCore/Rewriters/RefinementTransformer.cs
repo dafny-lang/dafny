@@ -1294,7 +1294,9 @@ namespace Microsoft.Dafny {
               MergeAddStatement(cur, body);
               i++;
             }
-          } else if (cur is LabeledStatement) {
+          } else if (cur.GetType() == typeof(LabeledStatement) && oldS.GetType() == typeof(LabeledStatement) &&
+                     ((LabeledStatement)oldS).Labels.All(o => ((LabeledStatement)cur).Labels.Any(l => l.Name == o.Name))) {
+            // Both are only labels ("if", loops and blocks are subclasses). If an inherited label L got lost, "old@L" could refer to another L.
             MergeAddStatement(cur, body);
             i++;
             j++;
