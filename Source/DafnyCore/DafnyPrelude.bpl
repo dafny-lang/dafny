@@ -188,7 +188,8 @@ const $ArbitraryBoxValue: Box;
 function $Box<T>(T): Box;
 function $Unbox<T>(Box): T;
 axiom (forall<T> x : T   :: { $Box(x) } {:weight 3} $Unbox($Box(x)) == x);
-axiom (forall<T> x : Box :: { $Unbox(x): T}      $Box($Unbox(x): T) == x);
+// The inverse holds only of a box of a value of the type: below and in AddBoxUnboxAxiom, guarded by $IsBox.
+// Unguarded, it would make every box $Box(true) or $Box(false).
 
 
 // Corresponding entries for boxes...
@@ -233,6 +234,12 @@ axiom (forall bx : Box, s : Ty, t : Ty ::
 axiom (forall bx : Box, s : Ty, t : Ty ::
     { $IsBox(bx, TIMap(s, t)) }
     ( $IsBox(bx, TIMap(s, t)) ==> $Box($Unbox(bx) : IMap) == bx && $Is($Unbox(bx) : IMap, TIMap(s, t))));
+axiom (forall bx : Box ::
+    { $IsBox(bx, TORDINAL) }
+    ( $IsBox(bx, TORDINAL) ==> $Box($Unbox(bx) : ORDINAL) == bx && $Is($Unbox(bx) : ORDINAL, TORDINAL)));
+axiom (forall bx : Box ::
+    { $IsBox(bx, TField) }
+    ( $IsBox(bx, TField) ==> $Box($Unbox(bx) : Field) == bx && $Is($Unbox(bx) : Field, TField)));
 
 axiom (forall<T> v : T, t : Ty ::
     { $IsBox($Box(v), t) }

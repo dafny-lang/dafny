@@ -1,0 +1,1 @@
+Fix a soundness issue in the verifier's boxing axioms that let a generic datatype used at `bool` and at another type argument prove `false`
