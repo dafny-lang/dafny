@@ -7,10 +7,10 @@ using DafnyCore.Verifier;
 using DafnyCore.Verifier.Statements;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using static Dafny.Util;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public partial class BoogieGenerator {
   public const string FrameVariablePrefix = "$Frame$";

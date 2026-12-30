@@ -18,7 +18,8 @@ using DafnyCore;
 using JetBrains.Annotations;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using BaseTypes = Microsoft.BaseTypes;
 
   public partial class Printer {
     /// <summary>

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny.Triggers;
+namespace Dafny.Triggers;
 
 /// <summary>
 /// A trigger consists of a number of terms

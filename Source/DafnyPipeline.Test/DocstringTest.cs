@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DafnyCore.Test;
 using DafnyTestGeneration;
-using Microsoft.Dafny;
+using Dafny;
 using Nerdbank.Streams;
 using Xunit;
 

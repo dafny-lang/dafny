@@ -3,7 +3,7 @@ using System.Linq;
 using DafnyCore;
 using VCGeneration;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class ErrorReporterExtensions {
   public static void ReportBoogieError(this ErrorReporter reporter, ErrorInformation error,

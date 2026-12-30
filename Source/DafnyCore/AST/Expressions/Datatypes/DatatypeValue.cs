@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class DatatypeValue : Expression, IHasReferences, ICloneable<DatatypeValue>, ICanFormat {
   public string DatatypeName;

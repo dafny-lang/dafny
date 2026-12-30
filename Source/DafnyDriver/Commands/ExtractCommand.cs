@@ -4,9 +4,9 @@ using System.IO;
 using System.Threading.Tasks;
 using DafnyDriver.Commands;
 using Microsoft.Boogie;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class ExtractCommand {
   public static Command Create() {

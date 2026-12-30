@@ -9,10 +9,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using Xunit;
-using Program = Microsoft.Dafny.Program;
-using Token = Microsoft.Dafny.Token;
+using Program = Dafny.Program;
+using Token = Dafny.Token;
 
 // These tests are frequently hanging and timing out for reasons unknown.
 // It seems to be much harder to reproduce locally if tests are run sequentially

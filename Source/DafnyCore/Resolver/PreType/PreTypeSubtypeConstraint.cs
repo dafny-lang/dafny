@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   class SubtypeConstraint : OptionalErrorPreTypeConstraint {
     public readonly PreType Super;
     public readonly PreType Sub;

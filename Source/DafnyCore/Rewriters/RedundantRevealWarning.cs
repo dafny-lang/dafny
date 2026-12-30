@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.RewriterErrors;
+using static Dafny.RewriterErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Under --warn-redundant-reveals, warns if a reveal statement in a declaration without a hide statement is reveal * or

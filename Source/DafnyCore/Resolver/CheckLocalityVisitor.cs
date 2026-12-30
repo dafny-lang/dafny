@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class CheckLocalityVisitor : ResolverBottomUpVisitor {
   readonly ICodeContext codeContext;

@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Threading;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   public class FunctionSymbol : MemberSymbol, ILocalizableSymbol {
     public Function Declaration { get; }
     public INode Node => Declaration;

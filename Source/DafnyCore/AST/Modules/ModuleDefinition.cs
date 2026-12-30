@@ -4,9 +4,9 @@ using System.Collections.Immutable;
 using System.CommandLine;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record PrefixNameModule(DafnyOptions Options, IReadOnlyList<IOrigin> Parts, LiteralModuleDecl Module);
 

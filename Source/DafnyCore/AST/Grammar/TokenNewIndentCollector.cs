@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /** The first Dafny formatter
  * 

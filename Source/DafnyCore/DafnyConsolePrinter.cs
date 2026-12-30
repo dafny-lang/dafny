@@ -8,7 +8,9 @@ using DafnyCore;
 using Microsoft.Boogie;
 using VC;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public record AssertCmdPartialCopy(Boogie.IToken Tok, string Description, string Id);
 public record VerificationRunResultPartialCopy(

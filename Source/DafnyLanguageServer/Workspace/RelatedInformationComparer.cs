@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace;
+namespace Dafny.LanguageServer.Workspace;
 
 class RelatedInformationComparer : IEqualityComparer<DiagnosticRelatedInformation> {
   public bool Equals(DiagnosticRelatedInformation? x, DiagnosticRelatedInformation? y) {

@@ -1,5 +1,5 @@
 #nullable disable
-using Microsoft.Dafny;
+using Dafny;
 
 public class IsAllocContext {
   private DafnyOptions options;

@@ -1,6 +1,6 @@
 ﻿using System.Threading;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   public class FieldSymbol : MemberSymbol, ILocalizableSymbol {
     public Field Declaration { get; }
     public INode Node => Declaration;
