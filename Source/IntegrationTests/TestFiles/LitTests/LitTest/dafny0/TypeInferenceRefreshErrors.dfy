@@ -316,3 +316,8 @@ module VarianceErrorMessage {
 
   ghost predicate SetSetProperty(ss: set<set<object>>)
 }
+
+module TooLargeNewtypeLiteral {
+  newtype T = bv1
+  const d: T := 2 // error: too large for T
+}

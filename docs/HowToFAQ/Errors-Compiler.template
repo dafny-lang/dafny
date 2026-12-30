@@ -306,6 +306,21 @@ method m(k: int) {
 <!-- TODO -- needs example and explanation -->
 <!-- INSERT-TEXT -->
 
+## **Error: opaque block without a body forbidden by the --enforce-determinism option** {#c_bodyless_opaque_block_forbidden}
+
+<!-- %check-resolve %options --enforce-determinism -->
+```dafny
+class A { constructor A(){}}
+
+method m(o: A)
+  modifies o
+{
+  opaque modifies o
+}
+```
+
+<!-- INSERT-TEXT -->
+
 ## **Error: modify statement without a body forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
 
 <!-- %check-resolve %options --enforce-determinism -->

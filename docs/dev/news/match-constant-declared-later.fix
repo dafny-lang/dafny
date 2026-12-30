@@ -1,0 +1,1 @@
+No longer crash on a `match` case that names a constant that has an explicit type and is declared after the `match`, such as `C` in `case C =>` with `const C: int := 5`

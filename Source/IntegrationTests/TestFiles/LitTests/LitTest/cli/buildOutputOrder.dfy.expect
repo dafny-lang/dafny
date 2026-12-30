@@ -1,0 +1,5 @@
+buildOutputOrder.dfy(22,4): Error: Fuel can only increase within a given scope.
+buildOutputOrder.dfy(14,2): Error: a postcondition could not be proved on this return path
+buildOutputOrder.dfy(13,14): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 1 verified, 1 error

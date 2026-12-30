@@ -88,13 +88,12 @@ module Std.Strings {
     /**
     Convert a String that represents a natural number, back into that number.
      */
-    @IsolateAssertions
     function ToNat(str: String) : (n: nat)
       requires forall c <- str :: IsDigitChar(c)
     {
       if str == [] then 0
       else
-        LemmaMulNonnegativeAuto();
+        LemmaMulNonnegative(ToNat(str[..|str| - 1]), base);
         var c := str[|str| - 1];
         assert IsDigitChar(c);
         ToNat(str[..|str| - 1]) * base + charToDigit[c]

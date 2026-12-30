@@ -215,7 +215,6 @@ abstract module Std.Parsers.Theorems refines Core {
     IsRemaining(input, CallUnderlyingCallbackInput(underlying, callback, input).Remaining())
   }
 
-  @IsolateAssertions
   lemma AboutFix<R(!new)>(
     underlying: Parser<R> -> Parser<R>,
     input: Input)
@@ -310,7 +309,7 @@ abstract module Std.Parsers.Theorems refines Core {
     forall l: L, input: Input :: NeverFatal(right(l, input))
   }
 
-  @IsolateAssertions @ResourceLimit("5e5")
+  @ResourceLimit("5e5")
   lemma BindSucceedsValid<L(!new), R>(
     left: Parser<L>,
     right: (L, Input) -> Parser<R>

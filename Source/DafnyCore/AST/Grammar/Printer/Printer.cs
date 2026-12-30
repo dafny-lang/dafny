@@ -1177,7 +1177,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
       }
     }
 
-    internal void PrintFrameSpecLine(string kind, Specification<FrameExpression> ee, int indent) {
+    internal void PrintFrameSpecLine(string kind, Specification<FrameExpression> ee, int indent, bool isRightmost = true) {
       Contract.Requires(kind != null);
       Contract.Requires(ee != null);
       if (ee != null && ee.Expressions != null && ee.Expressions.Count != 0) {
@@ -1187,7 +1187,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
           wr.Write("{0}", kind);
         });
         wr.Write(" ");
-        PrintFrameExpressionList(ee.Expressions);
+        PrintFrameExpressionList(ee.Expressions, isRightmost);
       }
     }
 

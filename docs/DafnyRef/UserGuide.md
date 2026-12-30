@@ -1922,8 +1922,8 @@ are contained in [this separate document](integration-js/IntegrationJS).
 
 The Dafny-to-Go compiler translates all the given `.dfy` files into a single
 `.go` file in `A-go/src/A.go`; the output folder can be specified with the 
-`-out` option. For an input file `A.dfy` the default output folder is `A-go`. 
-Then, Dafny compiles this program and creates an `A.exe` executable in the same folder as `A.dfy`.
+`--output` option. For an input file `A.dfy` the default output folder is `A-go`. 
+Then, Dafny compiles this program and creates an executable `A` (`A.exe` on Windows) in the same folder as `A.dfy`.
 Some system runtime code is also placed in `A-go/src`.
 The build and run steps are
 - `dafny build --target:go A.dfy`
@@ -1952,7 +1952,7 @@ supporting runtime library code, all placed in the output location
 
 The build and run steps are
 - `dafny build --target:py A.dfy`
-- `python A-py/A.py`
+- `python A-py`
 
 In one step:
 - `dafny run --target:py A.dfy`
@@ -2346,14 +2346,16 @@ and what information it produces about the verification process.
 
 * `--no-verify` - turns off verification (for translate, build, run commands)
 
+* `--dry-run` - does everything that verification does except running the solver (for the verify command)
+
 * `--verify-included-files` (was `-verifyAllModules`) - verify modules that come from include directives.
 
   By default, Dafny only verifies files explicitly listed on the command
-  line: if `a.dfy` includes `b.dfy`, a call to `Dafny a.dfy` will detect
+  line: if `a.dfy` includes `b.dfy`, a call to `dafny verify a.dfy` will detect
   and report verification errors from `a.dfy` but not from `b.dfy`.
 
   With this option, Dafny will instead verify everything: all input
-  modules and all their transitive dependencies. This way `Dafny a.dfy`
+  modules and all their transitive dependencies. This way `dafny verify --verify-included-files a.dfy`
   will verify `a.dfy` and all files that it includes (here `b.dfy`), as
   well all files that these files include, etc.
 
@@ -2565,26 +2567,25 @@ immediately executed.
   compiler. The value of `<s>` can be one of the following.
 
    * `cs` - C\# . Produces a .dll file that can be run using `dotnet`.
-      For example, `dafny Hello.dfy` will produce `Hello.dll` and `Hello.runtimeconfig.json`.
+      For example, `dafny build Hello.dfy` will produce `Hello.dll` and `Hello.runtimeconfig.json`.
       The dll can be run using `dotnet Hello.dll`.
 
-   * `go` - Go. The default output of `dafny Hello.dfy -compileTarget:go` is
-      in the `Hello-go` folder. It is run using
-      ``GOPATH=`pwd`/Hello-go/ GO111MODULE=auto go run Hello-go/src/Hello.go``
+   * `go` - Go. The default output of `dafny build --target:go Hello.dfy` is
+      the executable `Hello` (`Hello.exe` on Windows), built from the sources in the `Hello-go` folder.
+      It is run using `./Hello`.
 
-   * `js` - Javascript. The default output of `dafny Hello.dfy -compileTarget:js` is
+   * `js` - Javascript. The default output of `dafny build --target:js Hello.dfy` is
       the file `Hello.js`, which can be run using `node Hello.js`. (You must have 
       `bignumber.js` installed.)
 
-   * `java` - Java. The default output of `dafny Hello.dfy -compileTarget:java` is
-      in the `Hello-java` folder. The compiled program can be run using
-      `java -cp Hello-java:Hello-java/DafnyRuntime.jar Hello`.
+   * `java` - Java. The default output of `dafny build --target:java Hello.dfy` is
+      the file `Hello.jar`, which can be run using `java -jar Hello.jar`.
 
-   * `py` - Python. The default output of `dafny Hello.dfy -compileTarget:py` is
+   * `py` - Python. The default output of `dafny build --target:py Hello.dfy` is
       in the `Hello-py` folder. The compiled program can be run using
-      `python Hello-py/Hello.py`, where `python` is Python version 3.
+      `python Hello-py`, where `python` is Python version 3.
 
-   * `cpp` - C++. The default output of `dafny Hello.dfy -compileTarget:cpp` is
+   * `cpp` - C++. The default output of `dafny build --target:cpp --unicode-char:false Hello.dfy` is
       `Hello.exe` and other files written to the current folder. The compiled
       program can be run using `./Hello.exe`.
 
@@ -2594,13 +2595,12 @@ immediately executed.
 * `--output:<file>` or `-o:<file>` (was `-out:<file>`) - set the name to use for compiled code files.
 
 By default, `dafny` reuses the name of the Dafny file being compiled.
-Compilers that generate a single file use the file name as-is (e.g. the
-C# backend will generate `<file>.dll` and optionally `<file>.cs` with
-`-spillTargetCode`). Compilers that generate multiple files use the file
-name as a directory name (e.g. the Java backend will generate files in
-directory `<file>-java/`). Any file extension is ignored, so
-`-out:<file>` is the same as `-out:<file>.<ext>` if `<file>` contains no
-periods.
+Compilers that generate a single file use the file name as-is (e.g.
+`dafny build --target:java` will generate `<file>.jar`). Compilers that
+generate multiple files use the file name as a directory name (e.g.
+`dafny translate java` will generate files in directory `<file>-java/`).
+Any file extension is ignored, so `--output:<file>` is the same as
+`--output:<file>.<ext>` if `<file>` contains no periods.
 
 * `--include-runtime` - include the runtime library for the target language in
   the generated artifacts. This is true by default for build and run, 
