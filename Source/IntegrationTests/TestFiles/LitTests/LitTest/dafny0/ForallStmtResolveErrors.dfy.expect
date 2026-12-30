@@ -1,4 +1,5 @@
 ForallStmtResolveErrors.dfy(210,15): Warning: the modify statement with a block statement is deprecated
+ForallStmtResolveErrors.dfy(238,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 ForallStmtResolveErrors.dfy(247,7): Warning: the ... refinement feature in statements is deprecated
 ForallStmtResolveErrors.dfy(248,10): Warning: the ... refinement feature in statements is deprecated
 ForallStmtResolveErrors.dfy(249,13): Warning: the ... refinement feature in statements is deprecated

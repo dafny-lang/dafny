@@ -426,6 +426,7 @@ namespace Microsoft.Dafny {
     public string MainMethod = null;
     public bool ForceCompile = false;
     public bool RunAfterCompile = false;
+    public bool ResolveOnlyUsedLibraryModules = false;
     public uint SpillTargetCode = 0; // [0..4]
     public bool DisallowIncludes = false;
     public bool DisallowExterns = false;

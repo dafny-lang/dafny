@@ -13,7 +13,7 @@ public class ProgramResolver {
 
   private readonly Dictionary<TopLevelDeclWithMembers, Dictionary<string, MemberDecl>> classMembers = new();
 
-  protected readonly Graph<ModuleDecl> dependencies = new();
+  protected Graph<ModuleDecl> dependencies = new();
   public DafnyOptions Options => Program.Options;
   public SystemModuleManager SystemModuleManager => Program.SystemModuleManager;
   public ErrorReporter Reporter => Program.Reporter;
@@ -39,6 +39,11 @@ public class ProgramResolver {
 
     var startingErrorCount = Reporter.ErrorCount;
     ComputeModuleDependencyGraph(Program, out var moduleDeclarationPointers);
+    if (Reporter.ErrorCount == startingErrorCount && UnusedLibraryModules.Remove(Program)) {
+      // Bind again: the declaration pointers are positions in the lists of declarations that Remove shortened
+      dependencies = new();
+      ComputeModuleDependencyGraph(Program, out moduleDeclarationPointers);
+    }
 
     if (Reporter.ErrorCount != startingErrorCount) {
       return Task.CompletedTask;
@@ -74,6 +79,8 @@ public class ProgramResolver {
 
     Type.DisableScopes();
 
+    // UnusedLibraryModules keeps the modules whose errors these checks report, and those whose names clash with other
+    // declarations in a module signature
     InstantiateReplaceableModules(Program);
     CheckDuplicateModuleNames(Program);
 

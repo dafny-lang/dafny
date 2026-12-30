@@ -2185,17 +2185,22 @@ OpaqueBlock<out Statement s>
     List<FrameExpression/*!*/> modifies = new List<FrameExpression/*!*/>();
     Attributes modifiesAttributes = null;
     Token start;
+    var hasBody = false;
   .)
   "opaque" (. start = t; .)
   { ModifiesClause<ref modifies, ref modifiesAttributes, false, false>
   | EnsuresClause<ensures, false>
   }
-  "{"
-  { Stmt<body> }
-  "}"
-  (. 
-    s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures, 
-      new Specification<FrameExpression>(modifies, modifiesAttributes), []);
+  [ IF(la.kind == _lbrace)  /* if the input continues like a block statement, take it to be the body of the opaque block */
+    "{"
+    { Stmt<body> }
+    "}"                      (. hasBody = true; .)
+  ]
+  (. if (!hasBody && modifies.Count == 0 && ensures.Count == 0) {
+       SemErr(ErrorId.p_bodyless_opaque_block_without_specification, start, "an opaque block without a body must have a modifies or ensures clause");
+     }
+     s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures,
+       new Specification<FrameExpression>(modifies, modifiesAttributes), [], null, hasBody);
   .)
   .
 
@@ -3214,7 +3219,12 @@ ModifyStmt<out Statement s>
   ( BlockStmt<out body, out bodyStart, out endTok>
                                         (. errors.Deprecated(ErrorId.p_deprecated_modify_statement_with_block, bodyStart, "the modify statement with a block statement is deprecated");
                                          .)
-  | SYNC ";"         (. endTok = t; .)
+  | SYNC ";"         (. endTok = t;
+                        if (ellipsisToken == null) {
+                          errors.Deprecated(ErrorId.p_deprecated_modify_statement, new SourceOrigin(startToken, t),
+                            $"the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F{EmptyBodyIfNeeded(t)}'");
+                        }
+                     .)
   )
   (. s = new ModifyStmt(new SourceOrigin(startToken, t), mod, attrs, body);
      if (ellipsisToken != null) {

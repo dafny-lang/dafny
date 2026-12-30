@@ -3332,6 +3332,8 @@ namespace Microsoft.Dafny.Compilers {
           if (s.Body == null) {
             codeGenerator.Error(ErrorId.c_loop_has_no_body, stmt.Origin, wr, "a loop without a body cannot be compiled");
           }
+        } else if (stmt is OpaqueBlock { IsAssumption: true }) {
+          codeGenerator.Error(ErrorId.c_opaque_block_has_no_body, stmt.Origin, wr, "an opaque block without a body cannot be compiled");
         }
       }
     }

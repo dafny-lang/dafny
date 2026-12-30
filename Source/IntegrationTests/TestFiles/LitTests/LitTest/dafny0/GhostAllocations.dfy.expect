@@ -1,3 +1,6 @@
+GhostAllocations.dfy(61,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+GhostAllocations.dfy(74,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+GhostAllocations.dfy(80,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 GhostAllocations.dfy(88,11): Warning: the modify statement with a block statement is deprecated
 GhostAllocations.dfy(99,13): Warning: the modify statement with a block statement is deprecated
 GhostAllocations.dfy(28,4): Error: assertion could not be proved
