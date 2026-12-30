@@ -95,6 +95,7 @@ class TailRecursion {
     }
     if (stmt is PrintStmt) {
     } else if (stmt is HideRevealStmt) {
+    } else if (stmt is ModifyStmt) {
     } else if (stmt is BreakOrContinueStmt) {
     } else if (stmt is ReturnStmt) {
       var s = (ReturnStmt)stmt;
@@ -123,11 +124,6 @@ class TailRecursion {
           DisallowRecursiveCallsInExpressions(eRhs.Expr, enclosingMethod, reportErrors);
         }
         return status;
-      }
-    } else if (stmt is ModifyStmt) {
-      var s = (ModifyStmt)stmt;
-      if (s.Body != null) {
-        return CheckTailRecursive(s.Body, enclosingMethod, ref tailCall, reportErrors);
       }
     } else if (stmt is CallStmt) {
       var s = (CallStmt)stmt;
