@@ -55,7 +55,6 @@
 ## - The command has one of the forms
 ##    %no-check  -- meaning to skip any checking of this block
 ##    %check-cli -- meaning to execute the code as bash shell commands. The language must be 'bash'
-##    %check-legacy -- meaning to check with dafny's legacy cli
 ##    %check-verb -- where 'verb' is one of dafny's new-cli verbs (e.g. resolve or verify or test)
 ##    The %check-verb form can have '-warn' appended to indicate that only warnings, not errors are expected
 ## - If the expected-output is present it is a file name (of a file in the same folder as the markdown file 
@@ -104,7 +103,6 @@ dafny="$dafnydir/dafny"
 
 permOptions="--show-snippets:false "
 defOptions="--function-syntax:4 --use-basename-for-filename --type-system-refresh=true --general-traits=datatype --general-newtypes=true"
-legacyOptions="-functionSyntax:4 -useBaseNameForFileName -showSnippets:0 /typeSystemRefresh /generalTraits:datatype /generalNewtypes"
 
 ## Tracks if there have been any failures
 ANYFAIL=0
@@ -326,24 +324,11 @@ do
           if [ "$useHeadings" == "1" ]; then defaultExit=3; fi
         elif [ "$verb" == "test" ]; then
           defaultExit=2
-        elif [ "$verb" == "legacy" ]; then
-          defaultExit=0
-          if [ "$useHeadings" == "1" ]; then defaultExit=3; fi
-          if [ "$defaultCommand" == "%check-resolve" ]; then defaultExit=2 ; fi
-        fi
-        if [ "$verb" == "legacy" ]; then 
-          dOptions=$legacyOptions
-          verb= 
         fi
         if [ -z "$expectedExit" ]; then expectedExit=$defaultExit ; fi
-        if [ "$command" == "%check-legacy" ]; then
-          isverbose=-compileVerbose:$checkIds
-          (cd "$dir"; "$dafny" /showSnippets:0 $dOptions $isverbose ${options[@]} $text   ) > "$actualOut" 2> "$actualError"
-        else
-          isverbose=
-          if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
-          ( cd "$dir" ; "$dafny" $verb $isverbose $permOptions $dOptions ${options[@]} $text ) > "$actualOut" 2> "$actualError"
-        fi
+        isverbose=
+        if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
+        ( cd "$dir" ; "$dafny" $verb $isverbose $permOptions $dOptions ${options[@]} $text ) > "$actualOut" 2> "$actualError"
         actualExit=$?
         if [ "$useHeadings" == "1" ]; then
           if [ "$first" == "1" ]; then

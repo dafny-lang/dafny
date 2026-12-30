@@ -1,0 +1,9 @@
+Dafny no longer runs a command line written for the legacy command-line interface, which has no command and uses options that begin with `-` or `/`, such as `dafny /compile:0 Program.dfy`. Instead, it prints the equivalent command and exits with code 1:
+
+```
+*** Error: The legacy command-line interface was removed. The equivalent command is:
+  dafny verify Program.dfy --allow-axioms --allow-warnings --relax-definite-assignment --verification-time-limit 0 --cores 1 --show-snippets:false --verbose
+Run 'dafny /help' to see the replacements of all legacy options.
+```
+
+Flags such as `--allow-axioms` keep the legacy defaults. `dafny /help` and `dafny -?` list the replacement of each legacy option, followed by Boogie's options. These options were removed without a replacement: `/arith`, `/autoReqPrint`, `/coverage`, `/disableScopes`, `/funcCallGraph`, `/inductionHeuristic`, `/noCheating`, `/noExterns`, `/noIncludes`, `/optimizeResolution`, `/printIncludes`, `/rewriteFocalPredicates`, `/separateModuleOutput`, `/stats` and `/view`, as were the values 0, 2 and 3 of `/induction`, 0 and 2 of `/definiteAssignment`, 0 of `/enhancedErrorMessages` (the legacy default), and `TestedExterns` of `/testContracts`.

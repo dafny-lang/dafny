@@ -40,7 +40,7 @@ public abstract class IExecutableBackend {
   /// </summary>
   public abstract string TargetExtension { get; }
   /// <summary>
-  /// Value passed to the <c>/compileTarget:</c> command line flag to select this compiler (e.g. <c>cs</c> for C#)
+  /// Value passed to <c>--target</c> to select this compiler (e.g. <c>cs</c> for C#)
   /// </summary>
   public virtual string TargetId => TargetExtension;
   /// <summary>

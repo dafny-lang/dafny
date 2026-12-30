@@ -818,7 +818,7 @@ public partial class Parser {
   /// The legacy CLI's names of the attribute's options, as in -functionSyntax:4 or /functionSyntax:4, which libraries
   /// still use.
   /// </summary>
-  internal static readonly Dictionary<string, Option> LegacyAttributeOptionNames = new() {
+  private static readonly Dictionary<string, Option> LegacyAttributeOptionNames = new() {
     ["functionSyntax"] = Function.FunctionSyntaxOption,
     ["quantifierSyntax"] = CommonOptionBag.QuantifierSyntax
   };

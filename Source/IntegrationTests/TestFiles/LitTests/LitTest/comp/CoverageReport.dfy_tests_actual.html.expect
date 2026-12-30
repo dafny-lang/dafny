@@ -15,12 +15,12 @@
 <h1>BranchCoverage.dfy, Execution Coverage</h1>
 
 <pre class="source lang-java linenums">
-<span class="na" id="1:1">// RUN: %dafny /useBaseNameForFileName /compile:3 /coverage:- /spillTargetCode:1 /compileTarget:cs %S/BranchCoverage2.cs "%s" > "%t"
-// RUN: %dafny /useBaseNameForFileName /compile:3 /coverage:- /spillTargetCode:1 /compileTarget:js %S/BranchCoverage3.js "%s" >> "%t"
-// RUN: %dafny /useBaseNameForFileName /compile:3 /coverage:- /spillTargetCode:1 /compileTarget:go %S/BranchCoverage4.go "%s" >> "%t"
-// RUN: %dafny /useBaseNameForFileName /compile:3 /coverage:- /spillTargetCode:1 /compileTarget:java %S/CodeCoverage.java "%s" >> "%t"
-// RUN: %dafny /useBaseNameForFileName /compile:3 /coverage:- /spillTargetCode:1 /compileTarget:py %S/BranchCoverage.py "%s" >> "%t"
-// RUN: %diff "%s.expect" "%t"
+<span class="na" id="1:1">// RUN: echo Included by CoverageReport.dfy
+// CoverageReport.dfy reports the coverage of this program's branches when it runs.
+//
+//
+//
+//
 
 // The Main method is at the end of this file, because that makes it easier to maintain
 // this test file when adding more tests.
