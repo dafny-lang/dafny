@@ -1,0 +1,1 @@
+Dafny's NuGet libraries bring in DafnyRuntime at run time only, so plugins and other code that use its types, such as `ISequence<T>`, must reference DafnyRuntime themselves, at the same version as their other Dafny packages. Without that reference, they fail to compile with errors such as `error CS0246: The type or namespace name 'ISequence<>' could not be found`.

@@ -167,7 +167,7 @@ lemma AltPrimeDefinition(n: int)
   }
 }
 
-lemma Composite(c: int) returns (a: int, b: int)
+lemma {:isolate_assertions} Composite(c: int) returns (a: int, b: int)
   requires 2 <= c && !IsPrime(c)
   ensures 2 <= a < c && 2 <= b && a * b == c
   ensures IsPrime(a)

@@ -73,12 +73,10 @@ With `--unicode-chars=false`, all unicode characters are written with a lower-ca
 
 <!-- %check-resolve -->
 ```dafny
-module {:options "ZZZ"} M {}
+module {:options "--isolate-assertions"} M {}
 ```
 
-Dafny allows certain attributes to be defined for specific scopes (such as modules) in a program.
-Only a small set of attributes are permitted to be locally redefined.
-The error message is indicating that the given attribute is not one of them.
-Note that some attributes (e.g. `--unicode-char`) must be consistent across the whole program.
+The [`{:options}` attribute](../DafnyRef/DafnyRef#sec-attr-options) accepts only `--function-syntax` and `--quantifier-syntax`.
+Some options have per-method attributes instead, such as [`{:isolate_assertions}`](../DafnyRef/DafnyRef#sec-isolate_assertions) for `--isolate-assertions` and [`{:resource_limit}`](../DafnyRef/DafnyRef#sec-rlimit) for `--resource-limit`.
 
 
