@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DafnyCore;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Takes the library modules that a program does not use out of it before resolution, so that a program that imports

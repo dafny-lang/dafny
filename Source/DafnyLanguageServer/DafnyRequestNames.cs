@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Dafny.LanguageServer {
+﻿namespace Dafny.LanguageServer {
   public static class DafnyRequestNames {
 
     // Notifications from server to client

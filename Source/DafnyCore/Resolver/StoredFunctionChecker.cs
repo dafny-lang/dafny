@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This checker completes HigherOrderHeapAllocationChecker and HigherOrderHeapAllocationCheckerConstructor,

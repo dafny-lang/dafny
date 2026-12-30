@@ -15,7 +15,7 @@ using DafnyServer;
 using Microsoft.Extensions.Logging.Abstractions;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   class DafnyHelper {
     private string? fname;

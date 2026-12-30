@@ -1,6 +1,6 @@
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class ExtremePredicateChecksVisitor : FindFriendlyCallsVisitor {
   readonly ExtremePredicate context;

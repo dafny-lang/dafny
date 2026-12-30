@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using DafnyRuntime::Dafny;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 public abstract class DafnyExecutableBackend : ExecutableBackend {
 

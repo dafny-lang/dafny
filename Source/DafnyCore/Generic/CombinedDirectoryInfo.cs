@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace;
+namespace Dafny.LanguageServer.Workspace;
 
 /// <summary>
 /// Merges multiple filesystems into a combined one.

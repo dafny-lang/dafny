@@ -2,8 +2,8 @@
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Plugins;
+using Dafny;
+using Dafny.Plugins;
 using XUnitExtensions;
 using XUnitExtensions.Lit;
 

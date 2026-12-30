@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class QuantifierExpr : ComprehensionExpr, TypeParameter.ParentType {
   public override string WhatKind => "quantifier";

@@ -3,7 +3,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class ScopeCloner : DeepModuleSignatureCloner {
   private VisibilityScope? scope;

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public class MapComprehension : ComprehensionExpr, ICloneable<MapComprehension> {
   public override string WhatKind => "map comprehension";

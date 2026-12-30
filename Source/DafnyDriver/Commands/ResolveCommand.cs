@@ -3,7 +3,7 @@ using System.CommandLine;
 using System.Threading.Tasks;
 using DafnyDriver.Commands;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class ResolveCommand {
 

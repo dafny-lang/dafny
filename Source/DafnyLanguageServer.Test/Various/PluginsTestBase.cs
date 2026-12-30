@@ -6,10 +6,10 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
+namespace Dafny.LanguageServer.IntegrationTest.Various;
 
 public abstract class PluginsTestBase : ClientBasedLanguageServerTest {
   protected string LibraryPath = null!;
@@ -21,7 +21,7 @@ public abstract class PluginsTestBase : ClientBasedLanguageServerTest {
   private static string GetLibrary(string assemblyName) {
     var assembly = Assembly.GetExecutingAssembly();
     string[] names = assembly.GetManifestResourceNames();
-    Stream? codeStream = assembly.GetManifestResourceStream($"Microsoft.Dafny.LanguageServer.IntegrationTest._plugins.{assemblyName}.cs");
+    Stream? codeStream = assembly.GetManifestResourceStream($"Dafny.LanguageServer.IntegrationTest._plugins.{assemblyName}.cs");
     Assert.NotNull(codeStream);
     string code = new StreamReader(codeStream).ReadToEnd();
 
@@ -33,7 +33,7 @@ public abstract class PluginsTestBase : ClientBasedLanguageServerTest {
       // since the build will include transitive dependencies as well,
       // but here we have to explicitly enumerate every dependency.
       // That means DafnyCore is the best reference since it directly contains
-      // all the Microsoft.Dafny elements.
+      // all the Dafny elements.
       "DafnyCore",
       "System",
       "netstandard",
