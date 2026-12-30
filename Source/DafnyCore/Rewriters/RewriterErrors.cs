@@ -31,5 +31,6 @@ public class RewriterErrors {
     rw_print_attribute_required_to_print,
     rw_function_by_method_may_not_call_printing_method,
     rw_must_be_print_to_call_printing_method,
+    rw_reveal_lemma_call_deprecated,
   }
 }

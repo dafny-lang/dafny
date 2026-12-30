@@ -1,13 +1,8 @@
-// This test isn't possible with the new CLI commands, because it wants to compile a Dafny library to a .dll
-// and use that as part of another Dafny project. It expects the Dafny source of the library to be included in the .dll
-// as a Source attribute. However, 'dafny build' and `dafny run` always include the Dafny runtime,
-// so the new UI will include the runtime twice for this test causing it to fail. 
+// Compiles a Dafny library to a .dll without the Dafny runtime, and uses the .dll from another Dafny program,
+// which finds the library's Dafny source in the .dll.
 
-// In the new UI, consuming a Dafny library in Dafny is done by consuming the library's Dafny source, 
-// instead of a .dll that includes the Dafny source.
-
-// RUN: %dafny /spillTargetCode:1 %S/DafnyLib.dfy %S/DafnyLib-extern.cs /useRuntimeLib /out:%S/Output/DafnyLib.dll /compileTarget:cs > "%t"
-// RUN: %dafny /spillTargetCode:1 /compile:3 "%s" %binaryDir/DafnyRuntime.dll %S/Output/DafnyLib.dll >> "%t"
+// RUN: %build --spill-translation --include-runtime=false --target cs --output %S/Output/DafnyLib.dll %S/DafnyLib.dfy %S/DafnyLib-extern.cs > "%t"
+// RUN: %run --spill-translation --input %binaryDir/DafnyRuntime.dll --input %S/Output/DafnyLib.dll "%s" >> "%t"
 // RUN: %diff "%s.expect" "%t"
 
 module Client {

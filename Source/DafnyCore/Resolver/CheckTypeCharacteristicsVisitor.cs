@@ -1,5 +1,5 @@
-#nullable disable
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
@@ -13,17 +13,15 @@ namespace Microsoft.Dafny;
 class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
   public CheckTypeCharacteristicsVisitor(ErrorReporter reporter)
     : base(reporter) {
-    Contract.Requires(reporter != null);
   }
 
 
   public static bool CanCompareWith(Expression expr) {
-    Contract.Requires(expr != null);
     if (expr.Type.SupportsEquality) {
       return true;
     }
     expr = expr.Resolved;
-    if (expr is DatatypeValue datatypeValue && !datatypeValue.Ctor.EnclosingDatatype.HasGhostVariant) {
+    if (expr is DatatypeValue datatypeValue && !datatypeValue.Ctor!.EnclosingDatatype!.HasGhostVariant) {
       for (var i = 0; i < datatypeValue.Ctor.Formals.Count; i++) {
         if (datatypeValue.Ctor.Formals[i].IsGhost) {
           return false;
@@ -122,9 +120,7 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
       }
       // do substatements and subexpressions, noting that ensures clauses are ghost
       Visit(Attributes.SubExpressions(s.Attributes), true);
-      if (s.Range != null) {
-        Visit(s.Range, inGhostContext);
-      }
+      Visit(s.Range, inGhostContext);
       foreach (var ee in s.Ens) {
         Visit(Attributes.SubExpressions(ee.Attributes), true);
         Visit(ee.E, true);
@@ -214,7 +210,7 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
             } else {
               var allGhost = true;
               Contract.Assert(pat.Ctor != null);
-              Contract.Assert(pat.Ctor.Formals.Count == pat.Arguments.Count);
+              Contract.Assert(pat.Ctor.Formals.Count == pat.Arguments!.Count);
               for (var i = 0; i < pat.Ctor.Formals.Count; i++) {
                 var formal = pat.Ctor.Formals[i];
                 var arg = pat.Arguments[i];
@@ -260,7 +256,7 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
       var e = (DatatypeValue)expr;
       VisitType(expr.Origin, expr.Type, inGhostContext);
       // recursively visit all subexpressions (all actual parameters), noting which ones correspond to ghost formal parameters
-      Contract.Assert(e.Arguments.Count == e.Ctor.Formals.Count);
+      Contract.Assert(e.Arguments.Count == e.Ctor!.Formals.Count);
       for (var i = 0; i < e.Arguments.Count; i++) {
         Visit(e.Arguments[i], inGhostContext || e.Ctor.Formals[i].IsGhost);
       }
@@ -279,8 +275,6 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
   }
 
   public void VisitType(IOrigin tok, Type type, bool inGhostContext) {
-    Contract.Requires(tok != null);
-    Contract.Requires(type != null);
     type = type.Normalize();  // we only do a .Normalize() here, because we want to stop at any type synonym or subset type
     if (type is BasicType) {
       // fine
@@ -315,7 +309,6 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
       var udt = (UserDefinedType)type;
       Contract.Assert(udt.ResolvedClass != null);
       var formalTypeArgs = udt.ResolvedClass.TypeArgs;
-      Contract.Assert(formalTypeArgs != null);
       CheckTypeInstantiation(udt.Origin, "type", udt.ResolvedClass.Name, formalTypeArgs, udt.TypeArgs, inGhostContext);
 
     } else if (type is TypeProxy) {
@@ -326,11 +319,6 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
   }
 
   void CheckTypeInstantiation(IOrigin tok, string what, string className, List<TypeParameter> formalTypeArgs, List<Type> actualTypeArgs, bool inGhostContext) {
-    Contract.Requires(tok != null);
-    Contract.Requires(what != null);
-    Contract.Requires(className != null);
-    Contract.Requires(formalTypeArgs != null);
-    Contract.Requires(actualTypeArgs != null);
     Contract.Requires(formalTypeArgs.Count == actualTypeArgs.Count);
 
     var typeMap = TypeParameter.SubstitutionMap(formalTypeArgs, actualTypeArgs);
@@ -363,8 +351,7 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
   ///     * [type X must] be nonempty
   /// </summary>
   public static bool CheckCharacteristics(TypeParameterCharacteristics formal, Type actual, bool inGhostContext,
-    out string whatIsNeeded, out string hint, out RefinementErrors.ErrorId errorId) {
-    Contract.Ensures(Contract.Result<bool>() || (Contract.ValueAtReturn(out whatIsNeeded) != null && Contract.ValueAtReturn(out hint) != null));
+    [NotNullWhen(false)] out string? whatIsNeeded, [NotNullWhen(false)] out string? hint, out RefinementErrors.ErrorId errorId) {
     if (!inGhostContext && formal.EqualitySupport != TypeParameter.EqualitySupportValue.Unspecified && !actual.SupportsEquality) {
       whatIsNeeded = "support equality";
       hint = TypeEqualityErrorMessageHint(actual);
@@ -372,7 +359,7 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
       return false;
     }
     var cl = (actual.Normalize() as UserDefinedType)?.ResolvedClass;
-    var tp = (TopLevelDecl)(cl as TypeParameter) ?? cl as AbstractTypeDecl;
+    var tp = (TopLevelDecl?)(cl as TypeParameter) ?? cl as AbstractTypeDecl;
     if (formal.HasCompiledValue && (inGhostContext ? !actual.IsNonempty : !actual.HasCompilableValue)) {
       whatIsNeeded = "support auto-initialization";
       hint = tp == null ? "" :
@@ -401,10 +388,9 @@ class CheckTypeCharacteristicsVisitor : ResolverTopDownVisitor<bool> {
   }
 
   public static string TypeEqualityErrorMessageHint(Type argType) {
-    Contract.Requires(argType != null);
     argType = argType.Normalize();
     var cl = (argType as UserDefinedType)?.ResolvedClass;
-    var tp = (TopLevelDecl)(cl as TypeParameter) ?? cl as AbstractTypeDecl;
+    var tp = (TopLevelDecl?)(cl as TypeParameter) ?? cl as AbstractTypeDecl;
     if (tp != null) {
       return string.Format(" (perhaps try declaring {2} '{0}' on line {1} as '{0}(==)', which says it can only be instantiated with a type that supports equality)", tp.Name, tp.Origin.line, tp.WhatKind);
     }

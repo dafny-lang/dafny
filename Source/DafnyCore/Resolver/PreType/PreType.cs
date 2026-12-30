@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -48,6 +47,19 @@ namespace Microsoft.Dafny {
 
     public static string SetTypeName(bool finite) => finite ? TypeNameSet : TypeNameIset;
     public static string MapTypeName(bool finite) => finite ? TypeNameMap : TypeNameImap;
+
+    /// <summary>
+    /// The pre-type of a node that the pre-type resolver resolved, which gives each such node its pre-type before reading
+    /// it; the passes after the resolver run only on programs it resolved without errors.
+    /// </summary>
+    internal static PreType Of(Expression expr) => expr.PreType ?? throw Missing(expr);
+    internal static PreType Of(IVariable variable) => variable.PreType ?? throw Missing(variable);
+    internal static PreType Of(Field field) => field.PreType ?? throw Missing(field);
+    internal static PreType Of(TypeRhs rhs) => rhs.PreType ?? throw Missing(rhs);
+    internal static PreType BaseOf(NewtypeDecl newtypeDecl) => newtypeDecl.BasePreType ?? throw Missing(newtypeDecl);
+
+    private static InvalidOperationException Missing(INode node) =>
+      new($"the pre-type resolver has not given the node at {node.Origin.ReportingRange} a pre-type");
 
     /// <summary>
     /// Normalize() follows the pre-type to which a pre-type proxy has been resolved, if any.
@@ -99,7 +111,6 @@ namespace Microsoft.Dafny {
     /// It is assumed that this computation does not encounter any cycles.
     /// </summary>
     public PreType UrAncestor(PreTypeResolver ptResolver) {
-      Contract.Requires(ptResolver != null);
       var pt = this;
       while (true) {
         pt = pt.Normalize();
@@ -115,7 +126,7 @@ namespace Microsoft.Dafny {
       }
     }
 
-    public DPreType AsCollectionPreType() {
+    public DPreType? AsCollectionPreType() {
       if (Normalize() is DPreType dp) {
         switch (dp.Decl.Name) {
           case TypeNameSet:
@@ -145,6 +156,9 @@ namespace Microsoft.Dafny {
     /// It's not expected to ever happen, but it seems better to check at run time rather than risk hanging.
     /// </summary>
     public abstract bool Contains(PreTypeProxy proxy, int direction, HashSet<PreTypeProxy> visited, PreTypeConstraints constraints, int recursionDepth);
+
+    // Overridden only to declare the result non-null
+    public override string ToString() => GetType().ToString();
 
     public static Dictionary<TypeParameter, PreType> PreTypeSubstMap(List<TypeParameter> parameters, List<PreType> arguments) {
       Contract.Requires(parameters.Count == arguments.Count);
@@ -222,7 +236,7 @@ namespace Microsoft.Dafny {
   public class PreTypeProxy : PreType {
     public readonly int UniqueId;
 
-    [FilledInDuringResolution] public PreType PT { get; private set; }
+    [FilledInDuringResolution] public PreType? PT { get; private set; }
 
     /// <summary>
     /// There should be just one call to this constructor, namely from PreTypeResolver.CreatePreTypeProxy.
@@ -241,7 +255,6 @@ namespace Microsoft.Dafny {
     /// occurs check.
     /// </summary>
     public void Set(PreType target) {
-      Contract.Requires(target != null);
       Contract.Requires(PT == null);
       Contract.Assert(PT == null); // make sure we get a run-time check for this important condition
       PT = target;
@@ -272,11 +285,10 @@ namespace Microsoft.Dafny {
   public class DPreType : PreType {
     public readonly TopLevelDecl Decl;
     public readonly List<PreType> Arguments;
-    public readonly DPreType PrintablePreType;
+    public readonly DPreType? PrintablePreType;
 
-    public DPreType(TopLevelDecl decl, List<PreType> arguments, DPreType printablePreType = null) {
+    public DPreType(TopLevelDecl decl, List<PreType> arguments, DPreType? printablePreType = null) {
       Contract.Requires(decl.TypeArgs.Count == arguments.Count);
-      Contract.Assume(decl != null);
       Decl = decl;
       Arguments = arguments;
       PrintablePreType = printablePreType;
@@ -337,7 +349,6 @@ namespace Microsoft.Dafny {
     }
 
     public static bool IsReferenceTypeDecl(TopLevelDecl decl) {
-      Contract.Requires(decl != null);
       return decl is ClassLikeDecl { IsReferenceTypeDecl: true };
     }
 
@@ -348,12 +359,10 @@ namespace Microsoft.Dafny {
     }
 
     public static bool IsArrowType(TopLevelDecl decl) {
-      Contract.Requires(decl != null);
       return ArrowType.IsArrowTypeName(decl.Name);
     }
 
     public static bool IsTupleType(TopLevelDecl decl) {
-      Contract.Requires(decl != null);
       return SystemModuleManager.IsTupleTypeName(decl.Name);
     }
 
@@ -364,7 +373,6 @@ namespace Microsoft.Dafny {
       recursionDepth++;
 
       var polarities = Decl.TypeArgs.ConvertAll(tp => TypeParameter.Direction(tp.Variance));
-      Contract.Assert(polarities != null);
       Contract.Assert(polarities.Count <= Arguments.Count);
       for (int i = 0; i < polarities.Count; i++) {
         if (Arguments[i].Contains(proxy, direction * polarities[i], visited, constraints, recursionDepth)) {
@@ -375,7 +383,7 @@ namespace Microsoft.Dafny {
     }
 
     public override PreType Substitute(Dictionary<TypeParameter, PreType> subst) {
-      DPreType printablePreType = (DPreType)PrintablePreType?.Substitute(subst);
+      DPreType? printablePreType = (DPreType?)PrintablePreType?.Substitute(subst);
 
       if (Decl is TypeParameter typeParameter) {
         Contract.Assert(Arguments.Count == 0);
@@ -393,7 +401,7 @@ namespace Microsoft.Dafny {
       }
 
       // apply substitutions to arguments
-      List<PreType> newArguments = null; // allocate the new list lazily
+      List<PreType>? newArguments = null; // allocate the new list lazily
       for (var i = 0; i < Arguments.Count; i++) {
         var arg = Arguments[i];
         var pt = arg.Substitute(subst);
@@ -432,9 +440,6 @@ namespace Microsoft.Dafny {
     /// Requires "this" to be some pre-type "C<Y>" and "parent" to be among the reflexive, transitive parent traits of "C".
     /// </summary>
     public DPreType AsParentType(TopLevelDecl parent, PreTypeResolver preTypeResolver) {
-      Contract.Requires(parent != null);
-      Contract.Requires(preTypeResolver != null);
-
       var decl = Decl;
       if (decl is InternalTypeSynonymDecl isyn) {
         var rhsType = isyn.Rhs as UserDefinedType;

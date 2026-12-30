@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using DafnyCore.Options;
@@ -20,11 +19,14 @@ public class CompilationData(
 
   public List<Include> Includes = includes;
   // TODO move to DocumentAfterParsing once that's used by the CLI
+  // Null until ShouldVerify first computes it.
   [FilledInDuringResolution]
-  public ISet<Uri> UrisToVerify;
+  public ISet<Uri>? UrisToVerify;
   // TODO move to DocumentAfterParsing once that's used by the CLI
+  // Null until ShouldCompile first computes it.
   [FilledInDuringResolution]
-  public ISet<Uri> UrisToCompile;
+  public ISet<Uri>? UrisToCompile;
 
-  public TranslationRecord AlreadyTranslatedRecord { get; set; }
+  // Null until an executable backend's ProcessTranslationRecords sets it, before it translates the program.
+  public TranslationRecord? AlreadyTranslatedRecord { get; set; }
 }

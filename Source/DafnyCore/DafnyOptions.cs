@@ -330,7 +330,7 @@ namespace Microsoft.Dafny {
         state.nextIndex = state.i;
         if (flag) {
           if (!ParseOption(state.s.Substring(1), state)) {
-            if (Path.DirectorySeparatorChar == '/' && state.s.StartsWith("/")) {
+            if (allowFile && Path.DirectorySeparatorChar == '/' && state.s.StartsWith("/")) {
               AddFile(file, state);
             } else {
               UnknownSwitch(state);
@@ -382,6 +382,11 @@ namespace Microsoft.Dafny {
 
     public bool RunLanguageServer { get; set; }
 
+    /// <summary>
+    /// Set when the arguments of --boogie had errors, which the parser has already reported.
+    /// </summary>
+    public bool InvalidBoogieArguments { get; set; }
+
     public enum DiagnosticsFormats {
       PlainText,
       JSON,
@@ -421,6 +426,7 @@ namespace Microsoft.Dafny {
     public string MainMethod = null;
     public bool ForceCompile = false;
     public bool RunAfterCompile = false;
+    public bool ResolveOnlyUsedLibraryModules = false;
     public uint SpillTargetCode = 0; // [0..4]
     public bool DisallowIncludes = false;
     public bool DisallowExterns = false;
@@ -956,7 +962,9 @@ namespace Microsoft.Dafny {
 
     public void ProcessSolverOptions(ErrorReporter errorReporter, IOrigin token) {
       if (IsUsingZ3()) {
-        var z3Version = SetZ3ExecutablePath(errorReporter, token);
+        var z3Version = SetZ3ExecutablePath(errorReporter, token,
+          Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
+          System.Environment.GetEnvironmentVariable("PATH"));
         SetZ3Options(z3Version);
       }
     }
@@ -1195,7 +1203,7 @@ namespace Microsoft.Dafny {
     /// For this to work, Dafny first tries any prover path explicitly provided by the user, then looks for the copy
     /// distributed with Dafny, and finally looks in any directory in the system PATH environment variable.
     /// </summary>
-    private Version SetZ3ExecutablePath(ErrorReporter errorReporter, IOrigin token) {
+    internal Version SetZ3ExecutablePath(ErrorReporter errorReporter, IOrigin token, string dafnyBinDir, string searchPath) {
       string confirmedProverPath = null;
       string nextStepsMessage = $"Please either provide a path to the `z3` executable using the `--solver-path <path>` option, manually place the `z3` directory next to the `dafny` executable you are using (this directory should contain `bin/z3-{DefaultZ3Version}` or `bin/z3-{DefaultZ3Version}.exe`), or set the PATH environment variable to also include a directory containing the `z3` executable.";
 
@@ -1220,7 +1228,6 @@ namespace Microsoft.Dafny {
 
       // Next, try looking in a directory relative to Dafny itself.
       if (confirmedProverPath is null) {
-        var dafnyBinDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         var z3LocalBinName = isUnix
           ? $"z3-{DefaultZ3Version}"
           : $"z3-{DefaultZ3Version}.exe";
@@ -1234,8 +1241,7 @@ namespace Microsoft.Dafny {
       // Finally, try looking in the system PATH variable.
       var z3GlobalBinName = isUnix ? "z3" : "z3.exe";
       if (confirmedProverPath is null) {
-        confirmedProverPath = System.Environment
-          .GetEnvironmentVariable("PATH")?
+        confirmedProverPath = searchPath?
           .Split(isUnix ? ':' : ';')
           .Select(s => Path.Combine(s, z3GlobalBinName))
           .FirstOrDefault(File.Exists);
@@ -1246,7 +1252,7 @@ namespace Microsoft.Dafny {
         return z3VersionPerPath.GetOrAdd(confirmedProverPath, GetZ3Version);
       }
 
-      errorReporter.Error(MessageSource.Verifier, DafnyProject.StartingToken, "Z3 is not found. " + nextStepsMessage);
+      errorReporter.Error(MessageSource.Verifier, token, "Z3 is not found. " + nextStepsMessage);
       return null;
     }
 
@@ -1319,9 +1325,9 @@ namespace Microsoft.Dafny {
       // See: https://github.com/dafny-lang/dafny/discussions/3362
       SetZ3Option("smt.case_split", "3");
 
-      if (3 <= ArithMode) {
-        SetZ3Option("smt.arith.nl", "false");
-      }
+      // Set even when true, Z3's default: a module that disables nonlinear arithmetic sets it to false for its queries,
+      // and Z3 keeps that across the (reset) before the next query.
+      SetZ3Option("smt.arith.nl", 3 <= ArithMode ? "false" : "true");
     }
 
     protected override string HelpBody => DafnyHelpBody + BoogieHelpBody;

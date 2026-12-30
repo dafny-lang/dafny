@@ -1,0 +1,5 @@
+git-issue-6883.dfy(4,2): Error: assertion could not be proved
+git-issue-6883.dfy(8,2): Error: custom message
+git-issue-6883.dfy(12,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 2 verified, 3 errors

@@ -85,4 +85,10 @@ RefinementErrors.dfy(181,14): Error: iterator declarations only support non-vari
 RefinementErrors.dfy(185,7): Related location: refining module
 RefinementErrors.dfy(181,20): Error: iterator declarations only support non-variant type parameters
 RefinementErrors.dfy(185,7): Related location: refining module
-85 resolution/type errors detected in RefinementErrors.dfy
+RefinementErrors.dfy(197,21): Error: label shadows a dominating label
+RefinementErrors.dfy(201,7): Related location: refining module
+RefinementErrors.dfy(198,21): Error: label shadows a dominating label
+RefinementErrors.dfy(201,7): Related location: refining module
+RefinementErrors.dfy(199,21): Error: label shadows a dominating label
+RefinementErrors.dfy(201,7): Related location: refining module
+88 resolution/type errors detected in RefinementErrors.dfy

@@ -154,7 +154,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
       private CompletionList CreateCompletionListFromSymbols(IEnumerable<ILegacySymbol> symbols) {
         var completionItems = symbols.WithCancellation(cancellationToken)
-          .Where(symbol => !IsConstructor(symbol))
+          .Where(symbol => !IsConstructor(symbol) && !IsRevealLemma(symbol))
           .Select(CreateCompletionItem)
           .ToArray();
         return new CompletionList(completionItems);
@@ -162,6 +162,10 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
       private static bool IsConstructor(ILegacySymbol symbol) {
         return symbol is MethodSymbol method && method.Name == "_ctor";
+      }
+
+      private static bool IsRevealLemma(ILegacySymbol symbol) {
+        return symbol is MethodSymbol method && Attributes.Contains(method.Declaration.Attributes, "opaque_reveal");
       }
 
       private CompletionItem CreateCompletionItem(string attributeName) {

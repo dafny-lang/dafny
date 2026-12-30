@@ -1,4 +1,3 @@
-#nullable disable
 using Microsoft.BaseTypes;
 
 namespace Microsoft.Dafny;
