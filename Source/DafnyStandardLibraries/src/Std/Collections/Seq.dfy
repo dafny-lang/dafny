@@ -596,7 +596,6 @@ module Std.Collections.Seq {
   /* Flattening sequences of sequences is distributive over concatenation. That is, concatenating
      the flattening of two sequences of sequences is the same as flattening the
      concatenation of two sequences of sequences. */
-  @IsolateAssertions
   lemma LemmaFlattenConcat<T>(xs: seq<seq<T>>, ys: seq<seq<T>>)
     ensures Flatten(xs + ys) == Flatten(xs) + Flatten(ys)
   {
@@ -685,6 +684,7 @@ module Std.Collections.Seq {
     } else {
       LemmaFlattenLengthLeMul(xs[..|xs|-1], j);
       assert |FlattenReverse(xs[..|xs|-1])| <= (|xs|-1) * j;
+      assert (|xs|-1) * j + j == |xs| * j;
     }
   }
 
@@ -737,7 +737,6 @@ module Std.Collections.Seq {
   }
 
   @ResourceLimit("1e6")
-  @IsolateAssertions
   lemma {:induction false} WillSplitOnDelim<T>(s: seq<T>, delim: T, prefix: seq<T>)
     requires |prefix| < |s|
     requires forall i :: 0 <= i < |prefix| ==> prefix[i] == s[i]
@@ -878,7 +877,6 @@ module Std.Collections.Seq {
   /* Filtering a sequence is distributive over concatenation. That is, concatenating two sequences
      and then using "Filter" is the same as using "Filter" on each sequence separately, and then
      concatenating the two resulting sequences. */
-  @IsolateAssertions
   lemma {:induction false}
     LemmaFilterDistributesOverConcat<T>(f: T ~> bool, xs: seq<T>, ys: seq<T>)
     requires forall i :: 0 <= i < |xs| ==> f.requires(xs[i])

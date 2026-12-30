@@ -1,0 +1,1 @@
+`--print` now prints opaque blocks with their `modifies` and `ensures` clauses. Before, it printed them as block statements, so the printed program could verify where the original didn't.

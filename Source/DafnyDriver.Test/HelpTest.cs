@@ -29,6 +29,16 @@ public class HelpTest {
     Assert.All(outputs, (output, i) => Assert.Equal(helps[i % helpOptions.Length], output));
   }
 
+  [Theory]
+  [InlineData("--solver-option-help")]
+  [InlineData("--boogie", "-proverHelp")]
+  public async Task SolverOptionHelpPrintsTheSolverOptions(params string[] help) {
+    var output = new StringWriter();
+    var exitCode = await DafnyNewCli.Execute(TextReader.Null, output, output, ["verify", .. help]);
+    Assert.True(exitCode == 0, output.ToString());
+    Assert.Contains("SMT-specific options:", output.ToString());
+  }
+
   private static async Task<string> Run(params string[] arguments) {
     var output = new StringWriter();
     await DafnyBackwardsCompatibleCli.MainWithWriters(output, output, TextReader.Null, arguments);

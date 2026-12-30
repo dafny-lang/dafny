@@ -181,3 +181,13 @@ class ModifyBody {
     assert xx == x;  // fine, because the modify body trumps the modify frame
   }
 }
+
+method NextStatementStartsWithBraceOrParenthesis(c: MyClass)
+  modifies c
+{
+  modify c; // suggests an empty body: the opaque block would take the block statement as its body
+  {
+  }
+  modify c; // suggests an empty body: the opaque block's frame would continue into the parenthesis
+  (c).x := 1;
+}

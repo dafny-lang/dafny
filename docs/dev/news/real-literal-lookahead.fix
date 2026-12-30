@@ -1,0 +1,1 @@
+Real literals in trailing-dot shorthand, such as `5.`, now parse wherever other real literals do, as in `requires x == 5.` and `case -5. =>`, and a statement like `c.data := 1;` may now follow a body-less `for i := 0 to 10`.
