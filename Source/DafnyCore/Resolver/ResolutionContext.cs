@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record ResolutionContext(ICodeContext CodeContext, bool IsTwoState, bool InOld, bool InReveal,
   bool InFunctionPostcondition, bool InFirstPhaseConstructor) {

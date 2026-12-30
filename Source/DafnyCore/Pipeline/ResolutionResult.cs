@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using IntervalTree;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record ResolutionResult(
   bool HasErrors,

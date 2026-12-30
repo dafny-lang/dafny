@@ -1,9 +1,9 @@
 ﻿using MediatR;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.JsonRpc;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace.Notifications {
+namespace Dafny.LanguageServer.Workspace.Notifications {
   /// <summary>
   /// DTO used to communicate the current compilation status to the LSP client.
   /// </summary>

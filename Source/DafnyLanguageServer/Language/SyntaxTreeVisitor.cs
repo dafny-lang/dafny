@@ -1,6 +1,6 @@
 ﻿using Microsoft.Boogie;
 
-namespace Microsoft.Dafny.LanguageServer.Language {
+namespace Dafny.LanguageServer.Language {
   /// <summary>
   /// Base syntax tree visitor implementation that visits all nodes,
   /// except auto-generated expressions and attributes.

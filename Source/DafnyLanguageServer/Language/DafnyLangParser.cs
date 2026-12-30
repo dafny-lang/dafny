@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Workspace;
 
-namespace Microsoft.Dafny.LanguageServer.Language {
+namespace Dafny.LanguageServer.Language {
   /// <summary>
   /// Parser implementation that makes use of the parse of dafny-lang. It may only be initialized exactly once since
   /// it requires initial setup of static members.

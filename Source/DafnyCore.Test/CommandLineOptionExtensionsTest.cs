@@ -1,5 +1,5 @@
 using System.CommandLine;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyCore.Test;
 

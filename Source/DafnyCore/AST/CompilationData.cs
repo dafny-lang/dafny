@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using DafnyCore.Options;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class CompilationData(
   ErrorReporter errorReporter,

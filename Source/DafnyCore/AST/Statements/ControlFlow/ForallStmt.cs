@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ForallStmt : Statement, ICloneable<ForallStmt>, ICanFormat {
   public List<BoundVar> BoundVars;  // note, can be the empty list, in which case Range denotes "true"

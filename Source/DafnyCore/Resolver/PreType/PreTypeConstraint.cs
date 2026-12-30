@@ -7,7 +7,7 @@
 
 using System;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public abstract class PreTypeConstraint {
     public readonly IOrigin tok;
 

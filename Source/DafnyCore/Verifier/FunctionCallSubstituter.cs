@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public class FunctionCallSubstituter : Substituter {
     public readonly TraitDecl Tr;
     public readonly TopLevelDeclWithMembers Impl;

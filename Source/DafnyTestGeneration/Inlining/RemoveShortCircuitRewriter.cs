@@ -6,15 +6,15 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
-using Function = Microsoft.Dafny.Function;
-using IdentifierExpr = Microsoft.Dafny.IdentifierExpr;
+using Dafny;
+using Function = Dafny.Function;
+using IdentifierExpr = Dafny.IdentifierExpr;
 using LambdaExpr = Microsoft.Boogie.LambdaExpr;
-using LetExpr = Microsoft.Dafny.LetExpr;
-using LiteralExpr = Microsoft.Dafny.LiteralExpr;
-using LocalVariable = Microsoft.Dafny.LocalVariable;
-using Program = Microsoft.Dafny.Program;
-using Type = Microsoft.Dafny.Type;
+using LetExpr = Dafny.LetExpr;
+using LiteralExpr = Dafny.LiteralExpr;
+using LocalVariable = Dafny.LocalVariable;
+using Program = Dafny.Program;
+using Type = Dafny.Type;
 
 namespace DafnyTestGeneration.Inlining;
 
@@ -437,7 +437,7 @@ public class RemoveShortCircuitingRewriter : Cloner {
     }
     nextVariableId--; // the new variable was not used in the end
     foundShortCircuit = false;
-    if (expr is SetComprehension or Microsoft.Dafny.LambdaExpr) {
+    if (expr is SetComprehension or Dafny.LambdaExpr) {
       return expr;
     }
     return base.CloneExpr(expr);

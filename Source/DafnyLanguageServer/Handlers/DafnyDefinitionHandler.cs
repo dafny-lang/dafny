@@ -1,6 +1,6 @@
-﻿using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Workspace;
+﻿using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
@@ -8,7 +8,7 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Microsoft.Dafny.LanguageServer.Handlers {
+namespace Dafny.LanguageServer.Handlers {
   /// <summary>
   /// LSP handler responsible to resolve the location of a designator at the specified position.
   /// </summary>

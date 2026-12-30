@@ -8,9 +8,9 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DafnyCore.Options;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class GoBackend : ExecutableBackend {
 

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ApplyExpr : Expression, ICloneable<ApplyExpr> {
   // The idea is that this apply expression does not need a type argument substitution,

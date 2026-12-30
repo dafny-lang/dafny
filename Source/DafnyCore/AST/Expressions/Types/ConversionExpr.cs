@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ConversionExpr : TypeUnaryExpr, ICloneable<ConversionExpr> {
   public string messagePrefix;

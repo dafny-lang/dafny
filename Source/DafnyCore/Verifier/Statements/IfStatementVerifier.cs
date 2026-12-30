@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using VCGeneration.Splits;
-using ExistsExpr = Microsoft.Dafny.ExistsExpr;
+using ExistsExpr = Dafny.ExistsExpr;
 
 namespace DafnyCore.Verifier.Statements;
 

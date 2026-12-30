@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny.Triggers;
+namespace Dafny.Triggers;
 
 /// <summary>
 /// To generate triggers, we collect sets of terms. Each set may become a trigger candidate.

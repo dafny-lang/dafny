@@ -11,7 +11,7 @@ using Microsoft.Boogie;
 using Action = System.Action;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny.Triggers {
+namespace Dafny.Triggers {
   internal class QuantifierCollector : TopDownVisitor<OldExpr/*?*/> {
     readonly ErrorReporter reporter;
     private readonly HashSet<Expression> quantifiers = [];

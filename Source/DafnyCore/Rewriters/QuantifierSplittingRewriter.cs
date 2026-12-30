@@ -1,7 +1,7 @@
 #nullable disable
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 internal class QuantifierSplittingRewriter : IRewriter {
   internal QuantifierSplittingRewriter(ErrorReporter reporter) : base(reporter) {

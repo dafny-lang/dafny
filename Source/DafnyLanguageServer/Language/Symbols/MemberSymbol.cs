@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+﻿namespace Dafny.LanguageServer.Language.Symbols {
   public abstract class MemberSymbol : Symbol {
     /// <summary>
     /// Gets the name of the enclosing class (if any). It will return <c>null</c> if

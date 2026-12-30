@@ -4,7 +4,7 @@
     "MinimumLevel": {
       "Default": "Warning",
       "Override": {
-        "Microsoft.Dafny": "Information"
+        "Dafny": "Information"
       }
     },  
     "WriteTo": [
