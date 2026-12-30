@@ -101,9 +101,9 @@ public class ParseErrors {
     p_deprecated_forall_with_no_bound_variables,
     p_deprecated_forall_statement_with_parentheses_around_bound_variables,
     p_forall_with_ensures_must_have_body,
-    p_bodyless_opaque_block_with_ensures,
-    p_bodyless_opaque_block_without_modifies,
+    p_bodyless_opaque_block_without_specification,
     p_deprecated_modify_statement_with_block,
+    p_deprecated_modify_statement,
     p_calc_operator_must_be_transitive,
     p_invalid_calc_op_combination,
     p_calc_dangling_operator,
@@ -151,6 +151,11 @@ public class ParseErrors {
     p_ghost_in_decreases_to,
     p_needs_referrers
   }
+
+  /// <summary>
+  /// A body-less opaque block takes a block statement after it as its body, and continues its frame into a parenthesis.
+  /// </summary>
+  internal static string EmptyBodyIfNeeded(Token semicolon) => semicolon.Next?.val is "{" or "(" ? " {}" : "";
 
   internal static void RegisterErrors() {
     Add(ErrorId.p_extra_attributes,
@@ -872,15 +877,9 @@ Assumptions like that are a risk to soundness because there is no check that the
 Thus in a context in which open assumptions are not allowed, body-less forall statements are also not allowed.
 ".TrimStart());
 
-    Add(ErrorId.p_bodyless_opaque_block_with_ensures,
+    Add(ErrorId.p_bodyless_opaque_block_without_specification,
     @"
-An opaque block may omit its body only if it has no `ensures` clause.
-Without a body, nothing would establish the clause.
-".TrimStart());
-
-    Add(ErrorId.p_bodyless_opaque_block_without_modifies,
-    @"
-An opaque block may omit its body only if a `modifies` clause says what may have changed.
+An opaque block may omit its body only if a `modifies` or an `ensures` clause says what the missing body does.
 ".TrimStart());
 
     Add(ErrorId.p_calc_operator_must_be_transitive,
@@ -1251,6 +1250,18 @@ Statement refinement has been deprecated. Refinement is restricted to changing d
     @"
 <!-- TODO-->
 ".TrimStart());
+
+    Add(ErrorId.p_deprecated_modify_statement,
+    @"
+The `modify` statement will be removed in a future version of Dafny.
+An opaque block with the same frame and no body has the same effect:
+after it, the locations in the frame may have changed.
+If the next statement starts with `{` or `(`, give the opaque block an empty body, `{}`,
+so that the next statement does not become part of the opaque block.
+".TrimStart(), range => [
+      OneAction("replace with an opaque block", range,
+        "opaque modifies" + range.PrintOriginal()["modify".Length..^1] + EmptyBodyIfNeeded(range.EndToken))
+    ]);
 
     Add(ErrorId.p_deprecated_opaque_as_identifier,
      @"
