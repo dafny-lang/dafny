@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ModifyStmt : Statement, ICloneable<ModifyStmt>, ICanFormat {
   public Specification<FrameExpression> Mod;

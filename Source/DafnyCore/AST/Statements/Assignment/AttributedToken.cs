@@ -1,6 +1,6 @@
 using System.Security.Policy;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Attributed tokens are used when a subpart of a statement or expression can take attributes.

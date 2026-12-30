@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyCore.Test;
 

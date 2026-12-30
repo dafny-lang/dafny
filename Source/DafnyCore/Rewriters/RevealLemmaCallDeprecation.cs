@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using static Microsoft.Dafny.RewriterErrors;
+using static Dafny.RewriterErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Reports a call of the lemma reveal_F that Dafny generates for an opaque function or constant F as deprecated, in

@@ -1,13 +1,13 @@
-﻿using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
+﻿using Dafny.LanguageServer.IntegrationTest.Extensions;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
+namespace Dafny.LanguageServer.IntegrationTest.Lookup {
   public class SignatureHelpTest : ClientBasedLanguageServerTest {
 
     private async Task<SignatureHelp?> RequestSignatureHelpAsync(TextDocumentItem documentItem, Position position, bool allowNull = false) {

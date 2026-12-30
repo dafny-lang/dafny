@@ -6,7 +6,7 @@ using System.Linq;
 using DafnyRuntime::Dafny;
 using ResolvedDesugaredExecutableDafnyPlugin;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 class ResolvedDesugaredExecutableDafnyCodeGenerator : DafnyWrittenCodeGenerator {
 

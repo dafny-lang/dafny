@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public record ProgramParseResult(Program Program, Dictionary<Uri, int> VersionedFiles);
 
   /// <summary>

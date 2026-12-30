@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SetComprehension : ComprehensionExpr, ICloneable<SetComprehension> {
   public override string WhatKind => "set comprehension";

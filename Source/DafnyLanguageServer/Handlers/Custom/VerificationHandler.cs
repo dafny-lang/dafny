@@ -2,12 +2,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
-using Microsoft.Dafny.LanguageServer.Util;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Util;
+using Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.JsonRpc;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.Handlers.Custom;
+namespace Dafny.LanguageServer.Handlers.Custom;
 
 [Parallel]
 [Method(DafnyRequestNames.VerifySymbol, Direction.ClientToServer)]

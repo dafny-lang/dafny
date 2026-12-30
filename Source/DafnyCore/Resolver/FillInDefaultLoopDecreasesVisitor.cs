@@ -2,7 +2,9 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using BaseTypes = Microsoft.BaseTypes;
 
 class FillInDefaultLoopDecreasesVisitor : ResolverBottomUpVisitor {
   readonly ICallable EnclosingMethod;

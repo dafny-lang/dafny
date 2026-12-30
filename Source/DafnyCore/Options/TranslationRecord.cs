@@ -3,7 +3,7 @@ using System.CommandLine;
 using System.IO;
 using System.Linq;
 using DafnyCore.Generic;
-using Microsoft.Dafny;
+using Dafny;
 using Tomlyn;
 using Tomlyn.Serialization;
 

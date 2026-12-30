@@ -3,9 +3,9 @@ using System.CommandLine;
 using System.IO;
 using System.Linq;
 using DafnyCore;
-using Microsoft.Dafny.Plugins;
+using Dafny.Plugins;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class DafnyCommands {
 

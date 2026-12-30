@@ -13,7 +13,7 @@ using System.Diagnostics.Contracts;
 using JetBrains.Annotations;
 using RAST;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class PreTypeResolver : INewOrOldResolver {
     private readonly DominatingLabels dominatingLabels;
     public Scope<Label> DominatingStatementLabels => dominatingLabels;

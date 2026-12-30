@@ -7,7 +7,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Text;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class DafnyDocHtml {
 

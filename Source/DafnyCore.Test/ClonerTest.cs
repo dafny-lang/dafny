@@ -1,4 +1,4 @@
-using Microsoft.Dafny;
+using Dafny;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -24,8 +24,8 @@ public class ClonerTest {
   public void ClonerKeepsBodyStartTok() {
     var tokenBodyStart = new Token() { line = 2 };
     var rangeToken = new SourceOrigin(Token.NoToken, Token.NoToken);
-    var specificationFrame = new LiteralExpr(Microsoft.Dafny.Token.NoToken, 1);
-    var formal1 = new Formal(new SourceOrigin(tokenBodyStart, tokenBodyStart), "a", Microsoft.Dafny.Type.Bool, true, false, null);
+    var specificationFrame = new LiteralExpr(Dafny.Token.NoToken, 1);
+    var formal1 = new Formal(new SourceOrigin(tokenBodyStart, tokenBodyStart), "a", Dafny.Type.Bool, true, false, null);
     var formal2 = new Formal(new SourceOrigin(tokenBodyStart, tokenBodyStart), "b", null, true, false, null);
     var dummyDecl = new Method(rangeToken, new Name(rangeToken, "hello"),
       null, false, false, [], [formal1, formal2],
@@ -55,9 +55,9 @@ public class ClonerTest {
   [Fact]
   public void ClonerKeepsAnInferredElementType() {
     var original = new AllocateArray(Token.NoToken, null, [new LiteralExpr(Token.NoToken, 10)], null);
-    ((InferredTypeProxy)original.ElementType).T = Microsoft.Dafny.Type.Int;
+    ((InferredTypeProxy)original.ElementType).T = Dafny.Type.Int;
     var clone = new AllocateArray(new Cloner(false, true), original);
-    Assert.Same(Microsoft.Dafny.Type.Int, clone.ElementType.Normalize());
+    Assert.Same(Dafny.Type.Int, clone.ElementType.Normalize());
   }
 
   [Fact]
