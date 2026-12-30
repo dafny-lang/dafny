@@ -11,7 +11,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   /// <summary>
   /// A PreType is a Type, but ignoring type synonyms and subset types. That is, to obtain the

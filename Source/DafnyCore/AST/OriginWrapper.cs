@@ -1,6 +1,8 @@
 using System;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public abstract class OriginWrapper : IOrigin {
 

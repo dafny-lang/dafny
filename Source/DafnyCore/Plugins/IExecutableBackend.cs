@@ -9,9 +9,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using DafnyCore;
 using DafnyCore.Options;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny.Plugins;
+namespace Dafny.Plugins;
 
 /// <summary>
 /// A class that plugins should extend in order to provide an extra Compiler to the pipeline.

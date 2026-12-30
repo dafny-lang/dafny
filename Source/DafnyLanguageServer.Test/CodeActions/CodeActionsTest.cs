@@ -5,11 +5,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using Xunit;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.CodeActions {
+namespace Dafny.LanguageServer.IntegrationTest.CodeActions {
   public class CodeActionTest : ClientBasedLanguageServerTest {
     private async Task<List<CommandOrCodeAction>> RequestCodeActionAsync(TextDocumentItem documentItem, Range range) {
       var completionList = await client.RequestCodeAction(
@@ -242,6 +242,52 @@ method M(c: C, d: C)
   modifies c, d
 {
   (>replace with an opaque block->opaque modifies c, d:::modify c, d;<)
+}");
+    }
+
+    [Fact]
+    public async Task CodeActionInlinesModifyStatementBody() {
+      await TestCodeAction(@"
+class C { var x: int  var y: int  var s: string }
+method M(c: C)
+  modifies c
+{
+  (>replace with the statements in the block->// set the fields
+  c.x := 1;
+  if c.x == 1 {
+    c.y := 2;
+  }
+  c.s := @""a
+      b
+c"";:::modify c {
+    // set the fields
+    c.x := 1;
+    if c.x == 1 {
+      c.y := 2;
+    }
+    c.s := @""a
+      b
+c"";
+  }<)
+}");
+    }
+
+    [Fact]
+    public async Task NoCodeActionForModifyStatementBodyInRefinement() {
+      await TestNoCodeAction(@"
+module A {
+  class C { var x: int }
+  method M(c: C)
+    modifies c
+  {
+    modify c;
+  }
+}
+module B refines A {
+  method M... {
+    mod><ify ... {
+    }
+  }
 }");
     }
 

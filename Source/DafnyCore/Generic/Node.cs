@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 using Action = System.Action;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Indicates that this constructor is used to define an AST type corresponding to the syntax of Dafny

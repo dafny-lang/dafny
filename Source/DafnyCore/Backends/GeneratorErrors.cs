@@ -3,9 +3,9 @@
 #nullable disable
 
 using System.Collections.Generic;
-using static Microsoft.Dafny.ErrorRegistry;
+using static Dafny.ErrorRegistry;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class GeneratorErrors {
 
@@ -351,8 +351,6 @@ The [`modify` statement](../DafnyRef/DafnyRef#sec-modify-statement) allows the p
 the state of the given objects in an arbitrary way
 (though each field still has a legal value of its declared type).
 Hence such a statement is not permitted with `--enforce-determinism`.
-
-Note that a `modify` statement with a body is deprecated.
 ".TrimStart());
 
     Add(ErrorId.c_let_such_that_is_too_complex,

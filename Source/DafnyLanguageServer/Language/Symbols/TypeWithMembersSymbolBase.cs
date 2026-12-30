@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   public abstract class TypeWithMembersSymbolBase : Symbol, ILocalizableSymbol {
     public abstract INode Node { get; }
 

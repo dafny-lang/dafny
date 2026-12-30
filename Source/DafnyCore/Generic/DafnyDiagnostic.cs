@@ -8,7 +8,7 @@ using System.Resources;
 using System.Text.RegularExpressions;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record DafnyDiagnostic(MessageSource Source, string? ErrorId, TokenRange Range, IReadOnlyList<string> MessageParts, ErrorLevel Level,
   IReadOnlyList<DafnyRelatedInformation> RelatedInformation) : IComparable<DafnyDiagnostic> {

@@ -4,8 +4,8 @@
 //
 //-----------------------------------------------------------------------------
 #nullable disable
-using Microsoft.Dafny;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using Dafny;
+using PODesc = Dafny.ProofObligationDescription;
 
 namespace DafnyCore.Verifier;
 

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class TraitDecl : ClassLikeDecl {
   public override string WhatKind => "trait";

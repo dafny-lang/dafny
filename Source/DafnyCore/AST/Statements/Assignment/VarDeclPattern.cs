@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class VarDeclPattern : Statement, ICloneable<VarDeclPattern>, ICanFormat {
   public CasePattern<LocalVariable> LHS;

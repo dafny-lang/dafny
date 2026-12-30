@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using JetBrains.Annotations;
-using Microsoft.Dafny.Auditor;
-using Microsoft.Dafny.Compilers;
+using Dafny.Auditor;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 [SyntaxBaseType(typeof(TopLevelDecl))]
 public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeContainer {

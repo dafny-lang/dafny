@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
-using DafnyIdentifierExpr = Microsoft.Dafny.IdentifierExpr;
+using DafnyIdentifierExpr = Dafny.IdentifierExpr;
 using BoogieIdentifierExpr = Microsoft.Boogie.IdentifierExpr;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public static class OpaqueBlockVerifier {
   public static void EmitBoogie(BoogieGenerator generator, OpaqueBlock block, BoogieStmtListBuilder builder,

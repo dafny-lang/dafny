@@ -15,7 +15,7 @@ using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   /// <summary>
   /// Utility to translate verification results into logs in several formats:

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-namespace Microsoft.Dafny.Plugins {
+namespace Dafny.Plugins {
   /// <summary>
   /// A class that plugins should extend, in order to provide an extra Rewriter to the pipeline.
   ///

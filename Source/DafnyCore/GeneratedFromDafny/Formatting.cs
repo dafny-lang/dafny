@@ -19,10 +19,10 @@ namespace Formatting {
   using _System = DafnyRuntime::_System;
 
   public partial class __default {
-    public static System.String ReindentProgramFromFirstToken(Microsoft.Dafny.Token firstToken, Formatting.IIndentationFormatter reindent)
+    public static System.String ReindentProgramFromFirstToken(global::Dafny.Token firstToken, Formatting.IIndentationFormatter reindent)
     {
       System.String s = default(System.String);
-      Microsoft.Dafny.Token _0_token;
+      global::Dafny.Token _0_token;
       _0_token = firstToken;
       System.Text.StringBuilder _1_sb;
       System.Text.StringBuilder _nw0 = new System.Text.StringBuilder();
@@ -45,8 +45,8 @@ namespace Formatting {
   }
 
   public interface IIndentationFormatter {
-    System.String GetNewLeadingTrivia(Microsoft.Dafny.Token token);
-    System.String GetNewTrailingTrivia(Microsoft.Dafny.Token token);
+    System.String GetNewLeadingTrivia(global::Dafny.Token token);
+    System.String GetNewTrailingTrivia(global::Dafny.Token token);
   }
   public class _Companion_IIndentationFormatter {
   }

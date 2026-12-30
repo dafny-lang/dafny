@@ -20,10 +20,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using Microsoft.Dafny.Plugins;
-using static Microsoft.Dafny.RefinementErrors;
+using Dafny.Plugins;
+using static Dafny.RefinementErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// The "RefinementTransformer" is responsible for transforming a refining module (that is,
   /// a module defined as "module Y refines X") according to the body of this module and
@@ -987,8 +987,6 @@ namespace Microsoft.Dafny {
            *   x :| P;                      x := E;                     x := E; assert P;
            *
            *   modify E;                    modify ...;                 modify E;
-           *   modify E;                    modify ... { S }            modify E { S }
-           *   modify E { S }               modify ... { S' }           modify E { Merge(S, S') }
            *
            *   if (G) Then' else Else'      if ... Then else Else       if (G) Merge(Then,Then') else Merge(Else,Else')
            *   if (*) Then' else Else'      if (G) Then else Else       if (G) Merge(Then,Then') else Merge(Else,Else')
@@ -1125,7 +1123,7 @@ namespace Microsoft.Dafny {
               var skel = (ModifyStmt)skeletonStatementType;
               Contract.Assert(c.ConditionOmitted);
               var oldModifyStmt = oldS as ModifyStmt;
-              if (SkeletonMatchesOpaqueBlock(skel, oldS)) {
+              if (SkeletonMatchesOpaqueBlock(oldS)) {
                 body.Add(refinementCloner.CloneStmt(oldS, false));
                 i++; j++;
               } else if (oldModifyStmt == null) {
@@ -1133,21 +1131,7 @@ namespace Microsoft.Dafny {
                 i++;
               } else {
                 var mod = refinementCloner.CloneSpecFrameExpr(oldModifyStmt.Mod);
-                BlockStmt mbody;
-                if (oldModifyStmt.Body == null && skel.Body == null) {
-                  mbody = null;
-                } else if (oldModifyStmt.Body == null) {
-                  // Note, it is important to call MergeBlockStmt here (rather than just setting "mbody" to "skel.Body"), even
-                  // though we're passing in an empty block as its second argument. The reason for this is that MergeBlockStmt
-                  // also sets ".ReverifyPost" to "true" for any "return" statements.
-                  mbody = MergeBlockStmt(skel.Body, new BlockStmt(oldModifyStmt.Origin, []));
-                } else if (skel.Body == null) {
-                  Error(ErrorId.ref_mismatched_statement_body, cur.Origin, "modify template must have a body if the inherited modify statement does");
-                  mbody = null;
-                } else {
-                  mbody = MergeBlockStmt(skel.Body, oldModifyStmt.Body);
-                }
-                body.Add(new ModifyStmt(skel.Origin, mod.Expressions, mod.Attributes, mbody));
+                body.Add(new ModifyStmt(skel.Origin, mod.Expressions, mod.Attributes));
                 Reporter.Info(MessageSource.RefinementTransformer, c.ConditionEllipsis, Printer.FrameExprListToString(Reporter.Options, mod.Expressions));
                 i++; j++;
               }
@@ -1353,8 +1337,8 @@ namespace Microsoft.Dafny {
     /// A `modify ...;` skeleton also refines an opaque block without statements, which is what the deprecation warning
     /// for `modify F;` suggests in its place.
     /// </summary>
-    private static bool SkeletonMatchesOpaqueBlock(ModifyStmt skeleton, Statement inherited) =>
-      skeleton.Body == null && inherited is OpaqueBlock { Body.Count: 0 };
+    private static bool SkeletonMatchesOpaqueBlock(Statement inherited) =>
+      inherited is OpaqueBlock { Body.Count: 0 };
 
     bool PotentialMatch(Statement nxt, Statement other) {
       Contract.Requires(nxt != null);
@@ -1382,8 +1366,8 @@ namespace Microsoft.Dafny {
           return other is IfStmt;
         } else if (S is WhileStmt) {
           return other is WhileStmt;
-        } else if (S is ModifyStmt modifyStmt) {
-          return other is ModifyStmt || SkeletonMatchesOpaqueBlock(modifyStmt, other);
+        } else if (S is ModifyStmt) {
+          return other is ModifyStmt || SkeletonMatchesOpaqueBlock(other);
         } else {
           Contract.Assume(false);  // unexpected skeleton
         }

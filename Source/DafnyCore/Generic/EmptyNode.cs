@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class EmptyNode() : NodeWithoutOrigin() {
   public override IEnumerable<INode> Children => Enumerable.Empty<Node>();

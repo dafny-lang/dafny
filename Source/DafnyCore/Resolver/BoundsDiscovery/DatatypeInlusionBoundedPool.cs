@@ -5,7 +5,7 @@
 //
 //-----------------------------------------------------------------------------
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class DatatypeInclusionBoundedPool : BoundedPool {
   public readonly bool IsFinite;
