@@ -101,8 +101,7 @@ public class ParseErrors {
     p_deprecated_forall_with_no_bound_variables,
     p_deprecated_forall_statement_with_parentheses_around_bound_variables,
     p_forall_with_ensures_must_have_body,
-    p_bodyless_opaque_block_with_ensures,
-    p_bodyless_opaque_block_without_modifies,
+    p_bodyless_opaque_block_without_specification,
     p_deprecated_modify_statement_with_block,
     p_deprecated_modify_statement,
     p_calc_operator_must_be_transitive,
@@ -878,15 +877,9 @@ Assumptions like that are a risk to soundness because there is no check that the
 Thus in a context in which open assumptions are not allowed, body-less forall statements are also not allowed.
 ".TrimStart());
 
-    Add(ErrorId.p_bodyless_opaque_block_with_ensures,
+    Add(ErrorId.p_bodyless_opaque_block_without_specification,
     @"
-An opaque block may omit its body only if it has no `ensures` clause.
-Without a body, nothing would establish the clause.
-".TrimStart());
-
-    Add(ErrorId.p_bodyless_opaque_block_without_modifies,
-    @"
-An opaque block may omit its body only if a `modifies` clause says what may have changed.
+An opaque block may omit its body only if a `modifies` or an `ensures` clause says what the missing body does.
 ".TrimStart());
 
     Add(ErrorId.p_calc_operator_must_be_transitive,

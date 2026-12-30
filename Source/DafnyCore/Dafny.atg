@@ -2196,10 +2196,8 @@ OpaqueBlock<out Statement s>
     { Stmt<body> }
     "}"                      (. hasBody = true; .)
   ]
-  (. if (!hasBody && ensures.Count != 0) {
-       SemErr(ErrorId.p_bodyless_opaque_block_with_ensures, start, "an opaque block with an ensures clause must have a body");
-     } else if (!hasBody && modifies.Count == 0) {
-       SemErr(ErrorId.p_bodyless_opaque_block_without_modifies, start, "an opaque block without a modifies clause must have a body");
+  (. if (!hasBody && modifies.Count == 0 && ensures.Count == 0) {
+       SemErr(ErrorId.p_bodyless_opaque_block_without_specification, start, "an opaque block without a body must have a modifies or ensures clause");
      }
      s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures,
        new Specification<FrameExpression>(modifies, modifiesAttributes), [], null, hasBody);

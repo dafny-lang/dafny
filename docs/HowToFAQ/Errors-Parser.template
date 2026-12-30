@@ -831,19 +831,7 @@ method m() {
 
 <!-- INSERT-TEXT -->
 
-## **Error: an opaque block with an ensures clause must have a body** {#p_bodyless_opaque_block_with_ensures}
-
-```dafny
-method M() returns (x: int) {
-  opaque
-    ensures x == 1
-  x := 1;
-}
-```
-
-<!-- INSERT-TEXT -->
-
-## **Error: an opaque block without a modifies clause must have a body** {#p_bodyless_opaque_block_without_modifies}
+## **Error: an opaque block without a body must have a modifies or ensures clause** {#p_bodyless_opaque_block_without_specification}
 
 ```dafny
 method M() {

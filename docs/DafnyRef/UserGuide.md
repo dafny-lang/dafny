@@ -480,6 +480,10 @@ To improve assurance, provide a body that proves the conclusion.
 This is equivalent to an assumption of any loop invariants in the code after the loop.
 To improve assurance, provide a body that establishes any stated invariants.
 
+* Any `opaque` block with an `ensures` clause and no body.
+This is equivalent to an assumption of its `ensures` clauses in the code after the block.
+To improve assurance, provide a body that establishes them.
+
 * Any declaration with no body and at least one `ensures` clause.
 Any code that calls this declaration will assume that all `ensures` clauses are true after it returns.
 To improve assurance, provide a body that proves that any `ensures` clauses hold.
