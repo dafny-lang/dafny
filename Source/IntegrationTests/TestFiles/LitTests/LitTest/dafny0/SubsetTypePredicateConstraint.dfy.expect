@@ -1,0 +1,3 @@
+SubsetTypePredicateConstraint.dfy(45,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 9 verified, 1 error
