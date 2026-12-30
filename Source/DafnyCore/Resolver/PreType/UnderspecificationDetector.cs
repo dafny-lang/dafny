@@ -263,7 +263,7 @@ namespace Dafny {
         foreach (var e in s.Steps) {
           Visit(e);
         }
-        Visit(s.Result);
+        Visit(s.Result!);
       }
     }
 

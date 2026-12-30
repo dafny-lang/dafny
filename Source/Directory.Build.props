@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <VersionPrefix>4.11.1</VersionPrefix>
     <NoWarn>1701;1702;VSTHRD200;xUnit1051;xUnit1069</NoWarn>
+    <!-- Only for the solution's projects, */*.csproj: the C# that Dafny generates for the tests under this directory has nullable warnings -->
+    <WarningsAsErrors Condition="'$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), `..`))' == '$(MSBuildThisFileDirectory)'">nullable</WarningsAsErrors>
   </PropertyGroup>
  
 </Project>
