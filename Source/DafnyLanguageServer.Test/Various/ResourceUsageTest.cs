@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
+namespace Dafny.LanguageServer.IntegrationTest.Various;
 
 [Collection("Sequential Collection")] // Because this a performance test, we can't run it in parallel with others
 public class ResourceUsageTest : ClientBasedLanguageServerTest {

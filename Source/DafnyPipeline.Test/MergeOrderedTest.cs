@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using Microsoft.Dafny;
+using Dafny;
 using Xunit;
 
 namespace DafnyPipeline.Test;

@@ -3,9 +3,9 @@
 #nullable disable
 
 using System.Collections.Generic;
-using static Microsoft.Dafny.ErrorRegistry;
+using static Dafny.ErrorRegistry;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class GeneratorErrors {
 
@@ -30,6 +30,7 @@ public class GeneratorErrors {
     c_method_has_no_body,
     c_forall_statement_has_no_body,
     c_loop_has_no_body,
+    c_opaque_block_has_no_body,
     c_nondeterminism_forbidden,
     c_assign_such_that_forbidden,
     c_assign_such_that_is_too_complex,
@@ -240,6 +241,14 @@ even if the method is `ghost`.
 Body-less loops in ghost methods are similar to unchecked assumptions.
 ".TrimStart());
 
+    Add(ErrorId.c_opaque_block_has_no_body,
+    @"
+An opaque block whose `ensures` clauses say what its body does may be verified before the body is written:
+the verifier then assumes the `ensures` clauses after the block.
+However, the body must be supplied before the program can be compiled, even inside a ghost method.
+An opaque block without a body and without an `ensures` clause, such as `opaque modifies c`, compiles to nothing.
+".TrimStart());
+
     Add(ErrorId.c_nondeterminism_forbidden,
     @"
 The `--enforce-determinism` option requires a target program to be deterministic and predictable:
@@ -342,8 +351,6 @@ The [`modify` statement](../DafnyRef/DafnyRef#sec-modify-statement) allows the p
 the state of the given objects in an arbitrary way
 (though each field still has a legal value of its declared type).
 Hence such a statement is not permitted with `--enforce-determinism`.
-
-Note that a `modify` statement with a body is deprecated.
 ".TrimStart());
 
     Add(ErrorId.c_let_such_that_is_too_complex,

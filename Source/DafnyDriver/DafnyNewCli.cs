@@ -11,9 +11,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using DafnyDriver.Commands;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer;
+using Dafny.LanguageServer;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class DafnyNewCli {
   public const string ToolchainDebuggingHelpName = "--help-internal";

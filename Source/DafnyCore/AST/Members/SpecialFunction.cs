@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SpecialFunction : Function, ICallable {
   ModuleDefinition Module;

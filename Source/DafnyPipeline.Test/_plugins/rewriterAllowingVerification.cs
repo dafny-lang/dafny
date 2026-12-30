@@ -1,5 +1,5 @@
-using Microsoft.Dafny;
-using Microsoft.Dafny.Plugins;
+using Dafny;
+using Dafny.Plugins;
 
 public class RewriterAllowingVerification : Rewriter {
   public RewriterAllowingVerification(ErrorReporter reporter) : base(reporter) { }

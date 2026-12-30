@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using Token = Microsoft.Boogie.Token;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace {
+namespace Dafny.LanguageServer.Workspace {
   /// <summary>
   /// Contains a collection of ProjectManagers
   /// </summary>

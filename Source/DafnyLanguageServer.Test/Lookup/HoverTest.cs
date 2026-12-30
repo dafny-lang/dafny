@@ -1,16 +1,16 @@
 ﻿using System;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.JsonRpc.Server;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
+namespace Dafny.LanguageServer.IntegrationTest.Lookup {
   public class HoverTest : ClientBasedLanguageServerTest {
     protected override async Task SetUp(Action<DafnyOptions>? modifyOptions = null) {
       void ModifyOptions(DafnyOptions options) {

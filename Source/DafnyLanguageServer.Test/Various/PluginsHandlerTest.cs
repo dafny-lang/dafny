@@ -1,9 +1,9 @@
 ﻿using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
 using Xunit;
 using System.Threading;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
+namespace Dafny.LanguageServer.IntegrationTest.Various;
 
 public class PluginsHandlerTest : PluginsTestBase {
 

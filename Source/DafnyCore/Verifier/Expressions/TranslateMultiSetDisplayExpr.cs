@@ -1,5 +1,5 @@
 #nullable disable
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 using System;
 using System.Collections.Generic;
@@ -10,7 +10,7 @@ using Dafny;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 
 public partial class BoogieGenerator {
   public partial class ExpressionTranslator {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class SubstitutingCloner : Cloner {
   private readonly Dictionary<IVariable, IVariable> substitutions;

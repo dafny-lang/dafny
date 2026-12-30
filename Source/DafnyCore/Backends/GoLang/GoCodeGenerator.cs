@@ -16,9 +16,10 @@ using DafnyCore;
 using DafnyCore.Options;
 using JetBrains.Annotations;
 using Tomlyn.Model;
-using static Microsoft.Dafny.ConcreteSyntaxTreeUtils;
+using static Dafny.ConcreteSyntaxTreeUtils;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
+  using BaseTypes = Microsoft.BaseTypes;
   class GoCodeGenerator : SinglePassCodeGenerator {
     protected override void EmitStaticExternMethodQualifier(string qual, ConcreteSyntaxTree wr) {
       if (qual != null) {

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class DisplayExpression : Expression {
   public List<Expression> Elements;

@@ -1,6 +1,6 @@
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class PositionExtensions {
   public static DafnyPosition ToDafnyPosition(this IOrigin token) {

@@ -7,9 +7,9 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Text;
 using System.Threading.Tasks;
-using static Microsoft.Dafny.DafnyDocHtml;
+using static Dafny.DafnyDocHtml;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class Info {
   public List<Info>? Contents = null;

@@ -1,7 +1,7 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace.Notifications {
+namespace Dafny.LanguageServer.Workspace.Notifications {
   /// <summary>
   /// Enumeration that identifies that actual compilation status.
   /// </summary>

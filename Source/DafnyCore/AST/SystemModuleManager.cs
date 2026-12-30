@@ -7,7 +7,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Policy;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SystemModuleManager {
   public DafnyOptions Options { get; }
