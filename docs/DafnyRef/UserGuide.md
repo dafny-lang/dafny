@@ -2327,6 +2327,9 @@ warnings as errors.
 
 * `--warn-missing-constructor-parentheses` - warn if a constructor name in a pattern might be misinterpreted
 
+* `--warn-redundant-reveals` - warn if a reveal statement in a declaration without a hide statement is `reveal *` or
+  names a function or constant that is not opaque, since such a reveal has no effect
+
 Legacy options
 
 * `-deprecation:<n>` - control warnings about deprecated features. The
