@@ -1,0 +1,1 @@
+Dafny no longer crashes on an empty `{:trigger}` in a `forall` statement that assigns, outside methods and functions, or with `--manual-triggers`.

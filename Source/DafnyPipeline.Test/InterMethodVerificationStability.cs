@@ -189,14 +189,14 @@ method M(heap: object)
     }
 
     private static string DafnyProjectFile => Path.Combine(dafnyDirectory, "Source", "Dafny", "Dafny.csproj");
-    private static string DefaultDafnyArgs => $"run --no-build --project \"{DafnyProjectFile}\" -- -useBaseNameForFileName -compileVerbose:0 /errorTrace:0";
+    private static string DefaultDafnyArgs => $"run --no-build --project \"{DafnyProjectFile}\" -- verify --use-basename-for-filename --show-snippets:false";
 
     string GetBoogie(string dafnyProgram, string? optionalFileName = null) {
       string fileName = optionalFileName ?? Path.GetTempFileName() + ".dfy";
       File.WriteAllText(fileName, dafnyProgram);
       var processStartInfo = new ProcessStartInfo {
         FileName = "dotnet",
-        Arguments = $"{DefaultDafnyArgs} /compile:0 /env:0 /print:- {fileName}",
+        Arguments = $"{DefaultDafnyArgs} --bprint:- {fileName}",
         RedirectStandardOutput = true,
         RedirectStandardError = true,
         UseShellExecute = false

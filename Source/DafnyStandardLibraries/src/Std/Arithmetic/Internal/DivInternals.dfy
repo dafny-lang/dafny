@@ -108,7 +108,6 @@ module Std.Arithmetic.DivInternals {
     (-n <= z < 0 && (x - y) / n == x / n - y / n - 1)
   }
 
-  @IsolateAssertions
   lemma LemmaDivAutoAuxPlus(n: int)
     requires n > 0 && ModAuto(n)
     ensures DivAutoPlus(n)
@@ -138,7 +137,6 @@ module Std.Arithmetic.DivInternals {
     }
   }
 
-  @IsolateAssertions
   lemma LemmaDivAutoAuxMinusHelper(n: int)
     requires n > 0 && ModAuto(n)
     ensures forall i, j ::
