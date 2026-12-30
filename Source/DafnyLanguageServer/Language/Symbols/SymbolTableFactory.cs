@@ -2,18 +2,19 @@
 using IntervalTree;
 using MediatR;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer.Util;
+using Dafny.LanguageServer.Util;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using AstElement = System.Object;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
+  using Boogie = Microsoft.Boogie;
   public class SymbolTableFactory : ISymbolTableFactory {
     private readonly ILogger logger;
 

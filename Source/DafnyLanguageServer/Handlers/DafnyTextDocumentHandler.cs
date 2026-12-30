@@ -1,5 +1,5 @@
 ﻿using Unit = MediatR.Unit;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Microsoft.Dafny.LanguageServer.Handlers {
+namespace Dafny.LanguageServer.Handlers {
   /// <summary>
   /// LSP Synchronization handler for document based events, such as change, open, close and save.
   /// The documents are managed using an implementation of <see cref="IProjectDatabase"/>.

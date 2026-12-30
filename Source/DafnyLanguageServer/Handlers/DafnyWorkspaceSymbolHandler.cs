@@ -4,13 +4,13 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
 
-namespace Microsoft.Dafny.LanguageServer.Handlers {
+namespace Dafny.LanguageServer.Handlers {
   public class DafnyWorkspaceSymbolHandler : WorkspaceSymbolsHandlerBase {
     private readonly ILogger logger;
     private readonly IProjectDatabase projects;

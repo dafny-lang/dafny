@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Bpl = Microsoft.Boogie;
 using Xunit;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyPipeline.Test;
 

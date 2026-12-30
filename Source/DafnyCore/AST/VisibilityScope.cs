@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Threading;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// A scope consists of a set of identifiers.
   /// Two scopes overlap if the intersections of their identifiers is not empty

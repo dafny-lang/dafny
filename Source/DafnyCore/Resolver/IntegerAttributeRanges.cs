@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Reports integer literals in attributes that are too large for the verifier, which converts them to machine

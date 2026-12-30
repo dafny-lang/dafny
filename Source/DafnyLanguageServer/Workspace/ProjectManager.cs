@@ -14,14 +14,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using IntervalTree;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Workspace.ChangeProcessors;
-using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
+using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Workspace.ChangeProcessors;
+using Dafny.LanguageServer.Workspace.Notifications;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Location = OmniSharp.Extensions.LanguageServer.Protocol.Models.Location;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace;
+namespace Dafny.LanguageServer.Workspace;
 
 public delegate ProjectManager CreateProjectManager(
   TaskScheduler scheduler,

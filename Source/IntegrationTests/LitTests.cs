@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Microsoft.Dafny;
+using Dafny;
 using Scripts;
 using TestDafny;
 using Xunit;

@@ -4,7 +4,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using SymbolKind = OmniSharp.Extensions.LanguageServer.Protocol.Models.SymbolKind;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Represents "module name = path;", where name is an identifier and path is a possibly qualified name.

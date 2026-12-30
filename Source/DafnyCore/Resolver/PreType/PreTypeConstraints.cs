@@ -13,7 +13,7 @@ using System.IO;
 using System.Text;
 using Microsoft.Extensions.Primitives;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// This class holds the state of the pre-type inference. The state consists of a set of constraints; more precisely,
   /// it consists of lists of constraints, advice, and conditions to be confirmed.

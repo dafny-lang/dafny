@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using DafnyCore.Test;
 using DafnyTestGeneration;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using Xunit;
 using BoogieProgram = Microsoft.Boogie.Program;
 using Token = Microsoft.Boogie.Token;
@@ -209,7 +209,7 @@ module SomeModule {
       var temp1 = directory + "/proverLog";
       testOutputHelper.WriteLine("proverLog: " + temp1);
       options.ProverLogFilePath = temp1;
-      options.ProcessSolverOptions(new ErrorReporterSink(options), Microsoft.Dafny.Token.NoToken);
+      options.ProcessSolverOptions(new ErrorReporterSink(options), Dafny.Token.NoToken);
       using (var engine = ExecutionEngine.CreateWithoutSharedCache(options)) {
         foreach (var boogieProgram in boogiePrograms) {
           var (outcome, _) = await DafnyMain.BoogieOnce(new ErrorReporterSink(options),

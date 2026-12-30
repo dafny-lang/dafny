@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Threading;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   public class MethodSymbol : MemberSymbol, ILocalizableSymbol {
     /// <summary>
     /// Gets the method node representing the declaration of this symbol.

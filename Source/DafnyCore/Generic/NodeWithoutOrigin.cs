@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class NodeWithoutOrigin : Node {
   private IOrigin? origin;

@@ -1,7 +1,7 @@
-﻿using Microsoft.Dafny.LanguageServer.Handlers;
+﻿using Dafny.LanguageServer.Handlers;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Unit;
+namespace Dafny.LanguageServer.IntegrationTest.Unit;
 
 public class DafnyHoverHandlerTest {
 

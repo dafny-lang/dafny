@@ -16,9 +16,9 @@ using Microsoft.Boogie;
 using System.IO;
 using System.Text;
 using System.Linq;
-using Microsoft.Dafny;
+using Dafny;
 using System.CommandLine;
-using static Microsoft.Dafny.ParseErrors;
+using static Dafny.ParseErrors;
 COMPILER Dafny
 
 /*--------------------------------------------------------------------------*/
@@ -824,7 +824,7 @@ SynonymTypeName<out Name name> = Name<out name> .
 // The following includes Opaque type definitions
 SynonymTypeDecl<DeclModifierData dmod, ModuleDefinition module, out TopLevelDecl td>
 = (. Token bvId;
-     var characteristics = Microsoft.Dafny.TypeParameterCharacteristics.Default();
+     var characteristics = global::Dafny.TypeParameterCharacteristics.Default();
      var typeArgs = new List<TypeParameter>();
      td = null;
      Type ty = null;
@@ -1088,7 +1088,7 @@ GenericParameters<.List<TypeParameter> typeParameters, bool allowVariance.>
 
 OneTypeParameter<.List<TypeParameter> typeParameters, bool allowVariance.>
 = (. var variance = TPVarianceSyntax.NonVariant_Strict; // assignment is to please compiler
-     var characteristics = Microsoft.Dafny.TypeParameterCharacteristics.Default();
+     var characteristics = global::Dafny.TypeParameterCharacteristics.Default();
      Name name;
      Type typeBound;
      var typeBounds = new List<Type>();
@@ -1133,10 +1133,10 @@ TypeParameterCharacteristics<ref TypeParameterCharacteristics characteristics>
 TPCharOption<ref TypeParameterCharacteristics characteristics>
 = ( "=="       (. characteristics.EqualitySupport = TypeParameter.EqualitySupportValue.Required; .)
   | digits     (. if (t.val == "0") {
-                    characteristics.AutoInit = Microsoft.Dafny.Type.AutoInitInfo.CompilableValue;
+                    characteristics.AutoInit = global::Dafny.Type.AutoInitInfo.CompilableValue;
                   } else if (t.val == "00") {
-                    if (characteristics.AutoInit != Microsoft.Dafny.Type.AutoInitInfo.CompilableValue) {
-                      characteristics.AutoInit = Microsoft.Dafny.Type.AutoInitInfo.Nonempty;
+                    if (characteristics.AutoInit != global::Dafny.Type.AutoInitInfo.CompilableValue) {
+                      characteristics.AutoInit = global::Dafny.Type.AutoInitInfo.Nonempty;
                     }
                   } else {
                     SemErr(ErrorId.p_unexpected_type_characteristic, t, $"unexpected type characteristic: '{t.val}' should be one of == or 0 or 00 or !new");
@@ -3238,7 +3238,7 @@ CalcStmt<out Statement s>
 = (. Contract.Ensures(Contract.ValueAtReturn(out s) != null);
      Token x;
      Attributes attrs = null;
-     CalcStmt.CalcOp op, userSuppliedOp = null, resOp = Microsoft.Dafny.CalcStmt.DefaultOp;
+     CalcStmt.CalcOp op, userSuppliedOp = null, resOp = global::Dafny.CalcStmt.DefaultOp;
      var lines = new List<Expression>();
      var hints = new List<BlockStmt>();
      CalcStmt.CalcOp stepOp;
@@ -3322,9 +3322,9 @@ CalcOp<out Token x, out CalcStmt.CalcOp/*!*/ op>
   )
   (.
     if (k == null) {
-      op = new Microsoft.Dafny.CalcStmt.BinaryCalcOp(binOp);
+      op = new global::Dafny.CalcStmt.BinaryCalcOp(binOp);
     } else {
-      op = new Microsoft.Dafny.CalcStmt.TernaryCalcOp(k);
+      op = new global::Dafny.CalcStmt.TernaryCalcOp(k);
     }
   .)
   .
@@ -3833,7 +3833,7 @@ PossiblyNegatedLiteralExpr<out Expression e>
 
 /*------------------------------------------------------------------------*/
 NumericLiteral<out Expression e>
-= (. BigInteger n; BaseTypes.BigDec d;
+= (. BigInteger n; Microsoft.BaseTypes.BigDec d;
      e = dummyExpr;
   .)
   ( IF(IsDecimalLiteral()) Dec<out d>          (. e = new DecimalLiteralExpr(t, d); .)
@@ -4941,8 +4941,8 @@ Nat<out BigInteger n>
   .
 
 /*------------------------------------------------------------------------*/
-Dec<out BaseTypes.BigDec d>
-= (. d = BaseTypes.BigDec.ZERO; string S = ""; .)
+Dec<out Microsoft.BaseTypes.BigDec d>
+= (. d = Microsoft.BaseTypes.BigDec.ZERO; string S = ""; .)
   ( realnumber                              (. S = Util.RemoveUnderscores(t.val); .)
   | digits                                  (. var digitToken = t; .)
     "."                                     (. if (t.pos != digitToken.pos + digitToken.val.Length) {
@@ -4956,13 +4956,13 @@ Dec<out BaseTypes.BigDec d>
                                                S = "0." + Util.RemoveUnderscores(t.val); .)
   )
   (. try {
-       d = BaseTypes.BigDec.FromString(S);
+       d = Microsoft.BaseTypes.BigDec.FromString(S);
      } catch (System.FormatException) {
        SemErr(ErrorId.p_bad_decimal_number_format, t, "incorrectly formatted number");
-       d = BaseTypes.BigDec.ZERO;
+       d = Microsoft.BaseTypes.BigDec.ZERO;
      } catch (System.OverflowException) {
        SemErr(ErrorId.p_real_exponent_out_of_range, t, "the exponent of this real literal is out of range");
-       d = BaseTypes.BigDec.ZERO;
+       d = Microsoft.BaseTypes.BigDec.ZERO;
      }
   .)
   .

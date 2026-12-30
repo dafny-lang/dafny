@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class Include : NodeWithOrigin, IComparable {
   public DafnyOptions ParseOptions { get; }

@@ -3,9 +3,9 @@
 #nullable disable
 
 using System.Collections.Generic;
-using static Microsoft.Dafny.ErrorRegistry;
+using static Dafny.ErrorRegistry;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ParseErrors {
 

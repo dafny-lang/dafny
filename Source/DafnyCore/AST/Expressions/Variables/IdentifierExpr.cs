@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class IdentifierExpr : Expression, IHasReferences, ICloneable<IdentifierExpr> {
   public string Name;

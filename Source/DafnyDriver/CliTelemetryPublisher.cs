@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 
 namespace DafnyDriver.Commands;
