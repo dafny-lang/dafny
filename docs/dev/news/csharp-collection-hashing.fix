@@ -1,1 +1,1 @@
-The C# runtime now combines all bits of element hashes when hashing sequences, maps, and multisets. Sets and maps that use long strings as keys can see fewer collisions and faster lookups.
+C# backend: sets, multisets and maps of strings and other sequences are faster, because different values now rarely share a hash. C# programs may print sets, multisets and maps in a different order, and the assign-such-that operator `:|` may pick different elements from them.

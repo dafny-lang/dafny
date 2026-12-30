@@ -40,6 +40,19 @@ public class RuntimeTest {
   }
 
   [Fact]
+  public void SequenceHashSeparatesTwoCharacterStrings() {
+    var printable = Enumerable.Range(32, 95).Select(c => (char)c).ToList();
+    var hashes = printable.SelectMany(a => printable.Select(b => Sequence<Rune>.UnicodeFromString($"{a}{b}").GetHashCode()));
+
+    Assert.Equal(95 * 95, hashes.Distinct().Count());
+  }
+
+  [Fact]
+  public void SequenceHashIncludesLeadingZeros() {
+    Assert.NotEqual(Sequence<int>.FromElements(1).GetHashCode(), Sequence<int>.FromElements(0, 1).GetHashCode());
+  }
+
+  [Fact]
   public void MultiSetHashIncludesMultiplicity() {
     var once = MultiSet<int>.FromElements(1);
     var nineTimes = MultiSet<int>.FromCollection(Enumerable.Repeat(1, 9));

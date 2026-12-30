@@ -520,12 +520,12 @@ namespace Dafny {
       var hashCode = 1;
       if (occurrencesOfNull > 0) {
         var key = Dafny.Helpers.GetHashCode(default(T));
-        key = Dafny.Helpers.RotateLeft3(key) ^ occurrencesOfNull.GetHashCode();
+        key = Dafny.Helpers.CombineHashes(key, occurrencesOfNull.GetHashCode());
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = Dafny.Helpers.RotateLeft3(key) ^ kv.Value.GetHashCode();
+        key = Dafny.Helpers.CombineHashes(key, kv.Value.GetHashCode());
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -852,12 +852,12 @@ namespace Dafny {
       var hashCode = 1;
       if (hasNullKey) {
         var key = Dafny.Helpers.GetHashCode(default(U));
-        key = Dafny.Helpers.RotateLeft3(key) ^ Dafny.Helpers.GetHashCode(nullValue);
+        key = Dafny.Helpers.CombineHashes(key, Dafny.Helpers.GetHashCode(nullValue));
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = Dafny.Helpers.RotateLeft3(key) ^ Dafny.Helpers.GetHashCode(kv.Value);
+        key = Dafny.Helpers.CombineHashes(key, Dafny.Helpers.GetHashCode(kv.Value));
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -1377,9 +1377,8 @@ namespace Dafny {
       return g == null ? 1001 : g.GetHashCode();
     }
 
-    internal static int RotateLeft3(int hashCode) {
-      var bits = unchecked((uint)hashCode);
-      return unchecked((int)((bits << 3) | (bits >> 29)));
+    internal static int CombineHashes(int hash, int next) {
+      return unchecked(hash * 16777619 + next);
     }
 
     // fp64.IsPositive helper - matches SMT-LIB fp.isPositive semantics
