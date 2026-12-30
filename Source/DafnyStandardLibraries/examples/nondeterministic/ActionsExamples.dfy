@@ -115,6 +115,7 @@ module ActionsExamples {
     var iproducerTotalProof := new DefaultTotalActionProof(iproducer);
     var producer: Producer<nat> := new LimitedProducer(iproducer, 10, iproducerTotalProof);
     var firstTen: seq<nat> := [];
+    assert {:split_here} true;
 
     while true
       invariant producer.Valid()
@@ -122,11 +123,13 @@ module ActionsExamples {
       decreases producer.Decreasing()
     {
       var next := producer.Next();
+      assert {:split_here} true;
       if next.None? {
         break;
       }
 
       firstTen := firstTen + [next.value];
+      assert {:split_here} true;
     }
 
     expect firstTen == [0, 1, 1, 2, 3, 5, 8, 13, 21, 34];
@@ -267,6 +270,7 @@ module ActionsExamples {
       ghost var oldOutputs := e.Outputs();
 
       var x := e.Next();
+      assert {:split_here} true;
 
       e.ProducesSet(e.history);
 
@@ -275,6 +279,7 @@ module ActionsExamples {
       assert x !in oldOutputs;
 
       copy := copy + {x};
+      assert {:split_here} true;
     }
 
     // Needed to prove copy <= s && |copy| == |s| ==> copy == s
@@ -457,11 +462,11 @@ module ActionsExamples {
   }
 
   @ResourceLimit("1e7")
-  @IsolateAssertions
   method {:test} SetProducerExample() {
     var s: set<nat> := {1, 2, 3, 4, 5};
     var copy: set<nat> := {};
     var e: SetReader<nat> := new SetReader(s);
+    assert {:split_here} true;
 
     while true
       invariant e.Valid()
@@ -473,15 +478,19 @@ module ActionsExamples {
       ghost var oldProduced := e.Produced();
       label before:
       var next := e.Next();
+      assert {:split_here} true;
       assert e.Outputs() == oldOutputs + [next];
       ProducedComposition(oldOutputs, [next]);
 
       if next.None? {
+        assert {:split_here} true;
         assert Seq.Last(e.Outputs()) == None;
         assert e.Done();
+        e.ProducesSet(e.history);
         assert Seq.ToSet(e.Produced()) == s;
         break;
       }
+      assert {:split_here} true;
       var x := next.value;
 
       e.ProducesSet(e.history);
@@ -491,8 +500,10 @@ module ActionsExamples {
       assert x !in oldProduced;
 
       copy := copy + {x};
+      assert {:split_here} true;
     }
 
+    assert {:split_here} true;
     assert copy == s;
     expect copy == s;
   }

@@ -354,3 +354,22 @@ So the calling method must be marked with `{:print}` as well.
 This tracking of print statements (and thus the possibility of this error message)
 only happens when the `--track-print-effects` option is enabled;
 the option is disabled by default.
+
+<!-- FILE ./DafnyCore/Rewriters/RevealLemmaCallDeprecation.cs-->
+
+## **Warning: calling '_lemma_' is deprecated; use the reveal statement 'reveal _name_;' instead** {#rw_reveal_lemma_call_deprecated}
+
+<!-- %check-resolve-warn -->
+```dafny
+opaque function F(x: int): int { x + 1 }
+
+lemma L()
+  ensures F(1) == 2
+{
+  reveal_F();
+}
+```
+
+For each opaque function or constant `F`, Dafny generates a lemma `reveal_F` that a reveal statement calls.
+Calling that lemma directly is deprecated in favor of `reveal F;`, which also works inside an expression (`reveal F; E`).
+A qualified call keeps its qualifier: `reveal C.F;` replaces `C.reveal_F();`.

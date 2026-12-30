@@ -393,6 +393,7 @@ module Std.Arithmetic.Power {
   }
 
   /* A positive number raised to a power increases as the power increases. */
+  @IsolateAssertions
   lemma LemmaPowIncreases(b: nat, e1: nat, e2: nat)
     requires b > 0
     requires e1 <= e2
