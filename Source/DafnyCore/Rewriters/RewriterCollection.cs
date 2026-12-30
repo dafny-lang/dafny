@@ -37,10 +37,15 @@ public static class RewriterCollection {
 
     result.Add(new InductionRewriter(reporter));
     result.Add(new PrintEffectEnforcement(reporter));
+    result.Add(new RevealLemmaCallDeprecation(reporter));
     result.Add(new BitvectorOptimization(program, reporter));
 
     if (reporter.Options.DisallowConstructorCaseWithoutParentheses) {
       result.Add(new ConstructorWarning(reporter));
+    }
+
+    if (reporter.Options.Get(CommonOptionBag.WarnRedundantReveals)) {
+      result.Add(new RedundantRevealWarning(reporter));
     }
 
     result.Add(new LocalLinter(reporter));

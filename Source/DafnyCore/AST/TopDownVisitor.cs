@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 
 namespace Microsoft.Dafny;
@@ -18,7 +16,6 @@ public class TopDownVisitor<State> {
       return;
     }
 
-    Contract.Requires(expr != null);
     if (VisitOneExpr(expr, ref st)) {
       if (preResolve && expr is ConcreteSyntaxExpression concreteSyntaxExpression) {
         concreteSyntaxExpression.PreResolveSubExpressions.ForEach(e => Visit((Expression)e, st));
@@ -37,7 +34,6 @@ public class TopDownVisitor<State> {
     }
   }
   public void Visit(Statement stmt, State st) {
-    Contract.Requires(stmt != null);
     if (VisitOneStmt(stmt, ref st)) {
       // recursively visit all subexpressions and all substatements
       if (preResolve) {
@@ -78,17 +74,17 @@ public class TopDownVisitor<State> {
   public virtual void Visit(MethodOrConstructor method, State st) {
     Visit(method.Ens, st);
     Visit(method.Req, st);
-    Visit(method.Reads.Expressions, st);
-    Visit(method.Mod.Expressions, st);
-    Visit(method.Decreases.Expressions, st);
+    Visit(method.Reads.Expressions!, st);
+    Visit(method.Mod.Expressions!, st);
+    Visit(method.Decreases.Expressions!, st);
     if (method.Body != null) { Visit(method.Body, st); }
     //TODO More?
   }
   public virtual void Visit(Function function, State st) {
     Visit(function.Ens, st);
     Visit(function.Req, st);
-    Visit(function.Reads.Expressions, st);
-    Visit(function.Decreases.Expressions, st);
+    Visit(function.Reads.Expressions!, st);
+    Visit(function.Decreases.Expressions!, st);
     if (function.Body != null) { Visit(function.Body, st); }
     //TODO More?
   }
@@ -99,7 +95,6 @@ public class TopDownVisitor<State> {
   /// The on-return value of "st" is the value that is passed to sub-parts.
   /// </summary>
   protected virtual bool VisitOneExpr(Expression expr, ref State st) {
-    Contract.Requires(expr != null);
     return true;  // by default, visit the sub-parts with the same "st"
   }
 
@@ -108,7 +103,6 @@ public class TopDownVisitor<State> {
   /// does, see VisitOneExpr.
   /// </summary>
   protected virtual bool VisitOneStmt(Statement stmt, ref State st) {
-    Contract.Requires(stmt != null);
     return true;  // by default, visit the sub-parts with the same "st"
   }
 }

@@ -5,5 +5,6 @@ StatementExpressions.dfy(88,4): Error: value does not satisfy the subset constra
 StatementExpressions.dfy(98,17): Error: cannot prove termination; try supplying a decreases clause
 StatementExpressions.dfy(178,22): Error: function precondition could not be proved
 StatementExpressions.dfy(164,13): Related location: this proposition could not be proved
+StatementExpressions.dfy(256,98): Error: assertion could not be proved
 
-Dafny program verifier finished with 20 verified, 6 errors
+Dafny program verifier finished with 20 verified, 7 errors

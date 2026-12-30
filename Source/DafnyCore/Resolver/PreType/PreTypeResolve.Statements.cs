@@ -309,6 +309,7 @@ namespace Microsoft.Dafny {
         }
         // Since the range and postconditions are more likely to infer the types of the bound variables, resolve them
         // first (above) and only then resolve the attributes (below).
+        s.Ens.ForEach(ens => ResolveAttributes(ens, resolutionContext, false));
         ResolveAttributes(s, resolutionContext, false);
 
         if (s.Body != null) {
@@ -457,7 +458,7 @@ namespace Microsoft.Dafny {
             ReportError(forS.Decreases.Expressions[0].Origin,
               "a 'for' loop is allowed an explicit 'decreases' clause only if the end-expression is '*'");
           }
-        } else if (forS.Decreases.Expressions.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination) {
+        } else if (forS.Decreases.Expressions.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination && resolutionContext.CodeContext is not IteratorDecl) {
           // note, the following error message is also emitted elsewhere (if the loop bears a "decreases *")
           ReportError(forS.Origin,
             "a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating" +
@@ -1209,7 +1210,7 @@ namespace Microsoft.Dafny {
             initCallTok = rr.Origin;
           }
 
-          var cl = (rr.Type as UserDefinedType).ResolvedClass as NonNullTypeDecl;
+          var cl = (rr.Type as UserDefinedType)?.ResolvedClass as NonNullTypeDecl;
           if (cl == null || allocateClass.Type.IsTraitType) {
             ReportError(rr.Origin, "new can be applied only to class types (got {0})", rr.Type);
           } else {

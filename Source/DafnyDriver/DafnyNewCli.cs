@@ -116,8 +116,17 @@ public static class DafnyNewCli {
         }
       }
 
+      if (dafnyOptions.InvalidBoogieArguments) {
+        return (int)ExitValue.PREPROCESSING_ERROR;
+      }
+
       dafnyOptions.ApplyDefaultOptionsWithoutSettingsDefault();
       dafnyOptions.UsingNewCli = true;
+
+      if (dafnyOptions.ProverHelpRequested) {
+        await dafnyOptions.OutputWriter.Status(dafnyOptions.ProverHelp);
+        return (int)ExitValue.SUCCESS;
+      }
 
       if (dafnyOptions.Get(CommonOptionBag.WaitForDebugger)) {
         while (!Debugger.IsAttached) {

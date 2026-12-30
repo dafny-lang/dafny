@@ -498,9 +498,10 @@ axiom (forall o: ORDINAL, m,n: int ::
     (0 <= m - n ==> ORD#Minus(ORD#Plus(o, ORD#FromNat(m)), ORD#FromNat(n)) == ORD#Plus(o, ORD#FromNat(m-n))) &&
     (m - n <= 0 ==> ORD#Minus(ORD#Plus(o, ORD#FromNat(m)), ORD#FromNat(n)) == ORD#Minus(o, ORD#FromNat(n-m))));
 // o-m+n == EITHER o-(m-n) OR o+(n-m)
+// (o-m is specified only for m <= ORD#Offset(o), so that is the guard)
 axiom (forall o: ORDINAL, m,n: int ::
   { ORD#Plus(ORD#Minus(o, ORD#FromNat(m)), ORD#FromNat(n)) }
-  0 <= m && 0 <= n && n <= ORD#Offset(o) + m ==>
+  0 <= m && 0 <= n && m <= ORD#Offset(o) ==>
     (0 <= m - n ==> ORD#Plus(ORD#Minus(o, ORD#FromNat(m)), ORD#FromNat(n)) == ORD#Minus(o, ORD#FromNat(m-n))) &&
     (m - n <= 0 ==> ORD#Plus(ORD#Minus(o, ORD#FromNat(m)), ORD#FromNat(n)) == ORD#Plus(o, ORD#FromNat(n-m))));
 
@@ -1452,9 +1453,11 @@ function Map#Glue(Set, [Box]Box, Ty): Map;
 axiom (forall a: Set, b: [Box]Box, t: Ty ::
   { Map#Domain(Map#Glue(a, b, t)) }
   Map#Domain(Map#Glue(a, b, t)) == a);
-axiom (forall a: Set, b: [Box]Box, t: Ty ::
-  { Map#Elements(Map#Glue(a, b, t)) }
-  Map#Elements(Map#Glue(a, b, t)) == b);
+// Inside the domain only: Map#Equal ignores elements outside it, so taking them from b there would be unsound.
+// Guarded by Map#Domain(Map#Glue(a, b, t)), which equals a: a guard on a itself is measurably slower.
+axiom (forall a: Set, b: [Box]Box, t: Ty, bx: Box ::
+  { Map#Elements(Map#Glue(a, b, t))[bx] }
+  Set#IsMember(Map#Domain(Map#Glue(a, b, t)), bx) ==> Map#Elements(Map#Glue(a, b, t))[bx] == b[bx]);
 axiom (forall a: Set, b: [Box]Box, t0, t1: Ty ::
   { Map#Glue(a, b, TMap(t0, t1)) }
   // In the following line, no trigger needed, since the quantifier only gets used in negative contexts
@@ -1585,9 +1588,10 @@ function IMap#Glue([Box] bool, [Box]Box, Ty): IMap;
 axiom (forall a: [Box]bool, b: [Box]Box, t: Ty ::
   { IMap#Domain(IMap#Glue(a, b, t)) }
   IMap#Domain(IMap#Glue(a, b, t)) == a);
-axiom (forall a: [Box]bool, b: [Box]Box, t: Ty ::
-  { IMap#Elements(IMap#Glue(a, b, t)) }
-  IMap#Elements(IMap#Glue(a, b, t)) == b);
+// Only within the domain, as for Map#Glue.
+axiom (forall a: [Box]bool, b: [Box]Box, t: Ty, bx: Box ::
+  { IMap#Elements(IMap#Glue(a, b, t))[bx] }
+  IMap#Domain(IMap#Glue(a, b, t))[bx] ==> IMap#Elements(IMap#Glue(a, b, t))[bx] == b[bx]);
 axiom (forall a: [Box]bool, b: [Box]Box, t0, t1: Ty ::
   { IMap#Glue(a, b, TIMap(t0, t1)) }
   // In the following line, no trigger needed, since the quantifier only gets used in negative contexts

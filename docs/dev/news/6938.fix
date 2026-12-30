@@ -1,0 +1,1 @@
+`{:autoReq}` no longer has an effect on a function that refines another, since the calls that a refining module inherits are not re-verified against an inferred precondition. A body that a refining module provides must be well-formed under the inherited precondition.
