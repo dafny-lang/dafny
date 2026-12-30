@@ -1,1 +1,1 @@
-Go: a null of a trait, `object?` or array type can be read from a sequence or map, matched as a component of a tuple, and passed to a quantifier without a panic
+Go backend: sequences, maps, tuples, quantifiers, comprehensions and generic code no longer crash on `null` at nullable trait and array types, including `object?`

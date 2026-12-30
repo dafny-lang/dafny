@@ -2261,9 +2261,9 @@ namespace Microsoft.Dafny.Compilers {
         wrAssign = wr.NewBlock("", open: BlockStyle.Brace);
       }
 
-      var cast = $".({TypeName(boundVarType, wrAssign, tok)})";
-      tmpVarName = $"interface{{}}({tmpVarName})";
-      wrAssign.WriteLine("{0} = {1}{2}", boundVarName, tmpVarName, cast);
+      wrAssign.Write("{0} = ", boundVarName);
+      EmitCoercionIfNecessary(null, boundVarType, tok, wrAssign).Write($"interface{{}}({tmpVarName})");
+      wrAssign.WriteLine();
     }
 
     protected override ConcreteSyntaxTree CreateForeachIngredientLoop(string boundVarName, int L, string tupleTypeArgs, out ConcreteSyntaxTree collectionWriter, ConcreteSyntaxTree wr) {
@@ -3132,7 +3132,7 @@ namespace Microsoft.Dafny.Compilers {
         ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       var type = source.Type.NormalizeToAncestorType();
       if (type is SeqType seqType) {
-        wr = EmitCastOfElement(seqType.Arg, wr);
+        wr = EmitCoercionIfNecessary(null, seqType.Arg, Token.NoToken, wr);
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Select(");
         TrExprToSizeT(index, inLetExprBody, wr, wStmts);
@@ -3145,30 +3145,12 @@ namespace Microsoft.Dafny.Compilers {
       } else {
         Contract.Assert(type is MapType);
         // map or imap
-        wr = EmitCastOfElement(((MapType)type).Range, wr);
+        wr = EmitCoercionIfNecessary(null, ((MapType)type).Range, Token.NoToken, wr);
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Get(");
         wr.Append(Expr(index, inLetExprBody, wStmts));
         wr.Write(")");
       }
-    }
-
-    /// <summary>
-    /// Convert a value that is stored as an "interface{}" in Go, such as an element of a collection or a tuple, to its type.
-    /// The null of an interface type is a nil interface, for which a Go type assertion panics.
-    /// </summary>
-    private ConcreteSyntaxTree EmitCastOfElement(Type type, ConcreteSyntaxTree wr) {
-      type = DatatypeWrapperEraser.SimplifyType(Options, type);
-      var typeName = TypeName(type, wr, null);
-      if (typeName == AnyType) {
-        return wr.ForkInParens();
-      }
-      if (type.IsRefType && !type.IsNonNullRefType && (type.IsTraitType || type.IsArrayType)) {
-        return EmitCoercionIfNecessary(null, type, Token.NoToken, wr);
-      }
-      var w = wr.Fork();
-      wr.Write($".({typeName})");
-      return w;
     }
 
     protected override void EmitIndexCollectionUpdate(Expression source, Expression index, Expression value,
@@ -3369,15 +3351,16 @@ namespace Microsoft.Dafny.Compilers {
         Contract.Assert(coreDtor.CorrespondingFormals.Count == 1);
         Contract.Assert(dtor == coreDtor.CorrespondingFormals[0]); // any other destructor is a ghost
         source(wr);
-      } else if (ctor.EnclosingDatatype is TupleTypeDecl tupleTypeDecl) {
+        return;
+      }
+      wr = EmitCoercionIfNecessary(from: dtor.Type, to: bvType, tok: dtor.Origin, wr: wr);
+      if (ctor.EnclosingDatatype is TupleTypeDecl tupleTypeDecl) {
         Contract.Assert(tupleTypeDecl.NonGhostDims != 1); // such a tuple is an erasable-wrapper type, handled above
-        wr = EmitCastOfElement(getTypeArgs()[formalNonGhostIndex], wr);
         wr.Write("(*(");
         source(wr);
         wr.Write(").IndexInt({0}))", formalNonGhostIndex);
       } else {
         var dtorName = DatatypeFieldName(dtor, formalNonGhostIndex);
-        wr = EmitCoercionIfNecessary(from: dtor.Type, to: bvType, tok: dtor.Origin, wr: wr);
         source(wr);
         wr.Write(".Get_().({0}).{1}", TypeName_Constructor(ctor, wr), dtorName);
       }
@@ -3996,7 +3979,7 @@ namespace Microsoft.Dafny.Compilers {
         return wr;
       } else if (from == null || from.IsTypeParameter || to.IsSubtypeOf(from, true, true)) {
         // downcast (allowed?) or implicit cast from parameter
-        if (to.IsObjectQ || to.IsObject) {
+        if (TypeName(to, wr, tok) == AnyType) {
           // a cast to any can be omitted
           return wr;
         } else if (to.IsTraitType) {

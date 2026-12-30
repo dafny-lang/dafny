@@ -7,6 +7,7 @@ class Child extends Parent { constructor() { } }
 datatype Wrapper = Wrapper(parent: Parent?)
 
 function Get<X>(s: seq<X>): X requires |s| > 0 { s[0] }
+predicate AllIn<X(==)>(s: seq<X>, t: set<X>) { forall x | x in s :: x in t }
 
 method Main() {
   var child := new Child();
@@ -32,5 +33,5 @@ method Main() {
   var wrappers := [Wrapper(null), Wrapper(child)];
   print wrappers[0].parent == null, " ", wrappers[1].parent == child, "\n";
 
-  print forall x | x in s :: x == null, " ", exists x | x in s :: x == null, "\n";
+  print forall x | x in s :: x == null, " ", exists w: Wrapper | w in wrappers :: w.parent == null, " ", AllIn(s, {null, child}), "\n";
 }
