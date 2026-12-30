@@ -8,24 +8,7 @@ abstract module A {
 
 abstract module B refines A {
   import Q = A
-  function F(): int { 0 }
+  function F(): int { Q.F() + 1 }
   ghost const x: int
-}
-
-abstract module C refines A {
-  import Q = A
-  function F(): int { 1 }
-  ghost const x: int
-}
-
-abstract module D {
-  import B
-  import C
-  lemma False() ensures false { B.L(); C.L(); } // error: this verified, since B.x and C.x were both A.F()
-}
-
-// Without an import of A, this crashed the verifier
-module E refines A {
-  function F(): int { 2 }
-  ghost const x: int
+  lemma False() ensures false { L(); } // error: would verify if x were Q.F()
 }

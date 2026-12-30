@@ -1,1 +1,1 @@
-The value of a constant that a refining module declares again as `ghost` now refers to the declarations of the refining module, not to those of the refined module. Before, this could prove `false` or crash the verifier.
+The initializer of a constant that a refining module redeclares as `ghost` now refers to the declarations of the refining module, as it does without the redeclaration. Before, it referred to those of the refinement parent, so Dafny could prove `false`, report spurious errors, or crash.
