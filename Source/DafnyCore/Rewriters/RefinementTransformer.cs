@@ -1366,7 +1366,7 @@ namespace Microsoft.Dafny {
       Contract.Requires(!(nxt is SkeletonStatement) || ((SkeletonStatement)nxt).S != null);  // nxt is not "...;"
       Contract.Requires(other != null);
 
-      if (nxt is LabeledStatement nextLabelled && other is LabeledStatement otherLabelled && nextLabelled.Labels.Any()) {
+      if ((nxt is SkeletonStatement skeleton ? skeleton.S : nxt) is LabeledStatement nextLabelled && other is LabeledStatement otherLabelled && nextLabelled.Labels.Any()) {
         foreach (var olbl in otherLabelled.Labels) {
           foreach (var l in nextLabelled.Labels) {
             if (olbl.Name == l.Name) {

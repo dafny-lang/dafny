@@ -1,32 +1,24 @@
-// RUN: %exits-with 4 %verify --allow-deprecation --print:- "%s" > "%t"
+// RUN: %verify --allow-deprecation --print "%t.dfy" "%s" > "%t"
+// RUN: %verify --allow-deprecation "%t.dfy" >> "%t"
 // RUN: %diff "%s.expect" "%t"
 
 abstract module A {
   class C { var f: int }
 
-  method If(c: C) modifies c {
+  method M(c: C) modifies c {
     c.f := 0;
-    label L: if c.f == 0 { c.f := 1; }
-  }
-
-  method While(c: C) modifies c {
-    c.f := 0;
-    label L: while c.f < 1 { c.f := c.f + 1; }
+    if c.f == 0 { c.f := 1; }
+    label L: if c.f == 1 { c.f := 2; }
+    while c.f < 3 { c.f := c.f + 1; }
   }
 }
 
 module B refines A {
-  method If(c: C) {
+  method M(c: C) {
     ...;
-    label M: label N: if ... { }
-    assert old@M(c.f) == old@N(c.f) == old@L(c.f) == 0;
-    assert old@M(c.f) == c.f; // error
-  }
-
-  method While(c: C) {
-    ...;
-    label M: while ... { }
-    assert old@M(c.f) == old@L(c.f) == 0;
-    assert old@M(c.f) == c.f; // error
+    label L: label M: if ... { } // refines the second "if", which has the label L
+    label N: while ... { }
+    assert old@L(c.f) == old@M(c.f) == 1;
+    assert old@N(c.f) == 2;
   }
 }

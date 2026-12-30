@@ -85,5 +85,6 @@ ParseErrors.dfy(289,17): Error: openparen expected
 ParseErrors.dfy(299,29): Error: A '**' frame expression is not permitted here
 ParseErrors.dfy(303,8): Error: A '*' frame expression is not permitted here
 ParseErrors.dfy(308,8): Error: A '**' frame expression is not permitted here
-ParseErrors.dfy(314,10): Error: invalid NewtypeDecl
-83 parse errors detected in ParseErrors.dfy
+ParseErrors.dfy(314,49): Error: invalid WhileStmt
+ParseErrors.dfy(318,10): Error: invalid NewtypeDecl
+84 parse errors detected in ParseErrors.dfy
