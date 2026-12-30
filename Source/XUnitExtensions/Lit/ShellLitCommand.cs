@@ -118,17 +118,17 @@ namespace XUnitExtensions.Lit {
           // Thrown if not every process in the tree could be stopped; the test case still reports the timeout
         }
       });
+      // A process that fills a pipe waits until it is read, so read both outputs while writing the input
+      var outputTask = process.StandardOutput.ReadToEndAsync();
+      var errorTask = process.StandardError.ReadToEndAsync();
       string input = await inputReader.ReadToEndAsync();
       inputReader.Close();
       await process.StandardInput.WriteAsync(input);
       process.StandardInput.Close();
 
-      // FIXME the code below will deadlock if process fills the stderr buffer.
-      string output = await process.StandardOutput.ReadToEndAsync();
-      await outputWriter.WriteAsync(output);
+      await outputWriter.WriteAsync(await outputTask);
       outputWriter.Close();
-      string error = await process.StandardError.ReadToEndAsync();
-      await errorWriter.WriteAsync(error);
+      await errorWriter.WriteAsync(await errorTask);
       errorWriter.Close();
       await process.WaitForExitAsync();
       cancellationToken.ThrowIfCancellationRequested();

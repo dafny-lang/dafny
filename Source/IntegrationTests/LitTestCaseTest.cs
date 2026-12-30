@@ -93,4 +93,18 @@ public class LitTestCaseTest(ITestOutputHelper output) {
     Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(30), $"The command took {stopwatch.Elapsed}");
     Assert.Equal("started\n", outputWriter.ToString());
   }
+
+  [Fact]
+  public async Task AShellCommandCanReadAndWriteMoreThanAPipeHolds() {
+    Assert.SkipWhen(OperatingSystem.IsWindows(), "Uses tee");
+    var input = new string('a', 4_000_000);
+    var command = new ShellLitCommand("tee", ["/dev/stderr"], ["PATH"]);
+    var outputWriter = new StringWriter();
+    var errorWriter = new StringWriter();
+    // Stops the command if it hangs
+    using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+    Assert.Equal(0, await command.Execute(new StringReader(input), outputWriter, errorWriter, cancellation.Token));
+    Assert.Equal(input, outputWriter.ToString());
+    Assert.Equal(input, errorWriter.ToString());
+  }
 }
