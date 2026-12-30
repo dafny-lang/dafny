@@ -1125,7 +1125,10 @@ namespace Microsoft.Dafny {
               var skel = (ModifyStmt)skeletonStatementType;
               Contract.Assert(c.ConditionOmitted);
               var oldModifyStmt = oldS as ModifyStmt;
-              if (oldModifyStmt == null) {
+              if (SkeletonMatchesOpaqueBlock(skel, oldS)) {
+                body.Add(refinementCloner.CloneStmt(oldS, false));
+                i++; j++;
+              } else if (oldModifyStmt == null) {
                 Error(ErrorId.ref_mismatched_modify_statement, cur.Origin, "modify template does not match inherited statement");
                 i++;
               } else {
@@ -1346,6 +1349,13 @@ namespace Microsoft.Dafny {
       return true;
     }
 
+    /// <summary>
+    /// A `modify ...;` skeleton also refines an opaque block without statements, which is what the deprecation warning
+    /// for `modify F;` suggests in its place.
+    /// </summary>
+    private static bool SkeletonMatchesOpaqueBlock(ModifyStmt skeleton, Statement inherited) =>
+      skeleton.Body == null && inherited is OpaqueBlock { Body.Count: 0 };
+
     bool PotentialMatch(Statement nxt, Statement other) {
       Contract.Requires(nxt != null);
       Contract.Requires(!(nxt is SkeletonStatement) || ((SkeletonStatement)nxt).S != null);  // nxt is not "...;"
@@ -1372,8 +1382,8 @@ namespace Microsoft.Dafny {
           return other is IfStmt;
         } else if (S is WhileStmt) {
           return other is WhileStmt;
-        } else if (S is ModifyStmt) {
-          return other is ModifyStmt;
+        } else if (S is ModifyStmt modifyStmt) {
+          return other is ModifyStmt || SkeletonMatchesOpaqueBlock(modifyStmt, other);
         } else {
           Contract.Assume(false);  // unexpected skeleton
         }

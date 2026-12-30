@@ -456,7 +456,7 @@ Hence such a block is not permitted in compiled code with `--enforce-determinism
 
 ## **Error: modify statement without a body forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
 
-<!-- %check-resolve %options --enforce-determinism -->
+<!-- %check-resolve %options --enforce-determinism --allow-deprecation -->
 ```dafny
 class A { constructor A(){}}
 

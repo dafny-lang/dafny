@@ -1076,6 +1076,25 @@ An opaque block may omit its body only if a `modifies` clause says what may have
 
 <!-- TODO-->
 
+## **Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'** {#p_deprecated_modify_statement}
+
+<!-- %check-resolve-warn -->
+```dafny
+class C { var x: int }
+
+method M(c: C)
+  modifies c
+{
+  modify c;
+}
+```
+
+The `modify` statement will be removed in a future version of Dafny.
+An opaque block with the same frame and no body has the same effect:
+after it, the locations in the frame may have changed.
+If the next statement starts with `{` or `(`, give the opaque block an empty body, `{}`,
+so that the next statement does not become part of the opaque block.
+
 ## **Error: the main operator of a calculation must be transitive** {#p_calc_operator_must_be_transitive}
 
 ```dafny
