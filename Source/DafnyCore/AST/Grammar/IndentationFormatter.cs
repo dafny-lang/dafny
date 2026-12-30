@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Formatting;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class IndentationFormatter : IIndentationFormatter {
   // If we ever decide that blank lines should keep spaces, we can set this to false. 

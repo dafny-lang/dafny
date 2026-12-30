@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using JetBrains.Annotations;
 using Microsoft.Extensions.FileSystemGlobbing.Internal.PathSegments;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ReadFrameSubset : ProofObligationDescription {
   public override DafnyDiagnostic GetDiagnostic(TokenRange range) {

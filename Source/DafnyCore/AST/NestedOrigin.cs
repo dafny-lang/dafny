@@ -1,6 +1,6 @@
 using System;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class NestedOrigin : OriginWrapper {
   public NestedOrigin(IOrigin outer, IOrigin inner) : this(outer, inner, null) {

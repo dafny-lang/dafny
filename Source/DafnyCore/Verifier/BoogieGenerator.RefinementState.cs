@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// A refining module assumes the inherited assertions of a body to which it adds statements, unless an added
   /// statement may change state that the inherited code depends on. RefinementTransformer rejects some of these

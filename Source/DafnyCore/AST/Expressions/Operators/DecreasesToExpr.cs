@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class DecreasesToExpr : Expression, ICloneable<DecreasesToExpr> {
   public IReadOnlyList<Expression> OldExpressions { get; }

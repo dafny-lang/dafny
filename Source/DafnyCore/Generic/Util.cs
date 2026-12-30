@@ -11,10 +11,10 @@ using System.Reactive.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.GenericErrors;
+using static Dafny.GenericErrors;
 
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public static class Sets {
     public static ISet<T> Empty<T>() {
       return new HashSet<T>();

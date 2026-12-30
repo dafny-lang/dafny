@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This class temporarily exists to retain old behavior

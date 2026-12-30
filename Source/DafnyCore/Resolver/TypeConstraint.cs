@@ -10,7 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public record TypeConstraint(Type Super, Type Sub, TypeConstraint.ErrorMsg ErrMsg, bool KeepConstraints) {
     public static void ReportErrors(ModuleResolver resolver, ErrorReporter reporter) {
       foreach (var err in resolver.TypeConstraintErrorsToBeReported) {

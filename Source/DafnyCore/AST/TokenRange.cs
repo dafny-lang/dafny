@@ -1,7 +1,7 @@
 using System;
 using System.Text;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class TokenRange(Token startToken, Token? endToken) : IComparable<TokenRange>, IEquatable<TokenRange> {
 

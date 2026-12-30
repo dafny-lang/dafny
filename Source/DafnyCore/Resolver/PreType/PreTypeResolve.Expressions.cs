@@ -14,9 +14,10 @@ using System.Diagnostics.Contracts;
 using DafnyCore;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using ResolutionContext = Microsoft.Dafny.ResolutionContext;
+using ResolutionContext = Dafny.ResolutionContext;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using BaseTypes = Microsoft.BaseTypes;
   public partial class PreTypeResolver {
     // ---------------------------------------- Expressions ----------------------------------------
 

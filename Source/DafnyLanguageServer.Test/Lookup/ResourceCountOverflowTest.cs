@@ -5,15 +5,17 @@ using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
-using Microsoft.Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.Language;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Server;
 using VC;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup;
+namespace Dafny.LanguageServer.IntegrationTest.Lookup;
+
+using Boogie = Microsoft.Boogie;
 
 public class ResourceCountOverflowTest(ITestOutputHelper output) : ClientBasedLanguageServerTest(output) {
 

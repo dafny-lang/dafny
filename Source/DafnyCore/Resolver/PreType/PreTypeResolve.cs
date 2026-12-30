@@ -12,7 +12,7 @@ using System.Linq;
 using System.Diagnostics.Contracts;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public abstract class ResolverPass {
     public readonly ModuleResolver resolver;
 

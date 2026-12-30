@@ -9,12 +9,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using static Microsoft.Dafny.ParseErrors;
+using static Dafny.ParseErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record DfyParseFileResult(
   int? Version,

@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DafnyCore.Test;
 using DafnyTestGeneration.Inlining;
-using Microsoft.Dafny;
+using Dafny;
 using Xunit;
 
 namespace DafnyTestGeneration.Test;

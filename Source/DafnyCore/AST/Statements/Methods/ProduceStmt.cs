@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class ProduceStmt : Statement {
   public List<AssignmentRhs>? Rhss;

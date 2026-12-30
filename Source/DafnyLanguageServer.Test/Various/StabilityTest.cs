@@ -1,11 +1,11 @@
-﻿using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
+﻿using Dafny.LanguageServer.IntegrationTest.Extensions;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.IO;
 using System.Threading.Tasks;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
+namespace Dafny.LanguageServer.IntegrationTest.Various {
   /// <summary>
   /// These integration tests involve various complex programs that are used
   /// to ensure that the language server is capable to load. It helps to ensure

@@ -12,9 +12,10 @@ using System.Linq;
 using System.Numerics;
 using System.Diagnostics.Contracts;
 using JetBrains.Annotations;
-using static Microsoft.Dafny.ResolutionErrors;
+using static Dafny.ResolutionErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using BaseTypes = Microsoft.BaseTypes;
   class ConstantFolder {
     /// <summary>
     /// Returns the largest value that can be stored in bitvector type "t".

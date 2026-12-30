@@ -5,7 +5,7 @@
 //
 //-----------------------------------------------------------------------------
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class OlderBoundedPool : BoundedPool {
   public OlderBoundedPool() {
