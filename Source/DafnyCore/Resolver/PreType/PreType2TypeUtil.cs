@@ -4,11 +4,9 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System.Diagnostics.Contracts;
 using System.Collections.Generic;
-using JetBrains.Annotations;
 
 namespace Microsoft.Dafny;
 
@@ -100,7 +98,7 @@ public static class PreType2TypeUtil {
   ///       "preTypes" are expected to have the same length. The respective types and pre-types are combined in "types",
   ///       and then "types" is returned.
   /// </summary>
-  public static List<Type> Combine([CanBeNull] List<Type> types, List<PreType> preTypes, bool allowFutureRefinements) {
+  public static List<Type> Combine(List<Type>? types, List<PreType> preTypes, bool allowFutureRefinements) {
     Contract.Requires(types == null || types.Count == preTypes.Count);
     if (types == null) {
       if (allowFutureRefinements) {
@@ -118,9 +116,6 @@ public static class PreType2TypeUtil {
   }
 
   private static void Combine(Type type, Type preTypeConverted) {
-    Contract.Requires(type != null);
-    Contract.Requires(preTypeConverted != null);
-
     type = type.NormalizeAndAdjustForScope();
     if (type is TypeProxy { T: null } typeProxy) {
       typeProxy.T = preTypeConverted;

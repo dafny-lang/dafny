@@ -279,6 +279,11 @@ public partial class Parser {
     return la.kind == _doublecolon;
   }
 
+  bool IsDecimalLiteral() {
+    scanner.ResetPeek();
+    return la.kind == _digits && scanner.Peek().kind == _dot;
+  }
+
   bool IsNonFinalColon() {
     return la.kind == _colon && scanner.Peek().kind != _rbracket;
   }

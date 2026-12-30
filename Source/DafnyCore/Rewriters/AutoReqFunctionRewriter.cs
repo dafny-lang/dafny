@@ -26,7 +26,8 @@ public class AutoReqFunctionRewriter : IRewriter {
     foreach (var scComponent in components) {  // Visit the call graph bottom up, so anything we call already has its prerequisites calculated
       if (scComponent is Function) {
         Function fn = (Function)scComponent;
-        if (Attributes.ContainsBoolAtAnyLevel(fn, "autoReq")) {
+        // A refining function keeps its inherited precondition, since the calls that a refining module inherits are not re-verified
+        if (fn.RefinementBase == null && Attributes.ContainsBoolAtAnyLevel(fn, "autoReq")) {
           parentFunction = fn;  // Remember where the recursion started
           containsMatch = false;  // Assume no match statements are involved
 

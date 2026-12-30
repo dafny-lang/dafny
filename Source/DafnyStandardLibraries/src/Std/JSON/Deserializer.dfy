@@ -74,7 +74,6 @@ module Std.JSON.Deserializer {
   }
 
   @TailRecursion
-  @IsolateAssertions
   function Unescape(str: seq<uint16>, start: nat := 0, prefix: seq<uint16> := []): DeserializationResult<seq<uint16>>
     decreases |str| - start
   { // Assumes UTF-16 strings
