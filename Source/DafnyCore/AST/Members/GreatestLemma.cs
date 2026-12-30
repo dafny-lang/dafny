@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class GreatestLemma : ExtremeLemma {
   public override string WhatKind => "greatest lemma";

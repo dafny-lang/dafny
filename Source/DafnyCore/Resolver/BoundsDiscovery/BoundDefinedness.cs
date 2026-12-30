@@ -9,7 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The context in which the bound of a variable is defined, for compiled code.

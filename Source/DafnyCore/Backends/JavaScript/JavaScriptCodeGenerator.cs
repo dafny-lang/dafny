@@ -18,7 +18,8 @@ using System.Text;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
+  using BaseTypes = Microsoft.BaseTypes;
   class JavaScriptCodeGenerator : SinglePassCodeGenerator {
     public JavaScriptCodeGenerator(DafnyOptions options, ErrorReporter reporter) : base(options, reporter) {
     }

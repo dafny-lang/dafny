@@ -1,6 +1,6 @@
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class PredicateStmt : Statement, ICanResolveNewAndOld {
   public Expression Expr;

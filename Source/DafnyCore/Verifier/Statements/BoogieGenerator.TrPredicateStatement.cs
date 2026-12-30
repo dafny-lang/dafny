@@ -7,10 +7,10 @@ using DafnyCore.Verifier;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
 using BplParser = Microsoft.Boogie.Parser;
-using static Microsoft.Dafny.Util;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using static Dafny.Util;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class BoogieGenerator {
 
     private void TrPredicateStmt(PredicateStmt stmt, BoogieStmtListBuilder builder,

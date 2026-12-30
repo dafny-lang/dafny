@@ -1,14 +1,14 @@
-using Microsoft.Dafny;
-using Microsoft.Dafny.LanguageServer.Plugins;
+using Dafny;
+using Dafny.LanguageServer.Plugins;
 using System.Collections.Generic;
-using Microsoft.Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
 namespace PluginsDafnyCodeActionTest {
   /// <summary>
   ///  Small plugin that provides a code action to add a dummy comment in front of the first token of the program
   /// </summary>
-  public class TestConfiguration : Microsoft.Dafny.LanguageServer.Plugins.PluginConfiguration {
+  public class TestConfiguration : Dafny.LanguageServer.Plugins.PluginConfiguration {
     public override DafnyCodeActionProvider[] GetDafnyCodeActionProviders() {
       return new DafnyCodeActionProvider[] { new DummyDafnyCodeActionProvider() };
     }

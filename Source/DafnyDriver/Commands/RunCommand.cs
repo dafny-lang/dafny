@@ -9,7 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DafnyCore;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class RunCommand {
   private static readonly Argument<IEnumerable<string>> UserProgramArguments;

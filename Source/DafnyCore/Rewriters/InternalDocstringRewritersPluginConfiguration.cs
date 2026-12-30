@@ -1,10 +1,10 @@
 ﻿#nullable disable
 using System.CommandLine;
 using DafnyCore;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Plugins;
+using Dafny.Compilers;
+using Dafny.Plugins;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class InternalDocstringRewritersPluginConfiguration : Plugins.PluginConfiguration {
   public static readonly InternalDocstringRewritersPluginConfiguration Singleton = new();

@@ -5,7 +5,7 @@
 //
 //-----------------------------------------------------------------------------
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SetBoundedPool : CollectionBoundedPool {
   public readonly Expression Set;

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class UnchangedExpr : Expression, ICloneable<UnchangedExpr>, ICanFormat {
   public List<FrameExpression> Frame;

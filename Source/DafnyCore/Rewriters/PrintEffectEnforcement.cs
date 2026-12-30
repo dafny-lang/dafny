@@ -5,9 +5,9 @@
 using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
-using static Microsoft.Dafny.RewriterErrors;
+using static Dafny.RewriterErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   // ------------------- PrintEffectEnforcement -------------------
 
   public class PrintEffectEnforcement : IRewriter {

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DafnyDriver.Commands;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class LegacyTextVerificationLogger : IDisposable, IAsyncDisposable {
   private TextWriter tw = null!;

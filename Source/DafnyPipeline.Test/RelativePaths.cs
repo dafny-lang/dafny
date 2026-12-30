@@ -1,7 +1,7 @@
 using System.IO;
 using System.Threading.Tasks;
 using DafnyCore.Test;
-using Microsoft.Dafny;
+using Dafny;
 using Xunit;
 
 namespace DafnyPipeline.Test {
