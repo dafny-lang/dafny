@@ -1191,7 +1191,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
       }
     }
 
-    internal void PrintSpec(string kind, List<AttributedExpression> ee, int indent) {
+    internal void PrintSpec(string kind, List<AttributedExpression> ee, int indent, bool isRightmost = true) {
       Contract.Requires(kind != null);
       Contract.Requires(ee != null);
       if (printMode == PrintModes.NoGhostOrIncludes) { return; }
@@ -1200,11 +1200,11 @@ NoGhost - disable printing of functions, ghost methods, and proof
         wr.WriteLine();
         Indent(indent);
         wr.Write("{0}", kind);
-        PrintAttributedExpression(e);
+        PrintAttributedExpression(e, isRightmost || e != ee[^1]);
       }
     }
 
-    void PrintAttributedExpression(AttributedExpression e) {
+    void PrintAttributedExpression(AttributedExpression e, bool isRightmost = true) {
       Contract.Requires(e != null);
 
       if (e.HasAttributes()) {
@@ -1216,7 +1216,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
       if (e.Label != null) {
         wr.Write("{0}: ", e.Label.Name);
       }
-      PrintExpression(e.E, true);
+      PrintExpression(e.E, isRightmost, true);
     }
 
     // ----------------------------- PrintType -----------------------------

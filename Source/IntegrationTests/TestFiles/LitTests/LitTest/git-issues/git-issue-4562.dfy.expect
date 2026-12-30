@@ -1,0 +1,13 @@
+git-issue-4562.dfy(49,11): Warning: function 'G' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(9,9): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(10,9): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(11,9): Warning: const field 'N' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(15,9): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(18,28): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(22,21): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(27,19): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(31,9): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(66,15): Warning: function 'H' is neither opaque nor hidden here, so revealing it has no effect
+git-issue-4562.dfy(70,2): Warning: 'reveal *' has no effect in a declaration without a hide statement
+
+Dafny program verifier finished with 5 verified, 0 errors

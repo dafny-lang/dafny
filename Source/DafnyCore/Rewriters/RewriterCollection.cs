@@ -44,6 +44,10 @@ public static class RewriterCollection {
       result.Add(new ConstructorWarning(reporter));
     }
 
+    if (reporter.Options.Get(CommonOptionBag.WarnRedundantReveals)) {
+      result.Add(new RedundantRevealWarning(reporter));
+    }
+
     result.Add(new LocalLinter(reporter));
     if (!reporter.Options.Get(CommonOptionBag.IgnoreIndentation)) {
       result.Add(new PrecedenceLinter(reporter, program.Compilation));

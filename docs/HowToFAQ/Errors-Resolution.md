@@ -797,6 +797,7 @@ In particular that disallows assignments to array elements using a `forall` aggr
 
 ## **Error: a modify statement is not allowed in _proof_** {#r_modify_forbidden_in_proof}
 
+<!-- %check-resolve %options --allow-deprecation -->
 ```dafny
 class A {  }
 lemma m(a: A)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Dafny.Auditor;
 
 namespace Microsoft.Dafny;
 
@@ -16,6 +17,11 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
   /// False if the block was written without a body. A block with statements always has one.
   /// </summary>
   public bool HasBody { get; }
+
+  /// <summary>
+  /// True if the block has no body but ensures clauses, which are then assumed
+  /// </summary>
+  public bool IsAssumption => !HasBody && Ensures.Count != 0;
 
   protected OpaqueBlock(Cloner cloner, OpaqueBlock original) : base(cloner, original) {
     Ensures = original.Ensures.Select(cloner.CloneAttributedExpr).ToList();
@@ -98,5 +104,30 @@ public class OpaqueBlock : BlockStmt, ICanResolveNewAndOld, ICloneable<OpaqueBlo
 
   public new OpaqueBlock Clone(Cloner cloner) {
     return new OpaqueBlock(cloner, this);
+  }
+
+  /// <summary>
+  /// What a block without a body may change besides the heap, as for a loop without a body: the mutable variables that
+  /// its ensures clauses mention and, if the block comes before new;, the fields of this that they mention.
+  /// </summary>
+  public (List<IVariable> Variables, List<Field> Fields) BodylessFrame(DafnyOptions options, bool beforeNew) {
+    var freeVariables = new HashSet<IVariable>();
+    var usesHeap = false;
+    foreach (var ensure in Ensures) {
+      FreeVariablesUtil.ComputeFreeVariables(options, ensure.E, freeVariables, ref usesHeap);
+    }
+    List<Field> fields = beforeNew
+      ? Ensures.SelectMany(ensure => ensure.E.DescendantsAndSelf).OfType<MemberSelectExpr>()
+        .Where(select => select.Member is Field { IsStatic: false, IsInstanceIndependentConstant: false } &&
+                         Expression.AsThis(select.Obj) != null)
+        .Select(select => (Field)select.Member).Distinct().ToList()
+      : [];
+    return (freeVariables.Where(variable => variable.IsMutable).ToList(), fields);
+  }
+
+  public override IEnumerable<Assumption> Assumptions(Declaration decl) {
+    if (IsAssumption) {
+      yield return new Assumption(decl, Origin, AssumptionDescription.OpaqueBlockWithoutBody);
+    }
   }
 }
