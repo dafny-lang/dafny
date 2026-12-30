@@ -40,7 +40,7 @@ public class ConstantField : Field, ICallable, ICanAutoRevealDependencies, ICanV
   public List<Formal> Ins { get { return []; } }
   public ModuleDefinition EnclosingModule { get { return this.EnclosingClass.EnclosingModuleDefinition; } }
   public bool MustReverify { get { return false; } }
-  public bool AllowsNontermination { get { throw new Cce.UnreachableException(); } }
+  public bool AllowsNontermination => false;
   CodeGenIdGenerator ICodeContext.CodeGenIdGenerator => CodeGenIdGenerator;
 
   public string NameRelativeToModule {

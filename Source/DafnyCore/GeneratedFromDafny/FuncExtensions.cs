@@ -5,6 +5,8 @@
 // Optionally, you may want to include compiler switches like
 //     /debug /nowarn:162,164,168,183,219,436,1717,1718
 
+extern alias DafnyRuntime;
+
 using System;
 using System.Numerics;
 using System.Collections;

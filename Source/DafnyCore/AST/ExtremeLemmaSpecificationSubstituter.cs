@@ -1,5 +1,5 @@
-#nullable disable
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 
 namespace Microsoft.Dafny;
@@ -18,13 +18,11 @@ class ExtremeLemmaSpecificationSubstituter : ExtremeCloner {
   readonly ISet<Expression> friendlyCalls;
   public ExtremeLemmaSpecificationSubstituter(ISet<Expression> friendlyCalls, Expression k, ErrorReporter reporter, bool isCoContext)
     : base(k, reporter) {
-    Contract.Requires(friendlyCalls != null);
-    Contract.Requires(k != null);
-    Contract.Requires(reporter != null);
     this.isCoContext = isCoContext;
     this.friendlyCalls = friendlyCalls;
   }
-  public override Expression CloneExpr(Expression expr) {
+  [return: NotNullIfNotNull(nameof(expr))]
+  public override Expression? CloneExpr(Expression? expr) {
     if (expr is NameSegment || expr is ExprDotName) {
       // make sure to clone any user-supplied type-parameter instantiations
       return base.CloneExpr(expr);
@@ -62,7 +60,8 @@ class ExtremeLemmaSpecificationSubstituter : ExtremeCloner {
     }
     return base.CloneExpr(expr);
   }
-  public override Type CloneType(Type t) {
+  [return: NotNullIfNotNull(nameof(t))]
+  public override Type? CloneType(Type? t) {
     if (t is UserDefinedType) {
       var tt = (UserDefinedType)t;
       // We want syntactic cloning of the Expression that is tt.NamePath, unlike the semantic (that is, post-resolved)
@@ -79,7 +78,7 @@ class ExtremeLemmaSpecificationSubstituter : ExtremeCloner {
       return new NameSegment(this, e);
     } else {
       var e = (ExprDotName)expr;
-      return new ExprDotName(Origin(e.Origin), CloneNamePathExpression(e.Lhs), e.SuffixNameNode, e.OptTypeArguments == null ? null : e.OptTypeArguments.ConvertAll(CloneType));
+      return new ExprDotName(Origin(e.Origin), CloneNamePathExpression(e.Lhs), e.SuffixNameNode, e.OptTypeArguments == null ? null : e.OptTypeArguments.ConvertAll(t => CloneType(t)));
     }
   }
 }

@@ -127,6 +127,22 @@ namespace Microsoft.Dafny {
             wr.Write("}");
             break;
           }
+        case OpaqueBlock opaqueBlock:
+          wr.Write("opaque");
+          // Without a body, nothing ends the modifies clause, so its last expression cannot be printed as the rightmost one
+          PrintFrameSpecLine("modifies", opaqueBlock.Modifies, indent + IndentAmount, opaqueBlock.HasBody);
+          PrintSpec("ensures", opaqueBlock.Ensures, indent + IndentAmount);
+          if (!opaqueBlock.HasBody) {
+            break;
+          }
+          if (opaqueBlock.Modifies.Expressions.Count == 0 && opaqueBlock.Ensures.Count == 0) {
+            wr.Write(" ");
+          } else {
+            wr.WriteLine();
+            Indent(indent);
+          }
+          PrintBlockStmt(opaqueBlock, indent);
+          break;
         case BlockStmt blockStmt:
           PrintBlockStmt(blockStmt, indent);
           break;

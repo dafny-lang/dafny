@@ -101,6 +101,8 @@ public class ParseErrors {
     p_deprecated_forall_with_no_bound_variables,
     p_deprecated_forall_statement_with_parentheses_around_bound_variables,
     p_forall_with_ensures_must_have_body,
+    p_bodyless_opaque_block_with_ensures,
+    p_bodyless_opaque_block_without_modifies,
     p_deprecated_modify_statement_with_block,
     p_calc_operator_must_be_transitive,
     p_invalid_calc_op_combination,
@@ -868,6 +870,17 @@ that assist in proving the validity of the asserted expression.
 A forall statement without a body is like an assume statement: the ensures clause is assumed in the following code.
 Assumptions like that are a risk to soundness because there is no check that the assumption is true.
 Thus in a context in which open assumptions are not allowed, body-less forall statements are also not allowed.
+".TrimStart());
+
+    Add(ErrorId.p_bodyless_opaque_block_with_ensures,
+    @"
+An opaque block may omit its body only if it has no `ensures` clause.
+Without a body, nothing would establish the clause.
+".TrimStart());
+
+    Add(ErrorId.p_bodyless_opaque_block_without_modifies,
+    @"
+An opaque block may omit its body only if a `modifies` clause says what may have changed.
 ".TrimStart());
 
     Add(ErrorId.p_calc_operator_must_be_transitive,

@@ -434,6 +434,26 @@ or series of `if` statements in which the then-branch ends in a continue stateme
 <!-- TODO -- needs example and explanation -->
 _The documentation of this problem is in progress._
 
+## **Error: opaque block without a body forbidden by the --enforce-determinism option** {#c_bodyless_opaque_block_forbidden}
+
+<!-- %check-resolve %options --enforce-determinism -->
+```dafny
+class A { constructor A(){}}
+
+method m(o: A)
+  modifies o
+{
+  opaque modifies o
+}
+```
+
+The `--enforce-determinism` option requires a target program to be deterministic and predictable:
+there may be no program statements that have an arbitrary, even if deterministic, result.
+
+An [opaque block](../DafnyRef/DafnyRef#sec-opaque-block) without a body allows the program to modify
+the memory locations in its `modifies` clause in an arbitrary way.
+Hence such a block is not permitted in compiled code with `--enforce-determinism`. An opaque block with an empty body is.
+
 ## **Error: modify statement without a body forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
 
 <!-- %check-resolve %options --enforce-determinism -->

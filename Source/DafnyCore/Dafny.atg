@@ -2185,17 +2185,24 @@ OpaqueBlock<out Statement s>
     List<FrameExpression/*!*/> modifies = new List<FrameExpression/*!*/>();
     Attributes modifiesAttributes = null;
     Token start;
+    var hasBody = false;
   .)
   "opaque" (. start = t; .)
   { ModifiesClause<ref modifies, ref modifiesAttributes, false, false>
   | EnsuresClause<ensures, false>
   }
-  "{"
-  { Stmt<body> }
-  "}"
-  (. 
-    s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures, 
-      new Specification<FrameExpression>(modifies, modifiesAttributes), []);
+  [ IF(la.kind == _lbrace)  /* if the input continues like a block statement, take it to be the body of the opaque block */
+    "{"
+    { Stmt<body> }
+    "}"                      (. hasBody = true; .)
+  ]
+  (. if (!hasBody && ensures.Count != 0) {
+       SemErr(ErrorId.p_bodyless_opaque_block_with_ensures, start, "an opaque block with an ensures clause must have a body");
+     } else if (!hasBody && modifies.Count == 0) {
+       SemErr(ErrorId.p_bodyless_opaque_block_without_modifies, start, "an opaque block without a modifies clause must have a body");
+     }
+     s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures,
+       new Specification<FrameExpression>(modifies, modifiesAttributes), [], null, hasBody);
   .)
   .
 
@@ -3792,15 +3799,12 @@ ConstAtomExpression<out Expression e>
 
 /*------------------------------------------------------------------------*/
 LiteralExpression<out Expression e>
-= (. BigInteger n; BaseTypes.BigDec d;
-     e = dummyExpr;
+= (. e = dummyExpr;
   .)
   ( "false"                                    (. e = new LiteralExpr(t, false); .)
   | "true"                                     (. e = new LiteralExpr(t, true); .)
   | "null"                                     (. e = new LiteralExpr(t); .)
-  | IF(la.kind == _digits && scanner.Peek().kind == _dot) Dec<out d> (. e = new DecimalLiteralExpr(t, d); .)
-  | Nat<out n>                                 (. e = new LiteralExpr(t, n); .)
-  | Dec<out d>                                 (. e = new DecimalLiteralExpr(t, d); .)
+  | NumericLiteral<out e>
   | charToken                                  (. string s = t.val.Substring(1, t.val.Length - 2);
                                                   Util.ValidateEscaping(theOptions, t, s, false, errors);
                                                   if (Util.UnescapedCharacters(theOptions, s, false).Count() > 1) {
@@ -3817,14 +3821,22 @@ LiteralExpression<out Expression e>
 
 /*------------------------------------------------------------------------*/
 PossiblyNegatedLiteralExpr<out Expression e>
+= (. e = dummyExpr;
+  .)
+  ( "-"                                        (. var x = t; .)
+    NumericLiteral<out e>                      (. e = new NegationExpression(x, e); .)
+  | LiteralExpression<out e>
+  )
+  .
+
+/*------------------------------------------------------------------------*/
+NumericLiteral<out Expression e>
 = (. BigInteger n; BaseTypes.BigDec d;
      e = dummyExpr;
   .)
-  ( "-"                                        (. var x = t; .)
-    ( Nat<out n>                               (. e = new NegationExpression(x, new LiteralExpr(t, n)); .)
-    | Dec<out d>                               (. e = new NegationExpression(x, new DecimalLiteralExpr(t, d)); .)
-    )
-  | LiteralExpression<out e>
+  ( IF(IsDecimalLiteral()) Dec<out d>          (. e = new DecimalLiteralExpr(t, d); .)
+  | Nat<out n>                                 (. e = new LiteralExpr(t, n); .)
+  | Dec<out d>                                 (. e = new DecimalLiteralExpr(t, d); .)
   )
   .
 
