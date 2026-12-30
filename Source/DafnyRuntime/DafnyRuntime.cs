@@ -1160,9 +1160,9 @@ namespace Dafny {
         return 0;
       }
 
-      var hashCode = 0;
+      var hashCode = 1;
       for (var i = 0; i < elmts.Length; i++) {
-        hashCode = Dafny.Helpers.RotateLeft3(hashCode) ^ Dafny.Helpers.GetHashCode(elmts[i]);
+        hashCode = Dafny.Helpers.CombineHashes(hashCode, Dafny.Helpers.GetHashCode(elmts[i]));
       }
       return hashCode;
     }
