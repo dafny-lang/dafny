@@ -122,8 +122,9 @@ jobs:
         rustup toolchain list
     - name: Create release
       if: inputs.all_platforms
+      # The macOS runners are arm64, where the x64 release would run under Rosetta.
       run: |
-        python dafny/Scripts/package.py 0.0.0-CI --platform x64 --os ${{ fromJson(needs.populate-matrix-dimensions.outputs.os-mapping)[matrix.os] }} --skip_manual=true --trial=true --github_secret=${{ secrets.GITHUB_TOKEN }} --out=CI.zip
+        python dafny/Scripts/package.py 0.0.0-CI --platform ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }} --os ${{ fromJson(needs.populate-matrix-dimensions.outputs.os-mapping)[matrix.os] }} --skip_manual=true --trial=true --github_secret=${{ secrets.GITHUB_TOKEN }} --out=CI.zip
     - if: runner.os == 'Windows' && inputs.all_platforms
       shell: pwsh
       run: |

@@ -831,6 +831,29 @@ method m() {
 
 <!-- INSERT-TEXT -->
 
+## **Error: an opaque block with an ensures clause must have a body** {#p_bodyless_opaque_block_with_ensures}
+
+```dafny
+method M() returns (x: int) {
+  opaque
+    ensures x == 1
+  x := 1;
+}
+```
+
+<!-- INSERT-TEXT -->
+
+## **Error: an opaque block without a modifies clause must have a body** {#p_bodyless_opaque_block_without_modifies}
+
+```dafny
+method M() {
+  opaque
+  var x := 1;
+}
+```
+
+<!-- INSERT-TEXT -->
+
 ## **Warning: a forall statement with no bound variables is deprecated; use an 'assert by' statement instead** {#p_deprecated_forall_with_no_bound_variables}
 
 <!-- INSERT-TEXT -->

@@ -17,7 +17,7 @@ namespace DafnyPipeline.Test {
     [Fact]
     public async Task Test() {
       Assert.Equal(0, await DafnyBackwardsCompatibleCli.MainWithWriters(output, output,
-        TextReader.Null, ["/spillTargetCode:3", "testFile2.dfy"]));
+        TextReader.Null, ["build", "--spill-translation", "testFile2.dfy"]));
     }
 
     [Fact]

@@ -31,6 +31,28 @@ lemma Test(a: real, b: real)
     Assert.Contains("a postcondition", diagnostics.First().Message.String);
   }
 
+  [Fact]
+  public async Task UnknownBoogieOptionIsIgnored() {
+    var projectFileSource = @"
+[options]
+boogie = [""/noSuchBoogieOption""]".TrimStart();
+
+    var source = @"
+method M(x: int) returns (y: int)
+  ensures y > 0
+{
+  y := x;
+}".TrimStart();
+
+    var directory = Path.GetRandomFileName();
+    CreateAndOpenTestDocument(projectFileSource, Path.Combine(directory, DafnyProject.FileName));
+    var sourceDocument =
+      CreateAndOpenTestDocument(source, Path.Combine(directory, "UnknownBoogieOptionIsIgnored.dfy"));
+    var diagnostics = await GetLastDiagnostics(sourceDocument);
+    Assert.Single(diagnostics);
+    Assert.Contains("a postcondition", diagnostics.First().Message.String);
+  }
+
   public SolverOptionsTest(ITestOutputHelper output, LogLevel dafnyLogLevel = LogLevel.Information) : base(output, dafnyLogLevel) {
   }
 }

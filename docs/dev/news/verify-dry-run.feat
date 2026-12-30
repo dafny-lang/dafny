@@ -1,0 +1,1 @@
+`dafny verify --dry-run` translates the program to Boogie and splits it into verification tasks, but does not run the solver and so needs none. With `--bprint`, it writes the Boogie program, as `/noVerify /print` does in the legacy CLI.
