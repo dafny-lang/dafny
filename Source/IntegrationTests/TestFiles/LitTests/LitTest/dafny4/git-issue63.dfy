@@ -1,4 +1,4 @@
-// RUN: %verify --relax-definite-assignment --allow-axioms "%s" > "%t"
+// RUN: %verify --relax-definite-assignment --allow-axioms --allow-deprecation "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
 type globalsmap = map<string, seq<int>>

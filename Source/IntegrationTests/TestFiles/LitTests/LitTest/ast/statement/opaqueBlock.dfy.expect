@@ -13,5 +13,9 @@ opaqueBlock.dfy(142,12): Error: ensures could not be proved
 opaqueBlock.dfy(206,6): Error: modified field could not be proved to be in the current modifies clause
 opaqueBlock.dfy(218,2): Error: assertion could not be proved
 opaqueBlock.dfy(228,2): Error: assertion could not be proved
+opaqueBlock.dfy(262,2): Error: assertion could not be proved
+opaqueBlock.dfy(294,2): Error: assertion could not be proved
+opaqueBlock.dfy(307,2): Error: assertion could not be proved
+opaqueBlock.dfy(318,2): Error: assertion could not be proved
 
-Dafny program verifier finished with 4 verified, 15 errors
+Dafny program verifier finished with 6 verified, 19 errors

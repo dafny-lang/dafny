@@ -1,3 +1,4 @@
+text.dfy(7,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 text.dfy(8,4): Error: assertion could not be proved
 
 Dafny program verifier finished with 0 verified, 1 error

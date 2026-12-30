@@ -361,6 +361,9 @@ true - Print debug information for the new type system.".TrimStart(),
   public static readonly Option<bool> WarnShadowing = new("--warn-shadowing") {
     Description = "Emits a warning if the name of a declared variable caused another variable to be shadowed."
   };
+  public static readonly Option<bool> WarnRedundantReveals = new("--warn-redundant-reveals") {
+    Description = "Emits a warning if a reveal statement in a declaration without a hide statement is reveal * or names a function or constant that is not opaque, since such a reveal has no effect."
+  };
   public static readonly Option<bool> WarnContradictoryAssumptions = new("--warn-contradictory-assumptions") {
     Description = @"
 (experimental) Emits a warning if any assertions are proved based on contradictory assumptions (vacuously).
@@ -756,6 +759,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
     OptionRegistry.RegisterOption(EmitUncompilableCode, OptionScope.Cli);
     OptionRegistry.RegisterOption(RawPointers, OptionScope.Cli);
     OptionRegistry.RegisterOption(WarnMissingConstructorParenthesis, OptionScope.Module);
+    OptionRegistry.RegisterOption(WarnRedundantReveals, OptionScope.Module);
     OptionRegistry.RegisterOption(IncludeRuntimeOption, OptionScope.Cli);
     OptionRegistry.RegisterOption(InternalIncludeRuntimeOptionForExecution, OptionScope.Cli);
     OptionRegistry.RegisterOption(WarnContradictoryAssumptions, OptionScope.Module);

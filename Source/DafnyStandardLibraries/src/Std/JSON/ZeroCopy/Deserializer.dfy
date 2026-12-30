@@ -38,7 +38,6 @@ module Std.JSON.ZeroCopy.Deserializer {
       Success(cs.Split())
     }
 
-    @IsolateAssertions
     @ResourceLimit("1000e6")
     function WS(cs: FreshCursor): (sp: Split<jblanks>)
       ensures sp.SplitFrom?(cs, SpecView)
@@ -249,7 +248,6 @@ module Std.JSON.ZeroCopy.Deserializer {
     }
 
     @ResourceLimit("10e6")
-    @IsolateAssertions
     function AppendLast(
       ghost cs0: FreshCursor,
       ghost json: ValueParser,
@@ -306,7 +304,6 @@ module Std.JSON.ZeroCopy.Deserializer {
       assert s0 == CLOSE as opt_byte ==> var sp: Split<Structural<jclose>> := sp; sp.SplitFrom?(cs, (st: Structural<jclose>) => Spec.Structural(st, SpecView));
     }
 
-    @IsolateAssertions
     lemma AboutLists<T>(xs: seq<T>, i: uint32)
       requires 0 <= (i as int) < |xs|
       ensures xs[(i as int)..(i as int)+1] == [xs[i as int]]
@@ -314,7 +311,6 @@ module Std.JSON.ZeroCopy.Deserializer {
 
     // The implementation and proof of this function is more painful than
     // expected due to the tail recursion.
-    @IsolateAssertions
     @TailRecursion
     @ResourceLimit("5e7")
     function Elements(
@@ -438,7 +434,6 @@ module Std.JSON.ZeroCopy.Deserializer {
       }
     }
 
-    @IsolateAssertions
     function Bracketed(cs: FreshCursor, json: ValueParser)
       : (pr: ParseResult<TBracketed>)
       requires cs.SplitFrom?(json.cs)
@@ -496,7 +491,6 @@ module Std.JSON.ZeroCopy.Deserializer {
       case OtherError(err) => err
     }
 
-    @IsolateAssertions
     @ResourceLimit("10e6")
     function JSON(cs: Cursors.FreshCursor) : (pr: DeserializationResult<Cursors.Split<JSON>>)
       ensures pr.Success? ==> pr.value.StrictlySplitFrom?(cs, Spec.JSON)
@@ -536,7 +530,6 @@ module Std.JSON.ZeroCopy.Deserializer {
     import opened Utils.Cursors
     import opened Core
 
-    @IsolateAssertions
     function Value(cs: FreshCursor) : (pr: ParseResult<Value>)
       decreases cs.Length(), 1
       ensures pr.Success? ==> pr.value.StrictlySplitFrom?(cs, Spec.Value)
@@ -871,7 +864,6 @@ module Std.JSON.ZeroCopy.Deserializer {
   module Arrays refines Sequences {
     import opened Params = ArrayParams
 
-    @IsolateAssertions
     lemma BracketedToArray(arr: jarray)
       ensures Spec.Bracketed(arr, SuffixedElementSpec) == Spec.Array(arr)
     {
@@ -887,7 +879,6 @@ module Std.JSON.ZeroCopy.Deserializer {
       }
     }
 
-    @IsolateAssertions
     function Array(cs: FreshCursor, json: ValueParser)
       : (pr: ParseResult<jarray>)
       requires cs.SplitFrom?(json.cs)
@@ -942,7 +933,6 @@ module Std.JSON.ZeroCopy.Deserializer {
       Spec.KeyValue(t)
     }
 
-    @IsolateAssertions
     function Element(cs: FreshCursor, json: ValueParser)
       : (pr: ParseResult<TElement>)
     {
@@ -989,7 +979,6 @@ module Std.JSON.ZeroCopy.Deserializer {
   module Objects refines Sequences {
     import opened Params = ObjectParams
 
-    @IsolateAssertions
     lemma BracketedToObject(obj: jobject)
       ensures Spec.Bracketed(obj, SuffixedElementSpec) == Spec.Object(obj)
     {
@@ -1007,7 +996,6 @@ module Std.JSON.ZeroCopy.Deserializer {
       }
     }
 
-    @IsolateAssertions
     @ResourceLimit("10e6")
     function Object(cs: FreshCursor, json: ValueParser)
       : (pr: ParseResult<jobject>)

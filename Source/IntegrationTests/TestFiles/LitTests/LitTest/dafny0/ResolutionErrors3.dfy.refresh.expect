@@ -1,3 +1,4 @@
+ResolutionErrors3.dfy(539,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 ResolutionErrors3.dfy(53,14): Error: type parameter 'PT' (inferred to be '?40') in the function call to 'P' could not be determined
 ResolutionErrors3.dfy(54,14): Error: the type of this variable is underspecified
 ResolutionErrors3.dfy(54,20): Error: type parameter 'QT' (inferred to be '?42') in the function call to 'Q' could not be determined

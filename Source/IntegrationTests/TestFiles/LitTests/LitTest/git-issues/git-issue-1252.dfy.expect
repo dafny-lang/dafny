@@ -1,4 +1,6 @@
+git-issue-1252.dfy(30,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 git-issue-1252.dfy(37,16): Warning: the modify statement with a block statement is deprecated
+git-issue-1252.dfy(51,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 git-issue-1252.dfy(30,11): Error: target object could not be proved to be non-null
 git-issue-1252.dfy(37,11): Error: target object could not be proved to be non-null
 git-issue-1252.dfy(45,13): Error: target object could not be proved to be non-null

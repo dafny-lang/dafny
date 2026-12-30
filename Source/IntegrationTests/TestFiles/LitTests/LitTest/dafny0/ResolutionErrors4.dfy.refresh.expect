@@ -1,3 +1,6 @@
+ResolutionErrors4.dfy(119:6-119:18): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+ResolutionErrors4.dfy(120:6-120:20): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+ResolutionErrors4.dfy(121:6-121:16): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 ResolutionErrors4.dfy(153:15-153:19): Warning: constructors no longer need 'this' to be listed in modifies clauses
 ResolutionErrors4.dfy(18:30-18:31): Error: type of the receiver is not fully determined at this program point
 ResolutionErrors4.dfy(43:19-43:26): Error: Type or type parameter is not declared in this scope: realint (did you forget to qualify a name or declare a module import 'opened'?) (note that names in outer modules are not visible in contained modules)
