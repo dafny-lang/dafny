@@ -1,0 +1,4 @@
+// CHECK: printIncludes\.dfy;.*printIncludesA\.dfy
+// CHECK-NEXT: printIncludesA\.dfy;.*printIncludesB\.dfy
+// CHECK-NEXT: printIncludesB\.dfy
+// CHECK-NOT: Error

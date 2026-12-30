@@ -26,6 +26,7 @@ public static class DafnyNewCli {
 
   static DafnyNewCli() {
     ProjectFileLibraries.Ensure();
+    DafnyOptions.DescribeLegacyOptionReplacement = LegacyCommandLineTranslator.DescribeReplacement;
     AddCommand(ResolveCommand.Create());
     AddCommand(VerifyCommand.Create());
     AddCommand(BuildCommand.Create());
@@ -125,6 +126,11 @@ public static class DafnyNewCli {
 
       if (dafnyOptions.ProverHelpRequested) {
         await dafnyOptions.OutputWriter.Status(dafnyOptions.ProverHelp);
+        return (int)ExitValue.SUCCESS;
+      }
+
+      if (dafnyOptions.HelpRequested) {
+        await dafnyOptions.OutputWriter.Status(dafnyOptions.BoogieOptionHelp);
         return (int)ExitValue.SUCCESS;
       }
 

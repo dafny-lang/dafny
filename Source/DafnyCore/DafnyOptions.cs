@@ -333,7 +333,16 @@ namespace Dafny {
             if (allowFile && Path.DirectorySeparatorChar == '/' && state.s.StartsWith("/")) {
               AddFile(file, state);
             } else {
-              UnknownSwitch(state);
+              var replacement = parsingBoogieArguments ? DescribeLegacyOptionReplacement(state.s.Substring(1)) : null;
+              if (replacement != null) {
+                state.Error("{0} is an option of Dafny's legacy command line, not of Boogie; {1}", state.s, replacement);
+              } else {
+                UnknownSwitch(state);
+              }
+              if (state.hasColonArgument) {
+                // Skips the option's value, which is not another option.
+                state.nextIndex = state.i + 1;
+              }
             }
           }
         } else if (allowFile) {
@@ -343,10 +352,17 @@ namespace Dafny {
         }
       }
       if (state.EncounteredErrors) {
-        ErrorWriter.WriteLine("Use /help for available options");
+        ErrorWriter.WriteLine(parsingBoogieArguments ? "Use --boogie-help to see Boogie's options" : "Use /help for available options");
         return false;
       }
-      ApplyDefaultOptions();
+      if (parsingBoogieArguments) {
+        // Not the legacy defaults: they also bind the Dafny options that the command lacks, and --output's would clear
+        // run's --build. The other defaults are still needed because DooFile.CheckAndGetLibraryOptions binds --boogie
+        // again on a copy of the options, which nothing defaults afterwards.
+        ApplyDefaultOptionsWithoutSettingsDefault();
+      } else {
+        ApplyDefaultOptions();
+      }
       return true;
     }
 
@@ -386,6 +402,21 @@ namespace Dafny {
     /// Set when the arguments of --boogie had errors, which the parser has already reported.
     /// </summary>
     public bool InvalidBoogieArguments { get; set; }
+
+    /// <summary>
+    /// Given the name of an option of Dafny's removed legacy command line, describes what replaces it, as in "its
+    /// replacement is --verify-included-files", or returns null for other names and for those of Boogie's options.
+    /// The error about such an option in --boogie, which takes Boogie's options only, includes the description.
+    /// DafnyDriver sets it.
+    /// </summary>
+    public static Func<string, string> DescribeLegacyOptionReplacement { get; set; } = _ => null;
+
+    /// <summary>
+    /// The help text of Boogie's options, which --boogie takes.
+    /// </summary>
+    public string BoogieOptionHelp => "The options of Boogie, which --boogie passes to it:" + base.HelpBody;
+
+    private bool parsingBoogieArguments;
 
     public enum DiagnosticsFormats {
       PlainText,
@@ -561,7 +592,24 @@ namespace Dafny {
     public virtual TestGenerationOptions TestGenOptions =>
       testGenOptions ??= new TestGenerationOptions();
 
+    /// <summary>
+    /// Parses the arguments of --boogie, which are Boogie's options only.
+    /// </summary>
+    public bool ParseBoogieArguments(string[] arguments) {
+      parsingBoogieArguments = true;
+      try {
+        return BaseParse(arguments, false);
+      }
+      finally {
+        parsingBoogieArguments = false;
+      }
+    }
+
     protected override bool ParseOption(string name, Bpl.CommandLineParseState ps) {
+      if (parsingBoogieArguments) {
+        return ParseBoogieOption(name, ps);
+      }
+
       if (ParseDafnySpecificOption(name, ps)) {
         return true;
       }

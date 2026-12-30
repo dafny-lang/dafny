@@ -178,4 +178,15 @@ in the help document (`dafny <command> -h`).
 dafny verify --boogie /zzz testfiles/a.dfy
 ```
 
-This error results from passing an unknown Boogie option with `--boogie`.
+This error results from passing an unknown Boogie option with `--boogie`. `dafny verify --boogie-help` lists
+Boogie's options.
+
+## **Error: _option_ is an option of Dafny's legacy command line, not of Boogie; _replacement_** {#cli_legacy_option_in_boogie}
+
+<!-- %check-cli %err %first -->
+```bash
+dafny verify --boogie /compile:0 testfiles/a.dfy
+```
+
+The `--boogie` option takes Boogie's options only, not those of Dafny's legacy command line, which was removed.
+The message says what replaces the option, if anything, as `dafny /help` does.

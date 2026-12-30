@@ -2059,6 +2059,11 @@ not tied to the local environment (which is a help in testing)
 * `--show-snippets` - include with an error message some of the source code text
 in the neighborhood of the error; the error location (file, line, column) is always given
 
+* `--print-includes:<Immediate|Transitive>` (was `-printIncludes`) - [resolve only] instead of resolving the program,
+  only parse it and print the files that the input files include, directly (`Immediate`) or also through
+  included files (`Transitive`). Each line names a file, followed by the files that it includes, separated by `;`;
+  `Immediate` lists these only for the input files.
+
 * `--solver-log <file>` - [verification only] the file in which to place the SMT text sent to the solver
 
 * `--log-format <configuration>` - [verification only] (was `-verificationLogger:<configuration string>`)
@@ -2341,7 +2346,7 @@ terminology.
 
 * `--solver-plugin` - specifies a plugin to use as the SMT solver, instead of an external process
 
-* `--boogie` - arguments to send to boogie
+* `--boogie` - arguments to send to boogie, which must be Boogie options; `--boogie-help` lists them
 
 * `--bprint:<file>` (was `-print:<file>`) - print the translation of the Dafny file to a Boogie file.
 

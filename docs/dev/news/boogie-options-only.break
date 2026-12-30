@@ -1,0 +1,1 @@
+`--boogie` takes Boogie's options only. An option that only Dafny's legacy command line had, such as `/noNLarith`, is an error that says what replaces the option, if anything; `dafny server` does not start with one, and the IDE ignores one in a project file. `--boogie-help` or `--boogie /help` lists Boogie's options.

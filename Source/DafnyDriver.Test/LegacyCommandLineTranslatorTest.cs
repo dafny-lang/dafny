@@ -108,9 +108,6 @@ public class LegacyCommandLineTranslatorTest {
     // The translation that /spillTargetCode:3 adds needs the option too.
     Assert.Equal(["/Main:M.Main is dropped: 'dafny translate' has no option for it"],
       Equivalent("/compile:3", "/spillTargetCode:3", "/Main:M.Main", "f.dfy").Notes);
-    var printIncludes = Equivalent("/printIncludes:Immediate", "f.dfy");
-    Assert.Equal("resolve", printIncludes.Commands.Single()[0]);
-    Assert.Contains(printIncludes.Notes, note => note.StartsWith("/printIncludes:Immediate was removed"));
   }
 
   [Fact]
@@ -122,6 +119,17 @@ public class LegacyCommandLineTranslatorTest {
     Assert.Equal(["both commands read the program from standard input"], Equivalent("/compile:2", "/stdin").Notes);
     Assert.Equal(["both commands read the program from standard input"],
       Equivalent("/compile:4", "/stdin", "f.dfy").Notes);
+  }
+
+  [Fact]
+  public void PrintIncludesOnlyParses() {
+    const string resolveDefaults = "--allow-axioms --allow-warnings --show-snippets:false --verbose";
+    Assert.Equal($"resolve f.dfy {resolveDefaults} --print-includes Immediate",
+      Translate("/printIncludes:Immediate", "/noResolve", "f.dfy"));
+    Assert.Contains(Equivalent("/printIncludes:Transitive", "f.dfy").Notes,
+      note => note.StartsWith("--print-includes only parses the program, so unlike /printIncludes:Transitive"));
+    Assert.Empty(Equivalent("/printIncludes:Immediate", "/noResolve", "f.dfy").Notes);
+    Assert.Empty(Equivalent("/printIncludes:Transitive", "-noTypecheck", "f.dfy").Notes);
   }
 
   [Fact]
@@ -404,6 +412,7 @@ public class LegacyCommandLineTranslatorTest {
     cases.Add((["/dafnyVerify:0", "/definiteAssignment:3", file], "/dafnyVerify:0 /definiteAssignment:3",
       o => (o.DefiniteAssignmentLevel == 3 || o.DefiniteAssignmentLevel == 4 && o.ForbidNondeterminism,
         o.ForbidNondeterminism)));
+    cases.Add((["/printIncludes:Transitive", "/noResolve", file], "/printIncludes:Transitive", o => o.PrintIncludesMode));
 
     var mismatches = new List<string>();
     foreach (var (legacy, field, read) in cases) {
