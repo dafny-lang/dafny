@@ -77,15 +77,13 @@ public final class Array<T> implements Cloneable {
         return newArray;
     }
 
-    // When a "seq<A>" is converted to a "seq<P>", for a class A that extends the trait P, its elements stay in an A[] with
-    // a type descriptor for A, which cannot store any other P. Unlike set() and copy(), the next two methods then move the
-    // elements to an Object[].
+    // A "seq<A>" converted to a "seq<P>" for a trait P keeps its array and type descriptor for A. To store other instances
+    // of P, the next two methods copy the elements to an Object[] instead. copyAndSet() decides by the type descriptor,
+    // which subsequence() allocates from, not by the array, which is an Object[] for a display in generic code; append()
+    // tries the store, since the copier allocates its array from the type descriptor.
 
-    /**
-     * Returns a copy with "value" at "index". The value need not be an instance of the element type of this array.
-     */
     Array<T> copyAndSet(int index, T value) {
-        boolean fits = eltType.isPrimitive() || value == null || eltType.boxedClass.isInstance(value);
+        boolean fits = value == null || eltType.isInstance(value);
         Array<T> result = fits ? copy() : widen(length());
         result.set(index, value);
         return result;
@@ -106,7 +104,6 @@ public final class Array<T> implements Cloneable {
         return result;
     }
 
-    // Returns an Object[] of the length of this array, with the first "count" elements of this array
     @SuppressWarnings("unchecked")
     private Array<T> widen(int count) {
         Array<T> result = newArray((TypeDescriptor<T>) TypeDescriptor.OBJECT, length());

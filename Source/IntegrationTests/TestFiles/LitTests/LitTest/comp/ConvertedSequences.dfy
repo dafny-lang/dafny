@@ -14,6 +14,11 @@ method PrintAll(s: seq<P>) {
   print "\n";
 }
 
+// A sequence built in generic code
+function Singleton<T>(x: T): seq<T> {
+  [x]
+}
+
 method Main() {
   var a := new A();
   var b := new B();
@@ -23,10 +28,8 @@ method Main() {
   var concatenation := t + bs + t + bs;
   PrintAll(concatenation);
   PrintAll(concatenation[1..]);
-  PrintAll(concatenation[0 := b]);
-  var update := t[0 := b];
-  PrintAll(update);
-  PrintAll(update[..1]);
-  PrintAll(t + update);
-  PrintAll(t);
+  PrintAll(t[0 := b]);
+  var g: seq<A> := Singleton(a);
+  var h: seq<P> := g;
+  PrintAll(h[0 := b][..1]);
 }

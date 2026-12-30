@@ -2363,7 +2363,7 @@ namespace Microsoft.Dafny.Compilers {
           argumentWriter = wr.Fork();
           wr.Write(")");
         } else if (isGeneric && !UnicodeCharEnabled) {
-          wr.Write($"((java.util.function.Function<{DafnySeqClass}<?>,String>)(_s -> (_s.elementType().defaultValue().getClass() == java.lang.Character.class ? _s.verbatimString() : String.valueOf(_s)))).apply(");
+          wr.Write($"((java.util.function.Function<{DafnySeqClass}<?>,String>)(_s -> (_s.elementType().defaultValue() instanceof java.lang.Character ? _s.verbatimString() : String.valueOf(_s)))).apply(");
           argumentWriter = wr.Fork();
           wr.Write(")");
         } else {
