@@ -67,10 +67,10 @@ jobs:
           GOTOOLCHAIN: auto
         run: go install golang.org/x/tools/cmd/goimports@latest
       - name: Build Dafny
-        run: dotnet build Source/Dafny.slnx
+        run: dotnet build Source/Dafny/Dafny.csproj
       - name: Get Z3
         run: make ${{ runner.os == 'macOS' && 'z3-mac-arm' || 'z3-ubuntu' }}
       - run: npm install bignumber.js
       - name: Test DafnyStandardLibraries
-        run: make -C Source/DafnyStandardLibraries all
+        run: make -C Source/DafnyStandardLibraries -j"$(getconf _NPROCESSORS_ONLN)" all
       

@@ -1,4 +1,14 @@
+TypeInferenceRefresh.dfy(444,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 TypeInferenceRefresh.dfy(445,11): Warning: the modify statement with a block statement is deprecated
+TypeInferenceRefresh.dfy(723,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(724,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(725,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(726,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(727,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(728,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(729,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(730,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(731,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 TypeInferenceRefresh.dfy(807,4): Warning: this branch is redundant
 TypeInferenceRefresh.dfy(145,30): Error: element could not be proved to be in domain
 TypeInferenceRefresh.dfy(216,26): Error: result of operation could not be proved to satisfy newtype constraint for 'int8'

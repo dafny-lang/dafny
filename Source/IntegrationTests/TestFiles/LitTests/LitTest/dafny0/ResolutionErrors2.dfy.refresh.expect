@@ -1,3 +1,9 @@
+ResolutionErrors2.dfy(164,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+ResolutionErrors2.dfy(187,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+ResolutionErrors2.dfy(188,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+ResolutionErrors2.dfy(194,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+ResolutionErrors2.dfy(197,8): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+ResolutionErrors2.dfy(216,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 ResolutionErrors2.dfy(24,22): Error: a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating
 ResolutionErrors2.dfy(57,22): Error: a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating
 ResolutionErrors2.dfy(90,17): Error: wrong number of method result arguments (got 0, expected 1)

@@ -6,6 +6,7 @@ Refinement.dfy(198,13): Warning: the ... refinement feature in statements is dep
 Refinement.dfy(203,9): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(204,13): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(209,13): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(225,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 Refinement.dfy(252,11): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(252,15): Warning: the modify statement with a block statement is deprecated
 Refinement.dfy(255,7): Warning: the ... refinement feature in statements is deprecated
@@ -15,6 +16,11 @@ Refinement.dfy(262,9): Warning: the ... refinement feature in statements is depr
 Refinement.dfy(264,7): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(269,7): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(276,7): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(288,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+Refinement.dfy(307,11): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(311,7): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(312,11): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(316,11): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(233,4): Warning: this loop has no body (loop frame: i)
 Refinement.dfy(15,4): Error: a postcondition could not be proved on this return path
 Refinement.dfy(14,16): Related location: this is the postcondition that could not be proved
@@ -45,4 +51,4 @@ Refinement.dfy(274,6): Error: a postcondition could not be proved on this return
 Refinement.dfy(244,14): Related location: this is the postcondition that could not be proved
 Refinement.dfy(250,7): Related location: refining module
 
-Dafny program verifier finished with 28 verified, 13 errors
+Dafny program verifier finished with 32 verified, 13 errors
