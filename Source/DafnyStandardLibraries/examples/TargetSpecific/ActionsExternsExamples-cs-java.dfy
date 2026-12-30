@@ -9,7 +9,6 @@ module ActionsExternsExamples {
   import opened Std.Frames
   import opened Std.Termination
 
-  @IsolateAssertions
   @Test
   method SetIteration() {
 
@@ -26,6 +25,7 @@ module ActionsExternsExamples {
       ghost var oldProduced := e.Produced();
       label before:
       var next := e.Next();
+      assert {:split_here} true;
       assert e.Outputs() == oldOutputs + [next];
       ProducedComposition(oldOutputs, [next]);
 
@@ -44,8 +44,10 @@ module ActionsExternsExamples {
       assert x !in oldProduced;
 
       copy := copy + {x};
+      assert {:split_here} true;
     }
 
+    assert {:split_here} true;
     assert copy == s;
     expect copy == s;
   }

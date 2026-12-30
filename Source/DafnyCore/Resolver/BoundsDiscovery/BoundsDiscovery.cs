@@ -12,6 +12,7 @@ namespace Microsoft.Dafny {
   public partial class ModuleResolver {
     private class BoundsDiscoveryVisitor : ASTVisitor<BoundsDiscoveryVisitor.BoundsDiscoveryContext> {
       private readonly ModuleResolver resolver;
+      private readonly HashSet<OpaqueBlock> blocksBeforeNew = [];
 
       public class BoundsDiscoveryContext : IASTVisitorContext {
         private readonly IASTVisitorContext astVisitorContext;
@@ -81,6 +82,13 @@ namespace Microsoft.Dafny {
           }
         } else if (stmt is OneBodyLoopStmt oneBodyLoopStmt) {
           oneBodyLoopStmt.ComputeBodySurrogate(Reporter);
+        } else if (stmt is DividedBlockStmt dividedBlockStmt) {
+          blocksBeforeNew.UnionWith(dividedBlockStmt.BodyInit.SelectMany(s => s.DescendantsAndSelf).OfType<OpaqueBlock>());
+        } else if (stmt is OpaqueBlock { IsAssumption: true } opaqueBlock) {
+          var (variables, fields) = opaqueBlock.BodylessFrame(Reporter.Options, blocksBeforeNew.Contains(opaqueBlock));
+          var frame = variables.Select(variable => variable.Name).Concat(fields.Select(field => field.Name)).Comma();
+          Reporter.Warning(MessageSource.Resolver, ErrorRegistry.NoneId, opaqueBlock.Origin,
+            $"this opaque block has no body{(frame.Length == 0 ? "" : " (frame: " + frame + ")")}");
         }
 
         return base.VisitOneStatement(stmt, context);

@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -47,14 +46,14 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
   public void VisitConstantsAndRedirectingTypes(List<TopLevelDecl> declarations) {
     foreach (var decl in declarations) {
       if (decl is NewtypeDecl newtypeDecl) {
-        PreType2TypeUtil.Combine(newtypeDecl.BaseType, newtypeDecl.BasePreType, false);
+        PreType2TypeUtil.Combine(newtypeDecl.BaseType!, PreType.BaseOf(newtypeDecl), false);
       } else if (decl is SubsetTypeDecl subsetTypeDecl) {
-        PreType2TypeUtil.Combine(subsetTypeDecl.Var.Type, subsetTypeDecl.Var.PreType, false);
+        PreType2TypeUtil.Combine(subsetTypeDecl.Var.Type, PreType.Of(subsetTypeDecl.Var), false);
       }
       if (decl is TopLevelDeclWithMembers topLevelDeclWithMembers) {
         foreach (var member in topLevelDeclWithMembers.Members.Where(member => member is ConstantField)) {
           var constField = (ConstantField)member;
-          PreType2TypeUtil.Combine(constField.Type, constField.PreType, true);
+          PreType2TypeUtil.Combine(constField.Type, PreType.Of(constField), true);
         }
       }
     }
@@ -65,9 +64,9 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
   /// </summary>
   protected override void VisitOneDeclaration(TopLevelDecl decl) {
     if (decl is NewtypeDecl newtypeDecl) {
-      PreType2TypeUtil.Combine(newtypeDecl.BaseType, newtypeDecl.BasePreType, false);
+      PreType2TypeUtil.Combine(newtypeDecl.BaseType!, PreType.BaseOf(newtypeDecl), false);
     } else if (decl is SubsetTypeDecl subsetTypeDecl) {
-      PreType2TypeUtil.Combine(subsetTypeDecl.Var.Type, subsetTypeDecl.Var.PreType, false);
+      PreType2TypeUtil.Combine(subsetTypeDecl.Var.Type, PreType.Of(subsetTypeDecl.Var), false);
     }
 
     base.VisitOneDeclaration(decl);
@@ -78,7 +77,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
         (field.EnclosingClass is IteratorDecl iteratorDecl && iteratorDecl.DecreasesFields.Contains(field))) {
       // The type of the const might have been omitted in the program text and then inferred.
       // Also, the automatically generated _decreases fields of an iterator have inferred types.
-      PreType2TypeUtil.Combine(field.Type, field.PreType, true);
+      PreType2TypeUtil.Combine(field.Type, PreType.Of(field), true);
     }
 
     base.VisitField(field);
@@ -86,7 +85,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
 
   private static void VisitVariableList(IEnumerable<IVariable> variables, bool allowFutureRefinements) {
     foreach (var v in variables) {
-      PreType2TypeUtil.Combine(v.Type, v.PreType, allowFutureRefinements);
+      PreType2TypeUtil.Combine(v.Type, PreType.Of(v), allowFutureRefinements);
     }
   }
 
@@ -108,16 +107,16 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
       // Note, for the LiteralExpr "null", we expect to get a possibly-null type, whereas for a reference-type ThisExpr, we expect
       // to get the non-null type. The .PreType of these two distinguish between those cases, because the latter has a .PrintablePreType
       // field that gives the non-null type.
-      expr.Type = PreType2TypeUtil.PreType2FixedType(expr.PreType);
+      expr.Type = PreType2TypeUtil.PreType2FixedType(PreType.Of(expr));
       return;
     } else if (expr is FunctionCallExpr functionCallExpr) {
-      functionCallExpr.TypeApplication_AtEnclosingClass = functionCallExpr.PreTypeApplication_AtEnclosingClass.ConvertAll(PreType2TypeUtil.PreType2FixedType);
+      functionCallExpr.TypeApplication_AtEnclosingClass = functionCallExpr.PreTypeApplication_AtEnclosingClass!.ConvertAll(PreType2TypeUtil.PreType2FixedType);
       functionCallExpr.TypeApplication_JustFunction = PreType2TypeUtil.Combine(functionCallExpr.TypeApplication_JustFunction,
-        functionCallExpr.PreTypeApplication_JustFunction, true);
+        functionCallExpr.PreTypeApplication_JustFunction!, true);
     } else if (expr is MemberSelectExpr memberSelectExpr) {
-      memberSelectExpr.TypeApplicationAtEnclosingClass = memberSelectExpr.PreTypeApplicationAtEnclosingClass.ConvertAll(PreType2TypeUtil.PreType2FixedType);
+      memberSelectExpr.TypeApplicationAtEnclosingClass = memberSelectExpr.PreTypeApplicationAtEnclosingClass!.ConvertAll(PreType2TypeUtil.PreType2FixedType);
       memberSelectExpr.TypeApplicationJustMember =
-        PreType2TypeUtil.Combine(memberSelectExpr.TypeApplicationJustMember, memberSelectExpr.PreTypeApplicationJustMember, true);
+        PreType2TypeUtil.Combine(memberSelectExpr.TypeApplicationJustMember, memberSelectExpr.PreTypeApplicationJustMember!, true);
     } else if (expr is ComprehensionExpr comprehensionExpr) {
       VisitVariableList(comprehensionExpr.BoundVars, false);
     } else if (expr is LetExpr letExpr) {
@@ -138,7 +137,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
       if (datatypeValue.InferredTypeArgs.Any(typeArg => typeArg is InferredTypeProxy)) {
         Contract.Assert(datatypeValue.InferredTypeArgs.All(typeArg => typeArg is InferredTypeProxy));
       }
-      var datatypeDecl = datatypeValue.Ctor.EnclosingDatatype;
+      var datatypeDecl = datatypeValue.Ctor!.EnclosingDatatype!;
       Contract.Assert(datatypeValue.InferredPreTypeArgs.Count == datatypeDecl.TypeArgs.Count);
 
       for (var i = 0; i < datatypeDecl.TypeArgs.Count; i++) {
@@ -152,7 +151,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
       }
 
     } else if (expr is ConversionExpr conversionExpr) {
-      PreType2TypeUtil.Combine(conversionExpr.ToType, conversionExpr.PreType, false);
+      PreType2TypeUtil.Combine(conversionExpr.ToType, PreType.Of(conversionExpr), false);
       expr.Type = conversionExpr.ToType;
       return;
     }
@@ -189,7 +188,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
       expr.UnnormalizedType = systemModuleManager.Nat();
       return;
     } else if (expr is SeqSelectExpr { SelectOne: false }) {
-      expr.Type = PreType2TypeUtil.PreType2FixedType(expr.PreType);
+      expr.Type = PreType2TypeUtil.PreType2FixedType(PreType.Of(expr));
       return;
     }
 
@@ -198,7 +197,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
       // Note, for the LiteralExpr "null", we expect to get a possibly-null type, whereas for a reference-type ThisExpr, we expect
       // to get the non-null type. The .PreType of these two distinguish between those cases, because the latter has a .PrintablePreType
       // field that gives the non-null type.
-      expr.Type = PreType2TypeUtil.PreType2FixedType(expr.PreType);
+      expr.Type = PreType2TypeUtil.PreType2FixedType(PreType.Of(expr));
       return;
     }
 
@@ -208,12 +207,12 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
     }
 
     // Case: refinement-wrapper pre-type type
-    expr.UnnormalizedType = PreType2TypeUtil.PreType2RefinableType(expr.PreType);
+    expr.UnnormalizedType = PreType2TypeUtil.PreType2RefinableType(PreType.Of(expr));
   }
 
   private void VisitPattern<VT>(CasePattern<VT> casePattern, IASTVisitorContext context) where VT : class, IVariable {
     if (casePattern.Var != null) {
-      PreType2TypeUtil.Combine(casePattern.Var.Type, casePattern.Var.PreType, false);
+      PreType2TypeUtil.Combine(casePattern.Var.Type, PreType.Of(casePattern.Var), false);
     }
     VisitExpression(casePattern.Expr, context);
 
@@ -226,7 +225,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
     } else if (stmt is VarDeclPattern varDeclPattern) {
       VisitVariableList(varDeclPattern.LocalVars, true);
     } else if (stmt is ForLoopStmt forLoopStmt) {
-      PreType2TypeUtil.Combine(forLoopStmt.LoopIndex.Type, forLoopStmt.LoopIndex.PreType, false);
+      PreType2TypeUtil.Combine(forLoopStmt.LoopIndex.Type, PreType.Of(forLoopStmt.LoopIndex), false);
     } else if (stmt is ForallStmt forallStmt) {
       VisitVariableList(forallStmt.BoundVars, false);
     }
@@ -240,11 +239,11 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
     } else if (stmt is SingleAssignStmt { Rhs: TypeRhs tRhs }) {
       Type rhsType;
       // convert the type of the RHS, which we expect to be a reference type, and then create the non-null version of it
-      var udtConvertedFromPretype = (UserDefinedType)PreType2TypeUtil.PreType2FixedType(tRhs.PreType);
+      var udtConvertedFromPretype = (UserDefinedType)PreType2TypeUtil.PreType2FixedType(PreType.Of(tRhs));
       Contract.Assert(udtConvertedFromPretype.IsRefType);
       if (tRhs is AllocateClass allocateClass) {
         // Fill in any missing type arguments in the user-supplied tRhs.EType.
-        PreType2TypeUtil.Combine(allocateClass.Type, tRhs.PreType, false);
+        PreType2TypeUtil.Combine(allocateClass.Type, PreType.Of(tRhs), false);
         rhsType = (UserDefinedType)allocateClass.Type;
         if (allocateClass.InitCall != null) {
           // We want the type of tRhs.InitCall.MethodSelect.Obj to be the same as what the "new" gives, but the previous
@@ -254,7 +253,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
         }
       } else if (tRhs is AllocateArray allocateArray) {
         // In this case, we expect tRhs.PreType (and udtConvertedFromPretype) to be an array type
-        var arrayPreType = (DPreType)tRhs.PreType.Normalize();
+        var arrayPreType = (DPreType)PreType.Of(tRhs).Normalize();
         Contract.Assert(arrayPreType.Decl is ArrayClassDecl);
         Contract.Assert(arrayPreType.Arguments.Count == 1);
         Contract.Assert(udtConvertedFromPretype.ResolvedClass is ArrayClassDecl);
@@ -291,7 +290,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
       foreach (var step in calcStmt.Steps) {
         PostVisitOneExpression(step, context);
       }
-      PostVisitOneExpression(calcStmt.Result, context);
+      PostVisitOneExpression(calcStmt.Result!, context);
     }
 
     base.PostVisitOneStatement(stmt, context);
@@ -306,7 +305,7 @@ class PreTypeToTypeVisitor : ASTVisitor<IASTVisitorContext> {
         break;
       case IdPattern idPattern:
         if (idPattern.BoundVar != null) {
-          PreType2TypeUtil.Combine(idPattern.BoundVar.Type, idPattern.BoundVar.PreType, false);
+          PreType2TypeUtil.Combine(idPattern.BoundVar.Type, PreType.Of(idPattern.BoundVar), false);
         }
         if (idPattern.ResolvedLit != null) {
           PostVisitOneExpression(idPattern.ResolvedLit, context);

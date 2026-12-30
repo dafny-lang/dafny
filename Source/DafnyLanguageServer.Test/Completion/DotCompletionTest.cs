@@ -55,6 +55,26 @@ class A {
     }
 
     [Fact]
+    public async Task CompleteOnThisOmitsRevealLemmas() {
+      var source = @"
+class A {
+  opaque function F(): int { 0 }
+
+  function G(): int {
+    0
+  }
+
+  static lemma reveal_X() {}
+}".TrimStart();
+      var documentItem = CreateTestDocument(source, "CompleteOnThisOmitsRevealLemmas.dfy");
+      await client.OpenDocumentAndWaitAsync(documentItem, CancellationToken);
+      ApplyChange(ref documentItem, new Range(4, 4, 4, 5), "this.");
+
+      var completionList = await RequestCompletionAsync(documentItem, (4, 9));
+      Assert.Equal(new[] { "F", "G", "reveal_X" }, completionList.Select(completion => completion.Label));
+    }
+
+    [Fact]
     public async Task CompleteOnNothingReturnsEmptyList() {
       var source = @"
 class A {

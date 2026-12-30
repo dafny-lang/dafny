@@ -1208,7 +1208,8 @@ allowed, since such a loop is already known to terminate.
 If the end-expression is `*`, then the absence of an explicit `decreases`
 clause makes it default to `decreases *`. So, if the end-expression is `*` and no
 explicit `decreases` clause is given, the loop is allowed only in methods
-that are declared with `decreases *`.
+that are declared with `decreases *`. In an iterator, there is no such default;
+instead, every iteration must perform a `yield`.
 
 The directions `to` or `downto` are contextual keywords. That is, these two
 words are part of the syntax of the `for` loop, but they are not reserved
@@ -2162,6 +2163,11 @@ predicate ComplicatedBody(x: int) {
 }
 ```
 
+A hide or reveal statement applies to a function at all arguments and type arguments, so it names the function
+without them: `reveal F;` and `reveal F();` are the same, and `reveal F(5);` and `reveal F<int>;` are errors.
+Type arguments of a generic type are allowed, as in `reveal C<int>.F;`, since `reveal C.F;` does not determine them,
+but the statement applies to `F` in all instantiations of `C`.
+
 Here is a larger example that shows the rules for hide and reveal statements when used on functions:
 
 <!-- %check-verify Statements.8b.expect %options --isolate-assertions --type-system-refresh -->
@@ -2355,10 +2361,13 @@ class MyClass {
 }
 ```
 
-Using `...` as the argument of the statement is deprecated.
-
-The form of the `modify` statement which includes a block
-statement is also deprecated.
+The `modify` statement is deprecated. An [opaque block](#sec-opaque-block)
+with the same frame and no body has the same effect, so write
+`opaque modifies this` instead of `modify this;`. If the next statement
+starts with `{` or `(`, write `opaque modifies this {}`, so that the next
+statement does not become part of the opaque block.
+Using `...` as the argument of the statement, and the form of the
+`modify` statement that includes a block statement, are deprecated as well.
 
 The [havoc assignment](#sec-havoc-statement) also sets a variable or field
 to some arbitrary (but type-consistent) value. The difference is that
@@ -2503,3 +2512,44 @@ method OpaqueBlockUser() returns (x: int)
 ```
 
 By default, the modifies clause of an opaque block is the same as that of the enclosing context. Opaque blocks may be nested.
+
+An opaque block may omit its body, so that the statements after it can be verified before the body is written. The
+verifier then assumes the block's `ensures` clauses without checking them. Like a loop without a body, the block may
+change the mutable local variables and out-parameters that its `ensures` clauses mention, and afterwards they count as
+assigned. Once the body is written, the block may also change the variables that the body assigns, so the body should
+assign only the variables that it declares and the ones that the `ensures` clauses mention. On the heap, it has the
+same effect as an opaque block with a body and the same `modifies` clause:
+
+<!-- %check-verify-warn Statements.opaqueBlockWithoutBodyEnsures.expect -->
+```dafny
+method Max(a: int, b: int) returns (m: int)
+  ensures m >= a && m >= b
+{
+  opaque
+    ensures m >= a && m >= b
+}
+```
+
+As for a loop without a body, Dafny warns about such a block, the auditor reports it, and a program that contains
+one cannot be compiled.
+
+An opaque block without a body and without an `ensures` clause assumes nothing. It says only that the memory locations
+in its `modifies` clause may have changed, like an opaque block with an empty body, and it compiles to nothing:
+
+<!-- %check-verify Statements.opaqueBlockWithoutBody.expect -->
+```dafny
+class Cell {
+  var data: int
+}
+
+method M(c: Cell)
+  modifies c
+{
+  c.data := 1;
+  opaque modifies c
+  assert c.data == 1; // error
+}
+```
+
+In compiled code, such a block is not allowed with `--enforce-determinism`. An opaque block without a body must
+have a `modifies` or an `ensures` clause, and a block statement that follows it is taken to be its body.

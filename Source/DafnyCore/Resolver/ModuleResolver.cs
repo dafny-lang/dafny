@@ -1987,8 +1987,12 @@ namespace Microsoft.Dafny {
               }
             }
 
-          } else if (member is ConstantField field && field.Rhs != null && !field.IsGhost) {
-            ExpressionTester.CheckIsCompilable(Options, this, field.Rhs, field);
+          } else if (member is ConstantField { Rhs: { } rhs } field) {
+            if (!field.IsGhost) {
+              ExpressionTester.CheckIsCompilable(Options, this, rhs, field);
+            }
+            // A ghost context would make the let variables ghost, but a `ghost const` can share its initializer with the non-ghost constant it refines
+            CheckExpression(rhs, this, new CodeContextWrapper(field, isGhostContext: false));
           }
 
           if (prevErrCnt == reporter.Count(ErrorLevel.Error) && member is ICodeContext) {
