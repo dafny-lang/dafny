@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny.Plugins;
+namespace Dafny.Plugins;
 
 /// <summary>
 /// Plugins should define a class that extends PluginConfiguration,
@@ -16,7 +16,7 @@ namespace Microsoft.Dafny.Plugins;
 /// </summary>
 public abstract class PluginConfiguration {
   /// <summary>
-  /// A Microsoft.Dafny.Plugins.PluginConfiguration will be automatically instantiated an arguments
+  /// A Dafny.Plugins.PluginConfiguration will be automatically instantiated an arguments
   /// will be provided to the plugin by the method `ParseArguments``;
   /// </summary>
   /// <param name="args">The arguments passed to the plugin</param>

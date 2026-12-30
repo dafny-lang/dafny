@@ -13,17 +13,19 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using Core;
 using DafnyCore.Verifier;
 using Microsoft.BaseTypes;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Triggers;
+using Dafny.Compilers;
+using Dafny.Triggers;
 using Action = System.Action;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
-using static Microsoft.Dafny.GenericErrors;
+using PODesc = Dafny.ProofObligationDescription;
+using static Dafny.GenericErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using BaseTypes = Microsoft.BaseTypes;
 
 public partial class BoogieGenerator {
 

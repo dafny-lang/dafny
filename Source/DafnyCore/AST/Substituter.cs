@@ -5,7 +5,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// The substituter has methods to create an expression from an existing one, where the new one has the indicated
   /// substitutions for "this" (receiverReplacement), variables (substMap), and types (typeMap).

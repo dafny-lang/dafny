@@ -18,16 +18,18 @@ using System.Text;
 using System.Threading;
 using DafnyCore;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using DafnyCore.Verifier;
 using JetBrains.Annotations;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Triggers;
+using Dafny;
+using Dafny.Triggers;
 using Serilog.Events;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
-using static Microsoft.Dafny.GenericErrors;
+using PODesc = Dafny.ProofObligationDescription;
+using static Dafny.GenericErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
+  using BaseTypes = Microsoft.BaseTypes;
 
   /// <summary>
   /// Used as an origin for Boogie implementations, to track which Dafny ICanVerify the implementation originated from

@@ -13,7 +13,9 @@ using System.Numerics;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using BaseTypes = Microsoft.BaseTypes;
 
 class CheckTypeInferenceVisitor : ASTVisitor<TypeInferenceCheckingContext> {
   private readonly ModuleResolver resolver;

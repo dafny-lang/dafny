@@ -7,9 +7,11 @@ using System.IO;
 using DafnyCore.Verifier;
 using Microsoft.BaseTypes;
 using Bpl = Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
+  using BaseTypes = Microsoft.BaseTypes;
   partial class BoogieGenerator {
     public Bpl.Type BplBvType(int width) {
       Contract.Requires(0 <= width);

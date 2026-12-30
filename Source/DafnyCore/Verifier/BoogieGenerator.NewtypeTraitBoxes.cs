@@ -4,7 +4,7 @@ using System.Linq;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 // Boxes of the newtypes that extend traits, under --general-traits=full.
 //

@@ -15,7 +15,7 @@ using DAST.Format;
 using Microsoft.Boogie;
 using Std.Wrappers;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
 
   class DafnyCodeGenerator : SinglePassCodeGenerator {
 

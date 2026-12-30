@@ -16,10 +16,12 @@ using DafnyCore.Verifier.Statements;
 using Bpl = Microsoft.Boogie;
 using Microsoft.Boogie;
 using Std.Wrappers;
-using static Microsoft.Dafny.Util;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using static Dafny.Util;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
+  using BaseTypes = Microsoft.BaseTypes;
 
   /// <summary>
   /// Instances of WFOptions are used as an argument to CheckWellformed, supplying options for the

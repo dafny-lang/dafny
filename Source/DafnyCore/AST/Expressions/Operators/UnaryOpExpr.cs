@@ -1,6 +1,6 @@
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class UnaryOpExpr : UnaryExpr, ICloneable<UnaryOpExpr> {
   public enum Opcode {

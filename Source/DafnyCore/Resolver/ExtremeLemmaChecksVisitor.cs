@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class ExtremeLemmaChecksVisitor : ResolverBottomUpVisitor {
   ExtremeLemma context;

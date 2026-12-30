@@ -2,10 +2,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 using System.Diagnostics.Contracts;
-using Boogie;
+using Microsoft.Boogie;
 
 public partial class BoogieGenerator {
   public partial class ExpressionTranslator {

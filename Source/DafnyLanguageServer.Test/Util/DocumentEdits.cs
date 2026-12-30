@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+namespace Dafny.LanguageServer.IntegrationTest.Util;
 
 public class DocumentEdits {
   public static string ApplyEdits(TextDocumentEdit textDocumentEdit, string text) {
