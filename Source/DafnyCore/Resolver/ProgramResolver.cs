@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -14,7 +13,7 @@ public class ProgramResolver {
 
   private readonly Dictionary<TopLevelDeclWithMembers, Dictionary<string, MemberDecl>> classMembers = new();
 
-  protected readonly Graph<ModuleDecl> dependencies = new();
+  protected Graph<ModuleDecl> dependencies = new();
   public DafnyOptions Options => Program.Options;
   public SystemModuleManager SystemModuleManager => Program.SystemModuleManager;
   public ErrorReporter Reporter => Program.Reporter;
@@ -23,7 +22,7 @@ public class ProgramResolver {
     Program = program;
   }
 
-  public Dictionary<string, MemberDecl> GetClassMembers(TopLevelDeclWithMembers key) {
+  public Dictionary<string, MemberDecl>? GetClassMembers(TopLevelDeclWithMembers key) {
     return classMembers.GetValueOrDefault(key);
   }
 
@@ -40,6 +39,11 @@ public class ProgramResolver {
 
     var startingErrorCount = Reporter.ErrorCount;
     ComputeModuleDependencyGraph(Program, out var moduleDeclarationPointers);
+    if (Reporter.ErrorCount == startingErrorCount && UnusedLibraryModules.Remove(Program)) {
+      // Bind again: the declaration pointers are positions in the lists of declarations that Remove shortened
+      dependencies = new();
+      ComputeModuleDependencyGraph(Program, out moduleDeclarationPointers);
+    }
 
     if (Reporter.ErrorCount != startingErrorCount) {
       return Task.CompletedTask;
@@ -75,6 +79,8 @@ public class ProgramResolver {
 
     Type.DisableScopes();
 
+    // UnusedLibraryModules keeps the modules whose errors these checks report, and those whose names clash with other
+    // declarations in a module signature
     InstantiateReplaceableModules(Program);
     CheckDuplicateModuleNames(Program);
 
@@ -110,6 +116,7 @@ public class ProgramResolver {
   /// We determine where pointers to module declarations occur, and store those so caching can later set those.
   /// </summary>
   private void ComputeModuleDependencyGraph(Program program, out Dictionary<ModuleDecl, Action<ModuleDecl>> moduleDeclarationPointers) {
+    moduleDeclarationPointers = new();
     var startingErrorCount = Reporter.ErrorCount;
     var rootBindings = new ModuleBindings(null);
     // TODO can we delete rootBindings and pass null instead?
@@ -119,11 +126,9 @@ public class ProgramResolver {
     if (Reporter.ErrorCount != startingErrorCount) {
       // if there were errors, then the implicit ModuleBindings data structure invariant
       // is violated, so Processing dependencies will not succeed.
-      moduleDeclarationPointers = null;
       return;
     }
 
-    moduleDeclarationPointers = new();
     moduleDeclarationPointers[program.DefaultModule] = v => program.DefaultModule = (LiteralModuleDecl)v;
     ProcessDependencies(program.DefaultModule, defaultModuleBindings, moduleDeclarationPointers);
 
@@ -155,7 +160,7 @@ public class ProgramResolver {
     var systemModuleClassesWithNonNullTypes =
       SystemModuleManager.SystemModule.TopLevelDecls.Where(d => (d as ClassLikeDecl)?.NonNullTypeDecl != null).ToList();
     foreach (var cl in systemModuleClassesWithNonNullTypes) {
-      var d = ((ClassLikeDecl)cl).NonNullTypeDecl;
+      var d = ((ClassLikeDecl)cl).NonNullTypeDecl!;
       systemModuleResolver.allTypeParameters.PushMarker();
       systemModuleResolver.ResolveTypeParameters(d.TypeArgs, true, d);
       systemModuleResolver.ResolveType(d.Origin, d.Rhs, d, ResolveTypeOptionEnum.AllowPrefix, d.TypeArgs);
@@ -220,7 +225,7 @@ public class ProgramResolver {
   protected void InstantiateReplaceableModules(Program dafnyProgram) {
     foreach (var compiledModule in dafnyProgram.Modules().OrderByDescending(m => m.Height)) {
       if (compiledModule.Implements is { Kind: ImplementationKind.Replacement }) {
-        var target = compiledModule.Implements.Target.Def;
+        var target = compiledModule.Implements.Target.Def!;
         var replacement = Program.Replacements.GetValueOrDefault(target);
         if (replacement != null) {
           Reporter!.Error(MessageSource.Resolver, new NestedOrigin(compiledModule.Origin, replacement.Origin,
@@ -234,7 +239,6 @@ public class ProgramResolver {
   }
 
   public static string ModuleNotFoundErrorMessage(int i, List<Name> path, string tail = "") {
-    Contract.Requires(path != null);
     Contract.Requires(0 <= i && i < path.Count);
     var addendum = 1 < path.Count ? $" (position {i} in path {Util.Comma(".", path, x => x.Value)}){tail}" : "";
     return
@@ -252,7 +256,7 @@ public class ProgramResolver {
         Reporter.Error(MessageSource.Resolver, refinementTarget.RootToken(),
           $"module {module.Implements.Target} named as {module.Implements.Kind.ToString().ToLower()} base does not exist");
       } else {
-        declarationPointers.AddOrUpdate(other, v => refinementTarget.Root = v, Util.Concat);
+        declarationPointers.AddOrUpdate(other!, v => refinementTarget.Root = v, Util.Concat);
         if (other is LiteralModuleDecl otherLiteral && otherLiteral.ModuleDef == module) {
           Reporter.Error(MessageSource.Resolver, refinementTarget.RootToken(), "module cannot refine itself: {0}",
             module.Implements.Target.ToString());

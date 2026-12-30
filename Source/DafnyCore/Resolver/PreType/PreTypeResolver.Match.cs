@@ -167,7 +167,7 @@ namespace Microsoft.Dafny {
     ///
     /// If there is such a RHS and that RHS is a LiteralExpr, then
     ///   * record the RHS literal as "idPattern.ResolvedLit", and
-    ///   * constrain its type to be assignable to "preType".
+    ///   * constrain the const's pre-type to be assignable to "preType".
     /// If there is such a RHS, but that RHS is not a LiteralExpr, then
     ///   * report an error, if "reportErrors".
     /// </summary>
@@ -178,7 +178,8 @@ namespace Microsoft.Dafny {
         if (rhs is LiteralExpr lit) {
           // the ID refers to a const whose RHS is a literal
           idPattern.ResolvedLit = lit;
-          AddSubtypeConstraint(preType, lit.PreType, idPattern.Origin, "literal pattern (of type {1}) cannot be used with source type {0}");
+          // the literal gets a pre-type only when the const is resolved, which can come later
+          AddSubtypeConstraint(preType, e.PreType, idPattern.Origin, "literal pattern (of type {1}) cannot be used with source type {0}");
           return true;
         } else if (reportErrors) {
           ReportError(idPattern.Origin, $"{idPattern.Id} is not initialized as a constant literal");

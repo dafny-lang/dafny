@@ -276,3 +276,43 @@ module Modify1 refines Modify0 {
     ...;
   }
 }
+
+module ModifySkeleton0 {
+  class Cell {
+    var data: int
+  }
+
+  method M(c: Cell)
+    modifies c
+  {
+    modify c;
+  }
+
+  method N(c: Cell)
+    modifies c
+  {
+    c.data := 1;
+    opaque modifies c
+  }
+
+  method P(c: Cell)
+    modifies c
+  {
+    opaque modifies c {}
+  }
+}
+
+module ModifySkeleton1 refines ModifySkeleton0 {
+  method M... {
+    modify ...; // refines the modify statement above, so only the "..." is reported as deprecated
+  }
+
+  method N... {
+    ...;
+    modify ...; // after a `...;`, refines the opaque block that replaces a modify statement
+  }
+
+  method P... {
+    modify ...; // refines the empty-bodied form that the quick fix writes before `{` or `(`
+  }
+}

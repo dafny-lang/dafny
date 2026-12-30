@@ -1,0 +1,1 @@
+In an iterator, a `for` loop such as `for i := 0 to *` may now go on forever if it keeps yielding, as `while` loops may.

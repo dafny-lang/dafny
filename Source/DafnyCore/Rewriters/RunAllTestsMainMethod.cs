@@ -104,7 +104,7 @@ public class RunAllTestsMainMethod : IRewriter {
   /// }
   /// </summary>
   internal override void PostResolve(Program program) {
-    var tok = program.GetStartOfFirstFileToken() ?? Token.NoToken;
+    var tok = program.GetStartOfFirstFileToken();
     List<Statement> mainMethodStatements = [];
     var idGenerator = new CodeGenIdGenerator();
 

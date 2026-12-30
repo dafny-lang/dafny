@@ -203,3 +203,36 @@ module LabelK refines OrigK {
   method N() { label L: for i := 0 to 0 { } }  // error: the added label is on a loop
   method O() { label K: assert true; }  // error: repeats only one of the two inherited labels
 }
+
+// ---------------------- modify templates ----------------------
+
+module OrigL {
+  class Cell {
+    var data: int
+  }
+
+  method M(c: Cell)
+    modifies c
+  {
+    opaque modifies c {
+      c.data := 1;
+    }
+  }
+
+  method N(c: Cell)
+    modifies c
+  {
+    opaque modifies c
+  }
+}
+module ModifyL refines OrigL {
+  method M... {
+    modify ...; // error: an opaque block with statements does not stand for a modify statement
+  }
+
+  method N... {
+    modify ... { // error: a modify template with a body does not match an opaque block
+      c.data := 2;
+    }
+  }
+}

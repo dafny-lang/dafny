@@ -194,3 +194,36 @@ method Nat(a: array<int>)
     a[10 + i] := 0;
   }
 }
+
+method NoInverse(a: array<int>)
+  requires a.Length == 20
+  modifies a
+{
+  // Dafny does not find an inverse for Id(i), and so none for the indices below
+  forall i | 0 <= i < 10 {
+    a[Id(i) + 5] := 1;
+  }
+  assert a[Id(0) + 5] == 1;
+  forall i | 0 <= i < 10 {
+    a[5 + Id(i)] := 2;
+  }
+  assert a[5 + Id(0)] == 2;
+  forall i | 5 <= i < 10 {
+    a[Id(i) - 5] := 3;
+  }
+  assert a[Id(5) - 5] == 3;
+  forall i | 0 <= i < 5 {
+    a[5 - Id(i)] := 4;
+  }
+  assert a[5 - Id(0)] == 4;
+}
+
+method UserTrigger(a: array<int>)
+  requires a.Length == 20
+  modifies a
+{
+  forall i {:trigger Id(i)} | 0 <= i < 10 {
+    a[i + 5] := i;
+  }
+  assert Id(1) in a[..]; // needs the trigger Id(i)
+}
