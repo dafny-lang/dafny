@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Compares a type in the body of a refining method with a type in the body of the method that it refines. The refining

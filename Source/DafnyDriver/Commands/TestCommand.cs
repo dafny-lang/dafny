@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.CommandLine;
 using DafnyCore;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class TestCommand {
 

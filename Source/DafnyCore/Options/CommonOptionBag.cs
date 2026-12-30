@@ -6,9 +6,11 @@ using System.Linq;
 using DafnyCore;
 using DafnyCore.Options;
 using Serilog.Events;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public class CommonOptionBag {
 
@@ -187,8 +189,8 @@ The value may be a comma-separated list of files and folders.".TrimStart(),
   public static readonly Option<IList<string>> PluginOption = new("--plugin") {
     Description = @"
 (experimental) One path to an assembly that contains at least one
-instantiatable class extending Microsoft.Dafny.Plugin.Rewriter. It
-can also extend Microsoft.Dafny.Plugins.PluginConfiguration to
+instantiatable class extending Dafny.Plugins.Rewriter. It
+can also extend Dafny.Plugins.PluginConfiguration to
 receive arguments. More information about what plugins do and how
 to define them:
 

@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// When Dafny is called with `--default-function-opacity autoRevealDependencies`, this rewriter computes

@@ -4,7 +4,9 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Numerics;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using BaseTypes = Microsoft.BaseTypes;
 
 public abstract class Expression : NodeWithOrigin {
   [System.Diagnostics.Contracts.Pure]

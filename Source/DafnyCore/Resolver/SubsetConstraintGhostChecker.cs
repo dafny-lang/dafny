@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Looks for every non-ghost comprehensions, and if they are using a subset type,

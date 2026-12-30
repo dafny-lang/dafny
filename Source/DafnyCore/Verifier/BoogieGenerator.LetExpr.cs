@@ -12,9 +12,10 @@ using System.Linq;
 using System.Diagnostics.Contracts;
 using Bpl = Microsoft.Boogie;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
   public partial class BoogieGenerator {
     public partial class ExpressionTranslator {
 

@@ -10,7 +10,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public interface IASTVisitorContext {
     ModuleDefinition EnclosingModule { get; } // to be called only after signature-resolution is complete
   }

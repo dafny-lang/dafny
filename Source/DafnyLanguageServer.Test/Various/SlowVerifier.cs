@@ -5,11 +5,13 @@ using System.Reactive.Subjects;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language;
 using Microsoft.Extensions.Logging;
 using VC;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various;
+namespace Dafny.LanguageServer.IntegrationTest.Various;
+
+using Boogie = Microsoft.Boogie;
 
 /// If any top-level declaration has an attribute `{:neverVerify}`,
 /// this verifier will return a task that only completes when cancelled

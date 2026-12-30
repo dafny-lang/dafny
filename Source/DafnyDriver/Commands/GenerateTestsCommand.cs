@@ -11,7 +11,7 @@ using Microsoft.Boogie;
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class GenerateTestsCommand {
   public static IEnumerable<Option> Options {

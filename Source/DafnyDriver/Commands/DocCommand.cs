@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.CommandLine;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class DocCommand {
 

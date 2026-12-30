@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Policy;
 
-namespace Microsoft.Dafny.LanguageServer.Language;
+namespace Dafny.LanguageServer.Language;
 
 /// <summary>
 /// Useful for using hashes as keys in dictionaries

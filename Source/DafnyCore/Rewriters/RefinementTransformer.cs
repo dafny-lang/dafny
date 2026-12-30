@@ -20,10 +20,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using Microsoft.Dafny.Plugins;
-using static Microsoft.Dafny.RefinementErrors;
+using Dafny.Plugins;
+using static Dafny.RefinementErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// The "RefinementTransformer" is responsible for transforming a refining module (that is,
   /// a module defined as "module Y refines X") according to the body of this module and

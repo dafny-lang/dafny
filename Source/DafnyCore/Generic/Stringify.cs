@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+namespace Dafny.LanguageServer.IntegrationTest.Util;
 
 using Overrides = ImmutableDictionary<System.Type, Action<object, TextWriter>>;
 

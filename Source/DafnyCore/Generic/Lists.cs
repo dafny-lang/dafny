@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class Lists {
   public static IReadOnlyList<T> Concat<T>(this IReadOnlyList<T> left, IReadOnlyList<T> right) {

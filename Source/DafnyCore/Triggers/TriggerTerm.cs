@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny.Triggers;
+namespace Dafny.Triggers;
 
 /// <summary>
 /// A trigger may consist of several terms. A term must match with a ground term for the trigger to be active.

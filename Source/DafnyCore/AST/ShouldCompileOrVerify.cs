@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class ShouldCompileOrVerify {
 
