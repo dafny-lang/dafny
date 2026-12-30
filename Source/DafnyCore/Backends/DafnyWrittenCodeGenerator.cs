@@ -1,6 +1,8 @@
 #nullable disable
 
-using Dafny;
+extern alias DafnyRuntime;
+
+using DafnyRuntime::Dafny;
 
 namespace Microsoft.Dafny.Compilers {
 

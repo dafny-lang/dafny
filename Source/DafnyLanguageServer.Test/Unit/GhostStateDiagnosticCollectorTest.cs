@@ -52,7 +52,7 @@ public class GhostStateDiagnosticCollectorTest {
     var reporter = new CollectingErrorReporter(options);
     var compilation = new CompilationData(reporter, [], new List<Uri>(), Sets.Empty<Uri>(),
       Sets.Empty<Uri>());
-    var program = new Dafny.Program("dummy", dummyModuleDecl, null, reporter, compilation);
+    var program = new Dafny.Program("dummy", dummyModuleDecl, null!, reporter, compilation);
     var source = new CancellationTokenSource();
     source.CancelAfter(TimeSpan.FromSeconds(50));
     var ghostDiagnostics = ghostStateDiagnosticCollector.GetGhostStateDiagnostics(

@@ -271,6 +271,7 @@ public partial class BoogieGenerator {
         if (useSurrogateLocal) {
           var nm = SurrogateName(field);
           var bLhs = new Bpl.IdentifierExpr(fse.Origin, nm, TrType(field.Type));
+          AssignedSurrogates.Add(bLhs);
           bLhss.Add(rhsCanAffectPreviouslyKnownExpressions ? null : bLhs);
           lhsBuilders.Add(delegate (Bpl.Expr rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
             if (rhs != null) {

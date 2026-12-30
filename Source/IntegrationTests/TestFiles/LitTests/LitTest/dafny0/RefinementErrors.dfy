@@ -190,3 +190,16 @@ module TpJ refines OrigJ {
   ... {
   }
 }
+
+// ---------------------- labels ----------------------
+
+module OrigK {
+  method M() { label L: if true { } }
+  method N() { label L: assert true; }
+  method O() { label K: label L: assert true; }
+}
+module LabelK refines OrigK {
+  method M() { label L: assert true; }  // error: the inherited label is on an "if"
+  method N() { label L: for i := 0 to 0 { } }  // error: the added label is on a loop
+  method O() { label K: assert true; }  // error: repeats only one of the two inherited labels
+}

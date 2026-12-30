@@ -494,10 +494,10 @@ namespace Microsoft.Dafny {
             var e = approximateExpr;
             ResolveExpression(e.Expr, resolutionContext);
 
-            // Check that there's no space between ~ and the literal
-            var tildePos = e.Origin.EntireRange.StartToken;
-            var literalPos = e.Expr.Origin.EntireRange.StartToken;
-            if (tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
+            // Check that there's no space between ~ and the literal. An origin that is a token, as that of a field
+            // location such as t`x, has no range; a field location is not a literal, which is reported below.
+            if (e.Origin.EntireRange is { StartToken: var tildePos } && e.Expr.Origin.EntireRange is { StartToken: var literalPos } &&
+                tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
               ReportError(e, "~ prefix must immediately precede the literal with no intervening space");
             }
 
@@ -2420,6 +2420,11 @@ namespace Microsoft.Dafny {
       Expression body = null;
       candidateResultCtors.Reverse();
       foreach (var crc in candidateResultCtors) {
+        if (crc.QueryField == null) {
+          // a constructor whose name is a duplicate or ends with '?' has no query field, and its name does not denote it;
+          // registration reported the error
+          continue;
+        }
         // Build the arguments to the datatype constructor, using the updated value in the appropriate slot
         var actualBindings = new List<ActualBinding>();
         foreach (var f in crc.Formals) {
@@ -2446,7 +2451,9 @@ namespace Microsoft.Dafny {
           body = new ITEExpr(tok, false, guard, ctorCall, body);
         }
       }
-      Contract.Assert(body != null); // because there was at least one element in candidateResultCtors
+      if (body == null) {
+        return root;
+      }
 
       // Wrap the let bindings around body
       var rewrite = body;

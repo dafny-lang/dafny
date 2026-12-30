@@ -1,0 +1,35 @@
+git-issue-6871.dfy(13,17): Error: assertion could not be proved
+git-issue-6871.dfy(16,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 1 verified, 2 errors
+git-issue-6871-assumptions.dfy(11,2): Warning: this loop has no body (loop frame: i)
+git-issue-6871-assumptions.dfy(3,25): Warning: Assume: Declaration has `{:verify false}` attribute. Possible mitigation: Remove `{:verify false}` attribute and prove if possible.
+git-issue-6871-assumptions.dfy(5,4): Warning: Assume: Definition has `assume {:axiom}` statement in body. Possible mitigation: Replace with `assert` and prove.
+git-issue-6871-assumptions.dfy(3,25): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(3,25): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(3,25): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(11,2): Warning: Loop: Definition contains loop with no body. Possible mitigation: Provide a body.
+git-issue-6871-assumptions.dfy(9,9): Warning: _ctor: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(9,9): Warning: Valid: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+git-issue-6871-assumptions.dfy(9,9): Warning: MoveNext: Declaration has explicit `{:axiom}` attribute. Possible mitigation: Provide a proof or test.
+Dafny auditor completed with 9 findings
+
+Dafny program verifier did not attempt verification
+git-issue-6871-assumptions.dfy(11,2): Warning: this loop has no body (loop frame: i)
+
+Dafny program verifier finished with 3 verified, 0 errors
+git-issue-6871-assumptions.dfy(11,2): Error: a loop without a body cannot be compiled
+Translation was aborted because errors were found
+git-issue-6871-assumptions.dfy(11,2): Warning: this loop has no body (loop frame: i)
+# Default module
+
+## Type `Assume`
+
+* Declaration has `{:verify false}` attribute. MUST remove `{:verify false}` attribute and prove.
+
+Dafny auditor completed with 1 findings
+
+Dafny program verifier did not attempt verification
+
+Dafny program verifier finished with 3 verified, 0 errors
+[Program halted] git-issue-6871-extern.dfy(5,14): Runtime failure of ensures clause from git-issue-6871-extern.dfy(5,14)

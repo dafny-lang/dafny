@@ -4,13 +4,11 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics.Contracts;
-using JetBrains.Annotations;
 
 namespace Microsoft.Dafny {
   class SubtypeConstraint : OptionalErrorPreTypeConstraint {
@@ -21,18 +19,14 @@ namespace Microsoft.Dafny {
       return string.Format(ErrorFormatString, Super, Sub);
     }
 
-    public SubtypeConstraint(PreType super, PreType sub, IOrigin tok, string errorFormatString, PreTypeConstraint baseError = null, bool reportErrors = true)
+    public SubtypeConstraint(PreType super, PreType sub, IOrigin tok, string errorFormatString, PreTypeConstraint? baseError = null, bool reportErrors = true)
       : base(tok, errorFormatString, baseError, reportErrors) {
-      Contract.Assert(super != null);
-      Contract.Assert(sub != null);
       Super = super.Normalize();
       Sub = sub.Normalize();
     }
 
     public SubtypeConstraint(PreType super, PreType sub, IOrigin tok, Func<string> errorFormatStringProducer, bool reportErrors = true)
       : base(tok, errorFormatStringProducer, reportErrors) {
-      Contract.Assert(super != null);
-      Contract.Assert(sub != null);
       Super = super.Normalize();
       Sub = sub.Normalize();
     }
@@ -106,8 +100,7 @@ namespace Microsoft.Dafny {
       return false;
     }
 
-    [CanBeNull]
-    DPreType KeepIfTypeSynonym([CanBeNull] DPreType dPreType) {
+    DPreType? KeepIfTypeSynonym(DPreType? dPreType) {
       if (dPreType is { Decl: TypeSynonymDecl and not SubsetTypeDecl }) {
         return dPreType;
       }

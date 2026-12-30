@@ -1,0 +1,1 @@
+In the body of an iterator, a loop or `forall` statement without a body can no longer be compiled, `dafny audit` reports assumptions, and `--test-assumptions` inserts runtime tests, as in a method. Dafny also no longer crashes on a `match` there.
