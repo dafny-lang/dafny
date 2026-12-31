@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Microsoft.Dafny;
+using Dafny;
 
 public class ProjectFileOpener {
   private readonly IFileSystem fileSystem;

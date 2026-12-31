@@ -6,9 +6,9 @@ using System.Linq;
 using DafnyCore.Verifier;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public partial class BoogieGenerator {
 
@@ -141,7 +141,8 @@ public partial class BoogieGenerator {
       };
     }
 
-    TrLoop(stmt, guard, bodyTr, builder, locals, etran, freeInvariant, stmt.Decreases.Expressions.Count != 0);
+    TrLoop(stmt, guard, bodyTr, builder, locals, etran, freeInvariant,
+      stmt.Decreases.Expressions.Count != 0 || stmt.End == null && codeContext is IteratorDecl);
   }
 
   private void TrWhileStmt(WhileStmt stmt, BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran) {
@@ -179,6 +180,10 @@ public partial class BoogieGenerator {
     var suffix = CurrentIdGenerator.FreshId("loop#");
 
     var theDecreases = loop.Decreases.Expressions;
+    if (yieldCountVariable != null) {
+      // a loop in an iterator may go on forever if it keeps yielding, so _yieldCount comes first
+      theDecreases = [new IdentifierExpr(loop.Origin, ((IteratorDecl)codeContext).YieldCountVariable), .. theDecreases];
+    }
 
     var preloopheap = "$PreLoopHeap$" + suffix;
     var preLoopHeapVar = locals.GetOrCreate(preloopheap, () => new Bpl.LocalVariable(loop.Origin, new Bpl.TypedIdent(loop.Origin, preloopheap, Predef.HeapType)));
@@ -283,7 +288,7 @@ public partial class BoogieGenerator {
           invariants.Add(TrAssumeCmd(loop.Origin, tri.Expr));
         } else {
           Contract.Assert(tri.ErrorMessage != null);  // follows from BoilerplateTriple invariant
-          invariants.Add(Assert(loop.Origin, tri.Expr, new Microsoft.Dafny.BoilerplateTriple(tri.ErrorMessage, tri.SuccessMessage, tri.Comment), builder.Context));
+          invariants.Add(Assert(loop.Origin, tri.Expr, new Dafny.BoilerplateTriple(tri.ErrorMessage, tri.SuccessMessage, tri.Comment), builder.Context));
         }
       }
       // add a free invariant which says that the heap hasn't changed outside of the modifies clause.

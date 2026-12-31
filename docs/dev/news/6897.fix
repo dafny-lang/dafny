@@ -1,0 +1,1 @@
+A module that has an iterator with a `while` loop can now be refined, and imported by an abstract import such as `import X : A`, which gave the error "Identifier does not denote a local variable, parameter, or bound variable: _yieldCount". Refining an iterator without giving it a new body, as in `iterator I ... ensures P`, no longer crashes Dafny.

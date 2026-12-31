@@ -6,7 +6,7 @@ using System.Diagnostics.Contracts;
 using System.IO;
 using System.Threading.Tasks;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 public class CppBackend : ExecutableBackend {
 

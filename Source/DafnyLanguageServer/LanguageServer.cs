@@ -10,13 +10,13 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using DafnyCore;
-using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using OmniSharpLanguageServer = OmniSharp.Extensions.LanguageServer.Server.LanguageServer;
 
-namespace Microsoft.Dafny.LanguageServer {
+namespace Dafny.LanguageServer {
   public class LanguageServer {
 
     static LanguageServer() {
@@ -107,7 +107,7 @@ namespace Microsoft.Dafny.LanguageServer {
       Environment.SetEnvironmentVariable("DAFNYLS_APP_DIR", logLocation);
       LoggerConfiguration config = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
-        .MinimumLevel.Override("Microsoft.Dafny", logLevel);
+        .MinimumLevel.Override("Dafny", logLevel);
       if (logLocation != null) {
         var logFile = Path.Combine(logLocation,
           "DafnyLanguageServerLog" + DateTime.Now.ToString().Replace("/", "_").Replace("\\", "_") + ".txt");

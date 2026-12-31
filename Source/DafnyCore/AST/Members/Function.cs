@@ -4,10 +4,10 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Numerics;
 using DafnyCore;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, ICanFormat, IHasDocstring,
   ICanAutoRevealDependencies, ICanVerify {

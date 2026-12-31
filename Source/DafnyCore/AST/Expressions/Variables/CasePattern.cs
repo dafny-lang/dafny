@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// A CasePattern is either a BoundVar or a datatype constructor with optional arguments.

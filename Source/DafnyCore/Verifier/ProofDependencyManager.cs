@@ -12,7 +12,7 @@ using System.Linq;
 using Microsoft.Boogie;
 using DafnyCore.Verifier;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public class ProofDependencyManager {
     // proof dependency tracking state
     public Dictionary<string, ProofDependency> ProofDependenciesById { get; } = new();

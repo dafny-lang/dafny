@@ -13,7 +13,7 @@ using System.Diagnostics.Contracts;
 using JetBrains.Annotations;
 using RAST;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class PreTypeResolver : INewOrOldResolver {
     private readonly DominatingLabels dominatingLabels;
     public Scope<Label> DominatingStatementLabels => dominatingLabels;
@@ -389,18 +389,13 @@ namespace Microsoft.Dafny {
         }
 
       } else if (stmt is ModifyStmt modifyStmt) {
-        if (modifyStmt.Body == null) {
-          if (!resolutionContext.IsGhost && Options.ForbidNondeterminism) {
-            Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_bodyless_modify_statement_forbidden,
-              modifyStmt.Origin, "modify statement without a body forbidden by the --enforce-determinism option");
-          }
+        if (!resolutionContext.IsGhost && Options.ForbidNondeterminism) {
+          Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_bodyless_modify_statement_forbidden,
+            modifyStmt.Origin, "modify statement forbidden by the --enforce-determinism option");
         }
         ResolveAttributes(modifyStmt.Mod, resolutionContext, false);
         foreach (FrameExpression fe in modifyStmt.Mod.Expressions) {
           ResolveFrameExpression(fe, FrameExpressionUse.Modifies, resolutionContext.CodeContext);
-        }
-        if (modifyStmt.Body != null) {
-          ResolveBlockStatement(modifyStmt.Body, resolutionContext);
         }
 
       } else if (stmt is CalcStmt calcStmt) {
@@ -458,7 +453,7 @@ namespace Microsoft.Dafny {
             ReportError(forS.Decreases.Expressions[0].Origin,
               "a 'for' loop is allowed an explicit 'decreases' clause only if the end-expression is '*'");
           }
-        } else if (forS.Decreases.Expressions.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination) {
+        } else if (forS.Decreases.Expressions.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination && resolutionContext.CodeContext is not IteratorDecl) {
           // note, the following error message is also emitted elsewhere (if the loop bears a "decreases *")
           ReportError(forS.Origin,
             "a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating" +

@@ -3,9 +3,9 @@ using System.CommandLine;
 using Microsoft.Extensions.Logging;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   /// <summary>
   /// Symbol resolver that utilizes dafny-lang to resolve the symbols.
   /// </summary>
@@ -34,7 +34,7 @@ namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
 
     private readonly ResolutionCache resolutionCache = new();
     public async Task ResolveSymbols(Compilation compilation, Program program, CancellationToken cancellationToken) {
-      // TODO The resolution requires mutual exclusion since it sets static variables of classes like Microsoft.Dafny.Type.
+      // TODO The resolution requires mutual exclusion since it sets static variables of classes like Dafny.Type.
       //      Although, the variables are marked "ThreadStatic" - thus it might not be necessary. But there might be
       //      other classes as well.
       await resolverMutex.WaitAsync(cancellationToken);

@@ -3,7 +3,7 @@ using System.CommandLine;
 using System.Threading.Tasks;
 using DafnyDriver.Commands;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class ResolveCommand {
 
@@ -13,8 +13,10 @@ static class ResolveCommand {
     foreach (var option in DafnyCommands.ConsoleOutputOptions.Concat(DafnyCommands.ResolverOptions)) {
       result.Add(option);
     }
-    DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) =>
-      HandleWithoutSolver(options, compilation => compilation.Resolution));
+    DafnyNewCli.SetHandlerUsingDafnyOptionsContinuation(result, (options, _) => {
+      options.ResolveOnlyUsedLibraryModules = true;
+      return HandleWithoutSolver(options, compilation => compilation.Resolution);
+    });
     return result;
   }
 

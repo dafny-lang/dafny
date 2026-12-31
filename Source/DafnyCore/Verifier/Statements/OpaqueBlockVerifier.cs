@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
-using DafnyIdentifierExpr = Microsoft.Dafny.IdentifierExpr;
+using DafnyIdentifierExpr = Dafny.IdentifierExpr;
 using BoogieIdentifierExpr = Microsoft.Boogie.IdentifierExpr;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public static class OpaqueBlockVerifier {
   public static void EmitBoogie(BoogieGenerator generator, OpaqueBlock block, BoogieStmtListBuilder builder,
@@ -27,9 +29,10 @@ public static class OpaqueBlockVerifier {
     generator.TrStmtList(block.Body, blockBuilder, locals, bodyTranslator, block.EntireRange);
     generator.DefiniteAssignmentTrackers = prevDefiniteAssignmentTrackers;
 
-    var assignedVariables = block.DescendantsAndSelf.
-      SelectMany(s => s.GetAssignedLocals()).Select(ie => ie.Var)
-      .ToHashSet();
+    var bodylessFrame = block.HasBody ? default : block.BodylessFrame(builder.Options, generator.InBodyInitContext);
+    var assignedVariables = block.HasBody
+      ? block.DescendantsAndSelf.SelectMany(s => s.GetAssignedLocals()).Select(ie => ie.Var).ToHashSet()
+      : bodylessFrame.Variables.ToHashSet();
     List<AttributedExpression> totalEnsures = [];
 
     var variablesUsedInEnsures = block.Ensures.SelectMany(ae => ae.E.DescendantsAndSelf).
@@ -39,17 +42,21 @@ public static class OpaqueBlockVerifier {
     foreach (var v in implicitAssignedIdentifiers) {
       var expression = new AttributedExpression(Expression.CreateAssigned(v.Origin, v));
       totalEnsures.Add(expression);
-      blockBuilder.Add(generator.Assert(
-        v.Origin, etran.TrExpr(expression.E),
-        new DefiniteAssignment("variable", v.Var.Name, "here"), builder.Context));
+      if (block.HasBody) {
+        blockBuilder.Add(generator.Assert(
+          v.Origin, etran.TrExpr(expression.E),
+          new DefiniteAssignment("variable", v.Var.Name, "here"), builder.Context));
+      }
     }
 
     foreach (var ensure in block.Ensures) {
       totalEnsures.Add(ensure);
-      blockBuilder.Add(generator.Assert(
-        ensure.Origin, etran.TrExpr(ensure.E),
-        new OpaqueEnsuresDescription(), builder.Context,
-        etran.TrAttributes(ensure.Attributes, null)));
+      if (block.HasBody) {
+        blockBuilder.Add(generator.Assert(
+          ensure.Origin, etran.TrExpr(ensure.E),
+          new OpaqueEnsuresDescription(), builder.Context,
+          etran.TrAttributes(ensure.Attributes, null)));
+      }
     }
 
     BoogieGenerator.ExpressionTranslator beforeBlockExpressionTranslator;
@@ -68,7 +75,9 @@ public static class OpaqueBlockVerifier {
 
     generator.ApplyModifiesEffect(block, beforeBlockExpressionTranslator, etran, builder, block.Modifies, true, block.InGhostContext);
     var havocTargets = assignedVariables.Select(v => new BoogieIdentifierExpr(v.Origin, v.UniqueName)).ToList();
-    havocTargets.AddRange(generator.AssignedSurrogates.Skip(surrogateCount).DistinctBy(surrogate => surrogate.Name));
+    havocTargets.AddRange(block.HasBody
+      ? generator.AssignedSurrogates.Skip(surrogateCount).DistinctBy(surrogate => surrogate.Name)
+      : bodylessFrame.Fields.Select(generator.Surrogate));
     builder.Add(new HavocCmd(Token.NoToken, havocTargets));
 
     foreach (var ensure in totalEnsures) {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ModuleQualifiedId : NodeWithoutOrigin, IHasReferences {
   public List<Name> Path; // Path != null && Path.Count > 0

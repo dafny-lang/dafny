@@ -5,14 +5,14 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Dafny;
-using Function = Microsoft.Dafny.Function;
-using IdentifierExpr = Microsoft.Dafny.IdentifierExpr;
-using LetExpr = Microsoft.Dafny.LetExpr;
-using OldExpr = Microsoft.Dafny.OldExpr;
-using Program = Microsoft.Dafny.Program;
-using Token = Microsoft.Dafny.Token;
-using Type = Microsoft.Dafny.Type;
+using Dafny;
+using Function = Dafny.Function;
+using IdentifierExpr = Dafny.IdentifierExpr;
+using LetExpr = Dafny.LetExpr;
+using OldExpr = Dafny.OldExpr;
+using Program = Dafny.Program;
+using Token = Dafny.Token;
+using Type = Dafny.Type;
 
 namespace DafnyTestGeneration {
 

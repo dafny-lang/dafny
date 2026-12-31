@@ -18,7 +18,7 @@ using DafnyCore;
 using JetBrains.Annotations;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   interface ICanPrint {
     void Render(TextWriter wr, Printer printer, int indent);
@@ -129,8 +129,13 @@ namespace Microsoft.Dafny {
           }
         case OpaqueBlock opaqueBlock:
           wr.Write("opaque");
-          PrintFrameSpecLine("modifies", opaqueBlock.Modifies, indent + IndentAmount);
-          PrintSpec("ensures", opaqueBlock.Ensures, indent + IndentAmount);
+          // Without a body, nothing ends the last clause, so its expression cannot be printed as the rightmost one
+          var ensuresPrinted = opaqueBlock.Ensures.Count != 0 && printMode != PrintModes.NoGhostOrIncludes;
+          PrintFrameSpecLine("modifies", opaqueBlock.Modifies, indent + IndentAmount, opaqueBlock.HasBody || ensuresPrinted);
+          PrintSpec("ensures", opaqueBlock.Ensures, indent + IndentAmount, opaqueBlock.HasBody);
+          if (!opaqueBlock.HasBody) {
+            break;
+          }
           if (opaqueBlock.Modifies.Expressions.Count == 0 && opaqueBlock.Ensures.Count == 0) {
             wr.Write(" ");
           } else {
@@ -587,20 +592,7 @@ namespace Microsoft.Dafny {
       } else {
         PrintFrameExpressionList(s.Mod.Expressions);
       }
-      if (s.Body != null) {
-        // There's a possible syntactic ambiguity, namely if the frame is empty (more precisely,
-        // if s.Mod.Expressions.Count is 0).  Since the statement was parsed at some point, this
-        // situation can occur only if the modify statement inherited its frame by refinement
-        // and we're printing the post-resolve AST.  In this special case, print an explicit
-        // empty set as the frame.
-        if (s.Mod.Expressions.Count == 0) {
-          wr.Write(" {}");
-        }
-        wr.Write(" ");
-        PrintStatement(s.Body, indent);
-      } else {
-        wr.Write(";");
-      }
+      wr.Write(";");
     }
 
     /// <summary>

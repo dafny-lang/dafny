@@ -831,11 +831,49 @@ method m() {
 
 <!-- INSERT-TEXT -->
 
+## **Error: an opaque block without a body must have a modifies or ensures clause** {#p_bodyless_opaque_block_without_specification}
+
+```dafny
+method M() {
+  opaque
+  var x := 1;
+}
+```
+
+<!-- INSERT-TEXT -->
+
 ## **Warning: a forall statement with no bound variables is deprecated; use an 'assert by' statement instead** {#p_deprecated_forall_with_no_bound_variables}
 
 <!-- INSERT-TEXT -->
 
-## **Warning: the modify statement with a block statement is deprecated** {#p_deprecated_modify_statement_with_block}
+## **Error: a modify statement cannot have a block statement** {#p_modify_statement_with_block}
+
+```dafny
+class C { var x: int }
+
+method M(c: C)
+  modifies c
+{
+  modify c {
+    c.x := 1;
+  }
+}
+```
+
+<!-- INSERT-TEXT -->
+
+## **Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'** {#p_deprecated_modify_statement}
+
+<!-- %check-resolve-warn -->
+```dafny
+class C { var x: int }
+
+method M(c: C)
+  modifies c
+{
+  modify c;
+}
+```
 
 <!-- INSERT-TEXT -->
 

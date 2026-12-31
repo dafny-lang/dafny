@@ -4,7 +4,7 @@
 
 #define THROW_UNSUPPORTED_COMPARISONS
 
-using Microsoft.Dafny;
+using Dafny;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -12,7 +12,7 @@ using System.Linq;
 using System.Text;
 using DafnyCore.Generic;
 
-namespace Microsoft.Dafny.Triggers {
+namespace Dafny.Triggers {
   internal static class DeduplicateExtension {
     public static List<T> Deduplicate<T>(this IEnumerable<T> seq, Func<T, T, bool> eq) {
       List<T> deduplicated = [];

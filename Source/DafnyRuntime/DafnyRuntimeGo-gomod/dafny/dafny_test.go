@@ -209,3 +209,11 @@ func TestCardinalityOverflow(t *testing.T) {
 
 	SeqOfBytes(a).Cardinality()
 }
+
+func TestQuantifierNull(t *testing.T) {
+	// The null of a trait is a nil interface
+	isNull := func(x interface{}) bool { return x == nil }
+	if !Quantifier(Iterate(SeqOf(nil)), true, isNull) {
+		t.Fatal("Expected the quantifier to be true for null")
+	}
+}

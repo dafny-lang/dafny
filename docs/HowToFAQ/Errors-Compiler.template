@@ -197,6 +197,18 @@ ghost method m(i: int) {
 
 <!-- INSERT-TEXT -->
 
+## **Error: an opaque block without a body cannot be compiled** {#c_opaque_block_has_no_body}
+
+<!-- %no-check  FIX: the warning about the missing body is reported too -->
+```dafny
+method M() returns (r: int) {
+  opaque
+    ensures r > 0
+}
+```
+
+<!-- INSERT-TEXT -->
+
 ## **Error: nondeterministic assignment forbidden by the --enforce-determinism option** {#c_nondeterminism_forbidden}
 
 <!-- %check-resolve %options --enforce-determinism -->
@@ -306,9 +318,24 @@ method m(k: int) {
 <!-- TODO -- needs example and explanation -->
 <!-- INSERT-TEXT -->
 
-## **Error: modify statement without a body forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
+## **Error: opaque block without a body forbidden by the --enforce-determinism option** {#c_bodyless_opaque_block_forbidden}
 
 <!-- %check-resolve %options --enforce-determinism -->
+```dafny
+class A { constructor A(){}}
+
+method m(o: A)
+  modifies o
+{
+  opaque modifies o
+}
+```
+
+<!-- INSERT-TEXT -->
+
+## **Error: modify statement forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
+
+<!-- %check-resolve %options --enforce-determinism --allow-deprecation -->
 ```dafny
 class A { constructor A(){}}
 

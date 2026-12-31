@@ -7,10 +7,10 @@ using DafnyCore.Verifier;
 using DafnyCore.Verifier.Statements;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using static Dafny.Util;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public partial class BoogieGenerator {
   public const string FrameVariablePrefix = "$Frame$";
@@ -370,28 +370,20 @@ public partial class BoogieGenerator {
           var preModifyHeapVar = locals.GetOrAdd(new Bpl.LocalVariable(s.Origin,
             new Bpl.TypedIdent(s.Origin, "$PreModifyHeap$" + suffix, Predef.HeapType)));
           DefineFrame(s.Origin, etran.ModifiesFrame(s.Origin), s.Mod.Expressions, builder, locals, modifyFrameName);
-          if (s.Body == null) {
-            var preModifyHeap = new Bpl.IdentifierExpr(s.Origin, preModifyHeapVar);
-            // preModifyHeap := $Heap;
-            builder.Add(Bpl.Cmd.SimpleAssign(s.Origin, preModifyHeap, etran.HeapExpr));
-            // havoc $Heap;
-            builder.Add(new Bpl.HavocCmd(s.Origin, [etran.HeapCastToIdentifierExpr]));
-            // assume $HeapSucc(preModifyHeap, $Heap);   OR $HeapSuccGhost
-            builder.Add(TrAssumeCmd(s.Origin, HeapSucc(preModifyHeap, etran.HeapExpr, s.IsGhost)));
-            // assume nothing outside the frame was changed
-            var etranPreLoop = new ExpressionTranslator(this, Predef, preModifyHeap,
-              this.CurrentDeclaration is IFrameScope fs ? fs : null);
-            var updatedFrameEtran = etran.WithModifiesFrame(modifyFrameName);
-            builder.Add(TrAssumeCmd(s.Origin,
-              FrameConditionUsingDefinedFrame(s.Origin, etranPreLoop, etran, updatedFrameEtran,
-                updatedFrameEtran.ModifiesFrame(s.Origin))));
-          } else {
-            // do the body, but with preModifyHeapVar as the governing frame
-            var updatedFrameEtran = etran.WithModifiesFrame(modifyFrameName);
-            CurrentIdGenerator.Push();
-            TrStmt(s.Body, builder, locals, updatedFrameEtran);
-            CurrentIdGenerator.Pop();
-          }
+          var preModifyHeap = new Bpl.IdentifierExpr(s.Origin, preModifyHeapVar);
+          // preModifyHeap := $Heap;
+          builder.Add(Bpl.Cmd.SimpleAssign(s.Origin, preModifyHeap, etran.HeapExpr));
+          // havoc $Heap;
+          builder.Add(new Bpl.HavocCmd(s.Origin, [etran.HeapCastToIdentifierExpr]));
+          // assume $HeapSucc(preModifyHeap, $Heap);   OR $HeapSuccGhost
+          builder.Add(TrAssumeCmd(s.Origin, HeapSucc(preModifyHeap, etran.HeapExpr, s.IsGhost)));
+          // assume nothing outside the frame was changed
+          var etranPreLoop = new ExpressionTranslator(this, Predef, preModifyHeap,
+            this.CurrentDeclaration is IFrameScope fs ? fs : null);
+          var updatedFrameEtran = etran.WithModifiesFrame(modifyFrameName);
+          builder.Add(TrAssumeCmd(s.Origin,
+            FrameConditionUsingDefinedFrame(s.Origin, etranPreLoop, etran, updatedFrameEtran,
+              updatedFrameEtran.ModifiesFrame(s.Origin))));
 
           builder.AddCaptureState(modifyStmt);
           break;

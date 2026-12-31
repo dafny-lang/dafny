@@ -9,9 +9,9 @@
 
 using System.Linq;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.RewriterErrors;
+using static Dafny.RewriterErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   public class PrecedenceLinter : IRewriter {
     private readonly CompilationData compilation;
