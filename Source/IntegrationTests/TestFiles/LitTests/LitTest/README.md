@@ -44,6 +44,8 @@ A typical simple test for a single source file that has verification errors is
 
 There are many examples in the .dfy files under this directory.
 
+A test fails if it does not finish within 15 minutes.
+
 If you need an extra dafny file without any verification on it, use the command:
 
     // RUN: echo 'lit should ignore this file' 
