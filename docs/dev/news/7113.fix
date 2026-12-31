@@ -1,0 +1,1 @@
+The conclusion of a `calc` no longer uses the operator in front of a final hint, or the main operator if every step has its own operator. Such conclusions could be used to prove `false`.
