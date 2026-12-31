@@ -40,29 +40,13 @@ jobs:
       run: make z3-ubuntu
     - name: Build Dafny
       working-directory: dafny
-      run: dotnet build Source/Dafny.slnx
+      run: dotnet build Source/Dafny/Dafny.csproj
     - name: Check generated error catalog
       run: |
         which java
         chmod +x dafny/docs/HowToFAQ/make-error-catalog
         ./dafny/docs/HowToFAQ/make-error-catalog
-    - name: Check Error Catalog examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples HowToFAQ/Errors-*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
-    - name: Check OnlineTutorial examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples OnlineTutorial/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
-    - name: Check Reference Manual examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples DafnyRef/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
-    - name: Check VerificationOptimization examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples VerificationOptimization/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
+    - name: Check documentation examples
+      working-directory: dafny/docs
+      timeout-minutes: 20
+      run: ./check-examples -j "$(nproc)" HowToFAQ/Errors-*.md OnlineTutorial/*.md DafnyRef/*.md VerificationOptimization/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
