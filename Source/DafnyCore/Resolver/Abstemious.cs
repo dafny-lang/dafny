@@ -27,13 +27,16 @@ public class Abstemious {
     expr = expr.Resolved;
     if (expr is MemberSelectExpr) {
       var e = (MemberSelectExpr)expr;
-      if (e.Member.EnclosingClass is CoDatatypeDecl) {
+      if (e.Member is DatatypeDestructor or DatatypeDiscriminator && e.Member.EnclosingClass is CoDatatypeDecl) {
         var ide = Expression.StripParens(e.Obj).Resolved as IdentifierExpr;
         if (ide != null && ide.Var is Formal) {
           // cool
         } else {
           reporter.Error(MessageSource.Resolver, ErrorId.r_bad_astemious_destructor, expr, "an abstemious function is allowed to invoke a codatatype destructor only on its parameters");
         }
+        return;
+      } else if (e.Obj.Type.IsCoDatatype) {
+        reporter.Error(MessageSource.Resolver, ErrorId.r_bad_astemious_member, expr, "an abstemious function is allowed to use only the destructors and discriminators of a codatatype");
         return;
       }
     } else if (expr is NestedMatchExpr nestedMatchExpr) {

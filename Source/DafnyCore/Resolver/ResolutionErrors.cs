@@ -56,6 +56,7 @@ public class ResolutionErrors {
     r_no_ORDINAL_as_type_parameter,
     r_abstemious_needs_conconstructor,
     r_bad_astemious_destructor,
+    r_bad_astemious_member,
     r_bad_astemious_nested_match,
     r_bad_astemious_match,
     r_bad_astemious_codatatype_equality,

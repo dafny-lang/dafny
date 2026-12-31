@@ -64,9 +64,12 @@ class CoCallResolution {
       }
     } else if (expr is MemberSelectExpr) {
       var e = (MemberSelectExpr)expr;
-      if (e.Member.EnclosingClass is CoDatatypeDecl) {
+      if (e.Member is DatatypeDestructor or DatatypeDiscriminator && e.Member.EnclosingClass is CoDatatypeDecl) {
         int dl = destructionLevel == int.MaxValue ? int.MaxValue : destructionLevel + 1;
         CheckCoCalls(e.Obj, dl, coContext, coCandidates);
+        return;
+      } else if (e.Member.EnclosingClass is CoDatatypeDecl) {
+        CheckCoCalls(e.Obj, int.MaxValue, null, coCandidates);
         return;
       }
     } else if (expr is BinaryExpr) {
