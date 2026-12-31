@@ -1,0 +1,1 @@
+With `--unicode-char true`, the verifier no longer treats a non-BMP character in a verbatim string literal (`@"..."`) as two UTF-16 surrogates.
