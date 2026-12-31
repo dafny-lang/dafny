@@ -77,11 +77,11 @@ public partial class BoogieGenerator {
       } else if (lhs is SeqSelectExpr) {
         var e = (SeqSelectExpr)lhs;
         lhsType = null;  // for arrays, always make sure the value assigned is boxed
-        rhsTypeConstraint = e.Seq.Type.TypeArgs[0];
+        rhsTypeConstraint = e.Seq.Type.NormalizeExpand().TypeArgs[0];
       } else {
         var e = (MultiSelectExpr)lhs;
         lhsType = null;  // for arrays, always make sure the value assigned is boxed
-        rhsTypeConstraint = e.Array.Type.TypeArgs[0];
+        rhsTypeConstraint = e.Array.Type.NormalizeExpand().TypeArgs[0];
       }
 
       Bpl.Expr bRhs = bLhss[i];  // the RHS (bRhs) of the assignment to the actual call-LHS (lhs) was a LHS (bLhss[i]) in the Boogie call statement
