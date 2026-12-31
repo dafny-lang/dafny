@@ -224,7 +224,7 @@ public class AutoContractsRewriter : IRewriter {
       if (member is Function && member.Name == "Valid" && !member.IsStatic) {
         var valid = (Function)member;
         var validConjuncts = new List<Expression>();
-        if (valid.IsGhost && valid.ResultType.IsBoolType) {
+        if (valid.IsGhost && valid.ResultType.IsBoolType && !(cl is TraitDecl && valid.Body == null)) {
           if (valid.RefinementBase == null) {
             var c0 = BinBoolExpr(tok, BinaryExpr.ResolvedOpcode.InSet, self, Repr);  // this in Repr
             var c1 = BinBoolExpr(tok, BinaryExpr.ResolvedOpcode.NotInSet, new LiteralExpr(tok) { Type = systemModuleManager.ObjectQ() }, Repr);  // null !in Repr

@@ -1,0 +1,3 @@
+AutoContractsTraits.dfy(19,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 4 verified, 1 error
