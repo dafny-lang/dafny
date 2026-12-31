@@ -536,7 +536,7 @@ namespace Dafny {
       }
       if (prevErrorCount == ErrorCount && s.Lines.Count > 0) {
         // do not build Result from the lines if there were errors, as it might be ill-typed and produce unnecessary resolution errors
-        var resultOp = s.StepOps.Aggregate(s.Op, (op0, op1) => op1 == null ? op0 : op0.ResultOp(op1));
+        var resultOp = s.StepOps.SkipLast(1).Select(op => op ?? s.Op).DefaultIfEmpty(s.Op).Aggregate((op0, op1) => op0.ResultOp(op1));
         s.Result = resultOp.StepExpr(s.Lines.First(), s.Lines.Last());
       } else {
         s.Result = CalcStmt.DefaultOp.StepExpr(Expression.CreateIntLiteral(s.Origin, 0), Expression.CreateIntLiteral(s.Origin, 0));

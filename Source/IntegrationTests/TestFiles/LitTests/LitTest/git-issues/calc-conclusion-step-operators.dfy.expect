@@ -1,0 +1,4 @@
+calc-conclusion-step-operators.dfy(8,2): Error: assertion could not be proved
+calc-conclusion-step-operators.dfy(17,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 0 verified, 2 errors
