@@ -288,6 +288,24 @@ public partial class BoogieGenerator {
 
     var directSub = new Substituter(null, directSubstMap, tySubst);
 
+    // The callee's specification clauses are well-formed only under its precondition, which is not checked until the call below.
+    Bpl.Expr calleePrecondition = null;
+    Bpl.Expr UnderCalleePrecondition(Bpl.Expr canCall) {
+      if (canCall == Bpl.Expr.True) {
+        return canCall;
+      }
+      if (calleePrecondition == null) {
+        var req = callee.Req.Select(req => req.E)
+          .Aggregate((Expression)Expression.CreateBoolLiteral(tok, true), (a, b) => Expression.CreateAnd(a, b));
+        req = Substitute(req, receiver, substMap, tySubst, atLabel);
+        builder.Add(TrAssumeCmd(tok, etran.CanCallAssumption(req)));
+        calleePrecondition = etran.TrExpr(req);
+      }
+      return BplImp(calleePrecondition, canCall);
+    }
+    void MakeAssert(IOrigin t, Bpl.Expr e, ProofObligationDescription d, Bpl.QKeyValue kv) => builder.Add(Assert(t, e, d, builder.Context, kv));
+    void MakeAssume(IOrigin t, Bpl.Expr e) => builder.Add(TrAssumeCmd(t, UnderCalleePrecondition(e)));
+
     // Check that the reads clause of a subcall is a subset of the current reads frame,
     // but support the optimization that we don't define a reads frame at all if it's `reads *`. 
     if (etran.readsFrame != null) {
@@ -298,7 +316,7 @@ public partial class BoogieGenerator {
       // ... but that substitution isn't needed for frames passed to CheckFrameSubset
       var readsSubst = new Substituter(null, new Dictionary<IVariable, Expression>(), tySubst);
       CheckFrameSubset(tok, callee.Reads.Expressions.ConvertAll(readsSubst.SubstFrameExpr),
-        receiver, substMap, etran, etran.ReadsFrame(tok), builder, desc, null);
+        receiver, substMap, etran, etran.ReadsFrame(tok), MakeAssert, MakeAssume, desc, null);
     }
 
     // substitute actual args for parameters in description expression frames...
@@ -315,7 +333,7 @@ public partial class BoogieGenerator {
       var modifiesSubst = new Substituter(null, new(), tySubst);
       CheckFrameSubset(
         tok, callee.Mod.Expressions.ConvertAll(modifiesSubst.SubstFrameExpr),
-        receiver, substMap, etran, etran.ModifiesFrame(tok), builder, desc, null);
+        receiver, substMap, etran, etran.ModifiesFrame(tok), MakeAssert, MakeAssume, desc, null);
     }
 
     // Check termination
@@ -326,7 +344,7 @@ public partial class BoogieGenerator {
       } else {
         List<Expression> contextDecreases = codeContext.Decreases.Expressions;
         List<Expression> calleeDecreases = callee.Decreases.Expressions;
-        CheckCallTermination(tok, contextDecreases, calleeDecreases, null, receiver, substMap, directSubstMap, tySubst, etran, true, builder, codeContext.InferredDecreases, null);
+        CheckCallTermination(tok, contextDecreases, calleeDecreases, null, receiver, substMap, directSubstMap, tySubst, etran, true, builder, codeContext.InferredDecreases, null, UnderCalleePrecondition);
       }
     }
 

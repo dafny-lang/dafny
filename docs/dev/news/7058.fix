@@ -1,0 +1,1 @@
+Fix unsoundness (`false` was provable): the clauses of a method and the `decreases` clause and invariants of a loop no longer help prove the precondition or the invariants that they depend on.

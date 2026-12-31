@@ -238,13 +238,20 @@ public partial class BoogieGenerator {
     if (freeInvariant != null) {
       invariants.Add(new Bpl.AssumeCmd(freeInvariant.tok, freeInvariant));
     }
+    // An invariant is well-formed only under the preceding invariants, and the decreases clause only under all of them.
+    Expression invariantsSoFar = Expression.CreateBoolLiteral(loop.Origin, true);
+    Bpl.Expr CanCallUnderInvariants(Expression e) {
+      var canCall = etran.CanCallAssumption(e);
+      return BplImp(w, canCall == Bpl.Expr.True ? canCall : BplImp(etran.TrExpr(invariantsSoFar), canCall));
+    }
     BoogieStmtListBuilder invDefinednessBuilder = new BoogieStmtListBuilder(this, options, builder.Context);
     foreach (AttributedExpression loopInv in loop.Invariants) {
       var (errorMessage, successMessage) = CustomErrorMessage(loopInv.Attributes);
       TrStmt_CheckWellformed(loopInv.E, invDefinednessBuilder, locals, etran, false);
       invDefinednessBuilder.Add(TrAssumeCmdWithDependencies(etran, loopInv.E.Origin, loopInv.E, "loop invariant"));
 
-      builder.Add(TrAssumeCmd(loopInv.E.Origin, BplImp(w, etran.CanCallAssumption(loopInv.E))));
+      builder.Add(TrAssumeCmd(loopInv.E.Origin, CanCallUnderInvariants(loopInv.E)));
+      invariantsSoFar = Expression.CreateAnd(invariantsSoFar, loopInv.E);
       invariants.Add(TrAssumeCmd(loopInv.E.Origin, BplImp(w, etran.CanCallAssumption(loopInv.E))));
       var ss = TrSplitExpr(builder.Context, loopInv.E, etran, false, out var splitHappened);
       if (!splitHappened) {
@@ -265,7 +272,7 @@ public partial class BoogieGenerator {
     }
     // check definedness of decreases clause
     foreach (Expression e in theDecreases) {
-      builder.Add(TrAssumeCmd(e.Origin, Bpl.Expr.Imp(w, etran.CanCallAssumption(e))));
+      builder.Add(TrAssumeCmd(e.Origin, CanCallUnderInvariants(e)));
       TrStmt_CheckWellformed(e, invDefinednessBuilder, locals, etran, true);
     }
     if (codeContext is IMethodCodeContext) {
@@ -368,6 +375,9 @@ public partial class BoogieGenerator {
         List<Bpl.Expr> oldBfs = RecordDecreasesValue(theDecreases, loopBodyBuilder, locals, etran, "$decr$" + suffix);
         // time for the actual loop body
         bodyTr(loopBodyBuilder, updatedFrameEtran);
+        if (theDecreases.Any(e => etran.CanCallAssumption(e) != Bpl.Expr.True)) {
+          loopBodyBuilder.Add(TrAssumeCmd(loop.Origin, etran.CanCallAssumption(invariantsSoFar)));
+        }
         // check definedness of decreases expressions
         var toks = new List<IOrigin>();
         var decrs = new List<Expr>();
@@ -384,7 +394,7 @@ public partial class BoogieGenerator {
           initDecrsDafny.Add(eInit);
           decrs.Add(etran.TrExpr(e));
           // need to add can calls again because the actual loop body updates the variables
-          loopBodyBuilder.Add(TrAssumeCmd(e.Origin, BplImp(w, etran.CanCallAssumption(e))));
+          loopBodyBuilder.Add(TrAssumeCmd(e.Origin, CanCallUnderInvariants(e)));
         }
         if (includeTerminationCheck) {
           AddComment(loopBodyBuilder, loop, "loop termination check");

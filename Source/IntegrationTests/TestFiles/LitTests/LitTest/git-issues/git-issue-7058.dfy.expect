@@ -1,0 +1,13 @@
+git-issue-7058.dfy(19,10): Error: modified object in call could not be proved to be in the current modifies clause
+git-issue-7058.dfy(19,10): Error: a precondition for this call could not be proved
+git-issue-7058.dfy(13,13): Related location: this is the precondition that could not be proved
+git-issue-7058.dfy(26,11): Error: decreases clause could not be proved to decrease
+git-issue-7058.dfy(26,11): Error: a precondition for this call could not be proved
+git-issue-7058.dfy(23,13): Related location: this is the precondition that could not be proved
+git-issue-7058.dfy(32,16): Error: this loop invariant could not be proved on entry
+ Related message: loop invariant violation
+git-issue-7058.dfy(42,2): Error: decreases expression could not be proved to decrease
+git-issue-7058.dfy(43,16): Error: this invariant could not be proved to be maintained by the loop
+ Related message: loop invariant violation
+
+Dafny program verifier finished with 6 verified, 7 errors
