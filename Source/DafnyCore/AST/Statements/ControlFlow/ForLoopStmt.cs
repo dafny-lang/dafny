@@ -101,7 +101,7 @@ public class ForLoopStmt : OneBodyLoopStmt, ICloneable<ForLoopStmt>, ICanFormat 
     if (s.Body != null) {
       s.Body.ResolveGhostness(resolver, reporter, s.IsGhost, codeContext,
         proofContext, allowAssumptionVariables, inConstructorInitializationPhase);
-      if (s.Body.IsGhost) {
+      if (s.Body.IsGhost && !s.Decreases.Expressions!.Exists(e => e is WildcardExpr)) {
         s.IsGhost = true;
       }
     }

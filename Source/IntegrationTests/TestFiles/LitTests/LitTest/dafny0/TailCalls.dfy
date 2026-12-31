@@ -462,3 +462,17 @@ function {:tailrecursion} FBM5(n: nat, x: int): (r: int) {
     arr[if FBM5(n - 1, x) % 2 == 0 then 3 else 4] := 98.6; // error: not recognized as tail recursive
   }
 }
+
+method {:tailrecursion} NonGhostForLoop(n: nat) returns (r: nat)
+  decreases *
+{
+  if n == 0 {
+    return 0;
+  } else {
+    r := NonGhostForLoop(n - 1);  // error: not a tail call
+    for i := 0 to *  // because of the "decreases *", this is not a ghost loop
+      decreases *
+    {
+    }
+  }
+}
