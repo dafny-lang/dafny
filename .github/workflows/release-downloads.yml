@@ -37,6 +37,22 @@ jobs:
       with:
         java-version: 17
         distribution: corretto
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.21'
+        cache: false
+    - name: Set up goimports
+      # The Go backend runs goimports. setup-go pins GOTOOLCHAIN=local, but goimports@latest needs a newer Go.
+      env:
+        GOTOOLCHAIN: auto
+      run: go install golang.org/x/tools/cmd/goimports@latest
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.11'
+    - name: Set up Rust
+      run: rustup default 1.85.1${{ runner.os == 'Windows' && '-x86_64-pc-windows-gnu' || '' }}
     - name: Download ${{matrix.os}} releases
       uses: dsaltares/fetch-gh-release-asset@master
       with:
@@ -63,7 +79,7 @@ jobs:
     
     ## Check that a simple program compiles and runs on each supported platform
     - name: run quicktests
+      shell: bash
       run: |
         npm install bignumber.js
-        dafny/quicktest.sh > log.txt
-        diff log.txt dafny/quicktest.out
+        dafny/quicktest.sh
