@@ -1,0 +1,8 @@
+FrameAxiomPrecondition.dfy(20,0): Error: a postcondition could not be proved on this return path
+FrameAxiomPrecondition.dfy(19,13): Related location: this is the postcondition that could not be proved
+FrameAxiomPrecondition.dfy(39,0): Error: a postcondition could not be proved on this return path
+FrameAxiomPrecondition.dfy(38,13): Related location: this is the postcondition that could not be proved
+FrameAxiomPrecondition.dfy(51,0): Error: a postcondition could not be proved on this return path
+FrameAxiomPrecondition.dfy(50,13): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 5 verified, 3 errors
