@@ -1,6 +1,9 @@
 package dafny
 
-import "testing"
+import (
+	"sync"
+	"testing"
+)
 
 func TestArraySequence(t *testing.T) {
 	arrSeq := MakeArraySequence()
@@ -216,4 +219,77 @@ func TestQuantifierNull(t *testing.T) {
 	if !Quantifier(Iterate(SeqOf(nil)), true, isNull) {
 		t.Fatal("Expected the quantifier to be true for null")
 	}
+}
+
+// The same-kind fast paths in arraySetRange1 and arrayEqualUpTo type-assert on
+// pointer types, so every array constructor must return a pointer.
+func TestArrayConstructorsReturnPointers(t *testing.T) {
+	if _, ok := newArrayWithValues(One).(*arrayStruct); !ok {
+		t.Errorf("Expected newArrayWithValues to return *arrayStruct")
+	}
+	if _, ok := newArrayFromByteArray([]byte{1}).(*arrayForByte); !ok {
+		t.Errorf("Expected newArrayFromByteArray to return *arrayForByte")
+	}
+	if _, ok := newArrayFromCharArray([]Char{'a'}).(*arrayForChar); !ok {
+		t.Errorf("Expected newArrayFromCharArray to return *arrayForChar")
+	}
+}
+
+func TestArraySetRange1AndEqualUpTo(t *testing.T) {
+	byteDst := newArrayFromByteArray(make([]byte, 5))
+	byteDst.arraySetRange1(1, newArrayFromByteArray([]byte{7, 8, 9}))
+	if !byteDst.arrayEqualUpTo(newArrayFromByteArray([]byte{0, 7, 8, 9, 0}), 5) {
+		t.Errorf("Unexpected byte array contents after arraySetRange1")
+	}
+	if byteDst.arrayEqualUpTo(newArrayFromByteArray([]byte{0, 7, 8, 0, 0}), 5) {
+		t.Errorf("Expected byte arrays with different contents to differ")
+	}
+
+	charDst := newArrayFromCharArray(make([]Char, 4))
+	charDst.arraySetRange1(0, newArrayFromCharArray([]Char{'a', 'b'}))
+	if !charDst.arrayEqualUpTo(newArrayFromCharArray([]Char{'a', 'b', 0, 0}), 4) {
+		t.Errorf("Unexpected char array contents after arraySetRange1")
+	}
+
+	structDst := newArrayWithValues(nil, nil, nil)
+	structDst.arraySetRange1(1, newArrayWithValues(One, Two))
+	if structDst.ArrayGet1(1) != One || structDst.ArrayGet1(2) != Two {
+		t.Errorf("Unexpected array contents after arraySetRange1")
+	}
+}
+
+func TestSeqOfString(t *testing.T) {
+	seq := SeqOfString("hello")
+	if _, ok := seq.(*ArraySequence)._values.(GoNativeArray).underlying.(*arrayForChar); !ok {
+		t.Errorf("Expected SeqOfString to be backed by *arrayForChar")
+	}
+	if !seq.IsString() {
+		t.Errorf("Expected SeqOfString to produce a string sequence")
+	}
+	if !seq.Equals(SeqOfChars('h', 'e', 'l', 'l', 'o')) {
+		t.Errorf("Expected SeqOfString to equal the corresponding SeqOfChars")
+	}
+	if seq.String() != "hello" {
+		t.Errorf("Expected %q, got %q", "hello", seq.String())
+	}
+}
+
+// A LazySequence replaces its contents with a flattened copy on first access,
+// so concurrent first reads of a shared value must not race. Run with -race.
+func TestLazySequenceConcurrentReads(t *testing.T) {
+	seq := Companion_Sequence_.Concatenate(SeqOf(One, Two), SeqOf(Ten, One))
+	if _, ok := seq.(*LazySequence); !ok {
+		t.Fatalf("Expected Concatenate to return a *LazySequence, got %T", seq)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if arr := seq.ToArray(); arr.Length() != 4 || arr.Select(2) != Ten {
+				t.Errorf("Unexpected contents of concurrently read LazySequence")
+			}
+		}()
+	}
+	wg.Wait()
 }
