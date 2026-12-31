@@ -1215,6 +1215,15 @@ namespace Dafny.Compilers {
     }
 
     /// <summary>
+    /// Returns whether "tp" is a type parameter of a datatype whose member being compiled takes the type descriptor of
+    /// "tp" as a parameter (see ForTypeDescriptors). The member must use that parameter, not the descriptor stored in
+    /// "this", because a datatype value does not determine its type arguments.
+    /// </summary>
+    protected bool IsTypeDescriptorParameterOfDatatypeMember(TypeParameter tp) {
+      return tp.Parent is DatatypeDecl && enclosingDeclaration is MemberDecl { OverriddenMember: null } member && member.EnclosingClass == tp.Parent;
+    }
+
+    /// <summary>
     /// The "additionalCustomParameter" is used when the member is an instance function that requires customer-receiver support.
     /// This parameter is then to be added between any run-time type descriptors and the "normal" arguments. The caller will
     /// arrange for "additionalCustomParameter" to be properly bound.

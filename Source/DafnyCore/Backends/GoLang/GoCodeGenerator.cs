@@ -1559,7 +1559,7 @@ namespace Dafny.Compilers {
         var tp = type.AsTypeParameter;
         Contract.Assert(tp != null);
         string th;
-        if (thisContext != null && tp.Parent is TopLevelDeclWithMembers and not TraitDecl) {
+        if (thisContext != null && tp.Parent is TopLevelDeclWithMembers and not TraitDecl && !IsTypeDescriptorParameterOfDatatypeMember(tp)) {
           th = "_this.";
         } else {
           th = "";
