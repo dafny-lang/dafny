@@ -1,0 +1,1 @@
+A one-line `calc` in a statement expression no longer lets the verifier assume its operator between the line and itself, such as `x < x`.

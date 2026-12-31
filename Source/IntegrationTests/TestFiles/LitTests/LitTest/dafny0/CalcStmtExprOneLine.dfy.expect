@@ -1,0 +1,3 @@
+CalcStmtExprOneLine.dfy(6,24): Error: assertion could not be proved
+
+Dafny program verifier finished with 0 verified, 1 error
