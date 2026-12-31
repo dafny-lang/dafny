@@ -1,0 +1,1 @@
+Dafny now checks the termination of an inherited call that a refining module makes recursive.
