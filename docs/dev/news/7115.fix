@@ -1,0 +1,1 @@
+A greatest or least predicate or lemma in a datatype with a destructor named `_k` is now rejected. In its prefix predicate or lemma, `_k` was the prefix index instead of the destructor.

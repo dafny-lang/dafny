@@ -1,0 +1,2 @@
+PrefixImplicitK.dfy(7,17): Error: a greatest lemma is not allowed in a datatype with a destructor named '_k'
+1 resolution/type errors detected in PrefixImplicitK.dfy
