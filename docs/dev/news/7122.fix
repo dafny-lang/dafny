@@ -1,0 +1,1 @@
+A function with `reads **` can no longer be used as a value in the initializer of a `const`, in the constraint or witness of a type, or in the body of an iterator.

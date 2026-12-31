@@ -1285,6 +1285,9 @@ namespace Dafny {
       foreach (var callable in ModuleDefinition.AllCallables(declarations)) {
         DetectUnsoundFunctionReferencesVisitor.Check(callable, this);
       }
+      foreach (var decl in declarations) {
+        DetectUnsoundFunctionReferencesVisitor.CheckOutsideCallables(decl, this);
+      }
 
       // An inductive datatype is allowed to be defined as an empty type. For example, in
       //     predicate P(x: int) { false }

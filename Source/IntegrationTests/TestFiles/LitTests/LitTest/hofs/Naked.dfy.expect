@@ -17,4 +17,10 @@ Naked.dfy(131,13): Error: a function declared with 'reads **' can only be used i
 Naked.dfy(136,9): Error: a function declared with 'reads **' can only be used if applied to arguments
 Naked.dfy(141,23): Error: a function declared with 'reads **' can only be used if applied to arguments
 Naked.dfy(141,23): Error: in the definition of a function, every recursive use of the function must apply it to arguments. Possible solution: eta expansion.
-19 resolution/type errors detected in Naked.dfy
+Naked.dfy(146,25): Error: a function declared with 'reads **' can only be used if applied to arguments
+Naked.dfy(149,27): Error: a function declared with 'reads **' can only be used if applied to arguments
+Naked.dfy(152,34): Error: a function declared with 'reads **' can only be used if applied to arguments
+Naked.dfy(152,50): Error: a function declared with 'reads **' can only be used if applied to arguments
+Naked.dfy(154,33): Error: a function declared with 'reads **' can only be used if applied to arguments
+Naked.dfy(157,13): Error: a function declared with 'reads **' can only be used if applied to arguments
+25 resolution/type errors detected in Naked.dfy

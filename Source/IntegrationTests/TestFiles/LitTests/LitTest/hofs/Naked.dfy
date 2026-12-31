@@ -142,4 +142,18 @@ module NakedReadStarStar {
   {
     2
   }
+
+  const k: () ~> real := F // error: un-applied reads-** functions are not supported
+
+  class C {
+    const c: () ~> real := F // error: un-applied reads-** functions are not supported
+  }
+
+  type Sub = f: () ~> real | f == F ghost witness F // error (x2): un-applied reads-** functions are not supported
+
+  newtype Nt = x: int | var f := F; true // error: un-applied reads-** functions are not supported
+
+  iterator Iter() {
+    var f := F; // error: un-applied reads-** functions are not supported
+  }
 }
