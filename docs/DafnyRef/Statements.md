@@ -2512,12 +2512,38 @@ method OpaqueBlockUser() returns (x: int)
 
 By default, the modifies clause of an opaque block is the same as that of the enclosing context. Opaque blocks may be nested.
 
+A local variable or out-parameter that the block assigns, or that an opaque block or a loop without a body in it may change, can have a different value after the block, and the statements that follow know only what the ensures clauses say about it. The same goes for whether it is definitely assigned (see [Section 12.6](#sec-definite-assignment)):
+
+- At the end of the block, the ensures clauses may read such a variable only where it is definitely assigned. As in any expression, a clause reads a variable only where its evaluation gets to it: `ensures b ==> x == 8` reads `x` only when `b` holds. A statement in a clause, such as an `assert` statement or a lemma call, reads each such variable that it uses wherever the clause evaluates the statement, even if it uses the variable only under a condition.
+- After the block, such a variable is definitely assigned wherever it was before the block and wherever the ensures clauses read it outside quantifiers, comprehensions and lambda expressions. To make `x` definitely assigned everywhere after the block, add `ensures assigned(x)`.
+- The ensures clauses' reads of other variables are checked after the block, like their other well-formedness conditions.
+
+<!-- %check-verify -->
+```dafny
+method OpaqueBlockAssignment(b: bool) returns (r: int) {
+  var x: int;
+  opaque
+    ensures b ==> x == 8 // reads x only when b holds
+  {
+    if b {
+      x := 8;
+    }
+  }
+  if b {
+    r := x; // x is definitely assigned here, since the ensures clause reads it when b holds
+  } else {
+    r := 0;
+  }
+}
+```
+
 An opaque block may omit its body, so that the statements after it can be verified before the body is written. The
 verifier then assumes the block's `ensures` clauses without checking them. Like a loop without a body, the block may
-change the mutable local variables and out-parameters that its `ensures` clauses mention, and afterwards they count as
-assigned. Once the body is written, the block may also change the variables that the body assigns, so the body should
-assign only the variables that it declares and the ones that the `ensures` clauses mention. On the heap, it has the
-same effect as an opaque block with a body and the same `modifies` clause:
+change the mutable local variables and out-parameters that its `ensures` clauses mention outside statements, and
+whether they are definitely assigned afterwards follows the rules above, except that the verifier assumes the first one
+instead of checking it. Once the body is written, the block may also change the variables that the body assigns, so the
+body should assign only the variables that it declares and the ones that the `ensures` clauses mention outside
+statements. On the heap, it has the same effect as an opaque block with a body and the same `modifies` clause:
 
 <!-- %check-verify-warn Statements.opaqueBlockWithoutBodyEnsures.expect -->
 ```dafny
