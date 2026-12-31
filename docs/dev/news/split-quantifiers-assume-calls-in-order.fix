@@ -1,0 +1,1 @@
+Fix unsoundness where Dafny assumed a call in a quantifier to be well defined without the conjuncts before it that guard it, when it split the quantifier into parts for its triggers and joined the call's conjunct with an earlier one.
