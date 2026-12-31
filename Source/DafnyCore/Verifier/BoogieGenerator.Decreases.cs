@@ -40,7 +40,8 @@ public partial class BoogieGenerator {
                             Expression receiverReplacement, Dictionary<IVariable, Expression> substMap,
                             Dictionary<IVariable, Expression> directSubstMap,
                             Dictionary<TypeParameter, Type> typeMap,
-                            ExpressionTranslator etranCurrent, bool oldCaller, BoogieStmtListBuilder builder, bool inferredDecreases, string hint) {
+                            ExpressionTranslator etranCurrent, bool oldCaller, BoogieStmtListBuilder builder, bool inferredDecreases, string hint,
+                            Func<Expr, Expr> underCalleePrecondition = null) {
     Contract.Requires(tok != null);
     Contract.Requires(Cce.NonNullElements(contextDecreases));
     Contract.Requires(Cce.NonNullElements(calleeDecreases));
@@ -87,7 +88,8 @@ public partial class BoogieGenerator {
       newExpressions.Add(e0direct);
       toks.Add(new NestedOrigin(tok, e1.Origin, "this decreases clause was not satisfied"));
       canCalls = BplAnd(canCalls, etranCurrent.CanCallAssumption(e1));
-      canCalls = BplAnd(canCalls, etranCurrent.CanCallAssumption(e0direct));
+      var calleeCanCall = etranCurrent.CanCallAssumption(e0direct);
+      canCalls = BplAnd(canCalls, underCalleePrecondition == null ? calleeCanCall : underCalleePrecondition(calleeCanCall));
       callee.Add(etranCurrent.TrExpr(e0));
       caller.Add(etranCurrent.TrExpr(e1));
     }
