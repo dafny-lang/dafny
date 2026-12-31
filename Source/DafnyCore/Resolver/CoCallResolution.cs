@@ -146,8 +146,8 @@ class CoCallResolution {
           } else {
             e.CoCall = FunctionCallExpr.CoCallResolution.NoBecauseIsNotGuarded;
           }
-        } else if (e.Function.Reads.Expressions!.Count != 0) {
-          // this call is disqualified from being a co-call, because of side effects
+        } else if (e.Function.Reads.Expressions!.Count != 0 || currentFunction.Reads.Expressions!.Count != 0) {
+          // this call is disqualified from being a co-call, because of side effects of the callee or the enclosing function
           if (!dealsWithCodatatypes) {
             e.CoCall = FunctionCallExpr.CoCallResolution.No;
           } else {
