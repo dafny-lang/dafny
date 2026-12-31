@@ -1,0 +1,4 @@
+AutoContractsReprType.dfy(12,2): Error: value of expression (of type 'set<object?>') is not known to be an instance of type 'set<WrongElement>'
+AutoContractsReprType.dfy(30,2): Error: value of expression (of type 'set<object?>') is not known to be an instance of type 'set<object>'
+
+Dafny program verifier finished with 7 verified, 2 errors

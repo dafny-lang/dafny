@@ -1,0 +1,1 @@
+If a class with `{:autocontracts}` declares its own `Repr` field, the field must now be ghost, and the added assignments to it are checked against its type.
