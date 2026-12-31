@@ -1,0 +1,18 @@
+matching-loop-rewrite-keeps-meaning.dfy(73,18): Warning: Triggers were added to this quantifier that may introduce matching loops, which may cause brittle verification. To silence this warning, add an explicit trigger using the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
+matching-loop-rewrite-keeps-meaning.dfy(160,11): Warning: Could not find a trigger for this quantifier. Without a trigger, the quantifier may cause brittle verification. To silence this warning, add an explicit trigger using the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
+matching-loop-rewrite-keeps-meaning.dfy(188,2): Warning: Triggers were added to this quantifier that may introduce matching loops, which may cause brittle verification. To break the loop, replace 'i + j' with a new variable bound alongside 'j', as in 'exists j, t | t == i + j', or add {:nowarn} to silence this warning. For more information, see the section on quantifier instantiation rules in the reference manual.
+matching-loop-rewrite-keeps-meaning.dfy(195,18): Warning: Triggers were added to this quantifier that may introduce matching loops, which may cause brittle verification. To silence this warning, add an explicit trigger using the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
+matching-loop-rewrite-keeps-meaning.dfy(36,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(43,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(62,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(76,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(85,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(91,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(112,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(126,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(140,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(148,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(155,2): Error: assertion could not be proved
+matching-loop-rewrite-keeps-meaning.dfy(196,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 12 verified, 12 errors
