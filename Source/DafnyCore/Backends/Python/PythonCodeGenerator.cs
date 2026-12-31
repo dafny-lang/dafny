@@ -342,10 +342,11 @@ namespace Dafny.Compilers {
       wMoveNext.NewBlockPy("try:")
         .WriteLine("next(self._iter)")
         .WriteLine("return True");
-      wMoveNext.NewBlockPy("except (StopIteration, TypeError) as e:")
+      wMoveNext.NewBlockPy("except StopIteration:")
         .WriteLine("return False");
 
-      return w.NewBlockPy("def TheIterator(self):");
+      // the unreachable yield makes this a generator even if the body has no yield
+      return w.NewBlockPy("def TheIterator(self):").WriteLine("if False: yield");
     }
 
     protected override IClassWriter DeclareDatatype(DatatypeDecl dt, ConcreteSyntaxTree wr) {

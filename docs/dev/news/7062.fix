@@ -1,0 +1,1 @@
+Python backend: an error raised by the body of an iterator no longer makes `MoveNext()` return `false` as if the iterator had finished, and the body of an iterator without `yield` now runs in `MoveNext()` rather than in the constructor.
