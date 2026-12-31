@@ -1,0 +1,3 @@
+AbstemiousOverride.dfy(11,11): Error: overridden function 'f' in 'C' must be declared with '{:abstemious}' since the function is abstemious in trait 'T'
+AbstemiousOverride.dfy(15,31): Error: overridden function 'f' in 'D' must be declared with '{:abstemious}' since the function is abstemious in trait 'T'
+2 resolution/type errors detected in AbstemiousOverride.dfy
