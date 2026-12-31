@@ -21,7 +21,8 @@ on:
 jobs:
   test:
     timeout-minutes: 120
-    runs-on: ${{ matrix.os }}
+    # arm64 is set here, not in matrix.os, because branch protection requires the job names "test (ubuntu-24.04, N)".
+    runs-on: ${{ inputs.all_platforms && matrix.os || 'ubuntu-24.04-arm' }}
     strategy:
       matrix:
         os: ${{ fromJson(inputs.all_platforms && '["ubuntu-24.04", "macos-15", "windows-2022"]' || '["ubuntu-24.04"]') }}
@@ -98,12 +99,12 @@ jobs:
         unzip dafny/Package/CI.zip -d unzippedRelease
     - name: Load Z3
       if: "!inputs.all_platforms"
+      # solver-builds has no Linux arm64 Z3, so this is Z3's own build.
       run: |
-        sudo apt-get update && sudo apt-get install -qq libarchive-tools
         mkdir -p dafny/Binaries/z3/bin
-        wget -qO- https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-12-31/z3-5.5.0-x64-ubuntu-24.04-bin.zip | bsdtar -xf -
-        mv z3-5.5.0 dafny/Binaries/z3/bin/
-        chmod +x dafny/Binaries/z3/bin/z3-5.5.0
+        curl -fsSL -o z3.zip https://github.com/Z3Prover/z3/releases/download/z3-5.5.0/z3-5.5.0-arm64-glibc-2.38.zip
+        unzip -q -j z3.zip '*/bin/z3' -d dafny/Binaries/z3/bin
+        mv dafny/Binaries/z3/bin/z3 dafny/Binaries/z3/bin/z3-5.5.0
         mkdir -p unzippedRelease/dafny/z3/bin
         ln dafny/Binaries/z3/bin/z3-5.5.0 unzippedRelease/dafny/z3/bin/z3-5.5.0
     - name: Run integration tests (Windows)
