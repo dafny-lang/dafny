@@ -1087,7 +1087,7 @@ namespace Dafny.Compilers {
       bodyWr = EmitContinueLabel(labels, bodyWr);
       TrStmtList(body, bodyWr);
 
-      return lowWr;
+      return goingUp ? lowWr : lowWr.ForkInParens();
     }
 
     protected override ConcreteSyntaxTree CreateWhileLoop(out ConcreteSyntaxTree guardWriter, ConcreteSyntaxTree wr) {
