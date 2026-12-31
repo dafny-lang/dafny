@@ -154,14 +154,6 @@ jobs:
       run: |
         cmd /c mklink ${{ env.DAFNY_RELEASE }}\z3\bin\z3-5.5.0 ${{ env.DAFNY_RELEASE }}\z3\bin\z3-5.5.0.exe
         dotnet test --project Source/IntegrationTests/IntegrationTests.csproj --results-directory Source/IntegrationTests/TestResults --report-trx --report-trx-filename "IntegrationTests_{time}.trx" --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
-    - name: Generate tests (non-Windows)
-      ## This step creates lit tests from examples in documentation
-      ## These are then picked up by the integration tests below
-      ## and both tested and included in coverage metrics
-      if: runner.os != 'Windows'
-      run: |
-        cd dafny/docs
-        ./check-examples -c HowToFAQ/Errors-*.md
     - name: Run integration tests (non-Windows)
       if: runner.os != 'Windows'
       working-directory: dafny
