@@ -568,7 +568,7 @@ public abstract class Type : NodeWithOrigin {
         return true;
       }
       var mt = AsMapType;
-      if (mt != null && mt.Domain.HasFinitePossibleValues) {
+      if (mt != null && mt.Domain.HasFinitePossibleValues && mt.Range.HasFinitePossibleValues) {
         return true;
       }
       var dt = AsDatatype;

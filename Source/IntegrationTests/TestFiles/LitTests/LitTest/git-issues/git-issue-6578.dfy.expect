@@ -1,0 +1,2 @@
+git-issue-6578.dfy(4,11): Error: the result of a set comprehension must be finite, but Dafny's heuristics can't figure out how to produce a bounded set of values for 'm'
+1 resolution/type errors detected in git-issue-6578.dfy
