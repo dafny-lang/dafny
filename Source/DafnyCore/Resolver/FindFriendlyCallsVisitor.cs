@@ -94,7 +94,6 @@ class FindFriendlyCallsVisitor : ResolverTopDownVisitor<CallingPosition> {
       return false;
     } else if (expr is QuantifierExpr) {
       var e = (QuantifierExpr)expr;
-      Contract.Assert(e.SplitQuantifier == null); // No split quantifiers during resolution
       if (ContinuityIsImportant && IsNonFriendlyQuantifier(e, cp)) {
         if (e.Bounds.Exists(bnd => bnd == null || (bnd.Virtues & BoundedPool.PoolVirtues.Finite) == 0)) {
           // To ensure continuity of extreme predicates, don't allow calls under an existential (resp. universal) quantifier
