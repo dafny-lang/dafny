@@ -1,0 +1,1 @@
+A default argument is now instantiated with the type arguments inferred for the call, including subset types.

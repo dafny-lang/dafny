@@ -825,7 +825,7 @@ namespace Dafny {
         AddTypeBoundConstraints(s.Origin, callee.EnclosingClass.TypeArgs, typeMap);
         AddTypeBoundConstraints(s.Origin, callee.TypeArgs, typeMap);
         // resolve arguments
-        ResolveActualParameters(s.Bindings, callee.Ins, s.Origin, callee, resolutionContext, typeMap,
+        ResolveActualParameters(s.Bindings, callee.Ins, s.Origin, callee, resolutionContext, typeMap, () => s.MethodSelect.TypeArgumentSubstitutionsWithParents(),
           callee.IsStatic ? null : s.Receiver);
         // type check the out-parameter arguments (in-parameters were type checked as part of ResolveActualParameters)
         for (var i = 0; i < callee.Outs.Count && i < s.Lhs.Count; i++) {
