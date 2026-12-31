@@ -1,0 +1,1 @@
+Fixed an unsoundness: the verifier no longer equates a trait function with its override in a datatype (or other non-reference type) whose type parameters are not determined by the trait's type arguments.
