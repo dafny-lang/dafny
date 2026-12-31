@@ -4623,20 +4623,22 @@ namespace Dafny.Compilers {
           EmitCastOutParameterSplits(returnStyleOutCollector, outTmps, wStmtsAfterCall, outFormalTypes, outTypes, s.Origin);
         }
 
-        // assign to the actual LHSs
-        for (int j = 0, l = 0; j < s.Method.Outs.Count; j++) {
-          var p = s.Method.Outs[j];
-          if (!p.IsGhost) {
-            var lvalue = lvalues[l];
-            if (lvalue != null) {
-              // The type information here takes care both of implicit upcasts and
-              // implicit downcasts from type parameters (see above).
-              ConcreteSyntaxTree wRhs = EmitAssignment(lvalue, s.Lhs[j].Type, outTypes[l], wStmtsAfterCall, s.Origin);
-              EmitIdentifier(outTmps[l], wRhs);
-              // Coercion from the out type to the LHS type is the responsibility
-              // of the EmitAssignment above
+        // assign to the actual LHSs, local variables last, because the other LHSs may mention them
+        foreach (var assignLocals in new[] { false, true }) {
+          for (int j = 0, l = 0; j < s.Method.Outs.Count; j++) {
+            var p = s.Method.Outs[j];
+            if (!p.IsGhost) {
+              var lvalue = lvalues[l];
+              if (lvalue != null && (s.Lhs[j].Resolved is IdentifierExpr) == assignLocals) {
+                // The type information here takes care both of implicit upcasts and
+                // implicit downcasts from type parameters (see above).
+                ConcreteSyntaxTree wRhs = EmitAssignment(lvalue, s.Lhs[j].Type, outTypes[l], wStmtsAfterCall, s.Origin);
+                EmitIdentifier(outTmps[l], wRhs);
+                // Coercion from the out type to the LHS type is the responsibility
+                // of the EmitAssignment above
+              }
+              l++;
             }
-            l++;
           }
         }
       }

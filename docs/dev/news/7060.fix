@@ -1,0 +1,1 @@
+Fix unsoundness: in a call with several left-hand sides, such as `o, o.f := M();` or `i, a[i] := M();`, the compiled code now writes to the field or array element that the left-hand side denotes before the call, as the verifier assumes, not after `o` or `i` is assigned
