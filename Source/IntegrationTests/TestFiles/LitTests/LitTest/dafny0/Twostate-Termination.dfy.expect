@@ -1,0 +1,4 @@
+Twostate-Termination.dfy(13,5): Error: decreases clause could not be proved to decrease
+Twostate-Termination.dfy(22,6): Error: decreases clause could not be proved to decrease
+
+Dafny program verifier finished with 5 verified, 2 errors

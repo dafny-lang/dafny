@@ -1,0 +1,1 @@
+Recursive calls in two-state lemmas and two-state functions now check termination against the caller's `decreases` clause in the current state, rather than in the previous state

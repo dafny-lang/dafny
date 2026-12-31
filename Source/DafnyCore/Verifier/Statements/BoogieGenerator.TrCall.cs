@@ -326,7 +326,9 @@ public partial class BoogieGenerator {
       } else {
         List<Expression> contextDecreases = codeContext.Decreases.Expressions;
         List<Expression> calleeDecreases = callee.Decreases.Expressions;
-        CheckCallTermination(tok, contextDecreases, calleeDecreases, null, receiver, substMap, directSubstMap, tySubst, etran, true, builder, codeContext.InferredDecreases, null);
+        // in a two-state lemma or function, "old" is not the state on entry
+        var oldCaller = codeContext is not (TwoStateLemma or TwoStateFunction);
+        CheckCallTermination(tok, contextDecreases, calleeDecreases, null, receiver, substMap, directSubstMap, tySubst, etran, oldCaller, builder, codeContext.InferredDecreases, null);
       }
     }
 
