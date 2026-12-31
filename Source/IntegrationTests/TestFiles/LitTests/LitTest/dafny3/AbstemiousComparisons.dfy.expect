@@ -1,0 +1,9 @@
+AbstemiousComparisons.dfy(8,7): Error: an abstemious function is not allowed to check codatatype equality
+AbstemiousComparisons.dfy(8,42): Error: an abstemious function is not allowed to check codatatype equality
+AbstemiousComparisons.dfy(12,9): Error: an abstemious function is not allowed to check codatatype equality
+AbstemiousComparisons.dfy(14,12): Error: an abstemious function is not allowed to check codatatype equality
+AbstemiousComparisons.dfy(16,11): Error: an abstemious function is not allowed to check codatatype equality
+AbstemiousComparisons.dfy(18,21): Error: an abstemious function is not allowed to check codatatype equality
+AbstemiousComparisons.dfy(20,29): Error: an abstemious function is not allowed to check codatatype equality
+AbstemiousComparisons.dfy(27,12): Error: an abstemious function is not allowed to check codatatype equality
+8 resolution/type errors detected in AbstemiousComparisons.dfy

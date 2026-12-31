@@ -1,0 +1,1 @@
+An abstemious function can no longer compare codatatype values with prefix equality, or inside collections or datatypes.
