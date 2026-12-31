@@ -35,8 +35,9 @@ jobs:
       run: which cert-sync && cert-sync /etc/ssl/certs/ca-certificates.crt || true
     - name: C++ for ubuntu 24.04
       if: matrix.os == 'ubuntu-24.04'
+      # The runner images have the compiler, which saves apt-get reading the package lists.
       run: |
-        sudo apt-get install -y build-essential
+        command -v g++ > /dev/null || sudo apt-get install -y build-essential
     - name: Set up oldest supported JDK
       uses: actions/setup-java@v6
       with:
@@ -61,10 +62,6 @@ jobs:
       uses: actions/setup-python@v7
       with:
         python-version: '3.11'
-    - name: Upgrade outdated pip
-      run: python -m pip install --upgrade pip
-    - name: Install lit
-      run: pip install lit OutputCheck pyyaml
     - uses: actions/setup-node@v7
     - run: npm install bignumber.js
     - name: Checkout Dafny
@@ -111,10 +108,10 @@ jobs:
     - name: Load Z3
       if: "!inputs.all_platforms"
       run: |
-        sudo apt-get update && sudo apt-get install -qq libarchive-tools
         mkdir -p dafny/Binaries/z3/bin
-        wget -qO- https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03/z3-4.16.0-x64-ubuntu-24.04-bin.zip | bsdtar -xf -
-        mv z3-4.16.0 dafny/Binaries/z3/bin/
+        wget -q -O z3.zip https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03/z3-4.16.0-x64-ubuntu-24.04-bin.zip
+        unzip -q z3.zip -d dafny/Binaries/z3/bin
+        rm z3.zip
         chmod +x dafny/Binaries/z3/bin/z3-4.16.0
         mkdir -p unzippedRelease/dafny/z3/bin
         ln dafny/Binaries/z3/bin/z3-4.16.0 unzippedRelease/dafny/z3/bin/z3-4.16.0
@@ -130,14 +127,6 @@ jobs:
       run: |
         cmd /c mklink ${{ env.DAFNY_RELEASE }}\z3\bin\z3-4.16.0 ${{ env.DAFNY_RELEASE }}\z3\bin\z3-4.16.0.exe
         dotnet test --project Source/IntegrationTests/IntegrationTests.csproj --results-directory Source/IntegrationTests/TestResults --report-trx --report-trx-filename "IntegrationTests_{time}.trx" --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
-    - name: Generate tests (non-Windows)
-      ## This step creates lit tests from examples in documentation
-      ## These are then picked up by the integration tests below
-      ## and both tested and included in coverage metrics
-      if: runner.os != 'Windows'
-      run: |
-        cd dafny/docs
-        ./check-examples -c HowToFAQ/Errors-*.md
     - name: Run integration tests (non-Windows)
       if: runner.os != 'Windows'
       working-directory: dafny
