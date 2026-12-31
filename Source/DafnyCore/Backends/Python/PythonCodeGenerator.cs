@@ -1448,7 +1448,7 @@ namespace Dafny.Compilers {
                 .Where(f => !f.IsGhost)
                 .Select(_ => ProtectedFreshId("_eta"))
                 .Comma();
-              w.Write($"lambda {args}: ");
+              w.Write($"(lambda {args}: ");
               obj(w);
               w.Write($".{IdName(fn)}(");
               var sep = "";
@@ -1460,7 +1460,7 @@ namespace Dafny.Compilers {
               if (args.Length > 0) {
                 w.Write(sep);
               }
-              w.Write(args + ")");
+              w.Write(args + "))");
             });
           }
         default:
