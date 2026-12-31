@@ -1,0 +1,1 @@
+A newtype whose constraint bounds it by a constant that takes the remainder of a negative multiple, like the `-6 % 3 - 1` of `x: int | -6 % 3 - 1 <= x < 100`, now gets a native type that holds its values

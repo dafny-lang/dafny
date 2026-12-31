@@ -259,7 +259,8 @@ public class ExpressionTester {
         Contract.Assert(letExpr.RHSs.Count == 1); // if we got this far, the resolver will have checked this condition successfully
         var constraint = letExpr.RHSs[0];
         if (resolver != null) {
-          letExpr.Constraint_Bounds = ModuleResolver.DiscoverBestBounds_MultipleVars(letExpr.BoundVars.ToList<IVariable>(), constraint, true);
+          letExpr.Constraint_Bounds = ModuleResolver.DiscoverBestBounds_MultipleVars_AllowReordering(letExpr.BoundVars.ToList<IVariable>(),
+            constraint, true, out letExpr.Constraint_EnumerationOrder);
         }
       }
       return isCompilable;
