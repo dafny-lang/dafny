@@ -504,7 +504,9 @@ namespace Dafny {
         // keep copies of the substitution maps so we can reuse them at desugaring time
         var newSubstMap = new Dictionary<IVariable, Expression>(substMap);
         var newTypeMap = new Dictionary<TypeParameter, Type>(typeMap);
-        return new BoogieGenerator.SubstLetExpr(letExpr.Origin, newLHSs, [rhs], body, letExpr.Exact, letExpr, newSubstMap, newTypeMap, newBounds);
+        return new BoogieGenerator.SubstLetExpr(letExpr.Origin, newLHSs, [rhs], body, letExpr.Exact, letExpr, newSubstMap, newTypeMap, newBounds) {
+          Constraint_EnumerationOrder = letExpr.Constraint_EnumerationOrder
+        };
       }
     }
 
@@ -536,9 +538,7 @@ namespace Dafny {
         return bound;  // nothing to substitute
       } else if (bound is IntBoundedPool) {
         var b = (IntBoundedPool)bound;
-        return new IntBoundedPool(
-          b.LowerBound == null ? null : Substitute(b.LowerBound),
-          b.UpperBound == null ? null : Substitute(b.UpperBound));
+        return new IntBoundedPool(b.LowerBounds.Select(Substitute).ToList(), b.UpperBounds.Select(Substitute).ToList());
       } else if (bound is SetBoundedPool) {
         var b = (SetBoundedPool)bound;
         return new SetBoundedPool(Substitute(b.Set), b.BoundVariableType, b.CollectionElementType, b.IsFiniteCollection);
@@ -834,6 +834,7 @@ namespace Dafny {
         rr.Kind = s.Kind;
         rr.CanConvert = s.CanConvert;
         rr.Bounds = SubstituteBoundedPoolList(s.Bounds);
+        rr.EnumerationOrder = s.EnumerationOrder;
         if (s.EffectiveEnsuresClauses != null) {
           rr.EffectiveEnsuresClauses = s.EffectiveEnsuresClauses.ConvertAll(Substitute);
         }
@@ -854,6 +855,7 @@ namespace Dafny {
         var s = (AssignSuchThatStmt)stmt;
         r = new AssignSuchThatStmt(s.Origin, s.Lhss.ConvertAll(Substitute), Substitute(s.Expr), s.AssumeToken, null) {
           Bounds = SubstituteBoundedPoolList(s.Bounds),
+          EnumerationOrder = s.EnumerationOrder,
           TriggerAttributes = SubstAttributes(s.TriggerAttributes)
         };
       } else if (stmt is AssignStatement) {
@@ -1094,6 +1096,7 @@ namespace Dafny {
         }
 
         ((ComprehensionExpr)newExpr).Bounds = newBounds;
+        ((ComprehensionExpr)newExpr).EnumerationOrder = e.EnumerationOrder;
       }
 
       // undo any changes to substMap (could be optimized to do this only if newBoundVars != e.BoundVars)

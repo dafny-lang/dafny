@@ -42,13 +42,45 @@ inline void hash_combine(std::size_t& seed, T const& v)
     seed ^= std::hash<T>()(v) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
 }
 
+#ifdef __SIZEOF_INT128__
+// The bounds of a range over a native type, which need a 128-bit integer. A range over a 64-bit type can end one past
+// the type's maximum, and a product can overflow even 128 bits. Computing such a bound gives "dafny_range_overflow",
+// the smallest value, which "dafny_range_max" and "dafny_range_min" leave out: another bound on the same side is
+// within the type.
+__extension__ typedef __int128 dafny_range_int;
+const dafny_range_int dafny_range_overflow = -((dafny_range_int) 1 << 126) * 2;
+inline dafny_range_int dafny_range_add(dafny_range_int a, dafny_range_int b) {
+  dafny_range_int r;
+  return a == dafny_range_overflow || b == dafny_range_overflow || __builtin_add_overflow(a, b, &r) ? dafny_range_overflow : r;
+}
+inline dafny_range_int dafny_range_sub(dafny_range_int a, dafny_range_int b) {
+  dafny_range_int r;
+  return a == dafny_range_overflow || b == dafny_range_overflow || __builtin_sub_overflow(a, b, &r) ? dafny_range_overflow : r;
+}
+inline dafny_range_int dafny_range_mul(dafny_range_int a, dafny_range_int b) {
+  dafny_range_int r;
+  return a == dafny_range_overflow || b == dafny_range_overflow || __builtin_mul_overflow(a, b, &r) ? dafny_range_overflow : r;
+}
+// Dafny's division leaves a nonnegative remainder, where C++'s rounds toward zero.
+inline dafny_range_int dafny_range_div(dafny_range_int a, dafny_range_int b) {
+  if (a == dafny_range_overflow) {
+    return a;
+  }
+  dafny_range_int q = a / b;
+  return a % b < 0 ? (b < 0 ? q + 1 : q - 1) : q;
+}
+inline dafny_range_int dafny_range_max(dafny_range_int a, dafny_range_int b) { return a < b ? b : a; }
+inline dafny_range_int dafny_range_min(dafny_range_int a, dafny_range_int b) {
+  return a == dafny_range_overflow || (b != dafny_range_overflow && b < a) ? b : a;
+}
+
 // From https://stackoverflow.com/a/7185723
 class IntegerRange {
  public:
    class iterator {
       friend class IntegerRange;
     public:
-      long int operator *() const { return i_; }
+      dafny_range_int operator *() const { return i_; }
       const iterator &operator ++() { ++i_; return *this; }
       iterator operator ++(int) { iterator copy(*this); ++i_; return copy; }
 
@@ -56,19 +88,20 @@ class IntegerRange {
       bool operator !=(const iterator &other) const { return i_ != other.i_; }
 
     protected:
-      iterator(long int start) : i_ (start) { }
+      iterator(dafny_range_int start) : i_ (start) { }
 
     private:
-      unsigned long i_;
+      dafny_range_int i_;
    };
 
    iterator begin() const { return begin_; }
    iterator end() const { return end_; }
-   IntegerRange(long int  begin, long int end) : begin_(begin), end_(end) {}
+   IntegerRange(dafny_range_int begin, dafny_range_int end) : begin_(begin), end_(end < begin ? begin : end) {}
 private:
    iterator begin_;
    iterator end_;
 };
+#endif
 
 // Workaround the fact that Apple's clang and g++ print nullptr as 0x0,
 // while Linux's g++ prints it as 0

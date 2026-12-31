@@ -1,0 +1,1 @@
+Compiled comprehensions, quantifiers, `forall` statements, and such-that assignments no longer fail at run time on a conjunct of their range that an earlier conjunct makes defined, such as the `10 / i` of `forall i, j | 0 <= i < 3 && i != 0 && 0 <= j < 10 / i`

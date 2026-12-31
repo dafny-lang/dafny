@@ -17,6 +17,8 @@ public class LetExpr : Expression, IAttributeBearingDeclaration, IBoundVarsBeari
   // null for Exact=true and for when expression is in a ghost context
   [FilledInDuringResolution] public List<BoundedPool?>? Constraint_Bounds;
   // invariant Constraint_Bounds == null || Constraint_Bounds.Count == BoundVars.Count;
+  // the order in which the compiled code enumerates BoundVars, as indices into it, or null for the order given
+  [FilledInDuringResolution] public List<int>? Constraint_EnumerationOrder;
 
   // filled in during translation, lazily; to be accessed only via Translation.LetDesugaring; always null when Exact==true
   private Expression? translationDesugaring;
@@ -44,6 +46,7 @@ public class LetExpr : Expression, IAttributeBearingDeclaration, IBoundVarsBeari
     Attributes = cloner.CloneAttributes(original.Attributes);
     if (cloner.CloneResolvedFields) {
       Constraint_Bounds = original.Constraint_Bounds;
+      Constraint_EnumerationOrder = original.Constraint_EnumerationOrder;
     }
   }
 

@@ -1,0 +1,1 @@
+Set comprehensions, `forall` statements, and such-that assignments over a newtype that spans its native type, like `newtype u8 = x: int | 0 <= x < 0x100`, now compile to C++, where g++ rejected them
