@@ -168,7 +168,7 @@ let _dafny = (function() {
       } else if (that.length === 0) {
         return this;
       } else {
-        let s = Set.of(...this);
+        let s = this.slice();
         for (let k of that) {
           s.add(k);
         }
@@ -506,7 +506,7 @@ let _dafny = (function() {
       return Seq.from({length: n}, (_, i) => init(new BigNumber(i)));
     }
     static UnicodeFromString(s) {
-      return new Seq(...([...s].map(c => new _dafny.CodePoint(c.codePointAt(0)))))
+      return Seq.from(s, c => new _dafny.CodePoint(c.codePointAt(0)));
     }
     toString() {
       return "[" + arrayElementsToString(this) + "]";
@@ -558,7 +558,11 @@ let _dafny = (function() {
       return this;
     }
     get UniqueElements() {
-      return _dafny.Set.fromElements(...this);
+      let s = new _dafny.Set();
+      for (let x of this) {
+        s.add(x);
+      }
+      return s;
     }
     static Concat(a, b) {
       if (typeof a === "string" || typeof b === "string") {
@@ -574,8 +578,14 @@ let _dafny = (function() {
         return a + b;
       } else {
         // ordinary concatenation
-        let r = Seq.of(...a);
-        r.push(...b);
+        // (no spread syntax: each spread element is a call argument, which overflows the stack for long sequences)
+        let r = new Seq();
+        for (let x of a) {
+          r.push(x);
+        }
+        for (let x of b) {
+          r.push(x);
+        }
         return r;
       }
     }

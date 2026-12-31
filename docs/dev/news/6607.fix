@@ -1,0 +1,1 @@
+JavaScript backend: concatenating long sequences and taking `a[..]` of a long array no longer throw "Maximum call stack size exceeded".
