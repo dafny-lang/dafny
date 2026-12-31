@@ -730,15 +730,12 @@ public partial class BoogieGenerator {
         var et = new ExpressionTranslator(this, Predef, h, f);
         var rhs = InRWClause_Aux(f.Origin, unboxBx, bx, null, f.Reads.Expressions, false, et, selfExpr, rhs_dict);
 
-        if (f.EnclosingClass is ArrowTypeDecl) {
-          var args_h = f.ReadsHeap ? Snoc(SnocPrevH(argsRequires), h) : argsRequires;
-          var precondition = FunctionCall(f.Origin, Requires(arity), Bpl.Type.Bool, Concat(SnocSelf(args_h), lhs_args));
-          sink.AddTopLevelDeclaration(new Axiom(f.Origin,
-            BplForall(Cons(bxVar, Concat(vars, bvars)), BplTrigger(lhs), BplImp(precondition, Bpl.Expr.Eq(lhs, rhs)))));
-        } else {
-          sink.AddTopLevelDeclaration(new Axiom(f.Origin,
-            BplForall(Cons(bxVar, Concat(vars, bvars)), BplTrigger(lhs), Bpl.Expr.Eq(lhs, rhs))));
-        }
+        var args_h = f.ReadsHeap ? Snoc(SnocPrevH(argsRequires), h) : argsRequires;
+        var precondition = f.EnclosingClass is ArrowTypeDecl
+          ? FunctionCall(f.Origin, Requires(arity), Bpl.Type.Bool, Concat(SnocSelf(args_h), lhs_args))
+          : FunctionCall(f.Origin, RequiresName(f), Bpl.Type.Bool, Concat(SnocSelf(args_h), rhs_args));
+        sink.AddTopLevelDeclaration(new Axiom(f.Origin,
+          BplForall(Cons(bxVar, Concat(vars, bvars)), BplTrigger(lhs), BplImp(precondition, Bpl.Expr.Eq(lhs, rhs)))));
       }
 
       {
@@ -898,6 +895,14 @@ public partial class BoogieGenerator {
     wellFormed = BplAnd(wellFormed,
       BplOr(new Bpl.NAryExpr(f.Tok, canCall, f0argsCanCall), fwf0));
     */
+
+    // The reads clause is well-formed only under the precondition, so if it depends on the heap, require the precondition in h0
+    if (f.Reads.Expressions.Exists(fe => UsesHeap(fe.E))) {
+      var etranPre = prevH != null ? new ExpressionTranslator(this, Predef, h0, prevH, f) : etran0;
+      foreach (var req in f.Req) {
+        wellFormed = BplAnd(wellFormed, etranPre.TrExpr(req.E));
+      }
+    }
 
     var fn = new Bpl.FunctionCall(new Bpl.IdentifierExpr(f.Origin, f.FullSanitizedName, TrType(f.ResultType)));
     var F0 = new Bpl.NAryExpr(f.Origin, fn, f0args);
