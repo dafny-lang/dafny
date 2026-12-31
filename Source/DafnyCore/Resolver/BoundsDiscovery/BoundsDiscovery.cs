@@ -377,7 +377,7 @@ namespace Dafny {
               if (unary.ResolvedOp == UnaryOpExpr.ResolvedOpcode.BoolNot) {
                 bounds.Add(new ExactBoundedPool(Expression.CreateBoolLiteral(Token.NoToken, false)));
               } else if (unary.ResolvedOp == UnaryOpExpr.ResolvedOpcode.Allocated) {
-                bounds.Add(new ExplicitAllocatedBoundedPool());
+                bounds.Add(new ExplicitAllocatedBoundedPool(bv.Type));
               }
             }
           }
