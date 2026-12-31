@@ -24,7 +24,7 @@ jobs:
         - os:  'ubuntu-22.04'
           osn: 'ubuntu-22.04'
         - os:  'macos-15'
-          osn: 'x64-macos-14'
+          osn: 'x64-macos-15'
         - os:  'windows-2022'
           osn: 'x64-windows-2022'
     # There is no hosted environment for Ubuntu 14.04 or for debian
@@ -74,7 +74,7 @@ jobs:
     - name: Versions
       run: |
         dafny/z3/bin/z3-4.12.1 -version
-        dafny/z3/bin/z3-4.16.0 -version
+        dafny/z3/bin/z3-5.5.0 -version
         dafny/dafny --version
     
     ## Check that a simple program compiles and runs on each supported platform
