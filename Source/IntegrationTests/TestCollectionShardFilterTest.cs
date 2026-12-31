@@ -45,7 +45,11 @@ public class TestCollectionShardFilterTest {
   [Fact]
   public void LongestCollectionsAreDealtFirstToTheLeastLoadedShard() {
     var durations = new Dictionary<string, double> {
-      ["a.dfy"] = 10, ["b.dfy"] = 6, ["c.dfy"] = 5, ["d.dfy"] = 4, ["e.dfy"] = 1
+      ["a.dfy"] = 10,
+      ["b.dfy"] = 6,
+      ["c.dfy"] = 5,
+      ["d.dfy"] = 4,
+      ["e.dfy"] = 1
     };
     // f.dfy is not listed, so it counts as the average, 5.2, which places it after c.dfy.
     var collections = new[] { "e.dfy", "d.dfy", "c.dfy", "b.dfy", "a.dfy", "f.dfy" }.Select(Collection).ToList();
