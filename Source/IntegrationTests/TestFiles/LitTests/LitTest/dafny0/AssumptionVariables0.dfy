@@ -116,4 +116,8 @@ module GhostTests {
     ghost var {:assumption} a5: int;  // error: type must be bool
     var {:assumption} a: bool;  // error: assumption variable must be ghost
   }
+  type False = b: bool | !b witness false
+  method test4() {
+    ghost var {:assumption} a6: False;  // error: type must be bool
+  }
 }

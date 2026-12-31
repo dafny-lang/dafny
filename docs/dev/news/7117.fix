@@ -1,0 +1,1 @@
+An `{:assumption}` variable whose type is a subset type of `bool` is now rejected.
