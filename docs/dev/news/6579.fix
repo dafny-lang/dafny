@@ -1,0 +1,1 @@
+Conversions from bit-vectors and `ORDINAL`s to `char` are now checked like conversions from `int`: surrogates are rejected, and code points from `0x1_0000` to `0x10_FFFF` are accepted. With `--unicode-char:false`, the check is unchanged.

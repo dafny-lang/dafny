@@ -1649,27 +1649,23 @@ public partial class BoogieGenerator {
       } else if (fromType.IsBitVectorType) {
         PutSourceIntoLocal();
         var fromWidth = fromType.AsBitVectorType.Width;
-        var toWidth = 16;
-        if (toWidth < fromWidth) {
-          // Check "expr < (1 << toWidth)" in type "fromType" (note that "1 << toWidth" is indeed a value in "fromType")
-          PutSourceIntoLocal();
-          var toBound = BaseTypes.BigNum.FromBigInt(BigInteger.One << toWidth); // 1 << toWidth
-          var bound = BplBvLiteralExpr(tok, toBound, fromType.AsBitVectorType);
-          var boundsCheck = FunctionCall(expr.Origin, "lt_bv" + fromWidth, Bpl.Type.Bool, o, bound);
-          var dafnyBound = new BinaryExpr(expr.Origin, BinaryExpr.Opcode.LeftShift, Expression.CreateIntLiteral(expr.Origin, 1), Expression.CreateIntLiteral(expr.Origin, toWidth));
-          var dafnyBoundsCheck = new BinaryExpr(expr.Origin, BinaryExpr.Opcode.Lt, expr, dafnyBound);
+        // "o < n" in type "fromType", which always holds if "n" is not a value in "fromType"
+        Bpl.Expr IsBelow(int n) => BigInteger.One << fromWidth <= n
+          ? Bpl.Expr.True
+          : FunctionCall(expr.Origin, "lt_bv" + fromWidth, Bpl.Type.Bool, o, BplBvLiteralExpr(tok, BaseTypes.BigNum.FromInt(n), fromType.AsBitVectorType));
+        var boundsCheck = options.Get(CommonOptionBag.UnicodeCharacters)
+          ? BplOr(IsBelow(0xD800), BplAnd(Bpl.Expr.Not(IsBelow(0xE000)), IsBelow(0x11_0000)))
+          : IsBelow(0x1_0000);
+        if (boundsCheck != Bpl.Expr.True) {
+          var dafnyBoundsCheck = Utils.MakeCharBoundsCheck(options, expr);
           builder.Add(Assert(tok, boundsCheck, new ConversionFit("bit-vector value", toType, dafnyBoundsCheck, errorMsgPrefix), builder.Context));
         }
       } else if (fromType.IsBigOrdinalType) {
         PutSourceIntoLocal();
         var oi = FunctionCall(tok, "ORD#Offset", Bpl.Type.Int, o);
-        int toWidth = 16;
-        var toBound = BaseTypes.BigNum.FromBigInt(BigInteger.One << toWidth); // 1 << toWidth
-        var bound = Bpl.Expr.Literal(toBound);
-        var boundsCheck = Bpl.Expr.Lt(oi, bound);
-        var dafnyBound = new BinaryExpr(expr.Origin, BinaryExpr.Opcode.LeftShift, Expression.CreateIntLiteral(expr.Origin, 1), Expression.CreateIntLiteral(expr.Origin, toWidth));
+        var boundsCheck = FunctionCall(Token.NoToken, BuiltinFunction.IsChar, null, oi);
         var offset = new ExprDotName(expr.Origin, expr, new Name("Offset"), null);
-        var dafnyBoundsCheck = new BinaryExpr(expr.Origin, BinaryExpr.Opcode.Lt, offset, dafnyBound);
+        var dafnyBoundsCheck = Utils.MakeCharBoundsCheck(options, offset);
         builder.Add(Assert(tok, boundsCheck, new ConversionFit("ORDINAL value", toType, dafnyBoundsCheck, errorMsgPrefix), builder.Context));
       }
 

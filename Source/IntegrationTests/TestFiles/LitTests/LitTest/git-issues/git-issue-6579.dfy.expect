@@ -1,0 +1,14 @@
+git-issue-6579.dfy(7,11): Error: bit-vector value to be converted could not be proved to fit in char
+git-issue-6579.dfy(15,11): Error: bit-vector value to be converted could not be proved to fit in char
+git-issue-6579.dfy(19,11): Error: bit-vector value to be converted could not be proved to fit in char
+git-issue-6579.dfy(26,11): Error: ORDINAL value to be converted could not be proved to fit in char
+git-issue-6579.dfy(30,11): Error: ORDINAL value to be converted could not be proved to fit in char
+
+Dafny program verifier finished with 0 verified, 5 errors
+CLI: Warning: the option unicode-char has been deprecated.
+git-issue-6579.dfy(17,11): Error: bit-vector value to be converted could not be proved to fit in char
+git-issue-6579.dfy(19,11): Error: bit-vector value to be converted could not be proved to fit in char
+git-issue-6579.dfy(28,11): Error: ORDINAL value to be converted could not be proved to fit in char
+git-issue-6579.dfy(30,11): Error: ORDINAL value to be converted could not be proved to fit in char
+
+Dafny program verifier finished with 1 verified, 4 errors
