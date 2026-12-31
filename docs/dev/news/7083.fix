@@ -1,0 +1,1 @@
+A function that overrides a trait function must now read no more than the trait function wherever its own precondition holds, not only where the trait function's precondition holds

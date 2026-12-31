@@ -1067,14 +1067,17 @@ namespace Dafny {
 
       var typeMap = GetTypeArgumentSubstitutionMap(f.OverriddenFunction, f);
 
+      //adding if (*) { assume P; assert W <= Frame’; assume false; }
+      // (not under Pre’, since the override axiom applies wherever P holds)
+      var frameBuilder = new BoogieStmtListBuilder(this, options, builder.Context);
+      AddFunctionOverrideSubsetChk(f, frameBuilder, etran, localVariables, substMap, typeMap);
+      PathAsideBlock(f.Origin, frameBuilder, builder);
+
       //adding assume Pre’; assert P; // this checks that Pre’ implies P
       AddFunctionOverrideReqsChk(f, builder, etran, substMap, typeMap);
 
       //adding assert R <= Rank’;
       AddOverrideTerminationChk(f, f.OverriddenFunction, builder, etran, substMap, typeMap);
-
-      //adding assert W <= Frame’
-      AddFunctionOverrideSubsetChk(f, builder, etran, localVariables, substMap, typeMap);
 
       //adding assume Q; assert Post’;
       AddFunctionOverrideEnsChk(f, builder, etran, substMap, typeMap, implInParams, implOutParams.Count == 0 ? null : implOutParams[0]);
@@ -1189,6 +1192,18 @@ namespace Dafny {
 
     private void AddFunctionOverrideSubsetChk(Function func, BoogieStmtListBuilder builder, ExpressionTranslator etran, Variables localVariables,
       Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap) {
+      //generating class pre-conditions
+      var reqEtran = etran.WithSelfCallAllowance(func, alsoForOverride: true);
+      var cco = new CanCallOptions(true, func);
+      foreach (var req in ConjunctsOf(func.Req)) {
+        builder.Add(TrAssumeCmd(func.Origin, reqEtran.CanCallAssumption(req.E, cco)));
+        builder.Add(TrAssumeCmdWithDependencies(reqEtran, func.Origin, req.E, "overriding function requires clause"));
+      }
+      // the reads clause is well-formed under the precondition
+      foreach (var frameExpression in func.Reads.Expressions) {
+        builder.Add(TrAssumeCmd(func.Origin, etran.CanCallAssumption(frameExpression.E)));
+      }
+
       //getting framePrime
       List<FrameExpression> traitFrameExps = [];
       FunctionCallSubstituter sub = new FunctionCallSubstituter(substMap, typeMap,
