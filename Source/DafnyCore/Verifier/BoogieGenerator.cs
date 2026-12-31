@@ -4000,7 +4000,7 @@ namespace Dafny {
       locals.GetOrAdd(bvar);
       var bIe = new Bpl.IdentifierExpr(bvar.tok, bvar);
       builder.Add(new Bpl.HavocCmd(v.Origin, [bIe]));
-      var wh = GetWhereClause(v.Origin, bIe, local.Type, etran, ISALLOC);
+      var wh = GetWhereClause(v.Origin, bIe, local.Type, etran, IsAllocContext.Var(local));
       return wh ?? Bpl.Expr.True;
     }
 

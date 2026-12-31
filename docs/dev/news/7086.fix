@@ -1,0 +1,1 @@
+Locals declared in a statement inside `old` or `old@L` are no longer assumed to be allocated in that earlier state, which made it possible to prove `false`
