@@ -478,7 +478,7 @@ namespace Dafny {
 
     public bool AuditProgram = false;
 
-    public static readonly string DefaultZ3Version = "4.16.0";
+    public static readonly string DefaultZ3Version = "5.5.0";
     // Not directly user-configurable, only recorded once we discover it
     public string SolverIdentifier { get; private set; }
     public Version SolverVersion { get; set; }

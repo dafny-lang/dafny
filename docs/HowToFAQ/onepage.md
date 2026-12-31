@@ -2552,20 +2552,6 @@ Is there a standard library for Dafny?
 
 No, but one is planned. Some sample code is at [https://github.com/dafny-lang/libraries](https://github.com/dafny-lang/libraries). Contributions and ideas are welcome.
 
-# Why do I need to use an old version of Z3?
-
-
-## Question
-
-Why do I need to keep using an old version of Z3?
-
-## Answer
-
-It is correct that the version of Z3 used by Dafny (through Boogie) is an old version.
-Although the Dafny team would like to upgrade to newer versions of Z3 (to take advantage
-of bug fixes, at a minimum), so far the newer versions of Z3 perform more poorly on
-Dafny-generated SMT for many test cases.
-
 # How do I ask a question or file a problem report or make a suggestion about Dafny?
 
 
@@ -2946,8 +2932,7 @@ The correct way to include a lemma with the postcondition is to use parentheses:
 
 
 This error is caused by a bug in the Z3 backend tool used by Dafny. 
-As of v3.9.0 there is work underway to update Z3 to a more recent version.
-Until then, the best you can do is to try to change the verification condition sent to Z3 by splitting it up, using various Dafny options and attributes like `{:split_here}`, `{:focus}`, `/vcsSplitOnEveryAssert`, `/vcsMaxSplits`, and `/randomSeed`.
+The best you can do is to try to change the verification condition sent to Z3 by splitting it up, using various Dafny options and attributes like `{:split_here}`, `{:focus}`, `/vcsSplitOnEveryAssert`, `/vcsMaxSplits`, and `/randomSeed`.
 
 
 # "Duplicate name of import: ..."
