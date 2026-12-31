@@ -301,6 +301,23 @@ Generate module names in the older A_mB_mC style instead of the current A.B.C sc
   }
 
   /// <summary>
+  /// Determines if the members that "a" and "b" refine are mutually recursive in the refined module.
+  /// </summary>
+  public static bool InSameSCCInRefinedModule(ICallable a, ICallable b) {
+    return a is MemberDecl { RefinementBase: ICallable refinedA } &&
+           b is MemberDecl { RefinementBase: ICallable refinedB } &&
+           InSameSCC(refinedA, refinedB);
+  }
+
+  /// <summary>
+  /// Determines if "a" is mutually recursive with a callable that it was not mutually recursive with in the refined module.
+  /// </summary>
+  public static bool RefinementExtendsSCC(ICallable a) {
+    var module = a.EnclosingModule;
+    return module.Implements != null && module.CallGraph.GetSCC(a).Any(b => b != a && !InSameSCCInRefinedModule(a, b));
+  }
+
+  /// <summary>
   /// Return the representative elements of the SCCs that contain any member declaration in a
   /// class in "declarations".
   /// Note, the representative element may in some cases be a Method, not necessarily a Function.

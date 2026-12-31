@@ -60,7 +60,8 @@ namespace Dafny {
         var symbols = SymbolExtensions.GetSymbolDescendants(program.DefaultModule);
         verifiables = new Dictionary<Uri, IIntervalTree<DafnyPosition, ICanVerify>>();
         foreach (var canVerify in symbols.OfType<ICanVerify>().Where(v =>
-                   (!v.Origin.IsCopy || v is ICodeContext { MustReverify: true }) &&
+                   (!v.Origin.IsCopy || v is ICodeContext { MustReverify: true } ||
+                    v is ICallable callable && ModuleDefinition.RefinementExtendsSCC(callable)) &&
                    v.ShouldVerify &&
                   v.ContainingModule.ShouldVerify(program.Compilation) &&
                   v.ShouldVerify(program.Compilation)

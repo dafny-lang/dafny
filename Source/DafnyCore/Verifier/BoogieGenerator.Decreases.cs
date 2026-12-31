@@ -35,7 +35,7 @@ public partial class BoogieGenerator {
   /// the check is:
   ///     allowance || (calleeDecreases LESS contextDecreases).
   /// </summary>
-  void CheckCallTermination(IOrigin tok, List<Expression> contextDecreases, List<Expression> calleeDecreases,
+  void CheckCallTermination(IOrigin tok, ICallable callerDecl, ICallable calleeDecl, List<Expression> contextDecreases, List<Expression> calleeDecreases,
                             Expression allowance,
                             Expression receiverReplacement, Dictionary<IVariable, Expression> substMap,
                             Dictionary<IVariable, Expression> directSubstMap,
@@ -66,8 +66,9 @@ public partial class BoogieGenerator {
     var oldExpressions = new List<Expression>();
     var newExpressions = new List<Expression>();
     Bpl.Expr canCalls = Bpl.Expr.True;
-    if (tok.IsInherited(currentModule) && contextDecreases.All(e => !e.Origin.IsInherited(currentModule))) {
-      // the call site is inherited but all the context decreases expressions are new
+    if (tok.IsInherited(currentModule) &&
+        (contextDecreases.All(e => !e.Origin.IsInherited(currentModule)) || !ModuleDefinition.InSameSCCInRefinedModule(callerDecl, calleeDecl))) {
+      // the call site is inherited but all the context decreases expressions are new, or the call was not recursive in the refined module
       tok = new ForceCheckOrigin(tok);
     }
     for (int i = 0; i < N; i++) {

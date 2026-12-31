@@ -1,0 +1,6 @@
+RefinementTermination.dfy(10,54): Error: decreases clause could not be proved to decrease
+RefinementTermination.dfy(13,7): Related location: refining module
+RefinementTermination.dfy(23,8): Error: decreases clause could not be proved to decrease
+RefinementTermination.dfy(27,7): Related location: refining module
+
+Dafny program verifier finished with 5 verified, 2 errors

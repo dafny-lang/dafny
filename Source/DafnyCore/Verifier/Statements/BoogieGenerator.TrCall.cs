@@ -126,10 +126,11 @@ public partial class BoogieGenerator {
     bool isRecursiveCall = false;
     // consult the call graph to figure out if this is a recursive call
     var module = method.EnclosingClass.EnclosingModuleDefinition;
+    ICallable cllr = null;
     if (codeContext != null && module == currentModule) {
       // Note, prefix lemmas are not recorded in the call graph, but their corresponding greatest lemmas are.
       // Similarly, an iterator is not recorded in the call graph, but its MoveNext method is.
-      ICallable cllr =
+      cllr =
         codeContext is PrefixLemma ? ((PrefixLemma)codeContext).ExtremeLemma :
         codeContext is IteratorDecl ? ((IteratorDecl)codeContext).Member_MoveNext :
         codeContext;
@@ -326,7 +327,7 @@ public partial class BoogieGenerator {
       } else {
         List<Expression> contextDecreases = codeContext.Decreases.Expressions;
         List<Expression> calleeDecreases = callee.Decreases.Expressions;
-        CheckCallTermination(tok, contextDecreases, calleeDecreases, null, receiver, substMap, directSubstMap, tySubst, etran, true, builder, codeContext.InferredDecreases, null);
+        CheckCallTermination(tok, cllr, method, contextDecreases, calleeDecreases, null, receiver, substMap, directSubstMap, tySubst, etran, true, builder, codeContext.InferredDecreases, null);
       }
     }
 
