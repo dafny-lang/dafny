@@ -1,0 +1,1 @@
+A compiled `match` can no longer test a ghost constructor argument, as in `case D(0, y)` for `datatype D = D(ghost x: int, y: int)`. The compiled code used to skip the test and take such a case even when the verifier had ruled it out.

@@ -1,0 +1,8 @@
+GhostArgumentPatterns.dfy(17,22): Error: assignment to non-ghost variable is not allowed in this context, because the statement is in a ghost context; e.g., it may be guarded by a specification-only expression
+GhostArgumentPatterns.dfy(18,22): Error: assignment to non-ghost variable is not allowed in this context, because the statement is in a ghost context; e.g., it may be guarded by a specification-only expression
+GhostArgumentPatterns.dfy(24,7): Error: ghost variables such as a are allowed only in specification contexts. a was inferred to be ghost based on its declaration or initialization.
+GhostArgumentPatterns.dfy(29,7): Error: match expression is not compilable, because a case pattern tests the value of a ghost constructor argument
+GhostArgumentPatterns.dfy(35,7): Error: match expression is not compilable, because a case pattern tests the value of a ghost constructor argument
+GhostArgumentPatterns.dfy(41,7): Error: match expression is not compilable, because a case pattern tests the value of a ghost constructor argument
+GhostArgumentPatterns.dfy(47,7): Error: match expression is not compilable, because a case pattern tests the value of a ghost constructor argument
+7 resolution/type errors detected in GhostArgumentPatterns.dfy
