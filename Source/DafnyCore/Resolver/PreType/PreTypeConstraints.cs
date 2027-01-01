@@ -826,6 +826,10 @@ namespace Dafny {
       }
     }
 
+    public bool CanBeNewtypeBase(PreType preType) {
+      return ConfirmConstraint(CommonConfirmationBag.IsNewtypeBaseTypeGeneral, preType);
+    }
+
     public static DPreType? FreshableElement(DPreType pt) {
       var ancestor = PreTypeResolver.NewTypeAncestor(pt);
       return ancestor.Decl.Name is PreType.TypeNameSet or PreType.TypeNameIset or PreType.TypeNameSeq
@@ -862,7 +866,7 @@ namespace Dafny {
 
       if (allowBaseTypeCast && sub.Decl is NewtypeDecl newtypeDecl) {
         var subst = PreType.PreTypeSubstMap(newtypeDecl.TypeArgs, sub.Arguments);
-        if (PreType.BaseOf(newtypeDecl).Substitute(subst) is DPreType basePreType) {
+        if (PreTypeResolver.BasePreTypeInScope(newtypeDecl).Substitute(subst) is DPreType basePreType) {
           var arguments = GetTypeArgumentsForSuperType(super, basePreType, true);
           if (arguments != null) {
             return arguments;
