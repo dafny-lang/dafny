@@ -10,6 +10,7 @@ import (
 	refl "reflect"
 	"runtime"
 	"slices"
+	"sync/atomic"
 	"unicode/utf8"
 )
 
@@ -580,11 +581,11 @@ func unsafeSeqWrappingDafnyArray(array Array, isString bool) Sequence {
 // The given string must contain only ASCII characters!
 func SeqOfString(str string) Sequence {
 	// Need to make sure the elements of the array are Chars
-	arr := make([]interface{}, len(str))
+	arr := make([]Char, len(str))
 	for i, v := range str {
 		arr[i] = Char(v)
 	}
-	return SeqFromArray(arr, true)
+	return SeqOfChars(arr...)
 }
 
 func UnicodeSeqOfUtf8Bytes(str string) Sequence {
@@ -1154,7 +1155,7 @@ func (_this arrayStruct) arrayGetRange1(lo, hi Int) Array {
 
 func (_this arrayStruct) arraySetRange1(index int, other Array) {
 	// Optimize for the same type of content array
-	if otherStruct, ok := other.(arrayStruct); ok {
+	if otherStruct, ok := other.(*arrayStruct); ok {
 		copy(_this.contents[index:], otherStruct.contents)
 	} else {
 		defaultArraySetRange1(_this, other, index)
@@ -1275,7 +1276,7 @@ func (_this arrayForByte) arrayGetRange1(lo, hi Int) Array {
 
 func (_this arrayForByte) arraySetRange1(index int, other Array) {
 	// Optimize for the same type of content array
-	if otherByte, ok := other.(arrayForByte); ok {
+	if otherByte, ok := other.(*arrayForByte); ok {
 		copy(_this.contents[index:], otherByte.contents)
 	} else {
 		defaultArraySetRange1(_this, other, index)
@@ -1295,7 +1296,7 @@ func (_this arrayForByte) arrayCopy() Array {
 
 func (_this arrayForByte) arrayEqualUpTo(other Array, index int) bool {
 	// Optimize for the same type of content array
-	if otherByte, ok := other.(arrayForByte); ok {
+	if otherByte, ok := other.(*arrayForByte); ok {
 		return slices.Equal(_this.contents[:index], otherByte.contents[:index])
 	} else {
 		return defaultArrayEqualUpTo(_this, other, uint32(index))
@@ -1401,7 +1402,7 @@ func (_this arrayForChar) arrayGetRange1(lo, hi Int) Array {
 
 func (_this arrayForChar) arraySetRange1(index int, other Array) {
 	// Optimize for the same type of content array
-	if otherByte, ok := other.(arrayForChar); ok {
+	if otherByte, ok := other.(*arrayForChar); ok {
 		copy(_this.contents[index:], otherByte.contents)
 	} else {
 		defaultArraySetRange1(_this, other, index)
@@ -1421,7 +1422,7 @@ func (_this arrayForChar) arrayCopy() Array {
 
 func (_this arrayForChar) arrayEqualUpTo(other Array, index int) bool {
 	// Optimize for the same type of content array
-	if otherChar, ok := other.(arrayForChar); ok {
+	if otherChar, ok := other.(*arrayForChar); ok {
 		return slices.Equal(_this.contents[:index], otherChar.contents[:index])
 	} else {
 		return defaultArrayEqualUpTo(_this, other, uint32(index))
@@ -1527,7 +1528,7 @@ func (_this arrayForCodePoint) arrayGetRange1(lo, hi Int) Array {
 
 func (_this arrayForCodePoint) arraySetRange1(index int, other Array) {
 	// Optimize for the same type of content array
-	if otherCodePoint, ok := other.(arrayForCodePoint); ok {
+	if otherCodePoint, ok := other.(*arrayForCodePoint); ok {
 		copy(_this.contents[index:], otherCodePoint.contents)
 	} else {
 		defaultArraySetRange1(_this, other, index)
@@ -1546,7 +1547,7 @@ func (_this arrayForCodePoint) arrayCopy() Array {
 
 func (_this arrayForCodePoint) arrayEqualUpTo(other Array, index int) bool {
 	// Optimize for the same type of content array
-	if otherCodePoint, ok := other.(arrayForCodePoint); ok {
+	if otherCodePoint, ok := other.(*arrayForCodePoint); ok {
 		return slices.Equal(_this.contents[:index], otherCodePoint.contents[:index])
 	} else {
 		return defaultArrayEqualUpTo(_this, other, uint32(index))
@@ -3527,16 +3528,22 @@ func CatchHalt() {
 	}
 }
 
+// GoAtomicBox is safe for concurrent use. It backs LazySequence, which replaces
+// its contents with a flattened copy the first time they are read, so a single
+// sequence value shared between goroutines can be read and written concurrently.
 type GoAtomicBox struct {
-	value interface{}
+	value atomic.Pointer[interface{}]
 }
 
 func (box *GoAtomicBox) Get() interface{} {
-	return box.value
+	if v := box.value.Load(); v != nil {
+		return *v
+	}
+	return nil
 }
 
 func (box *GoAtomicBox) Put(value interface{}) {
-	box.value = value
+	box.value.Store(&value)
 }
 
 func (box *GoAtomicBox) String() string {
@@ -3544,9 +3551,9 @@ func (box *GoAtomicBox) String() string {
 }
 
 func (CompanionStruct_AtomicBox_) Make(value interface{}) AtomicBox {
-	return &GoAtomicBox{
-		value: value,
-	}
+	box := &GoAtomicBox{}
+	box.Put(value)
+	return box
 }
 
 func (CompanionStruct_Helpers_) DafnyValueToDafnyString(value interface{}) Sequence {

@@ -106,7 +106,14 @@ namespace Dafny.Compilers {
 
       // Keep the import writers so that we can import subsequent modules into the main one
       EmitImports(wr, out RootImportWriter, out RootImportDummyWriter);
+      CurrentImportWriter = RootImportWriter;
     }
+
+    // The import list of the Go file currently being emitted, so that imports needed only by some files
+    // (such as "sync" for cached constants) can be added on first use.
+    private ConcreteSyntaxTree CurrentImportWriter;
+    private readonly HashSet<ConcreteSyntaxTree> ImportWritersWithSync = [];
+    private readonly Dictionary<ConcreteSyntaxTree, HashSet<string>> ConstCacheNamesByImportWriter = new();
 
     private string DafnyTypeDescriptor => $"{HelperModulePrefix}TypeDescriptor";
 
@@ -124,8 +131,9 @@ namespace Dafny.Compilers {
       wr.WriteLine();
       wr.WriteLine("package {0}", ModuleName);
       wr.WriteLine();
-      // This is a non-main module; it only imports things declared before it, so we don't need these writers
-      EmitImports(wr, out _, out _);
+      // This is a non-main module; it only imports things declared before it, so imports of subsequent modules
+      // are never added to it. Only imports needed by its own declarations are added, through CurrentImportWriter.
+      EmitImports(wr, out CurrentImportWriter, out _);
       wr.WriteLine();
       wr.WriteLine("type {0} struct{{}}", DummyTypeName);
       wr.WriteLine();
@@ -213,6 +221,7 @@ namespace Dafny.Compilers {
       if (isDefault) {
         // Fold the default module into the main module
         ModuleInitWriter = wr.Fork();
+        CurrentImportWriter = RootImportWriter;
         return wr;
       }
 
@@ -1586,8 +1595,89 @@ namespace Dafny.Compilers {
     protected ConcreteSyntaxTree/*?*/ CreateGetter(string name, Type resultType, IOrigin tok, bool isStatic, bool createBody,
       MemberDecl/*?*/ member, TopLevelDecl ownerContext, string ownerName,
       ConcreteSyntaxTree abstractWriter, ConcreteSyntaxTree concreteWriter, bool forBodyInheritance) {
+      if (isStatic && createBody && !forBodyInheritance && member is ConstantField { Rhs: not null } cf && ShouldCacheStaticConst(cf)) {
+        return CreateCachedStaticConstGetter(name, resultType, tok, member, ownerContext, ownerName, abstractWriter, concreteWriter);
+      }
       return CreateFunction(name, [], [], resultType,
         tok, isStatic, createBody, member, ownerContext, ownerName, abstractWriter, concreteWriter, forBodyInheritance, false);
+    }
+
+    /// <summary>
+    /// A static constant with a right-hand side is compiled to a getter. Without caching, the getter re-evaluates
+    /// the right-hand side on every access, which is costly for constants such as large map or sequence displays
+    /// (https://github.com/dafny-lang/dafny/issues/5861). Cheap literals are not cached, since caching them would
+    /// only add overhead.
+    /// </summary>
+    private static bool ShouldCacheStaticConst(ConstantField cf) {
+      return !IsCheapLiteral(cf.Rhs);
+    }
+
+    /// <summary>
+    /// Boolean, character and null literals, and integer literals that fit in an int64 (also when converted to
+    /// another integer-based type, as in "0 as size_t"), compile to values that are cheap to produce. String, real
+    /// and larger integer literals are parsed or allocated on every access.
+    /// </summary>
+    private static bool IsCheapLiteral(Expression expr) {
+      return expr.Resolved switch {
+        // The statement of a statement expression is ghost, so only the expression is compiled
+        StmtExpr stmtExpr => IsCheapLiteral(stmtExpr.E),
+        ConversionExpr conversion when conversion.ToType.IsNumericBased(Type.NumericPersuasion.Int) || conversion.ToType.IsBitVectorType =>
+          conversion.E.Resolved is LiteralExpr { Value: BigInteger } && IsCheapLiteral(conversion.E),
+        StringLiteralExpr => false,
+        LiteralExpr { Value: BigInteger n } => long.MinValue <= n && n <= long.MaxValue,
+        LiteralExpr { Value: BaseTypes.BigDec } => false,
+        LiteralExpr => true,
+        _ => false
+      };
+    }
+
+    /// <summary>
+    /// Emits
+    ///
+    ///   var _cache_Owner_X = _sync.OnceValue(func() T {
+    ///     ... // the body returned to the caller, which compiles the constant's right-hand side into it
+    ///   })
+    ///
+    ///   func (_static *CompanionStruct_Owner_) X() T {
+    ///     return _cache_Owner_X()
+    ///   }
+    ///
+    /// so the right-hand side is evaluated at most once, on first access. Evaluating it lazily rather than in a
+    /// package-level initializer keeps Dafny's initialization semantics, and sync.OnceValue makes the first
+    /// access safe when it happens on several goroutines at once. Dafny values are immutable, so all callers
+    /// can share the cached value.
+    /// </summary>
+    private ConcreteSyntaxTree CreateCachedStaticConstGetter(string name, Type resultType, IOrigin tok, MemberDecl member,
+      TopLevelDecl ownerContext, string ownerName, ConcreteSyntaxTree abstractWriter, ConcreteSyntaxTree concreteWriter) {
+      EnsureSyncImported();
+      var cacheName = FreshConstCacheName($"_cache_{ownerName}_{name}");
+      var cachedBody = concreteWriter.NewBlock($"var {cacheName} = {SyncImportName}.OnceValue(func() {TypeName(resultType, concreteWriter, tok)}", ")");
+      concreteWriter.WriteLine();
+      var getterBody = CreateFunction(name, [], [], resultType,
+        tok, true, true, member, ownerContext, ownerName, abstractWriter, concreteWriter, false, false);
+      EmitReturnExpr($"{cacheName}()", getterBody);
+      return cachedBody;
+    }
+
+    // Dafny identifiers cannot start with an underscore, so this alias cannot clash with a translated name.
+    private const string SyncImportName = "_sync";
+
+    private void EnsureSyncImported() {
+      if (ImportWritersWithSync.Add(CurrentImportWriter)) {
+        CurrentImportWriter.WriteLine($"{SyncImportName} \"sync\"");
+      }
+    }
+
+    private string FreshConstCacheName(string baseName) {
+      if (!ConstCacheNamesByImportWriter.TryGetValue(CurrentImportWriter, out var usedNames)) {
+        usedNames = [];
+        ConstCacheNamesByImportWriter[CurrentImportWriter] = usedNames;
+      }
+      var cacheName = baseName;
+      for (var i = 1; !usedNames.Add(cacheName); i++) {
+        cacheName = $"{baseName}_{i}";
+      }
+      return cacheName;
     }
 
     protected ConcreteSyntaxTree/*?*/ CreateGetterSetter(string name, Type resultType, IOrigin tok, bool createBody,

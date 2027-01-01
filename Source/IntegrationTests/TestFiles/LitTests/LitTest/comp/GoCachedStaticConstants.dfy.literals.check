@@ -1,0 +1,3 @@
+// CHECK-NOT: "sync"|_cache_
+// CHECK: func \(_static \*CompanionStruct_Default___\) Small\(\) _dafny.Int \{
+// CHECK-NOT: "sync"|_cache_

@@ -3,6 +3,10 @@
 
 package dafny
 
+import (
+	_sync "sync"
+)
+
 type Dummy__ struct{}
 
 // Definition of class Default__
@@ -157,8 +161,13 @@ TAIL_CALL_START:
 func (_static *CompanionStruct_Default___) SIZE__T__LIMIT() Int {
 	return IntOfInt64(2147483648)
 }
-func (_static *CompanionStruct_Default___) SIZE__T__MAX() uint32 {
+
+var _cache_Default___SIZE__T__MAX = _sync.OnceValue(func() uint32 {
 	return ((Companion_Default___.SIZE__T__LIMIT()).Minus(One)).Uint32()
+})
+
+func (_static *CompanionStruct_Default___) SIZE__T__MAX() uint32 {
+	return _cache_Default___SIZE__T__MAX()
 }
 func (_static *CompanionStruct_Default___) ZERO__SIZE() uint32 {
 	return uint32(0)

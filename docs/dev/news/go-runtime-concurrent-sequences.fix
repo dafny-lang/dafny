@@ -1,0 +1,1 @@
+Go runtime: a sequence built by concatenation can now be read for the first time by several goroutines at once without a data race. Copying between and comparing arrays of the same kind, and `SeqOfString`, are also faster.

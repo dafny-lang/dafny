@@ -1,0 +1,1 @@
+Go backend: a static constant with a right-hand side is now evaluated once, on first access, instead of on every access. This speeds up programs that read constants such as large map or sequence displays in loops.
