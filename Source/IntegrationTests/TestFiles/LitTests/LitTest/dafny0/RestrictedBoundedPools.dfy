@@ -161,7 +161,7 @@ module OtherComprehensions {
       assert iset{} == iset o: Opaque | R(o);  // borderline: o depends on alloc
     case true =>
       assert iset{} == iset o: Opaque | allocated(o) && R(o);  // fine
-      assert {} == set o: Opaque | allocated(o) && R(o);  // this is also finite
+      assert {} == set o: Opaque | allocated(o) && R(o);  // error: may be infinite, since Opaque need not be a reference type
     case true =>
       assert iset{} == iset o: OpaqueNoAlloc | R(o);  // fine
   }

@@ -1,0 +1,1 @@
+`allocated(x)` is now a finite bound for `x` only if `x` has a reference type.
