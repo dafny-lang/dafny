@@ -2,16 +2,16 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
-using Microsoft.Dafny.LanguageServer.Workspace;
-using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace.Notifications;
 using System.Threading.Tasks;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
+namespace Dafny.LanguageServer.IntegrationTest.Various {
   [Collection("Sequential Collection")] // Sequential because we saw test failures after switching to parallel execution
   public class CompilationStatusNotificationTest : ClientBasedLanguageServerTest {
     private const int MaxTestExecutionTimeMs = 10000;

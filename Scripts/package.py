@@ -18,8 +18,8 @@ import ntpath
 
 # Configuration
 
-Z3_VERSIONS = [ "4.12.1", "4.16.0" ]
-Z3_URL_BASE = "https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03"
+Z3_VERSIONS = [ "4.12.1", "5.5.0" ]
+Z3_URL_BASE = "https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-12-31"
 
 ## How many times we allow ourselves to try to download Z3
 Z3_MAX_DOWNLOAD_ATTEMPTS = 5
@@ -54,7 +54,7 @@ BINARIES_DIRECTORY = path.join(ROOT_DIRECTORY, BINARIES_DIRECTORY)
 DESTINATION_DIRECTORY = path.join(ROOT_DIRECTORY, DESTINATION_DIRECTORY)
 CACHE_DIRECTORY = path.join(DESTINATION_DIRECTORY, "cache")
 
-OTHERS = ( [ "Scripts/quicktest.sh" , "Scripts/quicktest.out", "Scripts/allow_on_mac.sh" ] ) ## Other files to include in zip
+OTHERS = ( [ "Scripts/quicktest.sh" , "Scripts/allow_on_mac.sh" ] ) ## Other files to include in zip
 OTHER_UPLOADS = ( ["docs/DafnyRef/out/DafnyRef.pdf"] )
 
 gitHubToDotNetOSMapping = {
@@ -84,14 +84,14 @@ class Release:
     def get_z3_zips(self):
         z3_zips = [ "z3-{}-{}-{}-bin.zip".format(z3_version, self.platform, self.os) for z3_version in Z3_VERSIONS ]
 
-        # Z3 4.16.0 was built on newer runners than 4.12.1
+        # The snapshot's only Linux build of Z3 5.5.0, named ubuntu-24.04, is built in a manylinux_2_28 container
+        # and also runs on Ubuntu 22.04
         for i in range(len(Z3_VERSIONS)):
-            if "4.16.0" in z3_zips[i]:
-                z3_zips[i] = z3_zips[i].replace("macos-14", "macos-15")
+            if "5.5.0" in z3_zips[i]:
                 z3_zips[i] = z3_zips[i].replace("ubuntu-22.04", "ubuntu-24.04")
 
         # Z3 4.12.1 has no arm64 windows build; use x64 (works under emulation)
-        # Z3 4.16.0 has a native arm64 build from windows-11-arm runner
+        # Z3 5.5.0 has a native arm64 build from windows-11-arm runner
         if self.platform == "arm64" and "windows" in self.os:
             for i in range(len(Z3_VERSIONS)):
                 if "4.12.1" in z3_zips[i]:
@@ -302,8 +302,8 @@ def main():
 
     # Z3
     flush("* Downloading Z3 releases")
-    releases = [ Release("macos-14",       "x64", args.version, args.out),
-                 Release("macos-14",     "arm64", args.version, args.out),
+    releases = [ Release("macos-15",       "x64", args.version, args.out),
+                 Release("macos-15",     "arm64", args.version, args.out),
                  Release("ubuntu-22.04",   "x64", args.version, args.out),
                  Release("windows-2022",   "x64", args.version, args.out),
                  Release("windows-2022", "arm64", args.version, args.out) ]

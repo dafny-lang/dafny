@@ -18,16 +18,18 @@ using System.Text;
 using System.Threading;
 using DafnyCore;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using DafnyCore.Verifier;
 using JetBrains.Annotations;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Triggers;
+using Dafny;
+using Dafny.Triggers;
 using Serilog.Events;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
-using static Microsoft.Dafny.GenericErrors;
+using PODesc = Dafny.ProofObligationDescription;
+using static Dafny.GenericErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
+  using BaseTypes = Microsoft.BaseTypes;
 
   /// <summary>
   /// Used as an origin for Boogie implementations, to track which Dafny ICanVerify the implementation originated from
@@ -4362,6 +4364,10 @@ namespace Microsoft.Dafny {
     /// </summary>
     internal List<Bpl.IdentifierExpr> AssignedSurrogates { get; } = [];
 
+    internal bool InBodyInitContext => inBodyInitContext;
+
+    internal Bpl.IdentifierExpr Surrogate(Field field) => new(field.Origin, SurrogateName(field), TrType(field.Type));
+
     // Surrounds the given subrange-check expression with necessary context (e.g. quantifier bounds)
     public delegate Expression SubrangeCheckContext(Expression check);
 
@@ -5001,7 +5007,7 @@ namespace Microsoft.Dafny {
       }
 
       // now translate it with the correct layer and heapExpr
-      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger")) {
+      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger" && aa.Args.Count != 0)) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in trigger.Args) {
           Bpl.Expr term;

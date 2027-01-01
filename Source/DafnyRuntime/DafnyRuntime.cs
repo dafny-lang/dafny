@@ -522,12 +522,12 @@ namespace Dafny {
       var hashCode = 1;
       if (occurrencesOfNull > 0) {
         var key = Dafny.Helpers.GetHashCode(default(T));
-        key = (key << 3) | (key >> 29) ^ occurrencesOfNull.GetHashCode();
+        key = Dafny.Helpers.CombineHashes(key, occurrencesOfNull.GetHashCode());
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = (key << 3) | (key >> 29) ^ kv.Value.GetHashCode();
+        key = Dafny.Helpers.CombineHashes(key, kv.Value.GetHashCode());
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -854,12 +854,12 @@ namespace Dafny {
       var hashCode = 1;
       if (hasNullKey) {
         var key = Dafny.Helpers.GetHashCode(default(U));
-        key = (key << 3) | (key >> 29) ^ Dafny.Helpers.GetHashCode(nullValue);
+        key = Dafny.Helpers.CombineHashes(key, Dafny.Helpers.GetHashCode(nullValue));
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = (key << 3) | (key >> 29) ^ Dafny.Helpers.GetHashCode(kv.Value);
+        key = Dafny.Helpers.CombineHashes(key, Dafny.Helpers.GetHashCode(kv.Value));
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -1163,9 +1163,9 @@ namespace Dafny {
         return 0;
       }
 
-      var hashCode = 0;
+      var hashCode = 1;
       for (var i = 0; i < elmts.Length; i++) {
-        hashCode = (hashCode << 3) | (hashCode >> 29) ^ Dafny.Helpers.GetHashCode(elmts[i]);
+        hashCode = Dafny.Helpers.CombineHashes(hashCode, Dafny.Helpers.GetHashCode(elmts[i]));
       }
       return hashCode;
     }
@@ -1400,6 +1400,10 @@ namespace Dafny {
       }
       element = default(T);
       return false;
+    }
+
+    internal static int CombineHashes(int hash, int next) {
+      return unchecked(hash * 16777619 + next);
     }
 
     // fp64.IsPositive helper - matches SMT-LIB fp.isPositive semantics

@@ -1,0 +1,4 @@
+ModifyStmtWithBlock.dfy(12,4): Error: a modify statement cannot have a block statement
+ModifyStmtWithBlock.dfy(20,11): Warning: the ... refinement feature in statements is deprecated
+ModifyStmtWithBlock.dfy(20,4): Error: a modify statement cannot have a block statement
+2 parse errors detected in ModifyStmtWithBlock.dfy

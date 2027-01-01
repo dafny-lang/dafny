@@ -272,9 +272,9 @@ module {:options "-functionSyntax:4"} Parsers {
 /// which you can invoke by passing input strings as command line arguments:
 ///
 /// ```
-/// $ Dafny -compile:4 parser_combinators.dfy --args "" "((()))" "((()))no" "((())"
+/// $ dafny run --no-verify parser_combinators.dfy "" "((()))" "((()))no" "((())"
 ///
-/// Dafny program verifier finished with 8 verified, 0 errors
+/// Dafny program verifier did not attempt verification
 /// "": 0 nested parentheses
 /// "((()))": 3 nested parentheses
 /// "((()))no": no valid parse

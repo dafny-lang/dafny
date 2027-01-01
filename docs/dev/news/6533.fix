@@ -1,0 +1,1 @@
+After an assign `forall` statement, the verifier no longer assumes facts about the statement's range for every value, even one that is not of the bound variable's type, such as `-1` for a `nat`.

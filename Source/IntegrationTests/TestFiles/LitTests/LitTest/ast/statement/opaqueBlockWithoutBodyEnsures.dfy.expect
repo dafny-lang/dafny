@@ -1,0 +1,27 @@
+opaqueBlockWithoutBodyEnsures.dfy(14,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(23,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(32,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(44,2): Warning: this opaque block has no body (frame: r)
+opaqueBlockWithoutBodyEnsures.dfy(74,2): Warning: this opaque block has no body (frame: x)
+opaqueBlockWithoutBodyEnsures.dfy(86,2): Warning: this opaque block has no body (frame: c)
+opaqueBlockWithoutBodyEnsures.dfy(125,4): Warning: this opaque block has no body (frame: c)
+opaqueBlockWithoutBodyEnsures.dfy(137,4): Warning: this opaque block has no body (frame: c)
+opaqueBlockWithoutBodyEnsures.dfy(154,4): Warning: this opaque block has no body (frame: x)
+opaqueBlockWithoutBodyEnsures.dfy(169,2): Warning: this opaque block has no body
+opaqueBlockWithoutBodyEnsures.dfy(55,4): Warning: this opaque block has no body (frame: count)
+opaqueBlockWithoutBodyEnsures.dfy(64,4): Warning: this opaque block has no body
+opaqueBlockWithoutBodyEnsures.dfy(99,6): Warning: this opaque block has no body (frame: f)
+opaqueBlockWithoutBodyEnsures.dfy(111,8): Warning: this opaque block has no body (frame: f)
+opaqueBlockWithoutBodyEnsures.dfy(17,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(36,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(46,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(58,4): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(79,7): Error: variable 'x', which is subject to definite-assignment rules, could not be proved to be initialized here
+opaqueBlockWithoutBodyEnsures.dfy(88,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(101,6): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(114,6): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(128,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(140,2): Error: assertion could not be proved
+opaqueBlockWithoutBodyEnsures.dfy(171,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 5 verified, 11 errors

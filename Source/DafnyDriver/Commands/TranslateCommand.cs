@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.CommandLine;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Plugins;
+using Dafny.Compilers;
+using Dafny.Plugins;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class TranslateCommand {
 

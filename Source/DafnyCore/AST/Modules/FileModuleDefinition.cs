@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NJsonSchema.Annotations;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This is a temporary container of everything declared at the top level of a file, including include directives.

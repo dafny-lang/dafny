@@ -6,9 +6,11 @@ using System.Linq;
 using DafnyCore;
 using DafnyCore.Options;
 using Serilog.Events;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public class CommonOptionBag {
 
@@ -187,8 +189,8 @@ The value may be a comma-separated list of files and folders.".TrimStart(),
   public static readonly Option<IList<string>> PluginOption = new("--plugin") {
     Description = @"
 (experimental) One path to an assembly that contains at least one
-instantiatable class extending Microsoft.Dafny.Plugin.Rewriter. It
-can also extend Microsoft.Dafny.Plugins.PluginConfiguration to
+instantiatable class extending Dafny.Plugins.Rewriter. It
+can also extend Dafny.Plugins.PluginConfiguration to
 receive arguments. More information about what plugins do and how
 to define them:
 
@@ -360,6 +362,9 @@ true - Print debug information for the new type system.".TrimStart(),
   };
   public static readonly Option<bool> WarnShadowing = new("--warn-shadowing") {
     Description = "Emits a warning if the name of a declared variable caused another variable to be shadowed."
+  };
+  public static readonly Option<bool> WarnRedundantReveals = new("--warn-redundant-reveals") {
+    Description = "Emits a warning if a reveal statement in a declaration without a hide statement is reveal * or names a function or constant that is not opaque, since such a reveal has no effect."
   };
   public static readonly Option<bool> WarnContradictoryAssumptions = new("--warn-contradictory-assumptions") {
     Description = @"
@@ -756,6 +761,7 @@ NoGhost - disable printing of functions, ghost methods, and proof
     OptionRegistry.RegisterOption(EmitUncompilableCode, OptionScope.Cli);
     OptionRegistry.RegisterOption(RawPointers, OptionScope.Cli);
     OptionRegistry.RegisterOption(WarnMissingConstructorParenthesis, OptionScope.Module);
+    OptionRegistry.RegisterOption(WarnRedundantReveals, OptionScope.Module);
     OptionRegistry.RegisterOption(IncludeRuntimeOption, OptionScope.Cli);
     OptionRegistry.RegisterOption(InternalIncludeRuntimeOptionForExecution, OptionScope.Cli);
     OptionRegistry.RegisterOption(WarnContradictoryAssumptions, OptionScope.Module);

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Resources;
 using System.Security.AccessControl;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   public enum ErrorLevel {
     Info, Warning, Error

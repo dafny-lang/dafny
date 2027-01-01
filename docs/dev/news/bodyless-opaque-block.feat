@@ -1,0 +1,1 @@
+An opaque block with a `modifies` clause and no `ensures` clause may omit its body. `opaque modifies F` says only that the memory locations in `F` may have changed, and compiles to nothing.

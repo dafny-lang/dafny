@@ -8,7 +8,7 @@ using System.Linq;
 using System.Diagnostics.Contracts;
 using DafnyCore.Generic;
 
-namespace Microsoft.Dafny.Triggers {
+namespace Dafny.Triggers {
 
   record QuantifierGroup(SplitPartTriggerWriter Quantifier, List<ComprehensionExpr> Expressions);
 

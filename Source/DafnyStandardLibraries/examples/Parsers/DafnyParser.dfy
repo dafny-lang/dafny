@@ -56,7 +56,6 @@ module ExampleParsers.DafnyModuleParser {
   }
 
   @Test
-  @IsolateAssertions
   method TestParser() {
     var program := @"
 include ""file""

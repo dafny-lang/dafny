@@ -8,15 +8,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using IntervalTree;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny;
+using Dafny.Compilers;
+using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using VC;
 using VCGeneration;
-using Token = Microsoft.Dafny.Token;
+using Token = Dafny.Token;
 
 namespace DafnyDriver.Commands;
 
@@ -243,6 +243,7 @@ public class CliCompilation {
 
     var canVerifies = FilterCanVerifies(resolution.CanVerifies, out var filterRange);
     VerifiedAssertions = filterRange.Filters;
+    var dryRun = Options.Get(VerifyCommand.DryRun);
 
     int done = 0;
 
@@ -253,7 +254,9 @@ public class CliCompilation {
       foreach (var canVerify in canVerifiesForModule.OrderBy(v => v.Origin.pos)) {
         var results = new CliCanVerifyState();
         canVerifyResults[canVerify] = results;
-        if (VerifiedAssertions) {
+        if (dryRun) {
+          results.TaskFilter = _ => false;
+        } else if (VerifiedAssertions) {
           results.TaskFilter = t => KeepVerificationTask(t, filterRange);
         }
 
@@ -266,7 +269,7 @@ public class CliCompilation {
       foreach (var canVerify in toAwait) {
         var results = canVerifyResults[canVerify];
         try {
-          if (Options.Get(CommonOptionBag.ProgressOption) > CommonOptionBag.ProgressLevel.None) {
+          if (!dryRun && Options.Get(CommonOptionBag.ProgressOption) > CommonOptionBag.ProgressLevel.None) {
             await Options.OutputWriter.Status(
               $"Verified {done}/{canVerifies.ToList().Count} symbols. Waiting for {canVerify.FullDafnyName} to verify.");
           }

@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Plugins;
+using Dafny.Compilers;
+using Dafny.Plugins;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Every reader of a registry that DafnyCore fills calls Ensure first. Ensure runs the static constructor, which calls

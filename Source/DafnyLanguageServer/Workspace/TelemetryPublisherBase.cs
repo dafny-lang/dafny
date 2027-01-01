@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Immutable;
-using Microsoft.Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace {
+namespace Dafny.LanguageServer.Workspace {
   /// <summary>
   /// Implementations of this interface are responsible to publish telemetry events
   /// of a <see cref="CompilationInput"/> to the LSP client.

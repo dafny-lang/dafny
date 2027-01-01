@@ -439,14 +439,9 @@ class CellToModify {
   var data: int
 }
 
-method Modify(b: bool) {
+method Modify() {
   var c := new CellToModify;
   modify c;
-  modify c { // warning: deprecated statement
-    if b {
-      c.data := 20;
-    }
-  }
 }
 
 module Patterns {

@@ -9,9 +9,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using DafnyCore;
 using DafnyCore.Options;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny.Plugins;
+namespace Dafny.Plugins;
 
 /// <summary>
 /// A class that plugins should extend in order to provide an extra Compiler to the pipeline.
@@ -40,7 +40,7 @@ public abstract class IExecutableBackend {
   /// </summary>
   public abstract string TargetExtension { get; }
   /// <summary>
-  /// Value passed to the <c>/compileTarget:</c> command line flag to select this compiler (e.g. <c>cs</c> for C#)
+  /// Value passed to <c>--target</c> to select this compiler (e.g. <c>cs</c> for C#)
   /// </summary>
   public virtual string TargetId => TargetExtension;
   /// <summary>

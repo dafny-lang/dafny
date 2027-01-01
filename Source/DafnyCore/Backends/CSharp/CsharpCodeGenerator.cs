@@ -15,9 +15,9 @@ using System.Diagnostics.Contracts;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.ConcreteSyntaxTreeUtils;
+using static Dafny.ConcreteSyntaxTreeUtils;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
   public class CsharpCodeGenerator : SinglePassCodeGenerator {
     protected bool Synthesize = false;
 
