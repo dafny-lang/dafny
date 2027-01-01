@@ -29,6 +29,19 @@ public class IndDatatypeDecl : DatatypeDecl {
     }
   }
 
+  private bool[]? typeParametersNeededByGroundingCtor;
+
+  /// <summary>
+  /// The type parameters that must be nonempty for the grounding constructor to give a value. Unlike
+  /// TypeParametersUsedInConstructionByGroundingCtor, which the compilers use, they include type parameters whose values
+  /// are not needed, such as those in a ghost tuple component or in a type argument that a newtype or abstract type
+  /// requires to be nonempty.
+  /// </summary>
+  public bool[] TypeParametersNeededByGroundingCtor {
+    get => typeParametersNeededByGroundingCtor ??= Enumerable.Repeat(true, TypeArgs.Count).ToArray();
+    set => typeParametersNeededByGroundingCtor = value;
+  }
+
   public enum ES { NotYetComputed, Never, ConsultTypeArguments }
   public ES EqualitySupport = ES.NotYetComputed;
 
