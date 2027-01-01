@@ -1663,6 +1663,7 @@ namespace Microsoft.Dafny.Compilers {
 
     public string TypeHelperName(Type type, ConcreteSyntaxTree wr, IOrigin tok, Type/*?*/ otherType = null) {
       var xType = type.NormalizeToAncestorType();
+      otherType = otherType?.NormalizeToAncestorType();
       if (xType is SeqType seqType) {
         return "Dafny.Sequence" + "<" + CommonTypeName(seqType.Arg, otherType?.AsSeqType?.Arg, wr, tok) + ">";
       } else if (xType is SetType setType) {
@@ -1682,13 +1683,16 @@ namespace Microsoft.Dafny.Compilers {
       if (b == null) {
         return TypeName(a, wr, tok);
       }
-      a = a.NormalizeExpand();
-      b = b.NormalizeExpand();
-      if (a.Equals(b)) {
-        return TypeName(a, wr, tok);
+      var aName = TypeName(a, wr, tok);
+      var bName = TypeName(b, wr, tok);
+      if (aName == bName || IsTargetSupertype(a, b)) {
+        return aName;
+      }
+      if (IsTargetSupertype(b, a)) {
+        return bName;
       }
       // It would be nice to use Meet(a, b) here. Unfortunately, Resolver.Meet also needs a Builtins argument, which we
-      // don't have here. C# represents both types by reference types if they are different.
+      // don't have here. C# represents both types by reference types if their names differ.
       return "object";
     }
 
@@ -2976,11 +2980,11 @@ namespace Microsoft.Dafny.Compilers {
           CoercedExpr(value, resultMapType.Range, inLetExprBody, wStmts)));
       } else {
         // The source may be a multiset of a subtype, which cannot store the new element
-        wr.Write(TypeHelperName(resultCollectionType, wr, source.Origin) + ".FromIMultiSet");
-        wr.Append(ParensList(Expr(source, inLetExprBody, wStmts)));
-        wr.Write(".Update");
+        var elementType = TypeName(resultCollectionType.ValueArg, wr, source.Origin);
+        wr.Write($"{DafnyHelpersClass}.MultiSetUpdate");
         wr.Append(ParensList(
-          CoercedExpr(index, resultCollectionType.ValueArg, inLetExprBody, wStmts),
+          Expr(source, inLetExprBody, wStmts),
+          ConcreteSyntaxTree.Create($"({elementType})({CoercedExpr(index, resultCollectionType.ValueArg, inLetExprBody, wStmts)})"),
           Expr(value, inLetExprBody, wStmts)));
       }
     }
@@ -3431,7 +3435,9 @@ namespace Microsoft.Dafny.Compilers {
         case BinaryExpr.ResolvedOpcode.Prefix:
           staticCallString = TypeHelperName(e0Type, errorWr, tok, e1Type) + ".IsPrefixOf"; break;
         case BinaryExpr.ResolvedOpcode.Concat:
-          staticCallString = TypeHelperName(resultType, errorWr, tok) + ".Concat"; break;
+          // resultType can be narrower than the type of an operand
+          var concatType = IsTargetSupertype(e0Type, e1Type) ? e0Type : IsTargetSupertype(e1Type, e0Type) ? e1Type : resultType;
+          staticCallString = TypeHelperName(concatType, errorWr, tok) + ".Concat"; break;
 
         default:
           base.CompileBinOp(op, e0Type, e1Type, tok, resultType,
