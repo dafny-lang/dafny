@@ -263,18 +263,17 @@ namespace Microsoft.Dafny.Compilers {
             var dtv = value;
             Contract.Assert(dtv.Ctor != null); // since dtv has been successfully resolved
 
+            var typeSubst = TypeParameter.SubstitutionMap(dtv.Ctor.EnclosingDatatype.TypeArgs, dtv.InferredTypeArgs);
             if (DatatypeWrapperEraser.IsErasableDatatypeWrapper(Options, dtv.Ctor.EnclosingDatatype, out var dtor)) {
               var i = dtv.Ctor.Destructors.IndexOf(dtor);
               Contract.Assert(0 <= i);
               var argument = dtv.Arguments[i];
-              var dtorType = dtor.Type.Subst(TypeParameter.SubstitutionMap(dtv.Ctor.EnclosingDatatype.TypeArgs, dtv.InferredTypeArgs));
-              EmitExpr(argument, inLetExprBody, EmitTypeArgumentCast(argument.Type, dtorType, argument.Origin, wr), wStmts);
+              EmitExpr(argument, inLetExprBody, EmitTypeArgumentCast(argument.Type, dtor.Type.Subst(typeSubst), argument.Origin, wr), wStmts);
               return;
             }
 
             var wrArgumentList = new ConcreteSyntaxTree();
             var wTypeDescriptorArguments = new ConcreteSyntaxTree();
-            var typeSubst = TypeParameter.SubstitutionMap(dtv.Ctor.EnclosingDatatype.TypeArgs, dtv.InferredTypeArgs);
             string sep = "";
             Contract.Assert(dtv.Ctor.EnclosingDatatype.TypeArgs.Count == dtv.InferredTypeArgs.Count);
             WriteTypeDescriptors(dtv.Ctor.EnclosingDatatype, dtv.InferredTypeArgs, wTypeDescriptorArguments, ref sep);
@@ -602,7 +601,7 @@ namespace Microsoft.Dafny.Compilers {
           }
         case ConcreteSyntaxExpression expression: {
             var e = expression;
-            // The value of the default of a parameter can have a subtype of the type of that parameter
+            // The default value of a parameter can differ from the parameter's type in its type arguments
             wr = EmitTypeArgumentCast(e.ResolvedExpression.Type, e.Type, e.Origin, wr);
             EmitExpr(e.ResolvedExpression, inLetExprBody, wr, wStmts);
             break;
@@ -730,7 +729,7 @@ namespace Microsoft.Dafny.Compilers {
         foreach (MatchCaseExpr mc in e.Cases) {
           var wCase = MatchCasePrelude(source, sourceType, mc.Ctor, mc.Arguments, i, e.Cases.Count, w);
           var continuation = new OptimizedExpressionContinuation(EmitReturnExpr, false);
-          TrExprOpt(mc.Body, mc.Body.Type, wCase, wStmts, inLetExprBody: true, accumulatorVar: null, continuation);
+          TrExprOpt(mc.Body, e.Type, wCase, wStmts, inLetExprBody: true, accumulatorVar: null, continuation);
           i++;
         }
       }

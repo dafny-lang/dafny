@@ -3921,10 +3921,6 @@ namespace Microsoft.Dafny.Compilers {
       wr.Write($"{prefix}.dtor__{i}()");
     }
 
-    /// <summary>
-    /// The type parameter of a datatype may be covariant in Dafny, so that an expression of type "D&lt;A&gt;" can be used as a
-    /// "D&lt;P&gt;". The type arguments of a Java class cannot vary, so Java must be told with a cast.
-    /// </summary>
     protected override ConcreteSyntaxTree EmitTypeArgumentCast(Type from, Type to, IOrigin tok, ConcreteSyntaxTree wr) {
       from = DatatypeWrapperEraser.SimplifyTypeAndTrimNewtypes(Options, from);
       to = DatatypeWrapperEraser.SimplifyTypeAndTrimNewtypes(Options, to);
