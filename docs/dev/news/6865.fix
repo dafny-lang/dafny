@@ -1,1 +1,1 @@
-`reveal L` now assumes the assertion labeled `L` for the values that out-parameters had at the assertion, and likewise for `assigned(x)` of a variable `x`; it used their current values, which was unsound
+`reveal L` now assumes the assertion labeled `L` for the values that out-parameters had at the assertion, and likewise for `assigned(x)` of a variable `x`; it used their current values, which was unsound.

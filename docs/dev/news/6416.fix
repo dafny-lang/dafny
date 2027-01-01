@@ -1,1 +1,1 @@
-Improve type-checking error message when co- or contra-variant type constraints are not met (previous message was "`bad`")
+Type-checking error messages for co- or contra-variant type constraints that are not met now name the type parameter and the subtype relation it would require (the previous message was "`bad`").

@@ -1,1 +1,1 @@
-Go backend: sequences, maps, tuples, quantifiers, comprehensions and generic code no longer crash on `null` at nullable trait and array types, including `object?`
+Go backend: sequences, maps, tuples, quantifiers, comprehensions and generic code no longer crash on `null` at nullable trait and array types, including `object?`.

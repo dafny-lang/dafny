@@ -1,1 +1,1 @@
-The verifier no longer assumes that values of other datatypes are equal to those of a single-constructor datatype, such as `datatype Unit = U`, which was unsound
+The verifier no longer assumes that values of other datatypes are equal to those of a single-constructor datatype, such as `datatype Unit = U`, which was unsound.

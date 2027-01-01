@@ -1,1 +1,1 @@
-Fix unsoundness ("false" was provable): after `new;`, a constructor could read a local variable declared before `new;` without definitely assigning it
+After `new;`, a constructor can no longer read a local variable declared before `new;` without definitely assigning it.

@@ -1,1 +1,1 @@
-No longer crash on `forall` statements with `ensures` clauses in iterators, constants, subset types, newtypes, or default values of parameters
+No longer crash on `forall` statements with `ensures` clauses in iterators, constants, subset types, newtypes, or default values of parameters.

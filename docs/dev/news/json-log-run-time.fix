@@ -1,1 +1,1 @@
-Fix the `runTime` totals in the `--log-format json` log of `dafny verify` and `dafny measure-complexity`, which counted only the seconds part of each assertion batch's run time
+The `runTime` totals in the `--log-format json` log of `dafny verify` and `dafny measure-complexity` now add up the full run time of each assertion batch, rather than only its seconds part.

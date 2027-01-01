@@ -1,1 +1,1 @@
-`dafny merge-coverage-reports` no longer crashes when `--only-label` is given an unknown label or more than once
+`dafny merge-coverage-reports` no longer crashes when `--only-label` is given an unknown label or more than once; an unknown label is now a usage error that lists the labels, and the last label given is used.

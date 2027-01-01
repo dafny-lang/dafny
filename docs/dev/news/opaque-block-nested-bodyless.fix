@@ -1,1 +1,1 @@
-An opaque block now forgets what an opaque block or a loop without a body in it may change, which let the verifier prove `false`.
+After an opaque block, the verifier no longer assumes that what an opaque block or a loop without a body in it may change keeps its value, which let it prove `false`.
