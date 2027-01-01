@@ -4,11 +4,10 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// A piece of "Advice" is information about a default type.
   ///

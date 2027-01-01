@@ -7,7 +7,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Threading;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class Type : NodeWithOrigin {
   public static readonly BoolType Bool = new BoolType();

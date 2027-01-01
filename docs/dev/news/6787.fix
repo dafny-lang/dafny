@@ -1,0 +1,1 @@
+`dafny verify` now verifies refining iterators, and the verifier re-verifies the code that they inherit, since a new statement or `yield ensures` clause can keep it from verifying. Skipping these checks was unsound.

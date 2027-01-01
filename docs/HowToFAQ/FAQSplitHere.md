@@ -17,9 +17,9 @@ One default way of operating is to combine all assertions into one batch, leadin
  However, even when this is more efficient than the combination of proving each
 assertion by itself (with prover start-up costs and the like for each one), it can also take quite a while to give a final result, possibly even timing-out.
 
-So sometimes it is preferable to prove each assertion by itself, using the `-vcsSplitOnEveryAssert` command-line option.
+So sometimes it is preferable to prove each assertion by itself, using the `--isolate-assertions` command-line option.
 
-But there are also intermediate options. Look at the various command-line options under "Verification-condition splitting".
+But there are also intermediate options, such as the attributes `{:vcs_max_splits}` and `{:vcs_max_cost}`.
 
 Another way to split up the way in which assertions are grouped for proof is to use the two attributes `{:focus}` and `{:split_here}`,
 both of which are applied to assert statements.

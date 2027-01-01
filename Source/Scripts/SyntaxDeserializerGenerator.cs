@@ -5,7 +5,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.Dafny;
+using Dafny;
 using Scripts;
 using NullabilityInfo = System.Reflection.NullabilityInfo;
 using Type = System.Type;
@@ -46,9 +46,9 @@ partial class SyntaxDeserializer {}")!;
 using System;
 using System.Collections.Generic;
 using Microsoft.Boogie;
-using BinaryExprOpcode = Microsoft.Dafny.BinaryExpr.Opcode;
+using BinaryExprOpcode = Dafny.BinaryExpr.Opcode;
 ");
-    var ns = SyntaxFactory.NamespaceDeclaration(SyntaxFactory.ParseName("Microsoft.Dafny"));
+    var ns = SyntaxFactory.NamespaceDeclaration(SyntaxFactory.ParseName("Dafny"));
     var deserializeObjectSyntax = (MethodDeclarationSyntax)SyntaxFactory
       .ParseMemberDeclaration("private object ReadObject(System.Type actualType) {}")!;
     deserializeObjectSyntax = deserializeObjectSyntax

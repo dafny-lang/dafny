@@ -5,7 +5,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class UserDefinedType : NonProxyType, IHasReferences {
   [ContractInvariantMethod]

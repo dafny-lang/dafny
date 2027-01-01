@@ -1,14 +1,23 @@
-TypeInferenceRefresh.dfy(445,11): Warning: the modify statement with a block statement is deprecated
-TypeInferenceRefresh.dfy(807,4): Warning: this branch is redundant
+TypeInferenceRefresh.dfy(444,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(718,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(719,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(720,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(721,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(722,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(723,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(724,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(725,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(726,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+TypeInferenceRefresh.dfy(802,4): Warning: this branch is redundant
 TypeInferenceRefresh.dfy(145,30): Error: element could not be proved to be in domain
 TypeInferenceRefresh.dfy(216,26): Error: result of operation could not be proved to satisfy newtype constraint for 'int8'
 TypeInferenceRefresh.dfy(102,31): Error: value does not satisfy the subset constraints of 'SubsetType'
 TypeInferenceRefresh.dfy(107,31): Error: value does not satisfy the subset constraints of 'SubsetType'
-TypeInferenceRefresh.dfy(630,40): Error: value does not satisfy the subset constraints of 'nat'
-TypeInferenceRefresh.dfy(630,43): Error: value does not satisfy the subset constraints of 'nat'
-TypeInferenceRefresh.dfy(630,47): Error: value does not satisfy the subset constraints of 'nat'
-TypeInferenceRefresh.dfy(633,18): Error: value does not satisfy the subset constraints of 'nat'
-TypeInferenceRefresh.dfy(633,21): Error: value does not satisfy the subset constraints of 'nat'
-TypeInferenceRefresh.dfy(633,24): Error: value does not satisfy the subset constraints of 'nat'
+TypeInferenceRefresh.dfy(625,40): Error: value does not satisfy the subset constraints of 'nat'
+TypeInferenceRefresh.dfy(625,43): Error: value does not satisfy the subset constraints of 'nat'
+TypeInferenceRefresh.dfy(625,47): Error: value does not satisfy the subset constraints of 'nat'
+TypeInferenceRefresh.dfy(628,18): Error: value does not satisfy the subset constraints of 'nat'
+TypeInferenceRefresh.dfy(628,21): Error: value does not satisfy the subset constraints of 'nat'
+TypeInferenceRefresh.dfy(628,24): Error: value does not satisfy the subset constraints of 'nat'
 
 Dafny program verifier finished with 91 verified, 10 errors

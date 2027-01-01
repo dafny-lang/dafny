@@ -1,4 +1,3 @@
-Warning: this way of using the CLI is deprecated. Use 'dafny --help' to see help for the new Dafny CLI format
 ProofDependencies.dfy(176,11): Warning: unnecessary (or partly unnecessary) assume statement
 ProofDependencies.dfy(185,11): Warning: unnecessary (or partly unnecessary) assume statement
 ProofDependencies.dfy(186,4): Warning: proved using contradictory assumptions: assertion always holds. (Use the `{:contradiction}` attribute on the `assert` statement to silence.)
@@ -19,3 +18,6 @@ ProofDependencies.dfy(354,23): Warning: unnecessary requires clause
 ProofDependencies.dfy(363,9): Warning: unnecessary (or partly unnecessary) assert statement
 
 Dafny program verifier finished with 32 verified, 0 errors
+ProofDependencies.dfy(327,22): Error: Function M._default.ContradictoryEnsuresClauseFunc has no body so it cannot be compiled
+ProofDependencies.dfy(331,20): Error: Method M._default.ContradictoryEnsuresClauseMethod has no body so it cannot be compiled
+Translation was aborted because errors were found

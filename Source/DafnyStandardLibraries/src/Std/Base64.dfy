@@ -117,7 +117,6 @@ module Std.Base64 {
     }
   }
 
-  @IsolateAssertions
   lemma IndexToCharToIndex(i: index)
     ensures (IndexToCharIsBase64(i); CharToIndex(IndexToChar(i)) == i)
   {
@@ -244,7 +243,6 @@ module Std.Base64 {
     IndexSeqToBV24ToIndexSeq(s);
   }
 
-  @IsolateAssertions
   function DecodeRecursively(s: seq<index>): (b: seq<bv8>)
     requires |s| % 4 == 0
     decreases |s|
@@ -258,8 +256,8 @@ module Std.Base64 {
     var j := resultLength;
 
     while i > 0
-      invariant i % 4 == 0
       invariant 0 <= i <= |s|
+      invariant |s[i..]| % 4 == 0
       invariant i * 3 == j * 4
       invariant 0 <= j <= resultLength
       invariant result[j..] == DecodeRecursively(s[i..])
@@ -270,6 +268,7 @@ module Std.Base64 {
       result[j] := block[0];
       result[j+1] := block[1];
       result[j+2] := block[2];
+      assert {:split_here} true;
       //assert result[j+3..] == DecodeRecursively(s[i+4..]);
       assert s[i..][..4] == s[i..i+4];
       assert s[i..][4..] == s[i+4..];
@@ -280,7 +279,9 @@ module Std.Base64 {
         DecodeBlock(s[i..][..4]) + DecodeRecursively(s[i..][4..]);
         DecodeRecursively(s[i..]);
       }
+      assert {:split_here} true;
     }
+    assert {:split_here} true;
     b := result[..];
   }
 
@@ -306,7 +307,6 @@ module Std.Base64 {
     }
   }
 
-  @IsolateAssertions
   function EncodeRecursively(b: seq<bv8>): (s: seq<index>)
     requires |b| % 3 == 0
   {
@@ -319,8 +319,8 @@ module Std.Base64 {
     var j := resultLength;
 
     while i > 0
-      invariant i % 3 == 0
       invariant 0 <= i <= |b|
+      invariant |b[i..]| % 3 == 0
       invariant i * 4 == j * 3
       invariant 0 <= j <= resultLength
       invariant result[j..] == EncodeRecursively(b[i..])
@@ -332,13 +332,14 @@ module Std.Base64 {
       result[j+1] := block[1];
       result[j+2] := block[2];
       result[j+3] := block[3];
+      assert {:split_here} true;
       assert b[i..][..3] == b[i..i+3];
       assert b[i..][3..] == b[i+3..];
       assert result[j..j+4] == block;
-      assert |b[i+3..]| % 3 == 0;
-      assert |b[i..]| % 3 == 0;
       assert block + EncodeRecursively(b[i+3..]) == EncodeRecursively(b[i..]);
+      assert {:split_here} true;
     }
+    assert {:split_here} true;
     s := result[..];
   }
 
@@ -588,7 +589,7 @@ module Std.Base64 {
   {
   }
 
-  lemma {:resource_limit 0} Encode1PaddingIs1Padding(b: seq<bv8>)
+  lemma Encode1PaddingIs1Padding(b: seq<bv8>)
     requires |b| == 2
     ensures Is1Padding(Encode1Padding(b))
   {
@@ -603,11 +604,9 @@ module Std.Base64 {
     IndexToCharIsBase64(e[0]);
     IndexToCharIsBase64(e[1]);
     IndexToCharIsBase64(e[2]);
-
-    // TODO make by penetrate
-    // TODO provide a way to reveal deeply.
-    reveal Encode1Padding, EncodeBlock, IndexToChar, CharToIndex, BV24ToIndexSeq, SeqToBV24;
-    assert CharToIndex(s[2]) & 0x3 == 0 by {
+    IndexToCharToIndex(e[2]);
+    assert e[2] & 0x3 == 0 by {
+      reveal EncodeBlock, BV24ToIndexSeq, SeqToBV24;
     }
 
     assert Is1Padding(s) by {
@@ -893,16 +892,19 @@ module Std.Base64 {
   {  }
 
   @IsolateAssertions
-  @ResourceLimit("5e7")
   lemma EncodeBVLengthCongruentToZeroMod4(b: seq<bv8>)
     ensures |EncodeBV(b)| % 4 == 0
   {
     if |b| % 3 == 0 {
       EncodeUnpaddedBounds(b);
     } else if |b| % 3 == 1 {
+      RemainderRemovedIsDivisibleBy3(|b|, 1);
       EncodeUnpaddedBounds(b[..(|b| - 1)]);
+      EncodeBVIs2Padded(b);
     } else {
+      RemainderRemovedIsDivisibleBy3(|b|, 2);
       EncodeUnpaddedBounds(b[..(|b| - 2)]);
+      EncodeBVIs1Padded(b);
     }
   }
 
@@ -916,14 +918,33 @@ module Std.Base64 {
     } else if |b| % 3 == 1 {
       var bStart := b[..(|b| - 1)];
       var bEnd := b[(|b| - 1)..];
+      RemainderRemovedIsDivisibleBy3(|b|, 1);
       EncodeUnpaddedBase64(bStart);
       Encode2PaddingIs2Padding(bEnd);
+      UnpaddedThenPaddingIsBase64(EncodeUnpadded(bStart), Encode2Padding(bEnd));
     } else {
       var bStart := b[..(|b| - 2)];
       var bEnd := b[(|b| - 2)..];
+      RemainderRemovedIsDivisibleBy3(|b|, 2);
       EncodeUnpaddedBase64(bStart);
       Encode1PaddingIs1Padding(bEnd);
+      UnpaddedThenPaddingIsBase64(EncodeUnpadded(bStart), Encode1Padding(bEnd));
     }
+  }
+
+  lemma RemainderRemovedIsDivisibleBy3(n: nat, r: nat)
+    requires n % 3 == r
+    ensures r <= n && (n - r) % 3 == 0
+  {}
+
+  lemma UnpaddedThenPaddingIsBase64(unpadded: string, padding: string)
+    requires IsUnpaddedBase64String(unpadded)
+    requires Is1Padding(padding) || Is2Padding(padding)
+    ensures IsBase64String(unpadded + padding)
+  {
+    var s := unpadded + padding;
+    assert s[..(|s| - 4)] == unpadded;
+    assert s[(|s| - 4)..] == padding;
   }
 
   lemma EncodeBVLengthExact(b: seq<bv8>)
@@ -1185,6 +1206,7 @@ module Std.Base64 {
     ensures EncodeBV(DecodeValid(s)) == s
   {
     assert |DecodeValid(s)| % 3 == 1 by { DecodeValid2PaddingLengthMod3(s); }
+    UnpaddedBase64Prefix(s);
     calc {
       EncodeBV(DecodeValid(s));
     ==

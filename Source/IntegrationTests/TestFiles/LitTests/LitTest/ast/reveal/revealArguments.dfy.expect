@@ -1,0 +1,7 @@
+revealArguments.dfy(13,10): Error: a hide or reveal statement can not give arguments; it applies to all arguments
+revealArguments.dfy(14,8): Error: a hide or reveal statement can not give arguments; it applies to all arguments
+revealArguments.dfy(18,9): Error: a hide or reveal statement can not give type arguments; it applies to all instantiations
+revealArguments.dfy(19,9): Error: a hide or reveal statement can not give type arguments; it applies to all instantiations
+revealArguments.dfy(20,11): Error: a hide or reveal statement can not give type arguments; it applies to all instantiations
+revealArguments.dfy(21,7): Error: a hide or reveal statement can not give type arguments; it applies to all instantiations
+6 resolution/type errors detected in revealArguments.dfy

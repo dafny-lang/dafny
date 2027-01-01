@@ -1,5 +1,5 @@
 Fuel.dfy(17,22): Error: assertion could not be proved
-Fuel.dfy(66,27): Error: assertion could not be proved
+Fuel.dfy(67,23): Error: assertion could not be proved
 Fuel.dfy(71,27): Error: assertion could not be proved
 Fuel.dfy(92,22): Error: assertion could not be proved
 Fuel.dfy(93,23): Error: assertion could not be proved
@@ -64,4 +64,4 @@ Fuel.dfy(435,22): Error: assertion could not be proved
 Fuel.dfy(436,22): Error: assertion could not be proved
 Fuel.dfy(437,23): Error: assertion could not be proved
 
-Dafny program verifier finished with 31 verified, 39 errors
+Dafny program verifier finished with 32 verified, 39 errors

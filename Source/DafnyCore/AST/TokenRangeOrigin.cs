@@ -1,6 +1,8 @@
 using System;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 [method: SyntaxConstructor]
 [SyntaxBaseType(typeof(IOrigin))]

@@ -14,7 +14,7 @@ module Patterns {
 
         method Match(s: string) returns (b: bool) 
             requires |p| == 1 // this is to make counterexample deterministic
-            requires |p| == |s|
+            requires |p| == |s| && s[0] == 'a' // and so is s[0] == 'a'
             ensures b <==> forall n :: 0 <= n < |s| ==> 
                     s[n] == p[n] || 
                     p[n] == '?'

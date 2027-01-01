@@ -1,9 +1,10 @@
-﻿using Microsoft.Dafny.LanguageServer.Workspace;
+﻿using Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
   /// <summary>
   /// Extension methods for the use with boogie data.
   /// </summary>

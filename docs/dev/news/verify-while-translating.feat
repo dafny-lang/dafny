@@ -1,0 +1,1 @@
+`dafny build`, `run`, `test` and `translate` now start verifying each module as soon as it has been translated to Boogie, instead of after all modules have been translated.

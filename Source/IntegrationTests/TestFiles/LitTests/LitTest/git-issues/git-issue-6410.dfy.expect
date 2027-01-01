@@ -1,3 +1,4 @@
+git-issue-6410.dfy(56,2): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 git-issue-6410.dfy(17,11): Error: insufficient reads clause to invoke the initialization function
 git-issue-6410.dfy(18,11): Error: insufficient reads clause to invoke the initialization function
 git-issue-6410.dfy(24,21): Error: insufficient reads clause to read field; Consider adding 'reads c' or 'reads c`data' in the enclosing method specification for resolution

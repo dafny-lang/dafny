@@ -1,7 +1,7 @@
 using DafnyBenchmarkingPlugin;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Plugins;
+using Dafny;
+using Dafny.Compilers;
+using Dafny.Plugins;
 
 public class BenchmarkingCompilerInstrumenter : CompilerInstrumenter {
   public BenchmarkingCompilerInstrumenter(ErrorReporter reporter) : base(reporter) { }

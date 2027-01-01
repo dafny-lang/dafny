@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DafnyCore;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class ErrorReporter(DafnyOptions options) {
   public DafnyOptions Options { get; } = options;

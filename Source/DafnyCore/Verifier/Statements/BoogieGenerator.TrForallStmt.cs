@@ -1,12 +1,11 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public partial class BoogieGenerator {
 
@@ -20,9 +19,9 @@ public partial class BoogieGenerator {
       AddComment(builder, forallStmt, "forall statement (assign)");
       Contract.Assert(forallStmt.Ens.Count == 0);
       if (forallStmt.BoundVars.Count == 0) {
-        TrStmt(forallStmt.Body, builder, locals, etran);
+        TrStmt(forallStmt.Body!, builder, locals, etran);
       } else {
-        var s0 = (SingleAssignStmt)forallStmt.S0;
+        var s0 = (SingleAssignStmt)forallStmt.S0!;
         var definedness = new BoogieStmtListBuilder(this, options, builder.Context);
         var updater = new BoogieStmtListBuilder(this, options, builder.Context);
         DefineFuelConstant(forallStmt.Origin, forallStmt.Attributes, definedness, etran);
@@ -37,17 +36,17 @@ public partial class BoogieGenerator {
       Contract.Assert(forallStmt.Ens.Count == 0);
       if (forallStmt.BoundVars.Count == 0) {
         Contract.Assert(LiteralExpr.IsTrue(forallStmt.Range));  // follows from the invariant of ForallStmt
-        TrStmt(forallStmt.Body, builder, locals, etran);
+        TrStmt(forallStmt.Body!, builder, locals, etran);
       } else {
-        var s0 = (CallStmt)forallStmt.S0;
+        var s0 = (CallStmt)forallStmt.S0!;
         if (Attributes.Contains(forallStmt.Attributes, "_trustWellformed")) {
-          TrForallStmtCall(forallStmt.Origin, forallStmt.BoundVars, forallStmt.Bounds, forallStmt.Range, null,
+          TrForallStmtCall(forallStmt.Origin, forallStmt.BoundVars, forallStmt.Bounds!, forallStmt.Range, null,
             forallStmt.EffectiveEnsuresClauses, null, s0, null, builder, locals, etran);
         } else {
           var definedness = new BoogieStmtListBuilder(this, options, builder.Context);
           DefineFuelConstant(forallStmt.Origin, forallStmt.Attributes, definedness, etran);
           var exporter = new BoogieStmtListBuilder(this, options, builder.Context);
-          TrForallStmtCall(forallStmt.Origin, forallStmt.BoundVars, forallStmt.Bounds, forallStmt.Range, null,
+          TrForallStmtCall(forallStmt.Origin, forallStmt.BoundVars, forallStmt.Bounds!, forallStmt.Range, null,
             forallStmt.EffectiveEnsuresClauses, null, s0, definedness, exporter, locals, etran);
           // All done, so put the two pieces together
           builder.Add(new Bpl.IfCmd(forallStmt.Origin, null, definedness.Collect(forallStmt.Origin), null, exporter.Collect(forallStmt.Origin)));
@@ -73,21 +72,11 @@ public partial class BoogieGenerator {
   }
 
 
-  void TrForallStmtCall(IOrigin tok, List<BoundVar> boundVars, List<BoundedPool> bounds,
-    Expression range, ExpressionConverter additionalRange, List<Expression> forallExpressions, List<List<Expression>> triggers, CallStmt s0,
-    BoogieStmtListBuilder definedness, BoogieStmtListBuilder exporter, Variables locals, ExpressionTranslator etran,
+  void TrForallStmtCall(IOrigin tok, List<BoundVar> boundVars, List<BoundedPool?> bounds,
+    Expression range, ExpressionConverter? additionalRange, List<Expression>? forallExpressions, List<List<Expression>>? triggers, CallStmt s0,
+    BoogieStmtListBuilder? definedness, BoogieStmtListBuilder exporter, Variables locals, ExpressionTranslator etran,
     bool includeCanCalls = true) {
-    Contract.Requires(tok != null);
-    Contract.Requires(boundVars != null);
-    Contract.Requires(bounds != null);
-    Contract.Requires(range != null);
-    // additionalRange is allowed to be null
     Contract.Requires(forallExpressions == null || triggers == null || triggers.Count == 0);
-    Contract.Requires(s0 != null);
-    // definedness is allowed to be null
-    Contract.Requires(exporter != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
 
     // Translate:
     //   forall (x,y | Range(x,y)) {
@@ -150,7 +139,7 @@ public partial class BoogieGenerator {
       var heapIdExpr = etran.HeapCastToIdentifierExpr;
       // advance $Heap;
       exporter.Add(new Bpl.HavocCmd(tok, [heapIdExpr]));
-      Contract.Assert(s0.Method.Mod.Expressions.Count == 0);  // checked by the resolver
+      Contract.Assert(s0.Method.Mod.Expressions!.Count == 0);  // checked by the resolver
       foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(tok, [], s0.IsGhost, s0.Method.AllowsAllocation, initEtran, etran, initEtran)) {
         if (tri.IsFree) {
           exporter.Add(TrAssumeCmd(tok, tri.Expr));
@@ -173,7 +162,7 @@ public partial class BoogieGenerator {
       Bpl.Expr anteCanCalls, ante;
       Bpl.Expr typeAndAdditionalAntecedents;
       Bpl.Expr post = Bpl.Expr.True;
-      Bpl.Trigger tr;
+      Bpl.Trigger? tr;
       if (forallExpressions != null) {
         // translate based on the forallExpressions since the triggers are computed based on it already.
         QuantifierExpr expr = (QuantifierExpr)forallExpressions[0];
@@ -374,7 +363,7 @@ public partial class BoogieGenerator {
       var rhsPrime = etran.TrExpr(Substitute(Rhs, null, substMapPrime));
       var lhsComponents = new List<Expression> { lhsObj };
       if (lhs is SeqSelectExpr sse) {
-        lhsComponents.Add(sse.E0);
+        lhsComponents.Add(sse.E0!);
       } else if (lhs is MultiSelectExpr multi) {
         lhsComponents.AddRange(multi.Indices);
       }
@@ -391,7 +380,7 @@ public partial class BoogieGenerator {
     // Now for the translation of the update itself
 
     Bpl.IdentifierExpr prevHeap = GetPrevHeapVar_IdExpr(s.Origin, locals);
-    var prevEtran = new ExpressionTranslator(this, Predef, prevHeap, etran.scope);
+    var prevEtran = new ExpressionTranslator(etran, prevHeap);
     updater.Add(Bpl.Cmd.SimpleAssign(s.Origin, prevHeap, etran.HeapExpr));
     updater.Add(new Bpl.HavocCmd(s.Origin, [etran.HeapCastToIdentifierExpr]));
     updater.Add(TrAssumeCmd(s.Origin, HeapSucc(prevHeap, etran.HeapExpr)));
@@ -408,7 +397,7 @@ public partial class BoogieGenerator {
     Bpl.IdentifierExpr f = new Bpl.IdentifierExpr(s.Origin, fVar);
     Bpl.Expr heapOF = ReadHeap(s.Origin, etran.HeapExpr, o, f);
     Bpl.Expr oldHeapOF = ReadHeap(s.Origin, prevHeap, o, f);
-    List<bool> freeOfAlloc = BoundedPool.HasBounds(s.Bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
+    List<bool> freeOfAlloc = BoundedPool.HasBounds(s.Bounds!, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
     List<Variable> xBvars = [];
     var xBody = etran.TrBoundVariables(s.BoundVars, xBvars, false, freeOfAlloc);
     xBody = BplAnd(xBody, prevEtran.TrExpr(s.Range));
@@ -425,10 +414,9 @@ public partial class BoogieGenerator {
     if (s.EffectiveEnsuresClauses != null) {
       foreach (ForallExpr expr in s.EffectiveEnsuresClauses) {
         BinaryExpr term = (BinaryExpr)expr.Term;
-        Contract.Assert(term != null);
         var e0 = ((BinaryExpr)term).E0.Resolved;
         var e1 = ((BinaryExpr)term).E1;
-        qq = TrForall_NewValueAssumption(expr.Origin, expr.BoundVars, expr.Bounds, expr.Range, e0, e1, expr.Attributes, etran, prevEtran);
+        qq = TrForall_NewValueAssumption(expr.Origin, expr.BoundVars, expr.Bounds!, expr.Range!, e0, e1, expr.Attributes, etran, prevEtran);
         updater.Add(TrAssumeCmd(s.Origin, qq));
       }
     }
@@ -436,40 +424,34 @@ public partial class BoogieGenerator {
 
   /// <summary>
   /// Generate:
-  ///   assume (forall x,y :: Range#canCall AND
+  ///   assume (forall x,y :: Types(x,y) ==>
+  ///                        (Range#canCall AND
   ///                         (Range(x,y)[$Heap:=oldHeap] ==>
   ///                           $Heap[ Object(x,y)[$Heap:=oldHeap], Field(x,y)[$Heap:=oldHeap] ] == G[$Heap:=oldHeap])));
   /// where
+  ///   Types(x,y)    is the type antecedent of the bound variables, outermost because Range#canCall
+  ///                 holds only for values of those types
   ///   x,y           represent boundVars
   ///   Object(x,y)   is the first part of lhs
   ///   Field(x,y)    is the second part of lhs
   ///   G             is rhs
   /// If lhsAsTrigger is true, then use the LHS of the equality above as the trigger; otherwise, don't specify any trigger.
   /// </summary>
-  private Bpl.Expr TrForall_NewValueAssumption(IOrigin tok, List<BoundVar> boundVars, List<BoundedPool> bounds, Expression range, Expression lhs, Expression rhs, Attributes attributes, ExpressionTranslator etran, ExpressionTranslator prevEtran) {
-    Contract.Requires(tok != null);
-    Contract.Requires(boundVars != null);
-    Contract.Requires(bounds != null);
-    Contract.Requires(range != null);
-    Contract.Requires(lhs != null);
-    Contract.Requires(rhs != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(prevEtran != null);
-
+  private Bpl.Expr TrForall_NewValueAssumption(IOrigin tok, List<BoundVar> boundVars, List<BoundedPool?> bounds, Expression range, Expression lhs, Expression rhs, Attributes? attributes, ExpressionTranslator etran, ExpressionTranslator prevEtran) {
     List<bool> freeOfAlloc = BoundedPool.HasBounds(bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
     var xBvars = new List<Variable>();
-    Bpl.Expr xAnte = etran.TrBoundVariables(boundVars, xBvars, false, freeOfAlloc);
-    xAnte = BplAnd(xAnte, prevEtran.TrExpr(range));
+    Bpl.Expr typeAntecedent = etran.TrBoundVariables(boundVars, xBvars, false, freeOfAlloc);
+    Bpl.Expr xAnte = prevEtran.TrExpr(range);
     var g = prevEtran.TrExpr(rhs);
     GetObjFieldDetails(lhs, prevEtran, out var obj, out var field);
     var xHeapOF = ReadHeap(tok, etran.HeapExpr, obj, field);
 
     g = BoxIfNotNormallyBoxed(rhs.Origin, g, rhs.Type);
 
-    Bpl.Trigger tr = null;
+    Bpl.Trigger? tr = null;
     var argsEtran = etran.WithNoLits();
     foreach (var aa in attributes.AsEnumerable()) {
-      if (aa.Name == "trigger") {
+      if (aa.Name == "trigger" && aa.Args.Count != 0) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in aa.Args) {
           if (arg == lhs) {
@@ -486,6 +468,7 @@ public partial class BoogieGenerator {
     var body = BplAnd(canCalls, Bpl.Expr.Eq(xHeapOF, g));
     body = BplImp(xAnte, body);
     body = BplAnd(canCallRange, body);
+    body = BplImp(typeAntecedent, body);
     return new Bpl.ForallExpr(tok, xBvars, tr, body);
   }
 
@@ -522,7 +505,7 @@ public partial class BoogieGenerator {
       // Note, it would be nicer (and arguably more appropriate) to do a SetupBoundVarsAsLocals
       // here (rather than a TrBoundVariables).  However, there is currently no way to apply
       // a substMap to a statement (in particular, to s.Body), so that doesn't work here.
-      List<bool> freeOfAlloc = BoundedPool.HasBounds(forallStmt.Bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
+      List<bool> freeOfAlloc = BoundedPool.HasBounds(forallStmt.Bounds!, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
 
       var bVars = new List<Variable>();
       var typeAntecedent = etran.TrBoundVariables(forallStmt.BoundVars, bVars, true, freeOfAlloc);
@@ -566,7 +549,7 @@ public partial class BoogieGenerator {
     // it needs to be exported too.
     var se = forallStmt.Body == null ? Bpl.Expr.True : TrFunctionSideEffect(forallStmt.Body, etran);
     var substMap = new Dictionary<IVariable, Expression>();
-    var p = Substitute(forallStmt.EffectiveEnsuresClauses[0], null, substMap);
+    var p = Substitute(forallStmt.EffectiveEnsuresClauses?[0] ?? forallStmt.ProofQuantifier(), null, substMap);
     exporter.Add(TrAssumeCmd(forallStmt.Origin, etran.CanCallAssumption(p)));
     var qq = etran.TrExpr(p);
     if (forallStmt.BoundVars.Count != 0) {

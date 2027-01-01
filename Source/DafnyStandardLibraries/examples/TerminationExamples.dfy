@@ -5,7 +5,6 @@ module TerminationExample {
   import opened Std.Ordinal
 
   @ResourceLimit("1e7")
-  @IsolateAssertions
   method Test() {
     var tm := TMNat(7);
     var tm2 := TMNat(8);

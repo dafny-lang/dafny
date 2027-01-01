@@ -1,0 +1,3 @@
+DatatypeConstructorNames.dfy(3,30): Error: Duplicate datatype constructor name: B
+DatatypeConstructorNames.dfy(4,14): Error: a datatype constructor name is not allowed to end with '?'
+2 resolution/type errors detected in DatatypeConstructorNames.dfy

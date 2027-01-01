@@ -1,7 +1,7 @@
 ﻿#nullable disable
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /**
    * A substituter for references to special fields (like out-params) in method specifications.
    */

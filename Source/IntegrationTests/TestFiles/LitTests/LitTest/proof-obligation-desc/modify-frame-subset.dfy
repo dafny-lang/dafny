@@ -38,3 +38,14 @@ method Caller(s: seq<C>)
 {
   Callee(s);
 }
+
+method OpaqueBlock(s: seq<C>)
+  requires |s| > 5
+  modifies s[3]
+  modifies {s[4]}`x
+  modifies {s[5]}`y
+{
+  opaque
+    modifies s[0], {s[1]}`x, {s[2]}`y
+  { }
+}

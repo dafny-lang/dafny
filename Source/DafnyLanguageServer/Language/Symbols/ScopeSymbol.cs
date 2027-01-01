@@ -2,7 +2,7 @@
 using System.Threading;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   public class ScopeSymbol : Symbol, ILocalizableSymbol {
     public INode Node { get; }
     public readonly IOrigin BodyStartToken;

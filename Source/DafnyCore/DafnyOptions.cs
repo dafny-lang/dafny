@@ -17,12 +17,12 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Plugins;
+using Dafny;
+using Dafny.Compilers;
+using Dafny.Plugins;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public enum FunctionSyntaxOptions {
     Version3,
     Migration3To4,
@@ -330,10 +330,19 @@ namespace Microsoft.Dafny {
         state.nextIndex = state.i;
         if (flag) {
           if (!ParseOption(state.s.Substring(1), state)) {
-            if (Path.DirectorySeparatorChar == '/' && state.s.StartsWith("/")) {
+            if (allowFile && Path.DirectorySeparatorChar == '/' && state.s.StartsWith("/")) {
               AddFile(file, state);
             } else {
-              UnknownSwitch(state);
+              var replacement = parsingBoogieArguments ? DescribeLegacyOptionReplacement(state.s.Substring(1)) : null;
+              if (replacement != null) {
+                state.Error("{0} is an option of Dafny's legacy command line, not of Boogie; {1}", state.s, replacement);
+              } else {
+                UnknownSwitch(state);
+              }
+              if (state.hasColonArgument) {
+                // Skips the option's value, which is not another option.
+                state.nextIndex = state.i + 1;
+              }
             }
           }
         } else if (allowFile) {
@@ -343,10 +352,17 @@ namespace Microsoft.Dafny {
         }
       }
       if (state.EncounteredErrors) {
-        ErrorWriter.WriteLine("Use /help for available options");
+        ErrorWriter.WriteLine(parsingBoogieArguments ? "Use --boogie-help to see Boogie's options" : "Use /help for available options");
         return false;
       }
-      ApplyDefaultOptions();
+      if (parsingBoogieArguments) {
+        // Not the legacy defaults: they also bind the Dafny options that the command lacks, and --output's would clear
+        // run's --build. The other defaults are still needed because DooFile.CheckAndGetLibraryOptions binds --boogie
+        // again on a copy of the options, which nothing defaults afterwards.
+        ApplyDefaultOptionsWithoutSettingsDefault();
+      } else {
+        ApplyDefaultOptions();
+      }
       return true;
     }
 
@@ -381,6 +397,26 @@ namespace Microsoft.Dafny {
     }
 
     public bool RunLanguageServer { get; set; }
+
+    /// <summary>
+    /// Set when the arguments of --boogie had errors, which the parser has already reported.
+    /// </summary>
+    public bool InvalidBoogieArguments { get; set; }
+
+    /// <summary>
+    /// Given the name of an option of Dafny's removed legacy command line, describes what replaces it, as in "its
+    /// replacement is --verify-included-files", or returns null for other names and for those of Boogie's options.
+    /// The error about such an option in --boogie, which takes Boogie's options only, includes the description.
+    /// DafnyDriver sets it.
+    /// </summary>
+    public static Func<string, string> DescribeLegacyOptionReplacement { get; set; } = _ => null;
+
+    /// <summary>
+    /// The help text of Boogie's options, which --boogie takes.
+    /// </summary>
+    public string BoogieOptionHelp => "The options of Boogie, which --boogie passes to it:" + base.HelpBody;
+
+    private bool parsingBoogieArguments;
 
     public enum DiagnosticsFormats {
       PlainText,
@@ -421,6 +457,7 @@ namespace Microsoft.Dafny {
     public string MainMethod = null;
     public bool ForceCompile = false;
     public bool RunAfterCompile = false;
+    public bool ResolveOnlyUsedLibraryModules = false;
     public uint SpillTargetCode = 0; // [0..4]
     public bool DisallowIncludes = false;
     public bool DisallowExterns = false;
@@ -472,7 +509,7 @@ namespace Microsoft.Dafny {
 
     public bool AuditProgram = false;
 
-    public static readonly string DefaultZ3Version = "4.16.0";
+    public static readonly string DefaultZ3Version = "5.5.0";
     // Not directly user-configurable, only recorded once we discover it
     public string SolverIdentifier { get; private set; }
     public Version SolverVersion { get; set; }
@@ -555,7 +592,24 @@ namespace Microsoft.Dafny {
     public virtual TestGenerationOptions TestGenOptions =>
       testGenOptions ??= new TestGenerationOptions();
 
+    /// <summary>
+    /// Parses the arguments of --boogie, which are Boogie's options only.
+    /// </summary>
+    public bool ParseBoogieArguments(string[] arguments) {
+      parsingBoogieArguments = true;
+      try {
+        return BaseParse(arguments, false);
+      }
+      finally {
+        parsingBoogieArguments = false;
+      }
+    }
+
     protected override bool ParseOption(string name, Bpl.CommandLineParseState ps) {
+      if (parsingBoogieArguments) {
+        return ParseBoogieOption(name, ps);
+      }
+
       if (ParseDafnySpecificOption(name, ps)) {
         return true;
       }
@@ -571,9 +625,6 @@ namespace Microsoft.Dafny {
     private bool ParseBoogieOption(string name, Bpl.CommandLineParseState ps) {
       return base.ParseOption(name, ps);
     }
-
-    public override string Help => "Use 'dafny --help' to see help for the new Dafny CLI format.\n" +
-      LegacyUiForOption.GenerateHelp(base.Help, LegacyUis, true);
 
     protected bool ParseDafnySpecificOption(string name, Bpl.CommandLineParseState ps) {
       var args = ps.args; // convenient synonym
@@ -956,238 +1007,12 @@ namespace Microsoft.Dafny {
 
     public void ProcessSolverOptions(ErrorReporter errorReporter, IOrigin token) {
       if (IsUsingZ3()) {
-        var z3Version = SetZ3ExecutablePath(errorReporter, token);
+        var z3Version = SetZ3ExecutablePath(errorReporter, token,
+          Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
+          System.Environment.GetEnvironmentVariable("PATH"));
         SetZ3Options(z3Version);
       }
     }
-
-    public override string AttributeHelp =>
-      @"Dafny: The documentation about attributes is best viewed here:
-      https://dafny-lang.github.io/dafny/DafnyRef/DafnyRef#sec-attributes
-      
-     The following attributes are supported by this version.
-    {:extern}
-    {:extern <s1:string>}
-    {:extern <s1:string>, <s2:string>}
-      NOTE: :extern is target-language dependent.
-      The extern modifier is used
-        * to alter the CompileName of entities such as modules, classes, methods, etc.,
-        * to alter the ReferenceName of the entities,
-        * to decide how to define external abstract types,
-        * to decide whether to emit target code or not, and
-        * to decide whether a declaration is allowed not to have a body.
-      The CompileName is the name for the entity when translating to one of the target languages.
-      The ReferenceName is the name used to refer to the entity in the target language.
-      A common use case of :extern is to avoid name clashes with existing library functions.
-
-      :extern takes 0, 1, or 2 (possibly empty) string arguments:
-        - 0: Dafny will use the Dafny name as the CompileName and not affect the ReferenceName
-        - 1: Dafny will use s1 as the CompileName, and replaces the last portion of the ReferenceName by s1.
-             When used on an abstract type, s1 is used as a hint as to how to declare that type when compiling.
-        - 2: Dafny will use s2 as the CompileName.
-             Dafny will use a combination of s1 and s2 such as for example s1.s2 as the ReferenceName
-             It may also be the case that one of the arguments is simply ignored.
-      Dafny does not perform sanity checks on the arguments---it is the user's responsibility not to generate
-      malformed target code.
-
-    {:compile}
-      The {:compile} attribute takes a boolean argument. It may be applied to any top-level declaration.
-      If that argument is false, then that declaration will not be compiled at all.
-      
-      The difference with {:extern} is that {:extern} will still emit declaration code if necessary,
-      whereas {:compile false} will just ignore the declaration for compilation purposes.
-
-    {:main}
-      When executing a program, Dafny will first look for a method annotated with {:main}, and otherwise
-      will look for `method Main()`, and then execute the first of these two methods found.
-
-    {:axiom}
-      Ordinarily, the compiler gives an error for every function or
-      method without a body. If the function or method is ghost, then
-      marking it with {:axiom} suppresses the error. The {:axiom}
-      attribute says you're taking responsibility for the existence
-      of a body for the function or method.
-
-    {:abstemious}
-      TODO
-
-    {:print}
-      This attributes declares that a method may have print effects,
-      that is, it may use 'print' statements and may call other methods
-      that have print effects. The attribute can be applied to compiled
-      methods, constructors, and iterators, and it gives an error if
-      applied to functions or ghost methods. An overriding method is
-      allowed to use a {:print} attribute only if the overridden method
-      does.
-      Print effects are enforced only with /trackPrintEffects:1.
-
-    {:nativeType}
-      Can be applied to newtype declarations for integer types and
-      indicates an expectation of what native type (or not) the
-      newtype should compile to.
-
-      If a newtype declaration has no explicit :nativeType attribute,
-      then the compiler still attempts to find a suitable native numeric
-      type, which is then reflected in an informational message or
-      hovertext.
-
-      {:nativeType} and {:nativeType true} say that the type is expected
-      to compile to some native numeric type, but leaves it to the
-      compiler to choose which one. If no suitable native target type is
-      found, an error is generated.
-
-      {:nativeType false} says to avoid using a native numeric type.
-      Instead, the type will be compiled as an unbounded integer.
-
-      {:nativeType X} where X is one of the following strings:
-        ""byte""      8 bits, unsigned
-        ""sbyte""     8 bits, signed
-        ""ushort""    16 bits, unsigned
-        ""short""     16 bits, signed
-        ""uint""      32 bits, unsigned
-        ""int""       32 bits, signed
-        ""number""    53 bits, signed
-        ""ulong""     64 bits, unsigned
-        ""long""      64 bits, signed
-      says to use the indicated target type. If the target compiler
-      does not support X, then an error is generated. Also, if, after
-      scrutinizing the constraint predicate, the compiler cannot confirm
-      that the type's values will fit in X, an error is generated.
-
-      {:nativeType XX} where XX is a list of strings from the list above,
-      says to use the first X in XX that the compiler supports. If
-      the compiler doesn't support any native type in XX, then an error
-      is generated. Also, unless the compiler can confirm that all of
-      the listed native types can fit the type's values, an error is
-      generated.
-
-    {:tailrecursion}
-      Can be applied to methods and functions to direct compilation of
-      recursive calls as tail calls.
-
-      A method or function is _tail recursive_ if all of the following
-      points apply:
-      * It is not mutually recursive with another method or function.
-      * Ignoring any parts of the method/function body that are ghost,
-        every recursive call is a tail call (that is, the body has no
-        more work to do after a recursive call). Note that any ghost
-        code that follows a recursive method call is ignored.
-      * In the case of a function, the function is not used as a
-        first-class value inside the function body.
-      For a function F, this definition is extended to additionally allow
-      tail calls to appear in simple expressions like ""E + F(...)"" or
-      ""F(...) + E"" for certain operators ""+"" where E does not mention
-      F, provided that all such expressions are compatible. These
-      are called _simple accumulator_ tail calls.
-
-      By default, Dafny compiles tail recursive methods and functions
-      using tail calls, automatically handling simple accumulator tail
-      calls.
-
-      {:tailrecursion false} is used to turn off tail calls.
-
-      {:tailrecursion} or {:tailrecursion true} is used to confirm
-      that the method/function is compiled and tail recursive. If it
-      is not, an error is given.
-
-    {:termination}
-      Dafny currently lacks the features needed to specify usable termination
-      metrics for trait methods that are dynamically dispatched to method
-      implementations given in other modules. This issue and a sketch of a
-      solution are described in https://github.com/dafny-lang/dafny/issues/1588.
-      Until such features are added to the language, a type `C` that extends a
-      trait `T` must be declared in the same module as `T`.
-      There is, however, an available loophole: if a programmer is willing to
-      take the responsibility that all calls to methods in a trait `T`
-      that dynamically dispatch to implementations in other modules terminate,
-      then the trait `T` can be marked with `{:termination false}`. This will
-      allow `T` to be extended by types declared in modules outside `T`'s module.
-
-      Caution: This loophole is unsound; that is, if a cross-module dynamic
-      dispatch fails to terminate, then this and other errors in the program
-      may have been overlooked by the verifier.       
-
-      The meaning of `{:termination false}` is defined only on trait declarations.
-      It has no meaning if applied to other declarations.
-
-      Applying `{:termination false}` to a trait is similar to the
-      effect of declaring each of its methods with `decreases *`, but
-      there are several differences.  The biggest difference is that
-      `decreases *` is sound, whereas the attribute is not. As such,
-      `decreases *` cannot be used with functions, lemmas, or ghost
-      methods, and callers of a `decreases *` method must themselves
-      be declared with `decreases *`. In contrast, `{:termination false}`
-      applies to all functions, lemmas, and methods of the trait, and
-      callers do not have to indicate that they are using such a
-      trait. Another difference is that `{:termination false}` does
-      not change checking for intra-module calls. That is, even if a
-      trait is declared with `{:termination false}`, calls to its
-      functions, lemmas, and methods from within the module where the
-      trait is declared are checked for termination in the usual
-      manner.
-
-    {:options ""/opt0:xyz"", ""/opt1"", ...}
-      When applied to a module, this attribute configures Dafny as if
-      `/opt0:xyz` and `/opt1` had been passed on the command line.
-      Outside of the module, options revert to their previous values.
-      Supported options: %SUPPORTED_OPTIONS%.
-
-    {:warnShadowing}
-      TODO
-
-    {:verify}
-      TODO
-
-    {:autocontracts}
-      TODO
-
-    {:opaque}
-      TODO
-
-    {:autoReq}
-      When applied to a function definition, Dafny automatically
-      strengthens that function's `requires` clause sufficiently so that
-      it may call each of the functions that it calls.
-
-      When applied to a module, this attribute is inherited by every
-      function in the module.
-
-      The `/autoReqPrint:<file>` option will print out the inferred,
-      stronger requires clauses to the given file. The `/noAutoReq`
-      option instructs Dafny to ignore any `{:autoReq}` attributes.
-
-    {:timeLimitMultiplier}
-      TODO
-
-    {:no_inline}
-      When predicates such as `predicate P(x: int) { x % 2 == 0 }`
-      are used in assertions like `assert P(6);`, Dafny
-      will by default try to figure out if it can split the call
-      into multiple assertions that are easier for the verifier.
-      Hence, sometimes, if allowed to do so (e.g. no `{:opaque}`),
-      Dafny will inline the predicate, resulting in, for example,
-      `assert 6 % 2 == 0`.
-      
-      Adding the attribute `{:no_inline}` to a function will prevent
-      the Dafny verifier from inlining it, but unless the function is
-      `{:opaque}` its definition will still be available.
-      
-      This trick can be helpful, for a huge conjunct predicate `P`,
-      assuming that `P(x)` already hold, if we don't want `P`
-      to be opaque, and we `assert P(x)` again. Inlining might result
-      in performance issues because it will have to infer every single
-      conjunct. Adding `{:no_inline}` to the predicate can result
-      in such cases in the verifier being faster.
-
-    {:nowarn}
-      TODO
-
-    {:autotriggers}
-      TODO
-
-    {:trigger}
-      TODO".Replace("%SUPPORTED_OPTIONS%",
-        string.Join(", ", DafnyAttributeOptions.KnownOptions));
 
     private static readonly ConcurrentDictionary<string, Version> z3VersionPerPath = new();
     /// <summary>
@@ -1195,7 +1020,7 @@ namespace Microsoft.Dafny {
     /// For this to work, Dafny first tries any prover path explicitly provided by the user, then looks for the copy
     /// distributed with Dafny, and finally looks in any directory in the system PATH environment variable.
     /// </summary>
-    private Version SetZ3ExecutablePath(ErrorReporter errorReporter, IOrigin token) {
+    internal Version SetZ3ExecutablePath(ErrorReporter errorReporter, IOrigin token, string dafnyBinDir, string searchPath) {
       string confirmedProverPath = null;
       string nextStepsMessage = $"Please either provide a path to the `z3` executable using the `--solver-path <path>` option, manually place the `z3` directory next to the `dafny` executable you are using (this directory should contain `bin/z3-{DefaultZ3Version}` or `bin/z3-{DefaultZ3Version}.exe`), or set the PATH environment variable to also include a directory containing the `z3` executable.";
 
@@ -1220,7 +1045,6 @@ namespace Microsoft.Dafny {
 
       // Next, try looking in a directory relative to Dafny itself.
       if (confirmedProverPath is null) {
-        var dafnyBinDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         var z3LocalBinName = isUnix
           ? $"z3-{DefaultZ3Version}"
           : $"z3-{DefaultZ3Version}.exe";
@@ -1234,8 +1058,7 @@ namespace Microsoft.Dafny {
       // Finally, try looking in the system PATH variable.
       var z3GlobalBinName = isUnix ? "z3" : "z3.exe";
       if (confirmedProverPath is null) {
-        confirmedProverPath = System.Environment
-          .GetEnvironmentVariable("PATH")?
+        confirmedProverPath = searchPath?
           .Split(isUnix ? ':' : ';')
           .Select(s => Path.Combine(s, z3GlobalBinName))
           .FirstOrDefault(File.Exists);
@@ -1246,7 +1069,7 @@ namespace Microsoft.Dafny {
         return z3VersionPerPath.GetOrAdd(confirmedProverPath, GetZ3Version);
       }
 
-      errorReporter.Error(MessageSource.Verifier, DafnyProject.StartingToken, "Z3 is not found. " + nextStepsMessage);
+      errorReporter.Error(MessageSource.Verifier, token, "Z3 is not found. " + nextStepsMessage);
       return null;
     }
 
@@ -1319,390 +1142,9 @@ namespace Microsoft.Dafny {
       // See: https://github.com/dafny-lang/dafny/discussions/3362
       SetZ3Option("smt.case_split", "3");
 
-      if (3 <= ArithMode) {
-        SetZ3Option("smt.arith.nl", "false");
-      }
+      // Set even when true, Z3's default: a module that disables nonlinear arithmetic sets it to false for its queries,
+      // and Z3 keeps that across the (reset) before the next query.
+      SetZ3Option("smt.arith.nl", 3 <= ArithMode ? "false" : "true");
     }
-
-    protected override string HelpBody => DafnyHelpBody + BoogieHelpBody;
-
-    protected string BoogieHelpBody => base.HelpBody;
-
-    protected string DafnyHelpBody =>
-      $@"
-All the .dfy files supplied on the command line along with files recursively
-included by 'include' directives are considered a single Dafny program;
-however only those files listed on the command line are verified.
-
-Exit code: 0 -- success; 1 -- invalid command-line; 2 -- parse or type errors;
-           3 -- compilation errors; 4 -- verification errors
-
----- Input configuration ---------------------------------------------------
-
-/stdin
-    Read standard input and treat it as an input .dfy file.
-
----- Plugins ---------------------------------------------------------------
-
----- Overall reporting and printing ----------------------------------------
-
-/stats
-    Print interesting statistics about the Dafny files supplied.
-
-/printIncludes:<None|Immediate|Transitive>
-    None (default) - Print nothing.
-    Immediate - Print files included by files listed on the command line.
-    Transitive - Recurses on the files printed by Immediate.
-
-    Immediate and Transitive will exit after printing.
-
-/view:<view1, view2>
-    Print the filtered views of a module after it is resolved (/rprint).
-    If print before the module is resolved (/dprint), then everything in
-    the module is printed. If no view is specified, then everything in
-    the module is printed.
-/funcCallGraph
-    Print out the function call graph. Format is: func,mod=callee*
-
-/pmtrace
-    Print pattern-match compiler debug info.
-
-/printTooltips
-    Dump additional positional information (displayed as mouse-over
-    tooltips by the VS Code plugin) to stdout as 'Info' messages.
-
-/diagnosticsFormat:<text|json>
-    Choose how to report errors, warnings, and info messages.
-    text (default) - Use human readable output
-    json - Print each message as a JSON object, one per line.
-
----- Language feature selection --------------------------------------------
-
-/noIncludes
-    Ignore include directives.
-
-/noExterns
-    Ignore extern attributes.
-
-/functionSyntax:<version>
-    The syntax for functions is changing from Dafny version 3 to version
-    4. This switch gives early access to the new syntax, and also
-    provides a mode to help with migration.
-
-    3 - Compiled functions are written `function method` and
-        `predicate method`. Ghost functions are written `function` and
-        `predicate`.
-    4 (default) - Compiled functions are written `function` and `predicate`. Ghost
-        functions are written `ghost function` and `ghost predicate`.
-    migration3to4 - Compiled functions are written `function method` and
-        `predicate method`. Ghost functions are written `ghost function`
-        and `ghost predicate`. To migrate from version 3 to version 4,
-        use this flag on your version 3 program. This will give flag all
-        occurrences of `function` and `predicate` as parsing errors.
-        These are ghost functions, so change those into the new syntax
-        `ghost function` and `ghost predicate`. Then, start using
-        /functionSyntax:4. This will flag all occurrences of `function
-        method` and `predicate method` as parsing errors. So, change
-        those to just `function` and `predicate`. Now, your program uses
-        version 4 syntax and has the exact same meaning as your previous
-        version 3 program.
-    experimentalDefaultGhost - Like migration3to4, but allow `function`
-        and `predicate` as alternatives to declaring ghost functions and
-        predicates, respectively.
-    experimentalDefaultCompiled - Like migration3to4, but allow
-        `function` and `predicate` as alternatives to declaring compiled
-        functions and predicates, respectively.
-    experimentalPredicateAlwaysGhost - Compiled functions are written
-        `function`. Ghost functions are written `ghost function`.
-        Predicates are always ghost and are written `predicate`.
-
-/quantifierSyntax:<version>
-    The syntax for quantification domains is changing from Dafny version
-    3 to version 4, more specifically where quantifier ranges (|
-    <Range>) are allowed. This switch gives early access to the new
-    syntax.
-
-    3 - Ranges are only allowed after all quantified variables
-        are declared. (e.g. set x, y | 0 <= x < |s| && y in s[x] && 0 <=
-        y :: y)
-    4 (default) - Ranges are allowed after each quantified variable declaration.
-        (e.g. set x | 0 <= x < |s|, y <- s[x] | 0 <= y :: y)
-
-    Note that quantifier variable domains (<- <Domain>) are available in
-    both syntax versions.
-
-/disableScopes
-    Treat all export sets as 'export reveal *'. i.e. don't hide function
-    bodies or type definitions during translation.
-
----- Warning selection -----------------------------------------------------
-
-/warnShadowing
-    Emits a warning if the name of a declared variable caused another
-    variable to be shadowed.
-
-/warnMissingConstructorParenthesis
-    Emits a warning when a constructor name in a case pattern is not
-    followed by parentheses.
-
-/deprecation:<n>
-    0 - Don't give any warnings about deprecated features.
-    1 (default) - Show warnings about deprecated features.
-
-/warningsAsErrors
-    Treat warnings as errors.
-
----- Verification options -------------------------------------------------
-
-/dafnyVerify:<n>
-    0 - Stop after resolution and typechecking.
-    1 - Continue on to verification and compilation.
-
-/verifyAllModules
-    Verify modules that come from an include directive.
-
-/emitUncompilableCode
-    Allow compilers to emit uncompilable code that usually contain useful
-    information about what feature is missing, rather than
-    stopping on the first problem
-
-/separateModuleOutput
-    Output verification results for each module separately, rather than
-    aggregating them after they are all finished.
-
-/noCheating:<n>
-    0 (default) - Allow assume statements and free invariants.
-    1 - Treat all assumptions as asserts, and drop free.
-
-/induction:<n>
-    0 - Never do induction, not even when attributes request it.
-    1 - Only apply induction when attributes request it.
-    2 - Apply induction as requested (by attributes) and also for
-        heuristically chosen quantifiers.
-    3 - Apply induction as requested, and for heuristically chosen
-        quantifiers and lemmas.
-    4 (default) - Apply induction as requested, and for lemmas.
-
-/inductionHeuristic:<n>
-    0 - Least discriminating induction heuristic (that is, lean toward
-        applying induction more often).
-    1,2,3,4,5 - Levels in between, ordered as follows as far as how
-        discriminating they are: 0 < 1 < 2 < (3,4) < 5 < 6.
-    6 (default) - Most discriminating.
-
-/trackPrintEffects:<n>
-    0 (default) - Every compiled method, constructor, and iterator,
-       whether or not it bears a {{:print}} attribute, may have print
-       effects.
-    1 - A compiled method, constructor, or iterator is allowed to have
-       print effects only if it is marked with {{:print}}.
-
-/definiteAssignment:<n>
-    0 - Ignores definite-assignment rules. This mode is for testing
-        only--it is not sound.
-    1 (default) - Enforces definite-assignment rules for compiled
-        variables and fields whose types do not support
-        auto-initialization, and for ghost variables and fields whose
-        type is possibly empty.
-    2 - Enforces definite-assignment for all non-yield-parameter
-        variables and fields, regardless of their types.
-    3 - Like 2, but also performs checks in the compiler that no
-        nondeterministic statements are used; thus, a program that
-        passes at this level 3 is one that the language guarantees that
-        values seen during execution will be the same in every run of
-        the program.
-    4 - Like 1, but enforces definite assignment for all local variables
-        and out-parameters, regardless of their types. (Whether or not
-        fields and new arrays are subject to definite assignments depends
-        on their types.)
-
-/noAutoReq
-    Ignore autoReq attributes.
-
-/autoReqPrint:<file>
-    Print out requirements that were automatically generated by autoReq.
-
-/noNLarith
-    Reduce Z3's knowledge of non-linear arithmetic (*,/,%).
-
-    Results in more manual work, but also produces more predictable
-    behavior. (This switch will perhaps be replaced by /arith in the
-    future. For now, it takes precedence of /arith.)
-
-/arith:<n>
-    (experimental) Adjust how Dafny interprets arithmetic operations.
-
-    0 - Use Boogie/Z3 built-ins for all arithmetic operations.
-    1 (default) - Like 0, but introduce symbolic synonyms for *,/,%, and
-        allow these operators to be used in triggers.
-    2 - Like 1, but introduce symbolic synonyms also for +,-.
-    3 - Turn off non-linear arithmetic in the SMT solver. Still, use
-        Boogie/Z3 built-in symbols for all arithmetic operations.
-    4 - Like 3, but introduce symbolic synonyms for *,/,%, and allow
-        these operators to be used in triggers.
-    5 - Like 4, but introduce symbolic synonyms also for +,-.
-    6 - Like 5, and introduce axioms that distribute + over *.
-    7 - like 6, and introduce facts that associate literals arguments of *.
-    8 - Like 7, and introduce axiom for the connection between *,/,%.
-    9 - Like 8, and introduce axioms for sign of multiplication.
-    10 - Like 9, and introduce axioms for commutativity and
-        associativity of *.
-
-/autoTriggers:<n>
-    0 - Do not generate {{:trigger}} annotations for user-level
-        quantifiers.
-    1 (default) - Add a {{:trigger}} to each user-level quantifier.
-        Existing annotations are preserved.
-
-/rewriteFocalPredicates:<n>
-    0 - Don't rewrite predicates in the body of prefix lemmas.
-    1 (default) - In the body of prefix lemmas, rewrite any use of a
-        focal predicate P to P#[_k-1].
-
-/extractCounterexample
-    If verification fails, report a detailed counterexample for the
-    first failing assertion (experimental).
-
----- Compilation options ---------------------------------------------------
-
-/compile:<n>
-    0 - Do not compile Dafny program.
-    1 (default) - Upon successful verification of the Dafny program,
-        compile it to the designated target language. (/noVerify
-        automatically counts as a failed verification.)
-    2 - Always attempt to compile Dafny program to the target language,
-        regardless of verification outcome.
-    3 - If there is a Main method and there are no verification errors
-        and /noVerify is not used, compiles program in memory (i.e.,
-        does not write an output file) and runs it.
-    4 - Like (3), but attempts to compile and run regardless of
-        verification outcome.
-/Main:<name>
-    Specify the (fully-qualified) name of the method to use as the executable entry point.
-    Default is the method with the {{:main}} attribute, or else the method named 'Main'.
-    A Main method can have at most one (non-ghost) argument of type `seq<string>`
---args <arg1> <arg2> ...
-    When running a Dafny file through /compile:3 or /compile:4, '--args' provides
-    all arguments after it to the Main function, at index starting at 1.
-    Index 0 is used to store the executable's name if it exists.
-
-/compileVerbose:<n>
-    0 - Don't print status of compilation to the console.
-    1 (default) - Print information such as files being written by the
-        compiler to the console.
-
-/spillTargetCode:<n>
-    Explicitly writes the code in the target language to one or more files.
-    This is not necessary to run a Dafny program, but may be of interest when
-    building multi-language programs or for debugging.
-
-    0 (default) - Don't make any extra effort to write the textual
-        target program (but still compile it, if /compile indicates to
-        do so).
-    1 - Write the textual target program, if it is being compiled.
-    2 - Write the textual target program, provided it passes the
-        verifier (and /noVerify is NOT used), regardless of /compile
-        setting.
-    3 - Write the textual target program, regardless of verification
-        outcome and /compile setting.
-    Note, some compiler targets may (always or in some situations) write
-    out the textual target program as part of compilation, in which case
-    /spillTargetCode:0 behaves the same way as /spillTargetCode:1.
-/coverage:<file>
-    The compiler emits branch-coverage calls and outputs into <file> a
-    legend that gives a description of each source-location identifier
-    used in the branch-coverage calls. (Use - as <file> to print to the
-    console.)
-
-/optimize
-    Produce optimized C# code by passing the /optimize flag to csc.exe.
-
-/optimizeResolution:<n>
-    0 - Resolve and translate all methods.
-    1 - Translate methods only in the call graph of current verification
-        target.
-    2 (default) - As in 1, but only resolve method bodies in
-        non-included Dafny sources.
-/useRuntimeLib
-    Refer to a pre-built DafnyRuntime.dll in the compiled assembly
-    rather than including DafnyRuntime.cs verbatim.
-
-/testContracts:<Externs|TestedExterns>
-    Enable run-time testing of the compilable portions of certain function
-    or method contracts, at their call sites. The current implementation
-    focuses on {{:extern}} code but may support other code in the future.
-
-    Externs - Check contracts on every call to a function or method marked
-        with the {{:extern}} attribute, regardless of where it occurs.
-    TestedExterns - Check contracts on every call to a function or method
-        marked with the {{:extern}} attribute when it occurs in a method
-        with the {{:test}} attribute, and warn if no corresponding test
-        exists for a given external declaration.
-
-----------------------------------------------------------------------------
-
-Dafny generally accepts Boogie options and passes these on to Boogie.
-However, some Boogie options, like /loopUnroll, may not be sound for
-Dafny or may not have the same meaning for a Dafny program as it would
-for a similar Boogie program.
-".Replace("\n", "\n  ");
-  }
-}
-
-class ErrorReportingCommandLineParseState : Bpl.CommandLineParseState {
-  private readonly Errors errors;
-  private IOrigin token;
-
-  public ErrorReportingCommandLineParseState(string[] args, string toolName, Errors errors, IOrigin token)
-    : base(args, toolName) {
-    this.errors = errors;
-    this.token = token;
-  }
-
-  public override void Error(string message, params string[] args) {
-    errors.SemErr(GenericErrors.ErrorId.g_option_error, token, string.Format(message, args));
-    EncounteredErrors = true;
-  }
-}
-
-/// <summary>
-/// Wrapper object that restricts which options may be applied.
-/// Used by the parser to parse <c>:options</c> strings.
-/// </summary>
-class DafnyAttributeOptions : DafnyOptions {
-  public static readonly HashSet<string> KnownOptions = [
-    "functionSyntax",
-    "quantifierSyntax"
-  ];
-
-  private readonly Errors errors;
-  public IOrigin Token { get; set; }
-
-  public DafnyAttributeOptions(DafnyOptions opts, Errors errors) : base(opts) {
-    this.errors = errors;
-    Token = null;
-  }
-
-  protected override Bpl.CommandLineParseState InitializeCommandLineParseState(string[] args) {
-    return new ErrorReportingCommandLineParseState(args, ToolName, errors, Token ?? Microsoft.Dafny.Token.NoToken);
-  }
-
-  private void Unsupported(string name, Bpl.CommandLineParseState ps) {
-    ps.Error($"Option {name} unrecognized or unsupported in ':options' attributes.");
-  }
-
-  protected override void UnknownSwitch(Bpl.CommandLineParseState ps) {
-    Unsupported(ps.s, ps);
-  }
-
-  protected override bool ParseOption(string name, Bpl.CommandLineParseState ps) {
-    if (!KnownOptions.Contains(name)) {
-      return false;
-    }
-    return base.ParseOption(name, ps);
-  }
-
-  protected override void AddFile(string file, Bpl.CommandLineParseState ps) {
-    Unsupported(file, ps);
   }
 }

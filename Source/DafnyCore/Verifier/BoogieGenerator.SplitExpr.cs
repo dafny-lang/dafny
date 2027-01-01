@@ -20,18 +20,28 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using Core;
 using DafnyCore.Verifier;
 using Microsoft.BaseTypes;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Triggers;
+using Dafny.Compilers;
+using Dafny.Triggers;
 using Action = System.Action;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
-using static Microsoft.Dafny.GenericErrors;
+using PODesc = Dafny.ProofObligationDescription;
+using static Dafny.GenericErrors;
 
-namespace Microsoft.Dafny {
-  public record BodyTranslationContext(bool ContainsHide, int ScopeDepth = 0, bool ReturnPosition = true, AssertMode AssertMode = AssertMode.Keep);
+namespace Dafny {
+  public record BodyTranslationContext(bool ContainsHide, int ScopeDepth = 0, bool ReturnPosition = true, AssertMode AssertMode = AssertMode.Keep) {
+    /// <summary>Set while the ensures clauses of an opaque block are checked for well-formedness.</summary>
+    public OpaqueBlockEnsuresCheck OpaqueBlockEnsures { get; init; }
+  }
+
+  /// <summary>
+  /// A well-formedness check of the ensures clauses of an opaque block, at the end of its body or after it. The
+  /// definite-assignment checks of the locals that the block may change are made as DefiniteAssignmentMode says, not like
+  /// the other assertions, and the statements of statement expressions in the clauses are translated only after the block.
+  /// </summary>
+  public record OpaqueBlockEnsuresCheck(ISet<IVariable> ChangedLocals, AssertMode DefiniteAssignmentMode, bool AtEndOfBody);
 
   public partial class BoogieGenerator {
     /// <summary>

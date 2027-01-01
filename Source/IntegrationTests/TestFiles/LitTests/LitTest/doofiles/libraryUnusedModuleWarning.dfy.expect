@@ -1,0 +1,7 @@
+unusedModuleWarningLibrary.dfy(3,17): Warning: Argument to 'old' does not dereference the mutable heap, so this use of 'old' has no effect
+unusedModuleWarningLibrary.dfy(11,17): Warning: Argument to 'old' does not dereference the mutable heap, so this use of 'old' has no effect
+
+Dafny program verifier finished with 2 verified, 0 errors
+unusedModuleWarningLibrary.doo(6,17): Warning: Argument to 'old' does not dereference the mutable heap, so this use of 'old' has no effect
+
+Dafny program verifier did not attempt verification
