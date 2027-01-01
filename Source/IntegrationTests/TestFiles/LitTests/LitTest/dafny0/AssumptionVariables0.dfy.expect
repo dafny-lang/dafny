@@ -10,4 +10,5 @@ AssumptionVariables0.dfy(70,17): Error: there may be at most one assignment to a
 AssumptionVariables0.dfy(106,48): Error: integer literal used as if it had type bool
 AssumptionVariables0.dfy(116,28): Error: assumption variable must be of type 'bool'
 AssumptionVariables0.dfy(117,22): Error: assumption variable must be ghost
-12 resolution/type errors detected in AssumptionVariables0.dfy
+AssumptionVariables0.dfy(121,28): Error: assumption variable must be of type 'bool'
+13 resolution/type errors detected in AssumptionVariables0.dfy

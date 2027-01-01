@@ -72,7 +72,7 @@ public class VarDeclStmt : Statement, ICloneable<VarDeclStmt>, ICanFormat {
     foreach (var local in Locals) {
       if (Attributes.Contains(local.Attributes, "assumption")) {
         if (allowAssumptionVariables) {
-          if (!local.Type.IsBoolType) {
+          if (local.Type.NormalizeExpandKeepConstraints() is not BoolType) {
             reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_assumption_var_must_be_bool, local.Origin,
               "assumption variable must be of type 'bool'");
           }
