@@ -4401,7 +4401,9 @@ namespace Dafny {
       targetType = targetType.NormalizeExpandKeepConstraints();
       var udt = targetType as UserDefinedType;
       Bpl.Expr cre;
-      if (HasBoxedAxioms(targetType)) {
+      // Like ConvertExpression, go through the box if the representations differ, so that "x is T" tells about "x as T"
+      if (HasBoxedAxioms(targetType) ||
+          !IsNumericConversion(sourceType, targetType) && !HaveSameRepresentation(sourceType, targetType)) {
         cre = MkIs(BoxIfNecessary(bSource.tok, bSource, sourceType), TypeToTy(targetType), true, tok);
       } else if (ModeledAsBoxType(sourceType)) {
         cre = MkIs(bSource, TypeToTy(targetType), true, tok);

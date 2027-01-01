@@ -1,0 +1,4 @@
+CastOfThis.dfy(75,10): Error: the method must provide an equal or more permissive precondition than in its parent trait
+CastOfThis.dfy(87,4): Error: assertion could not be proved
+
+Dafny program verifier finished with 13 verified, 2 errors
