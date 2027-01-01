@@ -1104,7 +1104,8 @@ module Std.Base64 {
     requires IsBase64String(s)
     requires |s| >= 4
     requires Is1Padding(s[(|s| - 4)..])
-    ensures    DecodeValid(s)[..(|DecodeValid(s)| - 2)] == DecodeUnpadded(s[..(|s| - 4)])
+    ensures (DecodeValid1PaddingLengthMod3(s); UnpaddedBase64Prefix(s);
+             DecodeValid(s)[..(|DecodeValid(s)| - 2)] == DecodeUnpadded(s[..(|s| - 4)]))
   {
   }
 
@@ -1129,6 +1130,7 @@ module Std.Base64 {
   }
 
   @ResourceLimit("12e6")
+  @IsolateAssertions
   lemma DecodeValidEncode1Padding(s: seq<char>)
     requires IsBase64String(s)
     requires |s| >= 4
@@ -1136,6 +1138,7 @@ module Std.Base64 {
     ensures EncodeBV(DecodeValid(s)) == s
   {
     assert |DecodeValid(s)| % 3 == 2 by { DecodeValid1PaddingLengthMod3(s); }
+    UnpaddedBase64Prefix(s);
     calc {
       EncodeBV(DecodeValid(s));
     ==
