@@ -1,0 +1,1 @@
+No longer crash on a label before `if ...` or `while ...`, or before a `while` statement with certain parse errors

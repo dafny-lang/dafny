@@ -38,7 +38,7 @@ namespace Dafny {
         return;
       }
 
-      if (stmt is LabeledStatement labelledStatement) {
+      if ((stmt is SkeletonStatement skeleton ? skeleton.S : stmt) is LabeledStatement labelledStatement) {
         for (var index = 0; index < labelledStatement.Labels.Count; index++) {
           var label = labelledStatement.Labels[index];
           if (label.Name != null) {

@@ -1,0 +1,1 @@
+A refined block, `if`, `while`, or `assert` statement now keeps its inherited label. Before, inherited code such as `old@L(x.f)` or `reveal L` could refer to another label `L` of the refining module. If that module adds such a label after the refined statement, it must now use another name.

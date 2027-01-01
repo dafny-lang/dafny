@@ -2282,7 +2282,10 @@ LabeledStmt<out Statement s>
       | OpaqueBlock<out s>
       )
       (.
-         ((LabeledStatement)s).Labels.AddRange(labels);
+         // "if ..." and "while ..." are wrapped in a SkeletonStatement, and after a parse error, s can be dummyStmt
+         if ((s is SkeletonStatement skeleton ? skeleton.S : s) is LabeledStatement labeled) {
+           labeled.Labels.AddRange(labels);
+         }
          s.SetOrigin(new SourceOrigin(beforeToken.Next, t, s.Origin.ReportingRange));
       .)
     | (. 

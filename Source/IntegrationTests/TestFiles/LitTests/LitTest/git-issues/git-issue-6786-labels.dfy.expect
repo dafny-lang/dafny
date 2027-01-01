@@ -1,0 +1,14 @@
+git-issue-6786-labels.dfy(40,23): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(42,29): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(43,33): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(44,22): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(44,56): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(50,23): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(52,29): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(53,33): Warning: the ... refinement feature in statements is deprecated
+git-issue-6786-labels.dfy(49,33): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(50,37): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(51,42): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(52,43): Error: label shadows a dominating label
+git-issue-6786-labels.dfy(53,45): Error: assert label shadows a dominating label
+5 resolution/type errors detected in git-issue-6786-labels.dfy
