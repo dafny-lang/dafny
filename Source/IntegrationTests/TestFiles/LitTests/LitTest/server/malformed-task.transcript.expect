@@ -7,6 +7,7 @@ Deserialization failed: the task, its args, one of its args or its source is nul
 [FAILURE] [[DAFNY-SERVER: EOM]]
 Deserialization failed: the task, its args, one of its args or its source is null.
 [FAILURE] [[DAFNY-SERVER: EOM]]
+(1,0): Warning: DafnyServer is deprecated and will be removed in a future release; use the language server, 'dafny server', instead
 
 Verifying M (correctness) ...
   [1 proof obligation]  verified

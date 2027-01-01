@@ -16,3 +16,7 @@ module ExpectStatements {
 module Nontermination {
   const InfiniteLoop: int := assert true by { while true decreases * { } } 3 // error
 }
+
+module AssignSuchThat {
+  class C { var f: int  ghost const G: int := assert true by { f :| assume f > 0; } 0 } // error
+}

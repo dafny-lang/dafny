@@ -143,6 +143,8 @@ public class MultiBackendTest {
     // We also use --(r|b)print to catch bugs with valid but unprintable programs.
     string fileName = Path.GetFileName(options.TestFile!);
     var testDir = Path.GetDirectoryName(options.TestFile!);
+    // The lit harness creates the Output directory of the test that runs, which need not be this file's.
+    Directory.CreateDirectory(Path.Join(testDir, "Output"));
     var tmpDPrint = Path.Join(testDir, "Output", $"{fileName}.dprint");
     var tmpRPrint = Path.Join(testDir, "Output", $"{fileName}.rprint");
     var tmpPrint = Path.Join(testDir, "Output", $"{fileName}.print");
@@ -289,6 +291,8 @@ public class MultiBackendTest {
     // We also use --(r|b)print to catch bugs with valid but unprintable programs.
     string fileName = Path.GetFileName(options.TestFile!);
     var testDir = Path.GetDirectoryName(options.TestFile!);
+    // The lit harness creates the Output directory of the test that runs, which need not be this file's.
+    Directory.CreateDirectory(Path.Join(testDir, "Output"));
     var tmpDPrint = Path.Join(testDir, "Output", $"{fileName}.dprint");
     var tmpRPrint = Path.Join(testDir, "Output", $"{fileName}.rprint");
     var tmpPrint = Path.Join(testDir, "Output", $"{fileName}.print");
@@ -607,7 +611,7 @@ public class MultiBackendTest {
 
     var outputWriter = new StringWriter();
     var errorWriter = new StringWriter();
-    var exitCode = await command.Execute(TextReader.Null, outputWriter, errorWriter);
+    var exitCode = await command.Execute(TextReader.Null, outputWriter, errorWriter, CancellationToken.None);
     return (exitCode, outputWriter.ToString(), errorWriter.ToString());
   }
 

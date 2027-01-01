@@ -143,15 +143,13 @@ method WeirdChars() returns (c: char, d: char)
 
 method AllCharsTest() {
   var allChars := set c: char {:trigger Identity(c)} | true :: Identity(c);
-  var allUTF16CodeUnits := set cp: int {:trigger Identity(cp as char)} | 0 <= cp < 0x1_0000 :: Identity(cp as char);
+  // Ghost, since the expect below needs only its size, and some backends take quadratic time to build a set
+  ghost var allUTF16CodeUnits := set cp: int {:trigger Identity(cp as char)} | 0 <= cp < 0x1_0000 :: Identity(cp as char);
   assert forall c: char {:trigger Identity(c)} :: 0 <= Identity(c) as int < 0x1_0000;
   assert forall c: char :: Identity(c) in allChars;
   assert allChars == allUTF16CodeUnits;
 
-  // I'd love to expect allChars == allCodePoints, but that's currently
-  // an O(n^2) operation in some runtimes that don't have hashcode-based
-  // set operations, and n here is 2^16. :P
-  expect |allChars| == |allUTF16CodeUnits|;
+  expect |allChars| == 0x1_0000;
 }
 
 function Identity<T>(x: T): T { x }

@@ -87,7 +87,6 @@ public class RefinementErrors {
     ref_mismatched_while_statement,
     ref_mismatched_while_statement_guard,
     ref_mismatched_modify_statement,
-    ref_mismatched_statement_body,
     ref_mismatched_loop_decreases,
     ref_mismatched_while_body,
     ref_misplaced_skeleton,
@@ -98,6 +97,7 @@ public class RefinementErrors {
     ref_invalid_variable_assignment,
     ref_invalid_field_assignment,
     ref_invalid_new_assignments,
+    ref_captured_name,
     ref_invalid_assignment_rhs,
     ref_mismatched_local_variable_type,
   }

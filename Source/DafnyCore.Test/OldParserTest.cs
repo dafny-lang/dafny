@@ -27,6 +27,14 @@ public class OldParserTest {
   }
 
   [Fact]
+  public void BoogieArgumentsGetBoogiesDefaults() {
+    var options = new DafnyOptions(TextReader.Null, TextWriter.Null, TextWriter.Null);
+    Assert.True(options.ParseBoogieArguments(["/proverLog:p@PREFIX@.smt2"]));
+    // Boogie's defaults expand @PREFIX@.
+    Assert.Equal("p.smt2", options.ProverLogFilePath);
+  }
+
+  [Fact]
   public void ParseLetsBugsPropagate() {
     Assert.Throws<ArgumentNullException>(() => new BuggyOptions().Parse(["a.dfy"]));
   }

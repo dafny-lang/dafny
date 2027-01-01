@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System.Collections.Generic;
 using System.Linq;
@@ -20,12 +19,8 @@ namespace Dafny {
     /// This method should be called only once. That is, bindings.arguments is required to be null on entry to this method.
     /// </summary>
     internal void ResolveActualParameters(ActualBindings bindings, List<Formal> formals, IOrigin callTok, object context, ResolutionContext opts,
-      Dictionary<TypeParameter, PreType> typeMap, Expression/*?*/ receiver) {
-      Contract.Requires(bindings != null);
-      Contract.Requires(formals != null);
-      Contract.Requires(callTok != null);
+      Dictionary<TypeParameter, PreType> typeMap, Expression? receiver) {
       Contract.Requires(context is MethodOrConstructor || context is Function || context is DatatypeCtor || context is ArrowType);
-      Contract.Requires(typeMap != null);
 
       string whatKind;
       string name;
@@ -67,7 +62,7 @@ namespace Dafny {
       }
 
       // resolve given arguments and populate the "namesToActuals" map
-      var namesToActuals = new Dictionary<string, ActualBinding>();
+      var namesToActuals = new Dictionary<string, ActualBinding?>();
       formals.ForEach(f => namesToActuals.Add(f.Name, null)); // a name mapping to "null" says it hasn't been filled in yet
       var stillAcceptingPositionalArguments = true;
       var bindingIndex = 0;
@@ -128,13 +123,13 @@ namespace Dafny {
             whatKind + (context is Method ? " in-parameter" : " parameter"));
 
           Constraints.AddSubtypeConstraint(
-            formal.PreType.Substitute(typeMap), b.Actual.PreType, b.Actual.Origin,
+            DeclaredPreType(formal).Substitute(typeMap), PreType.Of(b.Actual), b.Actual.Origin,
             $"incorrect argument type {what} (expected {{0}}, found {{1}})");
         } else if (formal.DefaultValue != null) {
           // Note, in the following line, "substMap" is passed in, but it hasn't been fully filled in until the
           // end of this foreach loop. Still, that's soon enough, because DefaultValueExpression won't use it
           // until FillInDefaultValueExpressions at the end of Pass 0 of the Resolver.
-          var n = new DefaultValueExpressionPreType(callTok, formal, receiver, substMap, typeMap) { PreType = formal.PreType.Substitute(typeMap) };
+          var n = new DefaultValueExpressionPreType(callTok, formal, receiver, substMap, typeMap) { PreType = PreType.Of(formal).Substitute(typeMap) };
           resolver.allDefaultValueExpressions.Add(n);
           actuals.Add(n);
           substMap.Add(formal, n);
@@ -159,10 +154,8 @@ namespace Dafny {
     }
 
     private static string GetLocationInformation(Formal parameter, int bindingCount, int bindingIndex, string formalDescription) {
-      Contract.Requires(parameter != null);
       Contract.Requires(0 <= bindingIndex);
       Contract.Requires(bindingIndex < bindingCount);
-      Contract.Requires(formalDescription != null);
 
       var description = "";
       if (bindingCount > 1) {

@@ -592,7 +592,7 @@ namespace Dafny {
         floatProxiesNeedingDefault.Add(preType);
       }
       confirmations.Add(new Confirmation(
-        () => ConfirmConstraint(check, preType, null),
+        () => ConfirmConstraint(check, preType),
         () => DafnyDiagnostic.MessageFromParts(null, messageParts()),
         (ResolverPass reporter) => {
           if (preType.Normalize() is PreTypeProxy && onProxyAction != null) {
@@ -650,7 +650,6 @@ namespace Dafny {
       IsBitvector,
       IntLikeOrBitvector,
       NumericOrBitvector,
-      NumericOrBitvectorOrCharOrORDINALOrSuchTrait,
       BooleanBits,
       IntOrORDINAL,
       IntOrBitvectorOrORDINAL,
@@ -669,7 +668,7 @@ namespace Dafny {
       IsNewtypeBaseTypeGeneral,
     };
 
-    private bool ConfirmConstraint(CommonConfirmationBag check, PreType preType, DPreType? auxPreType) {
+    private bool ConfirmConstraint(CommonConfirmationBag check, PreType preType) {
       preType = preType.Normalize();
       if (preType is PreTypeProxy) {
         return false;
@@ -710,12 +709,6 @@ namespace Dafny {
           return familyDeclName == PreType.TypeNameInt || PreTypeResolver.IsBitvectorName(familyDeclName);
         case CommonConfirmationBag.NumericOrBitvector:
           return familyDeclName is PreType.TypeNameInt or PreType.TypeNameReal or PreType.TypeNameFp32 or PreType.TypeNameFp64 || PreTypeResolver.IsBitvectorName(familyDeclName);
-        case CommonConfirmationBag.NumericOrBitvectorOrCharOrORDINALOrSuchTrait:
-          if (familyDeclName is PreType.TypeNameInt or PreType.TypeNameReal or PreType.TypeNameFp32 or PreType.TypeNameFp64 or PreType.TypeNameChar or PreType.TypeNameORDINAL ||
-              PreTypeResolver.IsBitvectorName(familyDeclName)) {
-            return true;
-          }
-          return PreTypeResolver.IsSuperPreTypeOf(pt, auxPreType);
         case CommonConfirmationBag.BooleanBits:
           return familyDeclName == PreType.TypeNameBool || PreTypeResolver.IsBitvectorName(familyDeclName);
         case CommonConfirmationBag.IntOrORDINAL:
@@ -833,6 +826,10 @@ namespace Dafny {
       }
     }
 
+    public bool CanBeNewtypeBase(PreType preType) {
+      return ConfirmConstraint(CommonConfirmationBag.IsNewtypeBaseTypeGeneral, preType);
+    }
+
     public static DPreType? FreshableElement(DPreType pt) {
       var ancestor = PreTypeResolver.NewTypeAncestor(pt);
       return ancestor.Decl.Name is PreType.TypeNameSet or PreType.TypeNameIset or PreType.TypeNameSeq
@@ -869,7 +866,7 @@ namespace Dafny {
 
       if (allowBaseTypeCast && sub.Decl is NewtypeDecl newtypeDecl) {
         var subst = PreType.PreTypeSubstMap(newtypeDecl.TypeArgs, sub.Arguments);
-        if (PreType.BaseOf(newtypeDecl).Substitute(subst) is DPreType basePreType) {
+        if (PreTypeResolver.BasePreTypeInScope(newtypeDecl).Substitute(subst) is DPreType basePreType) {
           var arguments = GetTypeArgumentsForSuperType(super, basePreType, true);
           if (arguments != null) {
             return arguments;

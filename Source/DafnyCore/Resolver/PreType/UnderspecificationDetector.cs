@@ -263,7 +263,7 @@ namespace Dafny {
         foreach (var e in s.Steps) {
           Visit(e);
         }
-        Visit(s.Result);
+        Visit(s.Result!);
       }
     }
 
@@ -282,14 +282,14 @@ namespace Dafny {
           // For bitvectors, check that the magnitude fits the width
           if (PreTypeResolver.IsBitvectorName(familyDeclName, out var width) && ConstantFolder.MaxBv(width) < absN) {
             cus.ReportError(ResolutionErrors.ErrorId.r_literal_too_large_for_bitvector, e.Origin,
-              "literal ({0}) is too large for the bitvector type {1}", absN, e.PreType);
+              "literal ({0}) is too large for the bitvector type {1}", absN, PreType.Of(e));
           }
           // For bitvectors and ORDINALs, check for a unary minus that, earlier, was mistaken for a negative literal
           // This can happen only in `match` patterns (see comment by LitPattern.OptimisticallyDesugaredLit).
           if (n < 0 || e.Origin.val == "-0") {
             Contract.Assert(e.Origin.val == "-0");  // this and the "if" above tests that "n < 0" happens only when the token is "-0"
             cus.ReportError(ResolutionErrors.ErrorId.r_no_unary_minus_in_case_patterns, e.Origin,
-              "unary minus (-{0}, type {1}) not allowed in case pattern", absN, e.PreType);
+              "unary minus (-{0}, type {1}) not allowed in case pattern", absN, PreType.Of(e));
           }
         }
 

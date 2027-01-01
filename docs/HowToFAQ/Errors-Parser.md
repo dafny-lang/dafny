@@ -1059,9 +1059,25 @@ An opaque block may omit its body only if a `modifies` or an `ensures` clause sa
 
 <!-- TODO -->
 
-## **Warning: the modify statement with a block statement is deprecated** {#p_deprecated_modify_statement_with_block}
+## **Error: a modify statement cannot have a block statement** {#p_modify_statement_with_block}
 
-<!-- TODO-->
+```dafny
+class C { var x: int }
+
+method M(c: C)
+  modifies c
+{
+  modify c {
+    c.x := 1;
+  }
+}
+```
+
+The form of the `modify` statement that included a block statement has been removed.
+Without `modify`, the frame and the braces, the statements in the block do the same,
+except that nothing checks that they modify only the frame,
+and a loop among them without a `modifies` clause may modify anything the enclosing context is allowed to modify.
+A `modify ... { S }` statement in a refining module has no replacement.
 
 ## **Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'** {#p_deprecated_modify_statement}
 

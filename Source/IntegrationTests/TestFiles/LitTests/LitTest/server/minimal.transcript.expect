@@ -1,4 +1,5 @@
 # Reading from minimal.transcript
+transcript(1,0): Warning: DafnyServer is deprecated and will be removed in a future release; use the language server, 'dafny server', instead
 
 Verifying A (correctness) ...
   [1 proof obligation]  error

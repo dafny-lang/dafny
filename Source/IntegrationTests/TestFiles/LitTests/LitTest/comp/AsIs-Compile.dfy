@@ -87,8 +87,8 @@ method IsTests() {
   TestFromTraits2(xx); // 4
   TestFromTraits3(xx); // 4
 
-  // TODO: print "SubsetConstraints ----\n";
-  // TODO: SubsetConstraints();
+  print "SubsetConstraints ----\n";
+  SubsetConstraints();
 }
 
 trait TraitA<X> extends object { }
@@ -172,8 +172,11 @@ method TestFromTraits3(x: XX) {
   c := c + if o is XE then 1 else 0;
   print c, "\n"; // 4
 }
-/* TODO
-class SupersetClass {
+
+trait SupersetTrait extends object { }
+class SupersetSibling extends SupersetTrait { constructor () { } }
+
+class SupersetClass extends SupersetTrait {
   const n: int
   constructor (n: int)
     ensures this.n == n
@@ -186,6 +189,8 @@ type SubsetClass = s: SupersetClass | s.n <= 10 witness *
 type SubsetClass' = s: SupersetClass | s.n == 10 witness *
 type Array = a: array<int> | a.Length <= 10 witness *
 type Array' = a: Array | a.Length >= 10 witness *
+type SupersetClassObject = o: object | o is SupersetClass witness *
+type SupersetClassOrNull = o: object? | o == null || o is SupersetClass witness *
 
 method SubsetConstraints() {
   var a: SupersetClass := new SupersetClass(8);
@@ -202,6 +207,13 @@ method SubsetConstraints() {
   print c as SupersetClass is SubsetClass', " "; // false
   c := b;
   print c as SupersetClass is SubsetClass', "\n"; // true
+  var t: SupersetTrait, tt: SupersetTrait? := a, null;
+  var ts: SupersetTrait := new SupersetSibling();
+  print t is SubsetClass, " ", t is SubsetClass', " ", tt is SubsetClass, " ", ts is SubsetClass, "\n"; // true false false false
+  var u: object?, v: object?, w: object? := a, null, ts;
+  print u is SupersetClassOrNull, " ", v is SupersetClassOrNull, " ", w is SupersetClassOrNull, "\n"; // true true false
+  var os := {u, v, w};
+  print |set q: SupersetClassOrNull | q in os|, "\n"; // 2
 
   var arr := new int[8];
   var brr := new int[10];
@@ -217,5 +229,5 @@ method SubsetConstraints() {
   print crr is Array', " "; // false
   crr := brr;
   print crr is Array', "\n"; // true
+  print a is SupersetClassObject, " ", arr is SupersetClassObject, "\n"; // true false
 }
-*/

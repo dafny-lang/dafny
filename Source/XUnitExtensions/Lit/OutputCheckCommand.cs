@@ -5,6 +5,7 @@ using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -195,7 +196,7 @@ namespace XUnitExtensions.Lit {
     }
 
     public Task<int> Execute(TextReader inputReader,
-      TextWriter outputWriter, TextWriter errorWriter) {
+      TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
       var linesToCheck = File.ReadAllLines(FileToCheck).ToList();
       var checkDirectives = ParseCheckFile(CheckFile);
 

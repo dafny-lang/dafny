@@ -404,6 +404,7 @@ namespace Dafny {
 
     internal override void PostResolveIntermediate(ModuleDefinition m) {
       if (m == moduleUnderConstruction) {
+        CheckCapturedNames();
         while (this.postTasks.Count != 0) {
           var a = postTasks.Dequeue();
           a();
@@ -412,6 +413,22 @@ namespace Dafny {
         postTasks.Clear();
       }
       moduleUnderConstruction = null;
+    }
+
+    /// <summary>
+    /// Inherited code is resolved again, in the scope of the merged body, but not verified again. Complain if one of its names
+    /// now refers to a variable that the refining module adds.
+    /// </summary>
+    private void CheckCapturedNames() {
+      var reported = new HashSet<IVariable>();
+      foreach (var name in refinementCloner.InheritedNames) {
+        if (name.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable } &&
+            !variable.Origin.IsInherited(moduleUnderConstruction) && reported.Add(variable)) {
+          Error(ErrorId.ref_captured_name, new NestedOrigin(variable.Origin, name.StartToken, "inherited use of the name"),
+            "variable '{0}' captures a name that is used in code inherited from module '{1}'; rename the variable",
+            variable.Name, moduleUnderConstruction.Implements.Target.Def.Name);
+        }
+      }
     }
 
     Function CloneFunction(Function newFunction, Function previousFunction, Expression moreBody, Expression replacementBody, bool checkPrevPostconditions, Attributes moreAttributes) {
@@ -645,7 +662,7 @@ namespace Dafny {
             if (origConst != null) {
               if ((!(origConst.Type is InferredTypeProxy) && newConst.Type is InferredTypeProxy) || (origConst.Rhs != null && newConst.Rhs == null)) {
                 var typ = newConst.Type is InferredTypeProxy ? refinementCloner.CloneType(origConst.Type) : newConst.Type;
-                var rhs = newConst.Rhs ?? origConst.Rhs;
+                var rhs = newConst.Rhs ?? refinementCloner.CloneExpr(origConst.Rhs);
                 nw.Members[index] = new ConstantField(newConst.Origin, newConst.NameNode, rhs, newConst.HasStaticKeyword, newConst.IsGhost, newConst.IsOpaque, typ, newConst.Attributes);
               }
             }
@@ -987,8 +1004,6 @@ namespace Dafny {
            *   x :| P;                      x := E;                     x := E; assert P;
            *
            *   modify E;                    modify ...;                 modify E;
-           *   modify E;                    modify ... { S }            modify E { S }
-           *   modify E { S }               modify ... { S' }           modify E { Merge(S, S') }
            *
            *   if (G) Then' else Else'      if ... Then else Else       if (G) Merge(Then,Then') else Merge(Else,Else')
            *   if (*) Then' else Else'      if (G) Then else Else       if (G) Merge(Then,Then') else Merge(Else,Else')
@@ -1125,7 +1140,7 @@ namespace Dafny {
               var skel = (ModifyStmt)skeletonStatementType;
               Contract.Assert(c.ConditionOmitted);
               var oldModifyStmt = oldS as ModifyStmt;
-              if (SkeletonMatchesOpaqueBlock(skel, oldS)) {
+              if (SkeletonMatchesOpaqueBlock(oldS)) {
                 body.Add(refinementCloner.CloneStmt(oldS, false));
                 i++; j++;
               } else if (oldModifyStmt == null) {
@@ -1133,21 +1148,7 @@ namespace Dafny {
                 i++;
               } else {
                 var mod = refinementCloner.CloneSpecFrameExpr(oldModifyStmt.Mod);
-                BlockStmt mbody;
-                if (oldModifyStmt.Body == null && skel.Body == null) {
-                  mbody = null;
-                } else if (oldModifyStmt.Body == null) {
-                  // Note, it is important to call MergeBlockStmt here (rather than just setting "mbody" to "skel.Body"), even
-                  // though we're passing in an empty block as its second argument. The reason for this is that MergeBlockStmt
-                  // also sets ".ReverifyPost" to "true" for any "return" statements.
-                  mbody = MergeBlockStmt(skel.Body, new BlockStmt(oldModifyStmt.Origin, []));
-                } else if (skel.Body == null) {
-                  Error(ErrorId.ref_mismatched_statement_body, cur.Origin, "modify template must have a body if the inherited modify statement does");
-                  mbody = null;
-                } else {
-                  mbody = MergeBlockStmt(skel.Body, oldModifyStmt.Body);
-                }
-                body.Add(new ModifyStmt(skel.Origin, mod.Expressions, mod.Attributes, mbody));
+                body.Add(new ModifyStmt(skel.Origin, mod.Expressions, mod.Attributes));
                 Reporter.Info(MessageSource.RefinementTransformer, c.ConditionEllipsis, Printer.FrameExprListToString(Reporter.Options, mod.Expressions));
                 i++; j++;
               }
@@ -1189,10 +1190,13 @@ namespace Dafny {
             }
             if (doMerge) {
               // Go ahead with the merge:
+              // These variables take the place of the inherited ones
+              cNew.Locals.ForEach(local => local.SetOrigin(new RefinementOrigin(local.Origin, moduleUnderConstruction)));
               body.Add(cNew);
               foreach (var (local, inherited) in cNew.Locals.Zip(((VarDeclStmt)oldS).Locals)) {
                 MergeLocalVariableType(local, inherited);
               }
+              refinedLocals.UnionWith(cNew.Locals);
               i++; j++;
               if (addedAssert != null) {
                 var tok = new BoogieGenerator.ForceCheckOrigin(addedAssert.Origin);
@@ -1379,8 +1383,8 @@ namespace Dafny {
     /// A `modify ...;` skeleton also refines an opaque block without statements, which is what the deprecation warning
     /// for `modify F;` suggests in its place.
     /// </summary>
-    private static bool SkeletonMatchesOpaqueBlock(ModifyStmt skeleton, Statement inherited) =>
-      skeleton.Body == null && inherited is OpaqueBlock { Body.Count: 0 };
+    private static bool SkeletonMatchesOpaqueBlock(Statement inherited) =>
+      inherited is OpaqueBlock { Body.Count: 0 };
 
     bool PotentialMatch(Statement nxt, Statement other) {
       Contract.Requires(nxt != null);
@@ -1408,8 +1412,8 @@ namespace Dafny {
           return other is IfStmt;
         } else if (S is WhileStmt) {
           return other is WhileStmt;
-        } else if (S is ModifyStmt modifyStmt) {
-          return other is ModifyStmt || SkeletonMatchesOpaqueBlock(modifyStmt, other);
+        } else if (S is ModifyStmt) {
+          return other is ModifyStmt || SkeletonMatchesOpaqueBlock(other);
         } else {
           Contract.Assume(false);  // unexpected skeleton
         }
@@ -1570,6 +1574,9 @@ namespace Dafny {
       }
     }
 
+    // The local variables of the parent module that the refining module redeclares, to give them a value.
+    private readonly HashSet<IVariable> refinedLocals = [];
+
     // Checks that statement stmt, defined in the constructed module m, is a refinement of skip in the parent module
     void CheckIsOkayUpdateStmt(ConcreteAssignStatement stmt, ModuleDefinition m) {
       foreach (var lhs in stmt.Lhss) {
@@ -1577,13 +1584,16 @@ namespace Dafny {
         if (l is IdentifierExpr) {
           var ident = (IdentifierExpr)l;
           Contract.Assert(ident.Var is LocalVariable || ident.Var is Formal); // LHS identifier expressions must be locals or out parameters (ie. formals)
-          if ((ident.Var is LocalVariable && ((LocalVariable)ident.Var).Origin.IsInherited(m)) || ident.Var is Formal) {
+          if ((ident.Var is LocalVariable && ((LocalVariable)ident.Var).Origin.IsInherited(m)) || ident.Var is Formal ||
+              refinedLocals.Contains(ident.Var)) {
             // for some reason, formals are not considered to be inherited.
             Error(ErrorId.ref_invalid_variable_assignment, l.Origin, "refinement method cannot assign to variable defined in parent module ('{0}')", ident.Var.Name);
           }
         } else if (l is MemberSelectExpr) {
           var member = ((MemberSelectExpr)l).Member;
-          if (member.Origin.IsInherited(m)) {
+          // The refining module may redeclare an inherited field or constant field, to make it ghost.
+          if (member.Origin.IsInherited(m) ||
+              (member.RefinementBase != null && member.EnclosingClass.EnclosingModuleDefinition == m)) {
             Error(ErrorId.ref_invalid_field_assignment, l.Origin, "refinement method cannot assign to a field defined in parent module ('{0}')", member.Name);
           }
         } else {
@@ -1629,8 +1639,22 @@ namespace Dafny {
     readonly ModuleDefinition moduleUnderConstruction;
     private bool wrapWithRefinementToken = true;
 
+    /// <summary>
+    /// The clones of the names in inherited code, except in the postconditions that are reverified.
+    /// </summary>
+    public readonly List<NameSegment> InheritedNames = [];
+
     public RefinementCloner(ModuleDefinition m) : base(false, false) {
       moduleUnderConstruction = m;
+    }
+
+    public override Expression CloneExpr(Expression expr) {
+      var clone = base.CloneExpr(expr);
+      // Expressions of the refining module, which MergeAttributes clones, too, are not resolved yet
+      if (wrapWithRefinementToken && expr is NameSegment { ResolvedExpression: not null } && clone is NameSegment name) {
+        InheritedNames.Add(name);
+      }
+      return clone;
     }
 
     public override BlockLikeStmt CloneMethodBody(MethodOrConstructor m) {

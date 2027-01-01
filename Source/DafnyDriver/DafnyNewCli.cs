@@ -17,7 +17,7 @@ namespace Dafny;
 
 public static class DafnyNewCli {
   public const string ToolchainDebuggingHelpName = "--help-internal";
-  public static readonly RootCommand RootCommand = new("The Dafny CLI enables working with Dafny, a verification-aware programming language. Use 'dafny -?' to see help for the previous CLI format.");
+  public static readonly RootCommand RootCommand = new("The Dafny CLI enables working with Dafny, a verification-aware programming language. Use 'dafny -?' to see the replacements of the legacy options.");
 
   private static void AddCommand(Command command) {
     RootCommand.Add(command);
@@ -26,6 +26,7 @@ public static class DafnyNewCli {
 
   static DafnyNewCli() {
     ProjectFileLibraries.Ensure();
+    DafnyOptions.DescribeLegacyOptionReplacement = LegacyCommandLineTranslator.DescribeReplacement;
     AddCommand(ResolveCommand.Create());
     AddCommand(VerifyCommand.Create());
     AddCommand(BuildCommand.Create());
@@ -128,6 +129,11 @@ public static class DafnyNewCli {
         return (int)ExitValue.SUCCESS;
       }
 
+      if (dafnyOptions.HelpRequested) {
+        await dafnyOptions.OutputWriter.Status(dafnyOptions.BoogieOptionHelp);
+        return (int)ExitValue.SUCCESS;
+      }
+
       if (dafnyOptions.Get(CommonOptionBag.WaitForDebugger)) {
         while (!Debugger.IsAttached) {
           Thread.Sleep(100);
@@ -181,13 +187,21 @@ public static class DafnyNewCli {
   }
 
   public static Task<int> Execute(TextReader input, TextWriter output, TextWriter error, IReadOnlyList<string> arguments) {
+    return Execute(RootCommand, input, output, error, arguments);
+  }
+
+  /// <summary>
+  /// Runs the arguments against the given root command, so that tests can run commands of their own.
+  /// </summary>
+  internal static Task<int> Execute(RootCommand root, TextReader input, TextWriter output, TextWriter error,
+    IReadOnlyList<string> arguments) {
     var configuration = new DafnyInvocationConfiguration(input) {
       Output = output,
       Error = error,
       // The commands do not observe cancellation, so Ctrl+C and SIGTERM end the process at once, not after a timeout.
       ProcessTerminationTimeout = null
     };
-    return RootCommand.Parse(arguments).InvokeAsync(configuration);
+    return root.Parse(arguments).InvokeAsync(configuration);
   }
 
   private static async Task<bool> ProcessFile(DafnyOptions dafnyOptions, FileInfo singleFile) {
@@ -257,9 +271,9 @@ public static class DafnyNewCli {
   }
 
   // System.CommandLine's help can show a hidden symbol only by unhiding it, and every command line this process
-  // parses shares the symbols. So help unhides them only while it prints, under this lock, which the legacy /help
-  // takes too. System.CommandLine's typo suggestions and completions don't, so they can see them unhidden.
-  internal static readonly Lock HelpLock = new();
+  // parses shares the symbols. So help unhides them only while it prints, under this lock. System.CommandLine's typo
+  // suggestions and completions don't take it, so they can see them unhidden.
+  private static readonly Lock HelpLock = new();
 
   /// <summary>
   /// Shows help, and includes the hidden commands and options when <c>showHidden</c> holds.
