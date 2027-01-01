@@ -587,8 +587,10 @@ namespace Dafny.Compilers {
       }
       var interfaceTree = wr.NewBlock();
 
+      var erasedInterface = dt.IsRecordType ? DeclareErasedInterface(dt.Ctors[0], wr) : "";
+
       // from here on, write everything into the new block created here:
-      var btw = wr.NewNamedBlock("public{0} class {1} : {2}", dt.IsRecordType ? "" : " abstract", DtT_protected, DtTypeName(dt));
+      var btw = wr.NewNamedBlock("public{0} class {1} : {2}{3}", dt.IsRecordType ? "" : " abstract", DtT_protected, DtTypeName(dt), erasedInterface);
       wr = btw;
 
       // constructor
@@ -1032,11 +1034,54 @@ namespace Dafny.Compilers {
 
       int constructorIndex = 0; // used to give each constructor a different name
       foreach (var ctor in dt.Ctors.Where(ctor => !ctor.IsGhost)) {
+        var erasedInterface = DeclareErasedInterface(ctor, wrx);
         var wr = wrx.NewNamedBlock(
-          $"public class {DtCtorDeclarationName(ctor)}{TypeParameters(nonGhostTypeArgs)} : {protectedTypeName(dt)}{typeParams}");
+          $"public class {DtCtorDeclarationName(ctor)}{TypeParameters(nonGhostTypeArgs)} : {protectedTypeName(dt)}{typeParams}{erasedInterface}");
         DatatypeFieldsAndConstructor(ctor, constructorIndex, wr);
         constructorIndex++;
       }
+    }
+
+    /// <summary>
+    /// If a datatype has a variant type parameter, a value of the datatype may have been built at type arguments other than
+    /// those of its static type. It is then an instance of another C# class than an equal value built at the latter. So, the
+    /// class of each constructor implements an interface without type parameters, through which Equals reads the fields.
+    /// </summary>
+    bool HasErasedInterfaces(DatatypeDecl dt) {
+      return SelectNonGhost(dt, dt.TypeArgs).Any(tp => tp.Variance != TypeParameter.TPVariance.Non);
+    }
+
+    string ErasedInterfaceName(DatatypeCtor ctor) {
+      var dt = ctor.EnclosingDatatype;
+      return $"_I{dt.GetCompileName(Options)}{(dt.IsRecordType ? "" : "_" + ctor.GetCompileName(Options))}_Erased";
+    }
+
+    /// <summary>
+    /// The type of a field in the interface returned by ErasedInterfaceName. It must not mention type parameters.
+    /// </summary>
+    string ErasedFieldType(Formal field, ConcreteSyntaxTree wr) {
+      var type = DatatypeWrapperEraser.SimplifyType(Options, field.Type);
+      return IsDirectlyComparable(type) && !type.IsRefType ? TypeName(field.Type, wr, field.Origin) : "object";
+    }
+
+    /// <summary>
+    /// If the datatype needs it, declare the interface
+    ///   public interface _IDt_Ctor_Erased {  // for record types: _IDt_Erased
+    ///     object _field0 { get; }
+    ///     ...
+    ///   }
+    /// and return the text that adds it to the base types of the constructor's class.
+    /// </summary>
+    string DeclareErasedInterface(DatatypeCtor ctor, ConcreteSyntaxTree wr) {
+      if (!HasErasedInterfaces(ctor.EnclosingDatatype)) {
+        return "";
+      }
+      var name = ErasedInterfaceName(ctor);
+      var w = wr.NewBlock($"public interface {name}");
+      foreach (var (arg, i) in ctor.Formals.Where(arg => !arg.IsGhost).Select((arg, i) => (arg, i))) {
+        w.WriteLine($"{ErasedFieldType(arg, wr)} {FieldName(arg, i)} {{ get; }}");
+      }
+      return $", {name}";
     }
 
     void DatatypeFieldsAndConstructor(DatatypeCtor ctor, int constructorIndex, ConcreteSyntaxTree wr) {
@@ -1047,6 +1092,7 @@ namespace Dafny.Compilers {
       var dt = ctor.EnclosingDatatype;
       // class Dt_Ctor<T> : Dt<T> {  // This line is to be added by the caller of DatatypeFieldsAndConstructor
       //   Fields;
+      //   object _IDt_Ctor_Erased._field0 => _field0;  // for each field, if HasErasedInterfaces(dt)
       //   public Dt_Ctor(arguments) {  // for record types: Dt
       //     Fields = arguments;
       //   }
@@ -1059,7 +1105,7 @@ namespace Dafny.Compilers {
       //     }
       //   }
       //   public override bool Equals(object other) {
-      //     var oth = other as Dt_Ctor;  // for record types: Dt
+      //     var oth = other as Dt_Ctor;  // for record types: Dt; if HasErasedInterfaces(dt): _IDt_Ctor_Erased
       //     return oth != null && equals(_field0, oth._field0) && ... ;
       //   }
       //   public override int GetHashCode() {
@@ -1074,6 +1120,9 @@ namespace Dafny.Compilers {
       foreach (Formal arg in ctor.Formals) {
         if (!arg.IsGhost) {
           wr.WriteLine($"public readonly {TypeName(arg.Type, wr, arg.Origin)} {FieldName(arg, i)};");
+          if (HasErasedInterfaces(dt)) {
+            wr.WriteLine($"{ErasedFieldType(arg, wr)} {ErasedInterfaceName(ctor)}.{FieldName(arg, i)} => {FieldName(arg, i)};");
+          }
           i++;
         }
       }
@@ -1110,7 +1159,8 @@ namespace Dafny.Compilers {
       // Equals method
       {
         var w = wr.NewBlock("public override bool Equals(object other)");
-        w.WriteLine($"var oth = other as {DtCtorName(ctor)}{TypeParameters(nonGhostTypeArgs)};");
+        var comparableType = HasErasedInterfaces(dt) ? ErasedInterfaceName(ctor) : DtCtorName(ctor) + TypeParameters(nonGhostTypeArgs);
+        w.WriteLine($"var oth = other as {comparableType};");
         w.Write("return oth != null");
         i = 0;
         foreach (var arg in ctor.Formals) {

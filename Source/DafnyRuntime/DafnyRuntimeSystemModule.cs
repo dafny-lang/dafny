@@ -576,9 +576,15 @@ namespace _System {
     T1 dtor__1 { get; }
     _ITuple2<__T0, __T1> DowncastClone<__T0, __T1>(Func<T0, __T0> converter0, Func<T1, __T1> converter1);
   }
-  public class Tuple2<T0, T1> : _ITuple2<T0, T1> {
+  public interface _ITuple2_Erased {
+    object __0 { get; }
+    object __1 { get; }
+  }
+  public class Tuple2<T0, T1> : _ITuple2<T0, T1>, _ITuple2_Erased {
     public readonly T0 __0;
+    object _ITuple2_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple2_Erased.__1 => __1;
     public Tuple2(T0 _0, T1 _1) {
       this.__0 = _0;
       this.__1 = _1;
@@ -588,7 +594,7 @@ namespace _System {
       return new Tuple2<__T0, __T1>(converter0(__0), converter1(__1));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple2<T0, T1>;
+      var oth = other as _ITuple2_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1);
     }
     public override int GetHashCode() {
@@ -678,8 +684,12 @@ namespace _System {
     T0 dtor__0 { get; }
     _ITuple1<__T0> DowncastClone<__T0>(Func<T0, __T0> converter0);
   }
-  public class Tuple1<T0> : _ITuple1<T0> {
+  public interface _ITuple1_Erased {
+    object __0 { get; }
+  }
+  public class Tuple1<T0> : _ITuple1<T0>, _ITuple1_Erased {
     public readonly T0 __0;
+    object _ITuple1_Erased.__0 => __0;
     public Tuple1(T0 _0) {
       this.__0 = _0;
     }
@@ -688,7 +698,7 @@ namespace _System {
       return new Tuple1<__T0>(converter0(__0));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple1<T0>;
+      var oth = other as _ITuple1_Erased;
       return oth != null && object.Equals(this.__0, oth.__0);
     }
     public override int GetHashCode() {
@@ -729,10 +739,18 @@ namespace _System {
     T2 dtor__2 { get; }
     _ITuple3<__T0, __T1, __T2> DowncastClone<__T0, __T1, __T2>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2);
   }
-  public class Tuple3<T0, T1, T2> : _ITuple3<T0, T1, T2> {
+  public interface _ITuple3_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+  }
+  public class Tuple3<T0, T1, T2> : _ITuple3<T0, T1, T2>, _ITuple3_Erased {
     public readonly T0 __0;
+    object _ITuple3_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple3_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple3_Erased.__2 => __2;
     public Tuple3(T0 _0, T1 _1, T2 _2) {
       this.__0 = _0;
       this.__1 = _1;
@@ -743,7 +761,7 @@ namespace _System {
       return new Tuple3<__T0, __T1, __T2>(converter0(__0), converter1(__1), converter2(__2));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple3<T0, T1, T2>;
+      var oth = other as _ITuple3_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2);
     }
     public override int GetHashCode() {
@@ -801,11 +819,21 @@ namespace _System {
     T3 dtor__3 { get; }
     _ITuple4<__T0, __T1, __T2, __T3> DowncastClone<__T0, __T1, __T2, __T3>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3);
   }
-  public class Tuple4<T0, T1, T2, T3> : _ITuple4<T0, T1, T2, T3> {
+  public interface _ITuple4_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+  }
+  public class Tuple4<T0, T1, T2, T3> : _ITuple4<T0, T1, T2, T3>, _ITuple4_Erased {
     public readonly T0 __0;
+    object _ITuple4_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple4_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple4_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple4_Erased.__3 => __3;
     public Tuple4(T0 _0, T1 _1, T2 _2, T3 _3) {
       this.__0 = _0;
       this.__1 = _1;
@@ -817,7 +845,7 @@ namespace _System {
       return new Tuple4<__T0, __T1, __T2, __T3>(converter0(__0), converter1(__1), converter2(__2), converter3(__3));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple4<T0, T1, T2, T3>;
+      var oth = other as _ITuple4_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3);
     }
     public override int GetHashCode() {
@@ -884,12 +912,24 @@ namespace _System {
     T4 dtor__4 { get; }
     _ITuple5<__T0, __T1, __T2, __T3, __T4> DowncastClone<__T0, __T1, __T2, __T3, __T4>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4);
   }
-  public class Tuple5<T0, T1, T2, T3, T4> : _ITuple5<T0, T1, T2, T3, T4> {
+  public interface _ITuple5_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+  }
+  public class Tuple5<T0, T1, T2, T3, T4> : _ITuple5<T0, T1, T2, T3, T4>, _ITuple5_Erased {
     public readonly T0 __0;
+    object _ITuple5_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple5_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple5_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple5_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple5_Erased.__4 => __4;
     public Tuple5(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4) {
       this.__0 = _0;
       this.__1 = _1;
@@ -902,7 +942,7 @@ namespace _System {
       return new Tuple5<__T0, __T1, __T2, __T3, __T4>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple5<T0, T1, T2, T3, T4>;
+      var oth = other as _ITuple5_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4);
     }
     public override int GetHashCode() {
@@ -978,13 +1018,27 @@ namespace _System {
     T5 dtor__5 { get; }
     _ITuple6<__T0, __T1, __T2, __T3, __T4, __T5> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5);
   }
-  public class Tuple6<T0, T1, T2, T3, T4, T5> : _ITuple6<T0, T1, T2, T3, T4, T5> {
+  public interface _ITuple6_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+  }
+  public class Tuple6<T0, T1, T2, T3, T4, T5> : _ITuple6<T0, T1, T2, T3, T4, T5>, _ITuple6_Erased {
     public readonly T0 __0;
+    object _ITuple6_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple6_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple6_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple6_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple6_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple6_Erased.__5 => __5;
     public Tuple6(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5) {
       this.__0 = _0;
       this.__1 = _1;
@@ -998,7 +1052,7 @@ namespace _System {
       return new Tuple6<__T0, __T1, __T2, __T3, __T4, __T5>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple6<T0, T1, T2, T3, T4, T5>;
+      var oth = other as _ITuple6_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5);
     }
     public override int GetHashCode() {
@@ -1083,14 +1137,30 @@ namespace _System {
     T6 dtor__6 { get; }
     _ITuple7<__T0, __T1, __T2, __T3, __T4, __T5, __T6> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6);
   }
-  public class Tuple7<T0, T1, T2, T3, T4, T5, T6> : _ITuple7<T0, T1, T2, T3, T4, T5, T6> {
+  public interface _ITuple7_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+  }
+  public class Tuple7<T0, T1, T2, T3, T4, T5, T6> : _ITuple7<T0, T1, T2, T3, T4, T5, T6>, _ITuple7_Erased {
     public readonly T0 __0;
+    object _ITuple7_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple7_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple7_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple7_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple7_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple7_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple7_Erased.__6 => __6;
     public Tuple7(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6) {
       this.__0 = _0;
       this.__1 = _1;
@@ -1105,7 +1175,7 @@ namespace _System {
       return new Tuple7<__T0, __T1, __T2, __T3, __T4, __T5, __T6>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple7<T0, T1, T2, T3, T4, T5, T6>;
+      var oth = other as _ITuple7_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6);
     }
     public override int GetHashCode() {
@@ -1199,15 +1269,33 @@ namespace _System {
     T7 dtor__7 { get; }
     _ITuple8<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7);
   }
-  public class Tuple8<T0, T1, T2, T3, T4, T5, T6, T7> : _ITuple8<T0, T1, T2, T3, T4, T5, T6, T7> {
+  public interface _ITuple8_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+  }
+  public class Tuple8<T0, T1, T2, T3, T4, T5, T6, T7> : _ITuple8<T0, T1, T2, T3, T4, T5, T6, T7>, _ITuple8_Erased {
     public readonly T0 __0;
+    object _ITuple8_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple8_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple8_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple8_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple8_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple8_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple8_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple8_Erased.__7 => __7;
     public Tuple8(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7) {
       this.__0 = _0;
       this.__1 = _1;
@@ -1223,7 +1311,7 @@ namespace _System {
       return new Tuple8<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple8<T0, T1, T2, T3, T4, T5, T6, T7>;
+      var oth = other as _ITuple8_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7);
     }
     public override int GetHashCode() {
@@ -1326,16 +1414,36 @@ namespace _System {
     T8 dtor__8 { get; }
     _ITuple9<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8);
   }
-  public class Tuple9<T0, T1, T2, T3, T4, T5, T6, T7, T8> : _ITuple9<T0, T1, T2, T3, T4, T5, T6, T7, T8> {
+  public interface _ITuple9_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+  }
+  public class Tuple9<T0, T1, T2, T3, T4, T5, T6, T7, T8> : _ITuple9<T0, T1, T2, T3, T4, T5, T6, T7, T8>, _ITuple9_Erased {
     public readonly T0 __0;
+    object _ITuple9_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple9_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple9_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple9_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple9_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple9_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple9_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple9_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple9_Erased.__8 => __8;
     public Tuple9(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8) {
       this.__0 = _0;
       this.__1 = _1;
@@ -1352,7 +1460,7 @@ namespace _System {
       return new Tuple9<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple9<T0, T1, T2, T3, T4, T5, T6, T7, T8>;
+      var oth = other as _ITuple9_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8);
     }
     public override int GetHashCode() {
@@ -1464,17 +1572,39 @@ namespace _System {
     T9 dtor__9 { get; }
     _ITuple10<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9);
   }
-  public class Tuple10<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9> : _ITuple10<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9> {
+  public interface _ITuple10_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+  }
+  public class Tuple10<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9> : _ITuple10<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9>, _ITuple10_Erased {
     public readonly T0 __0;
+    object _ITuple10_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple10_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple10_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple10_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple10_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple10_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple10_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple10_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple10_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple10_Erased.__9 => __9;
     public Tuple10(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9) {
       this.__0 = _0;
       this.__1 = _1;
@@ -1492,7 +1622,7 @@ namespace _System {
       return new Tuple10<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple10<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9>;
+      var oth = other as _ITuple10_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9);
     }
     public override int GetHashCode() {
@@ -1613,18 +1743,42 @@ namespace _System {
     T10 dtor__10 { get; }
     _ITuple11<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10);
   }
-  public class Tuple11<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> : _ITuple11<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> {
+  public interface _ITuple11_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+  }
+  public class Tuple11<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> : _ITuple11<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>, _ITuple11_Erased {
     public readonly T0 __0;
+    object _ITuple11_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple11_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple11_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple11_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple11_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple11_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple11_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple11_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple11_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple11_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple11_Erased.__10 => __10;
     public Tuple11(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10) {
       this.__0 = _0;
       this.__1 = _1;
@@ -1643,7 +1797,7 @@ namespace _System {
       return new Tuple11<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple11<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>;
+      var oth = other as _ITuple11_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10);
     }
     public override int GetHashCode() {
@@ -1773,19 +1927,45 @@ namespace _System {
     T11 dtor__11 { get; }
     _ITuple12<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11);
   }
-  public class Tuple12<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> : _ITuple12<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> {
+  public interface _ITuple12_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+  }
+  public class Tuple12<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11> : _ITuple12<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11>, _ITuple12_Erased {
     public readonly T0 __0;
+    object _ITuple12_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple12_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple12_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple12_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple12_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple12_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple12_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple12_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple12_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple12_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple12_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple12_Erased.__11 => __11;
     public Tuple12(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11) {
       this.__0 = _0;
       this.__1 = _1;
@@ -1805,7 +1985,7 @@ namespace _System {
       return new Tuple12<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple12<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11>;
+      var oth = other as _ITuple12_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11);
     }
     public override int GetHashCode() {
@@ -1944,20 +2124,48 @@ namespace _System {
     T12 dtor__12 { get; }
     _ITuple13<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12);
   }
-  public class Tuple13<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> : _ITuple13<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> {
+  public interface _ITuple13_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+  }
+  public class Tuple13<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12> : _ITuple13<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12>, _ITuple13_Erased {
     public readonly T0 __0;
+    object _ITuple13_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple13_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple13_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple13_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple13_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple13_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple13_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple13_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple13_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple13_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple13_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple13_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple13_Erased.__12 => __12;
     public Tuple13(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12) {
       this.__0 = _0;
       this.__1 = _1;
@@ -1978,7 +2186,7 @@ namespace _System {
       return new Tuple13<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple13<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12>;
+      var oth = other as _ITuple13_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12);
     }
     public override int GetHashCode() {
@@ -2126,21 +2334,51 @@ namespace _System {
     T13 dtor__13 { get; }
     _ITuple14<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12, Func<T13, __T13> converter13);
   }
-  public class Tuple14<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> : _ITuple14<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> {
+  public interface _ITuple14_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+    object __13 { get; }
+  }
+  public class Tuple14<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13> : _ITuple14<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13>, _ITuple14_Erased {
     public readonly T0 __0;
+    object _ITuple14_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple14_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple14_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple14_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple14_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple14_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple14_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple14_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple14_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple14_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple14_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple14_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple14_Erased.__12 => __12;
     public readonly T13 __13;
+    object _ITuple14_Erased.__13 => __13;
     public Tuple14(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12, T13 _13) {
       this.__0 = _0;
       this.__1 = _1;
@@ -2162,7 +2400,7 @@ namespace _System {
       return new Tuple14<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12), converter13(__13));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple14<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13>;
+      var oth = other as _ITuple14_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12) && object.Equals(this.__13, oth.__13);
     }
     public override int GetHashCode() {
@@ -2319,22 +2557,54 @@ namespace _System {
     T14 dtor__14 { get; }
     _ITuple15<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12, Func<T13, __T13> converter13, Func<T14, __T14> converter14);
   }
-  public class Tuple15<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14> : _ITuple15<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14> {
+  public interface _ITuple15_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+    object __13 { get; }
+    object __14 { get; }
+  }
+  public class Tuple15<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14> : _ITuple15<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14>, _ITuple15_Erased {
     public readonly T0 __0;
+    object _ITuple15_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple15_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple15_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple15_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple15_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple15_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple15_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple15_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple15_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple15_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple15_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple15_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple15_Erased.__12 => __12;
     public readonly T13 __13;
+    object _ITuple15_Erased.__13 => __13;
     public readonly T14 __14;
+    object _ITuple15_Erased.__14 => __14;
     public Tuple15(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12, T13 _13, T14 _14) {
       this.__0 = _0;
       this.__1 = _1;
@@ -2357,7 +2627,7 @@ namespace _System {
       return new Tuple15<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12), converter13(__13), converter14(__14));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple15<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14>;
+      var oth = other as _ITuple15_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12) && object.Equals(this.__13, oth.__13) && object.Equals(this.__14, oth.__14);
     }
     public override int GetHashCode() {
@@ -2523,23 +2793,57 @@ namespace _System {
     T15 dtor__15 { get; }
     _ITuple16<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12, Func<T13, __T13> converter13, Func<T14, __T14> converter14, Func<T15, __T15> converter15);
   }
-  public class Tuple16<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15> : _ITuple16<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15> {
+  public interface _ITuple16_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+    object __13 { get; }
+    object __14 { get; }
+    object __15 { get; }
+  }
+  public class Tuple16<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15> : _ITuple16<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>, _ITuple16_Erased {
     public readonly T0 __0;
+    object _ITuple16_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple16_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple16_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple16_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple16_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple16_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple16_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple16_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple16_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple16_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple16_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple16_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple16_Erased.__12 => __12;
     public readonly T13 __13;
+    object _ITuple16_Erased.__13 => __13;
     public readonly T14 __14;
+    object _ITuple16_Erased.__14 => __14;
     public readonly T15 __15;
+    object _ITuple16_Erased.__15 => __15;
     public Tuple16(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12, T13 _13, T14 _14, T15 _15) {
       this.__0 = _0;
       this.__1 = _1;
@@ -2563,7 +2867,7 @@ namespace _System {
       return new Tuple16<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12), converter13(__13), converter14(__14), converter15(__15));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple16<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>;
+      var oth = other as _ITuple16_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12) && object.Equals(this.__13, oth.__13) && object.Equals(this.__14, oth.__14) && object.Equals(this.__15, oth.__15);
     }
     public override int GetHashCode() {
@@ -2738,24 +3042,60 @@ namespace _System {
     T16 dtor__16 { get; }
     _ITuple17<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12, Func<T13, __T13> converter13, Func<T14, __T14> converter14, Func<T15, __T15> converter15, Func<T16, __T16> converter16);
   }
-  public class Tuple17<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16> : _ITuple17<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16> {
+  public interface _ITuple17_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+    object __13 { get; }
+    object __14 { get; }
+    object __15 { get; }
+    object __16 { get; }
+  }
+  public class Tuple17<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16> : _ITuple17<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16>, _ITuple17_Erased {
     public readonly T0 __0;
+    object _ITuple17_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple17_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple17_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple17_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple17_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple17_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple17_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple17_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple17_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple17_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple17_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple17_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple17_Erased.__12 => __12;
     public readonly T13 __13;
+    object _ITuple17_Erased.__13 => __13;
     public readonly T14 __14;
+    object _ITuple17_Erased.__14 => __14;
     public readonly T15 __15;
+    object _ITuple17_Erased.__15 => __15;
     public readonly T16 __16;
+    object _ITuple17_Erased.__16 => __16;
     public Tuple17(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12, T13 _13, T14 _14, T15 _15, T16 _16) {
       this.__0 = _0;
       this.__1 = _1;
@@ -2780,7 +3120,7 @@ namespace _System {
       return new Tuple17<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12), converter13(__13), converter14(__14), converter15(__15), converter16(__16));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple17<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16>;
+      var oth = other as _ITuple17_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12) && object.Equals(this.__13, oth.__13) && object.Equals(this.__14, oth.__14) && object.Equals(this.__15, oth.__15) && object.Equals(this.__16, oth.__16);
     }
     public override int GetHashCode() {
@@ -2964,25 +3304,63 @@ namespace _System {
     T17 dtor__17 { get; }
     _ITuple18<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12, Func<T13, __T13> converter13, Func<T14, __T14> converter14, Func<T15, __T15> converter15, Func<T16, __T16> converter16, Func<T17, __T17> converter17);
   }
-  public class Tuple18<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17> : _ITuple18<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17> {
+  public interface _ITuple18_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+    object __13 { get; }
+    object __14 { get; }
+    object __15 { get; }
+    object __16 { get; }
+    object __17 { get; }
+  }
+  public class Tuple18<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17> : _ITuple18<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17>, _ITuple18_Erased {
     public readonly T0 __0;
+    object _ITuple18_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple18_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple18_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple18_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple18_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple18_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple18_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple18_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple18_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple18_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple18_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple18_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple18_Erased.__12 => __12;
     public readonly T13 __13;
+    object _ITuple18_Erased.__13 => __13;
     public readonly T14 __14;
+    object _ITuple18_Erased.__14 => __14;
     public readonly T15 __15;
+    object _ITuple18_Erased.__15 => __15;
     public readonly T16 __16;
+    object _ITuple18_Erased.__16 => __16;
     public readonly T17 __17;
+    object _ITuple18_Erased.__17 => __17;
     public Tuple18(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12, T13 _13, T14 _14, T15 _15, T16 _16, T17 _17) {
       this.__0 = _0;
       this.__1 = _1;
@@ -3008,7 +3386,7 @@ namespace _System {
       return new Tuple18<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12), converter13(__13), converter14(__14), converter15(__15), converter16(__16), converter17(__17));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple18<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17>;
+      var oth = other as _ITuple18_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12) && object.Equals(this.__13, oth.__13) && object.Equals(this.__14, oth.__14) && object.Equals(this.__15, oth.__15) && object.Equals(this.__16, oth.__16) && object.Equals(this.__17, oth.__17);
     }
     public override int GetHashCode() {
@@ -3201,26 +3579,66 @@ namespace _System {
     T18 dtor__18 { get; }
     _ITuple19<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17, __T18> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17, __T18>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12, Func<T13, __T13> converter13, Func<T14, __T14> converter14, Func<T15, __T15> converter15, Func<T16, __T16> converter16, Func<T17, __T17> converter17, Func<T18, __T18> converter18);
   }
-  public class Tuple19<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18> : _ITuple19<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18> {
+  public interface _ITuple19_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+    object __13 { get; }
+    object __14 { get; }
+    object __15 { get; }
+    object __16 { get; }
+    object __17 { get; }
+    object __18 { get; }
+  }
+  public class Tuple19<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18> : _ITuple19<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18>, _ITuple19_Erased {
     public readonly T0 __0;
+    object _ITuple19_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple19_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple19_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple19_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple19_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple19_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple19_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple19_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple19_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple19_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple19_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple19_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple19_Erased.__12 => __12;
     public readonly T13 __13;
+    object _ITuple19_Erased.__13 => __13;
     public readonly T14 __14;
+    object _ITuple19_Erased.__14 => __14;
     public readonly T15 __15;
+    object _ITuple19_Erased.__15 => __15;
     public readonly T16 __16;
+    object _ITuple19_Erased.__16 => __16;
     public readonly T17 __17;
+    object _ITuple19_Erased.__17 => __17;
     public readonly T18 __18;
+    object _ITuple19_Erased.__18 => __18;
     public Tuple19(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12, T13 _13, T14 _14, T15 _15, T16 _16, T17 _17, T18 _18) {
       this.__0 = _0;
       this.__1 = _1;
@@ -3247,7 +3665,7 @@ namespace _System {
       return new Tuple19<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17, __T18>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12), converter13(__13), converter14(__14), converter15(__15), converter16(__16), converter17(__17), converter18(__18));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple19<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18>;
+      var oth = other as _ITuple19_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12) && object.Equals(this.__13, oth.__13) && object.Equals(this.__14, oth.__14) && object.Equals(this.__15, oth.__15) && object.Equals(this.__16, oth.__16) && object.Equals(this.__17, oth.__17) && object.Equals(this.__18, oth.__18);
     }
     public override int GetHashCode() {
@@ -3449,27 +3867,69 @@ namespace _System {
     T19 dtor__19 { get; }
     _ITuple20<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17, __T18, __T19> DowncastClone<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17, __T18, __T19>(Func<T0, __T0> converter0, Func<T1, __T1> converter1, Func<T2, __T2> converter2, Func<T3, __T3> converter3, Func<T4, __T4> converter4, Func<T5, __T5> converter5, Func<T6, __T6> converter6, Func<T7, __T7> converter7, Func<T8, __T8> converter8, Func<T9, __T9> converter9, Func<T10, __T10> converter10, Func<T11, __T11> converter11, Func<T12, __T12> converter12, Func<T13, __T13> converter13, Func<T14, __T14> converter14, Func<T15, __T15> converter15, Func<T16, __T16> converter16, Func<T17, __T17> converter17, Func<T18, __T18> converter18, Func<T19, __T19> converter19);
   }
-  public class Tuple20<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19> : _ITuple20<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19> {
+  public interface _ITuple20_Erased {
+    object __0 { get; }
+    object __1 { get; }
+    object __2 { get; }
+    object __3 { get; }
+    object __4 { get; }
+    object __5 { get; }
+    object __6 { get; }
+    object __7 { get; }
+    object __8 { get; }
+    object __9 { get; }
+    object __10 { get; }
+    object __11 { get; }
+    object __12 { get; }
+    object __13 { get; }
+    object __14 { get; }
+    object __15 { get; }
+    object __16 { get; }
+    object __17 { get; }
+    object __18 { get; }
+    object __19 { get; }
+  }
+  public class Tuple20<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19> : _ITuple20<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19>, _ITuple20_Erased {
     public readonly T0 __0;
+    object _ITuple20_Erased.__0 => __0;
     public readonly T1 __1;
+    object _ITuple20_Erased.__1 => __1;
     public readonly T2 __2;
+    object _ITuple20_Erased.__2 => __2;
     public readonly T3 __3;
+    object _ITuple20_Erased.__3 => __3;
     public readonly T4 __4;
+    object _ITuple20_Erased.__4 => __4;
     public readonly T5 __5;
+    object _ITuple20_Erased.__5 => __5;
     public readonly T6 __6;
+    object _ITuple20_Erased.__6 => __6;
     public readonly T7 __7;
+    object _ITuple20_Erased.__7 => __7;
     public readonly T8 __8;
+    object _ITuple20_Erased.__8 => __8;
     public readonly T9 __9;
+    object _ITuple20_Erased.__9 => __9;
     public readonly T10 __10;
+    object _ITuple20_Erased.__10 => __10;
     public readonly T11 __11;
+    object _ITuple20_Erased.__11 => __11;
     public readonly T12 __12;
+    object _ITuple20_Erased.__12 => __12;
     public readonly T13 __13;
+    object _ITuple20_Erased.__13 => __13;
     public readonly T14 __14;
+    object _ITuple20_Erased.__14 => __14;
     public readonly T15 __15;
+    object _ITuple20_Erased.__15 => __15;
     public readonly T16 __16;
+    object _ITuple20_Erased.__16 => __16;
     public readonly T17 __17;
+    object _ITuple20_Erased.__17 => __17;
     public readonly T18 __18;
+    object _ITuple20_Erased.__18 => __18;
     public readonly T19 __19;
+    object _ITuple20_Erased.__19 => __19;
     public Tuple20(T0 _0, T1 _1, T2 _2, T3 _3, T4 _4, T5 _5, T6 _6, T7 _7, T8 _8, T9 _9, T10 _10, T11 _11, T12 _12, T13 _13, T14 _14, T15 _15, T16 _16, T17 _17, T18 _18, T19 _19) {
       this.__0 = _0;
       this.__1 = _1;
@@ -3497,7 +3957,7 @@ namespace _System {
       return new Tuple20<__T0, __T1, __T2, __T3, __T4, __T5, __T6, __T7, __T8, __T9, __T10, __T11, __T12, __T13, __T14, __T15, __T16, __T17, __T18, __T19>(converter0(__0), converter1(__1), converter2(__2), converter3(__3), converter4(__4), converter5(__5), converter6(__6), converter7(__7), converter8(__8), converter9(__9), converter10(__10), converter11(__11), converter12(__12), converter13(__13), converter14(__14), converter15(__15), converter16(__16), converter17(__17), converter18(__18), converter19(__19));
     }
     public override bool Equals(object other) {
-      var oth = other as _System.Tuple20<T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19>;
+      var oth = other as _ITuple20_Erased;
       return oth != null && object.Equals(this.__0, oth.__0) && object.Equals(this.__1, oth.__1) && object.Equals(this.__2, oth.__2) && object.Equals(this.__3, oth.__3) && object.Equals(this.__4, oth.__4) && object.Equals(this.__5, oth.__5) && object.Equals(this.__6, oth.__6) && object.Equals(this.__7, oth.__7) && object.Equals(this.__8, oth.__8) && object.Equals(this.__9, oth.__9) && object.Equals(this.__10, oth.__10) && object.Equals(this.__11, oth.__11) && object.Equals(this.__12, oth.__12) && object.Equals(this.__13, oth.__13) && object.Equals(this.__14, oth.__14) && object.Equals(this.__15, oth.__15) && object.Equals(this.__16, oth.__16) && object.Equals(this.__17, oth.__17) && object.Equals(this.__18, oth.__18) && object.Equals(this.__19, oth.__19);
     }
     public override int GetHashCode() {

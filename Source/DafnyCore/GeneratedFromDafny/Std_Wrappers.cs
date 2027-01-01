@@ -113,7 +113,9 @@ namespace Std.Wrappers {
       return Dafny.Helpers.Id<Func<Std.Wrappers._IOption<T>, __FC>>(rewrap)(_this);
     }
   }
-  public class Option_None<T> : Option<T> {
+  public interface _IOption_None_Erased {
+  }
+  public class Option_None<T> : Option<T>, _IOption_None_Erased {
     public Option_None() : base() {
     }
     public override _IOption<__T> DowncastClone<__T>(Func<T, __T> converter0) {
@@ -121,7 +123,7 @@ namespace Std.Wrappers {
       return new Option_None<__T>();
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.Option_None<T>;
+      var oth = other as _IOption_None_Erased;
       return oth != null;
     }
     public override int GetHashCode() {
@@ -134,8 +136,12 @@ namespace Std.Wrappers {
       return s;
     }
   }
-  public class Option_Some<T> : Option<T> {
+  public interface _IOption_Some_Erased {
+    object _value { get; }
+  }
+  public class Option_Some<T> : Option<T>, _IOption_Some_Erased {
     public readonly T _value;
+    object _IOption_Some_Erased._value => _value;
     public Option_Some(T @value) : base() {
       this._value = @value;
     }
@@ -144,7 +150,7 @@ namespace Std.Wrappers {
       return new Option_Some<__T>(converter0(_value));
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.Option_Some<T>;
+      var oth = other as _IOption_Some_Erased;
       return oth != null && object.Equals(this._value, oth._value);
     }
     public override int GetHashCode() {
@@ -269,8 +275,12 @@ namespace Std.Wrappers {
       }
     }
   }
-  public class Result_Success<R, E> : Result<R, E> {
+  public interface _IResult_Success_Erased {
+    object _value { get; }
+  }
+  public class Result_Success<R, E> : Result<R, E>, _IResult_Success_Erased {
     public readonly R _value;
+    object _IResult_Success_Erased._value => _value;
     public Result_Success(R @value) : base() {
       this._value = @value;
     }
@@ -279,7 +289,7 @@ namespace Std.Wrappers {
       return new Result_Success<__R, __E>(converter0(_value));
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.Result_Success<R, E>;
+      var oth = other as _IResult_Success_Erased;
       return oth != null && object.Equals(this._value, oth._value);
     }
     public override int GetHashCode() {
@@ -296,8 +306,12 @@ namespace Std.Wrappers {
       return s;
     }
   }
-  public class Result_Failure<R, E> : Result<R, E> {
+  public interface _IResult_Failure_Erased {
+    object _error { get; }
+  }
+  public class Result_Failure<R, E> : Result<R, E>, _IResult_Failure_Erased {
     public readonly E _error;
+    object _IResult_Failure_Erased._error => _error;
     public Result_Failure(E error) : base() {
       this._error = error;
     }
@@ -306,7 +320,7 @@ namespace Std.Wrappers {
       return new Result_Failure<__R, __E>(converter1(_error));
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.Result_Failure<R, E>;
+      var oth = other as _IResult_Failure_Erased;
       return oth != null && object.Equals(this._error, oth._error);
     }
     public override int GetHashCode() {
@@ -413,7 +427,9 @@ namespace Std.Wrappers {
       }
     }
   }
-  public class Outcome_Pass<E> : Outcome<E> {
+  public interface _IOutcome_Pass_Erased {
+  }
+  public class Outcome_Pass<E> : Outcome<E>, _IOutcome_Pass_Erased {
     public Outcome_Pass() : base() {
     }
     public override _IOutcome<__E> DowncastClone<__E>(Func<E, __E> converter0) {
@@ -421,7 +437,7 @@ namespace Std.Wrappers {
       return new Outcome_Pass<__E>();
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.Outcome_Pass<E>;
+      var oth = other as _IOutcome_Pass_Erased;
       return oth != null;
     }
     public override int GetHashCode() {
@@ -434,8 +450,12 @@ namespace Std.Wrappers {
       return s;
     }
   }
-  public class Outcome_Fail<E> : Outcome<E> {
+  public interface _IOutcome_Fail_Erased {
+    object _error { get; }
+  }
+  public class Outcome_Fail<E> : Outcome<E>, _IOutcome_Fail_Erased {
     public readonly E _error;
+    object _IOutcome_Fail_Erased._error => _error;
     public Outcome_Fail(E error) : base() {
       this._error = error;
     }
@@ -444,7 +464,7 @@ namespace Std.Wrappers {
       return new Outcome_Fail<__E>(converter0(_error));
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.Outcome_Fail<E>;
+      var oth = other as _IOutcome_Fail_Erased;
       return oth != null && object.Equals(this._error, oth._error);
     }
     public override int GetHashCode() {
@@ -501,7 +521,9 @@ namespace Std.Wrappers {
       return Std.Wrappers.Result<__U, E>.create_Failure((this).dtor_error);
     }
   }
-  public class OutcomeResult_Pass_k<E> : OutcomeResult<E> {
+  public interface _IOutcomeResult_Pass_k_Erased {
+  }
+  public class OutcomeResult_Pass_k<E> : OutcomeResult<E>, _IOutcomeResult_Pass_k_Erased {
     public OutcomeResult_Pass_k() : base() {
     }
     public override _IOutcomeResult<__E> DowncastClone<__E>(Func<E, __E> converter0) {
@@ -509,7 +531,7 @@ namespace Std.Wrappers {
       return new OutcomeResult_Pass_k<__E>();
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.OutcomeResult_Pass_k<E>;
+      var oth = other as _IOutcomeResult_Pass_k_Erased;
       return oth != null;
     }
     public override int GetHashCode() {
@@ -522,8 +544,12 @@ namespace Std.Wrappers {
       return s;
     }
   }
-  public class OutcomeResult_Fail_k<E> : OutcomeResult<E> {
+  public interface _IOutcomeResult_Fail_k_Erased {
+    object _error { get; }
+  }
+  public class OutcomeResult_Fail_k<E> : OutcomeResult<E>, _IOutcomeResult_Fail_k_Erased {
     public readonly E _error;
+    object _IOutcomeResult_Fail_k_Erased._error => _error;
     public OutcomeResult_Fail_k(E error) : base() {
       this._error = error;
     }
@@ -532,7 +558,7 @@ namespace Std.Wrappers {
       return new OutcomeResult_Fail_k<__E>(converter0(_error));
     }
     public override bool Equals(object other) {
-      var oth = other as Std.Wrappers.OutcomeResult_Fail_k<E>;
+      var oth = other as _IOutcomeResult_Fail_k_Erased;
       return oth != null && object.Equals(this._error, oth._error);
     }
     public override int GetHashCode() {

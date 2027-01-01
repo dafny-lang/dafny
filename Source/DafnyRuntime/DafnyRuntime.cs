@@ -299,7 +299,8 @@ namespace Dafny {
       if (s != null) {
         return Equals(s);
       } else {
-        return false;
+        // Neither element type is a subtype of the other, but the elements can still be equal
+        return other != null && Count == other.Count && other.Elements.All(Contains);
       }
     }
 
@@ -360,7 +361,7 @@ namespace Dafny {
       return true;
     }
     public bool Contains<G>(G t) {
-      return t == null ? containsNull : t is T && this.setImpl.Contains((T)(object)t);
+      return t == null ? containsNull : Helpers.TryAsElement(t, this.setImpl, out var element) && this.setImpl.Contains(element);
     }
     public static ISet<T> Union(ISet<T> th, ISet<T> other) {
       var a = FromISet(th);
@@ -512,7 +513,8 @@ namespace Dafny {
       if (s != null) {
         return Equals(s);
       } else {
-        return false;
+        // Neither element type is a subtype of the other, but the elements can still be equal
+        return other != null && ElementCount == other.ElementCount && other.UniqueElements.All(t => Select(t) == other.Select(t));
       }
     }
 
@@ -581,7 +583,7 @@ namespace Dafny {
         return occurrencesOfNull;
       }
 
-      if (t is T && dict.TryGetValue((T)(object)t, out var m)) {
+      if (Helpers.TryAsElement(t, dict.Keys, out var element) && dict.TryGetValue(element, out var m)) {
         return m;
       } else {
         return BigInteger.Zero;
@@ -876,7 +878,7 @@ namespace Dafny {
       return s + "]";
     }
     public bool Contains<G>(G u) {
-      return u == null ? hasNullKey : u is U && dict.ContainsKey((U)(object)u);
+      return u == null ? hasNullKey : Helpers.TryAsElement(u, dict.Keys, out var key) && dict.ContainsKey(key);
     }
     public static V Select(IMap<U, V> th, U index) {
       // the following will throw an exception if "index" in not a key of the map
@@ -1150,7 +1152,8 @@ namespace Dafny {
       if (s != null) {
         return Equals(s);
       } else {
-        return false;
+        // Neither element type is a subtype of the other, but the elements can still be equal
+        return other != null && other.SequenceEqual((ISequence<object>)this);
       }
     }
     public override int GetHashCode() {
@@ -1198,7 +1201,7 @@ namespace Dafny {
         var t = (T)(object)g;
         return ImmutableElements.Contains(t);
       }
-      return false;
+      return Helpers.TryAsElement(g, ImmutableElements, out _);
     }
     public ISequence<T> Take(long m) {
       return Subsequence(0, m);
@@ -1375,6 +1378,28 @@ namespace Dafny {
   public partial class Helpers {
     public static int GetHashCode<G>(G g) {
       return g == null ? 1001 : g.GetHashCode();
+    }
+
+    /// <summary>
+    /// Set "element" to the T under which "value" can be looked up in "elements". If "value" is not a T, it can still equal
+    /// an element, because it can be a value of the same datatype or collection type built at other type arguments. C#
+    /// represents these types by generic interfaces.
+    /// </summary>
+    internal static bool TryAsElement<G, T>(G value, IEnumerable<T> elements, out T element) {
+      if (value is T) {
+        element = (T)(object)value;
+        return true;
+      }
+      if (typeof(T).IsInterface && typeof(T).IsGenericType) {
+        foreach (var e in elements) {
+          if (object.Equals(e, value)) {
+            element = e;
+            return true;
+          }
+        }
+      }
+      element = default(T);
+      return false;
     }
 
     internal static int CombineHashes(int hash, int next) {
