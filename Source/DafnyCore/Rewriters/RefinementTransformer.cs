@@ -1611,8 +1611,7 @@ namespace Dafny {
       var nodes = ((Node)callable).Visit();
       var inherited = nodes.Where(node => node.Origin.IsInherited(module)).ToList();
 
-      // Only fields are counted: CheckIsOkayUpdateStmt rejects assignments to inherited variables and to array elements, but not to a
-      // variable that the refining module redeclares.
+      // Only fields are counted: CheckIsOkayUpdateStmt rejects assignments to inherited and redeclared variables and to array elements.
       bool MayAffect(Expression lhs) => lhs.Resolved is MemberSelectExpr select && Uses(inherited, node => node switch {
         UnchangedExpr or Expression { Type: { IsArrowType: true, IsArrowTypeWithoutReadEffects: false } } => true,
         MemberSelectExpr read => read.Member == select.Member,

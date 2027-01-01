@@ -78,12 +78,12 @@ abstract module A {
 
   method AssignSuchThat(c: C)
     modifies c
-    ensures c.f == old(c.f) // error
+    ensures unchanged(c) // error
   { }
 
   method AssignLemmaResult(c: C)
     modifies c
-    ensures c.f == old(c.f) // error
+    ensures unchanged(c) // error
   { }
 
   method Allocate()
@@ -189,17 +189,14 @@ abstract module A {
 
 module B refines A { // an inner "{ }" stands for the inner block in A
   import S = Boxes
-  class C ... {
-    ghost var f: int // redeclared as ghost, so that this module can assign to it
-    ghost var g: int
-  }
+  class C ... { ghost var g: int }
 
   class NewField ... { var cell: Cell }
   trait Parent ... { var cell: Cell }
 
   method Assign... { d.data := 7; }
-  method AssignSuchThat... { c.f :| assume {:axiom} c.f == 7; }
-  method AssignLemmaResult... { c.f := GetWeight(c); }
+  method AssignSuchThat... { c.g :| assume {:axiom} c.g == 7; }
+  method AssignLemmaResult... { c.g := GetWeight(c); }
   method Allocate... { var c := new C; }
   method Call... { Set(d); }
   method Modify... { modify d; }
