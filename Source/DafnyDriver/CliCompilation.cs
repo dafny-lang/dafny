@@ -23,8 +23,9 @@ namespace DafnyDriver.Commands;
 public record CanVerifyResult(ICanVerify CanVerify, IReadOnlyList<VerificationTaskResult> Results);
 
 
-public class CliCompilation {
+public class CliCompilation : IDisposable {
   public Compilation Compilation { get; }
+  private readonly ExecutionEngine executionEngine;
   private readonly ConcurrentDictionary<MessageSource, int> errorsPerSource = new();
   private int errorCount;
   private int warningCount;
@@ -47,8 +48,16 @@ public class CliCompilation {
     options.RunningBoogieFromCommandLine = true;
 
     var input = new CompilationInput(options, 0, options.DafnyProject);
-    var executionEngine = new ExecutionEngine(options, new EmptyVerificationResultCache(), DafnyMain.LargeThreadScheduler);
+    executionEngine = new ExecutionEngine(options, new EmptyVerificationResultCache(), DafnyMain.LargeThreadScheduler);
     Compilation = createCompilation(executionEngine, input);
+  }
+
+  /// <summary>
+  /// Ends the solver processes that verification started, which otherwise live as long as this process.
+  /// </summary>
+  public void Dispose() {
+    Compilation.Dispose();
+    executionEngine.Dispose();
   }
 
   public async Task<int> GetAndReportExitCode() {
