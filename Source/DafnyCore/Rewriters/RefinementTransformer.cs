@@ -1190,12 +1190,12 @@ namespace Dafny {
             }
             if (doMerge) {
               // Go ahead with the merge:
-              // These variables take the place of the inherited ones
-              cNew.Locals.ForEach(local => local.SetOrigin(new RefinementOrigin(local.Origin, moduleUnderConstruction)));
-              body.Add(cNew);
               foreach (var (local, inherited) in cNew.Locals.Zip(((VarDeclStmt)oldS).Locals)) {
                 MergeLocalVariableType(local, inherited);
               }
+              // These variables take the place of the inherited ones
+              cNew.Locals.ForEach(local => local.SetOrigin(new RefinementOrigin(local.Origin, moduleUnderConstruction)));
+              body.Add(cNew);
               refinedLocals.UnionWith(cNew.Locals);
               i++; j++;
               if (addedAssert != null) {
@@ -1353,14 +1353,15 @@ namespace Dafny {
       if (local.SyntacticType == null && inherited.SyntacticType != null) {
         local.SyntacticType = refinementCloner.CloneType(inherited.SyntacticType);
       } else {
-        postTasks.Enqueue(() => CheckLocalVariableType(local, inherited));
+        var origin = local.Origin; // the merge marks it as inherited later
+        postTasks.Enqueue(() => CheckLocalVariableType(local, inherited, origin));
       }
     }
 
-    private void CheckLocalVariableType(LocalVariable local, LocalVariable inherited) {
+    private void CheckLocalVariableType(LocalVariable local, LocalVariable inherited, IOrigin origin) {
       var comparer = new RefinementTypeComparer(moduleUnderConstruction, moduleUnderConstruction.Implements.Target.Def);
       if (!comparer.SameType(local.Type, inherited.Type)) {
-        Error(ErrorId.ref_mismatched_local_variable_type, local.Origin,
+        Error(ErrorId.ref_mismatched_local_variable_type, origin,
           "the type of local variable '{0}' ({1}) differs from its type in the inherited declaration that it refines ({2})",
           local.Name, local.Type, inherited.Type);
       }
