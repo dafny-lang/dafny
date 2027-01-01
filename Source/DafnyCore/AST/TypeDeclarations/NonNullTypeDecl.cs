@@ -8,6 +8,8 @@ public class NonNullTypeDecl : SubsetTypeDecl {
   public override string WhatKind => "non-null type";
   public ClassLikeDecl Class;
 
+  internal override string CompileNameSuffix => Class.CompileNameSuffix;
+
   /// <summary>
   /// The public constructor is NonNullTypeDecl(ClassDecl cl). The rest is pretty crazy: There are stages of "this"-constructor calls
   /// in order to build values that depend on previously computed parameters.

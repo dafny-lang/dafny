@@ -1,0 +1,1 @@
+Dafny gives different names in Java and Go to types and constructors whose names differ only in case, such as `Nat` and the predefined `nat`. Previously, Go code did not compile, and neither did Java code on file systems that ignore case

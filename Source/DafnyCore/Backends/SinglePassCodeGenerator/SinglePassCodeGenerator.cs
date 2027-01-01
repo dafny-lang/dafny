@@ -1551,6 +1551,7 @@ namespace Dafny.Compilers {
     public void Compile(Program program, ConcreteSyntaxTree wrx) {
       Contract.Requires(program != null);
 
+      ChooseTypeNames(program);
       EmitHeader(program, wrx);
       EmitBuiltInDecls(program.SystemModuleManager, wrx);
       OrganizeModules(program, out var temp);
@@ -1560,6 +1561,46 @@ namespace Dafny.Compilers {
       EmitFooter(program, wrx);
     }
 
+    /// <summary>
+    /// Types of a module for which this returns the same string cannot have the names that they have in Dafny.
+    /// It is null if types with different names in Dafny never clash.
+    /// </summary>
+    protected virtual string/*?*/ TypeNameForClashes(TopLevelDecl type) => null;
+
+    /// <summary>
+    /// Rename all but one of the types of a module that clash. The choice depends only on that module, so a program that uses the
+    /// module as a library makes the same choice. An unchanged name has no single underscore before a number.
+    /// </summary>
+    private void ChooseTypeNames(Program program) {
+      foreach (var module in program.CompileModules) {
+        foreach (var clash in module.TopLevelDecls.Where(IsDeclaredInTarget).GroupBy(TypeNameForClashes).Where(clash => clash.Key != null)) {
+          var count = clash.Any(HasFixedName) || module.IsDefaultModule && clash.Key == NameOfPredefinedTypeInDefaultModule ? 1 : 0;
+          foreach (var type in clash.Where(type => !HasFixedName(type)).OrderBy(type => type.Name, StringComparer.Ordinal)) {
+            type.CompileNameSuffix = count == 0 ? "" : $"_{count}";
+            count++;
+          }
+        }
+      }
+      foreach (var (original, replacement) in program.Replacements) {
+        foreach (var type in original.TopLevelDecls.Where(type => type is not NonNullTypeDecl)) {
+          type.CompileNameSuffix = replacement.TopLevelDecls.FirstOrDefault(other => other.Name == type.Name)?.CompileNameSuffix ?? "";
+        }
+      }
+    }
+
+    /// <summary>
+    /// The name of a type that is emitted together with the default module, as TypeNameForClashes gives it
+    /// </summary>
+    protected virtual string/*?*/ NameOfPredefinedTypeInDefaultModule => null;
+
+    private bool HasFixedName(TopLevelDecl type) => type is DefaultClassDecl || type.IsExtern(Options);
+
+    private bool IsDeclaredInTarget(TopLevelDecl type) => ProgramResolver.ShouldCompile(type) && type switch {
+      NonNullTypeDecl => false,
+      SubsetTypeDecl or NewtypeDecl or DatatypeDecl or TraitDecl => true,
+      ClassLikeDecl classLike => GetIsExternAndIncluded(classLike).Included,
+      _ => false
+    };
 
     public bool IsExternallyImported(IAttributeBearingDeclaration me) {
       if (me is Function function) {
