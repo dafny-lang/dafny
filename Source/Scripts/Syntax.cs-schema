@@ -439,6 +439,7 @@ class OpaqueBlock : BlockStmt
 {
     List<AttributedExpression> ensures;
     Specification<FrameExpression> modifies;
+    Boolean hasBody;
 }
 
 class WhileStmt : OneBodyLoopStmt

@@ -1,0 +1,1 @@
+A loop that assigns a field in a constructor before `new;` no longer forgets that the field is definitely assigned, as it did after `if b { f := 1; } if !b { f := 2; }`.

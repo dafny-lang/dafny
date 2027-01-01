@@ -1,11 +1,11 @@
-﻿using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
+﻿using Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.Language.Symbols;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Synchronization {
+namespace Dafny.LanguageServer.IntegrationTest.Synchronization {
   public class SymbolMigrationTest : SynchronizationTestBase {
     [Fact]
     public async Task ChangeToSemanticallyCorrectDocumentUsesDafnyResolver() {

@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 class WithRange(IOrigin wrappedOrigin, TokenRange entireRange) : OriginWrapper(wrappedOrigin) {
   public override TokenRange EntireRange { get; } = entireRange;

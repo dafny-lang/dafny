@@ -7,7 +7,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyServer {
   public static class CounterExampleProvider {

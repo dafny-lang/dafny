@@ -4,10 +4,10 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Numerics;
 using DafnyCore.Options;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.ParentType,
   IMethodCodeContext, ICanFormat, IHasDocstring, IHasSymbolChildren, ICanAutoRevealDependencies, ICanVerify {
@@ -344,10 +344,10 @@ public abstract class MethodOrConstructor : MethodOrFunction, TypeParameter.Pare
         resolver.DominatingStatementLabels.PushMarker();
         foreach (var req in Req) {
           if (req.Label != null) {
-            if (resolver.DominatingStatementLabels.Find(req.Label.Name) != null) {
+            if (resolver.DominatingStatementLabels.Find(req.Label.Name!) != null) {
               resolver.reporter.Error(MessageSource.Resolver, req.Label.Tok, "assert label shadows a dominating label");
             } else {
-              var rr = resolver.DominatingStatementLabels.Push(req.Label.Name, req.Label);
+              var rr = resolver.DominatingStatementLabels.Push(req.Label.Name!, req.Label);
               Contract.Assert(rr == Scope<Label>.PushResult.Success);  // since we just checked for duplicates, we expect the Push to succeed
             }
           }

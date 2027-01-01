@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract record SinglyLinkedList<T> : IEnumerable<T> {
   public abstract IEnumerator<T> GetEnumerator();

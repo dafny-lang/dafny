@@ -9,7 +9,10 @@ using System.Text;
 using JetBrains.Annotations;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
+using BaseTypes = Microsoft.BaseTypes;
 
 public abstract class ProofObligationDescription : Boogie.ProofObligationDescription {
   public virtual DafnyDiagnostic GetDiagnostic(TokenRange range) => null;
@@ -232,7 +235,7 @@ public class FloatCollectionEqualityWellformedness : ProofObligationDescription 
   }
 
   public override Expression GetAssertedExpr(DafnyOptions options) {
-    return new LiteralExpr(collectionType?.Origin ?? Microsoft.Dafny.Token.NoToken, false);
+    return new LiteralExpr(collectionType?.Origin ?? Dafny.Token.NoToken, false);
   }
 }
 
@@ -2109,13 +2112,14 @@ internal class Utils {
       objOperand = objOrObjSet;
     }
 
+    var objBaseType = objType.NormalizeExpand();
     var disjuncts = new List<Expression>();
     foreach (var frame in frames) {
       var isSetFrame = frame.E.Type.AsSetType != null;
-      var frameObjType = isSetFrame ? frame.E.Type.AsSetType.Arg : frame.E.Type;
+      var frameObjBaseType = (isSetFrame ? frame.E.Type.AsSetType.Arg : frame.E.Type).NormalizeExpand();
       var isTypeRelated =
-        objType.IsSubtypeOf(frameObjType, false, false) ||
-        frameObjType.IsSubtypeOf(objType, false, false);
+        objBaseType.IsSubtypeOf(frameObjBaseType, false, false) ||
+        frameObjBaseType.IsSubtypeOf(objBaseType, false, false);
       var isFieldRelated = field == null || frame.Field == null || field.Name.Equals(frame.Field.Name);
       if (!(isTypeRelated && isFieldRelated)) {
         continue;

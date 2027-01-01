@@ -2,7 +2,7 @@
 using System.IO;
 using Microsoft.BaseTypes;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public interface IDecoder {
   string Position { get; }

@@ -16,9 +16,10 @@ using DafnyCore;
 using DafnyCore.Options;
 using JetBrains.Annotations;
 using Tomlyn.Model;
-using static Microsoft.Dafny.ConcreteSyntaxTreeUtils;
+using static Dafny.ConcreteSyntaxTreeUtils;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
+  using BaseTypes = Microsoft.BaseTypes;
   class GoCodeGenerator : SinglePassCodeGenerator {
     protected override void EmitStaticExternMethodQualifier(string qual, ConcreteSyntaxTree wr) {
       if (qual != null) {
@@ -2270,9 +2271,9 @@ namespace Microsoft.Dafny.Compilers {
         wrAssign = wr.NewBlock("", open: BlockStyle.Brace);
       }
 
-      var cast = $".({TypeName(boundVarType, wrAssign, tok)})";
-      tmpVarName = $"interface{{}}({tmpVarName})";
-      wrAssign.WriteLine("{0} = {1}{2}", boundVarName, tmpVarName, cast);
+      wrAssign.Write("{0} = ", boundVarName);
+      EmitCoercionIfNecessary(null, boundVarType, tok, wrAssign).Write($"interface{{}}({tmpVarName})");
+      wrAssign.WriteLine();
     }
 
     protected override ConcreteSyntaxTree CreateForeachIngredientLoop(string boundVarName, int L, string tupleTypeArgs, out ConcreteSyntaxTree collectionWriter, ConcreteSyntaxTree wr) {
@@ -3154,10 +3155,11 @@ namespace Microsoft.Dafny.Compilers {
         ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       var type = source.Type.NormalizeToAncestorType();
       if (type is SeqType seqType) {
+        wr = EmitCoercionIfNecessary(null, seqType.Arg, Token.NoToken, wr);
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Select(");
         TrExprToSizeT(index, inLetExprBody, wr, wStmts);
-        wr.Write(").({0})", TypeName(seqType.Arg, wr, null));
+        wr.Write(")");
       } else if (type is MultiSetType) {
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Multiplicity(");
@@ -3166,10 +3168,11 @@ namespace Microsoft.Dafny.Compilers {
       } else {
         Contract.Assert(type is MapType);
         // map or imap
+        wr = EmitCoercionIfNecessary(null, ((MapType)type).Range, Token.NoToken, wr);
         TrParenExpr(source, wr, inLetExprBody, wStmts);
         wr.Write(".Get(");
         wr.Append(Expr(index, inLetExprBody, wStmts));
-        wr.Write(").({0})", TypeName(((MapType)type).Range, wr, null));
+        wr.Write(")");
       }
     }
 
@@ -3371,14 +3374,16 @@ namespace Microsoft.Dafny.Compilers {
         Contract.Assert(coreDtor.CorrespondingFormals.Count == 1);
         Contract.Assert(dtor == coreDtor.CorrespondingFormals[0]); // any other destructor is a ghost
         source(wr);
-      } else if (ctor.EnclosingDatatype is TupleTypeDecl tupleTypeDecl) {
+        return;
+      }
+      wr = EmitCoercionIfNecessary(from: dtor.Type, to: bvType, tok: dtor.Origin, wr: wr);
+      if (ctor.EnclosingDatatype is TupleTypeDecl tupleTypeDecl) {
         Contract.Assert(tupleTypeDecl.NonGhostDims != 1); // such a tuple is an erasable-wrapper type, handled above
         wr.Write("(*(");
         source(wr);
-        wr.Write(").IndexInt({0})).({1})", formalNonGhostIndex, TypeName(getTypeArgs()[formalNonGhostIndex], wr, Token.NoToken));
+        wr.Write(").IndexInt({0}))", formalNonGhostIndex);
       } else {
         var dtorName = DatatypeFieldName(dtor, formalNonGhostIndex);
-        wr = EmitCoercionIfNecessary(from: dtor.Type, to: bvType, tok: dtor.Origin, wr: wr);
         source(wr);
         wr.Write(".Get_().({0}).{1}", TypeName_Constructor(ctor, wr), dtorName);
       }
@@ -3997,7 +4002,7 @@ namespace Microsoft.Dafny.Compilers {
         return wr;
       } else if (from == null || from.IsTypeParameter || to.IsSubtypeOf(from, true, true)) {
         // downcast (allowed?) or implicit cast from parameter
-        if (to.IsObjectQ || to.IsObject) {
+        if (TypeName(to, wr, tok) == AnyType) {
           // a cast to any can be omitted
           return wr;
         } else if (to.IsTraitType) {

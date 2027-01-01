@@ -230,6 +230,8 @@ abstract module M2 refines M1 {
         path := Path.Extend(path, t);
         ...;
         t.pathFromRoot := path;
+        assert old(ReachableVia(root, path, t, S));
+        assert old(Reachable(root, t, S));
       }
     }
     // In M0 above, we placed two assume statements here.  In M1, we refined the first of these

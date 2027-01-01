@@ -1,0 +1,1 @@
+The verifier now assumes the values of a map comprehension only for keys in its domain. Before, it could prove `false` from two equal comprehensions, such as `map x | x in s :: 1` and `map x | x in s :: 2` for an empty `s`.

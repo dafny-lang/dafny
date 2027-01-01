@@ -463,3 +463,16 @@ module BadBounds {
     Q<E?>(eMaybe); // error: type E? does not satisfy GoodTrait (because an E? may be null)
   }
 }
+
+module ObjectSubsetTypeBound {
+  class D { }
+  type S = o: object | o is D witness *
+
+  method M<X extends S>() { }
+
+  method Test<Y extends S>() {
+    M<object>(); // error: type object does not satisfy S
+    M<D>(); // error: type D does not satisfy S
+    M<Y>();
+  }
+}

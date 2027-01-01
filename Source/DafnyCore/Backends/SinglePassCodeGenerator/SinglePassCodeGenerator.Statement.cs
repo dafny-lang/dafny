@@ -15,9 +15,9 @@ using System.Diagnostics.Contracts;
 using DafnyCore;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using static Microsoft.Dafny.GeneratorErrors;
+using static Dafny.GeneratorErrors;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
   public abstract partial class SinglePassCodeGenerator {
     private VarDeclStmt enclosingVarDecl = null;
     private int innerExtractIndex = -1;
@@ -551,14 +551,8 @@ namespace Microsoft.Dafny.Compilers {
 
             break;
           }
-        case ModifyStmt modifyStmt: {
-            var s = modifyStmt;
-            if (s.Body != null) {
-              TrStmt(s.Body, wr);
-            }
-
-            break;
-          }
+        case ModifyStmt:
+          break;
         case TryRecoverStatement h:
           EmitHaltRecoveryStmt(h.TryBody, IdName(h.HaltMessageVar), h.RecoverBody, wr);
           break;

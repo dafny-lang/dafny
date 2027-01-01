@@ -2,10 +2,10 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using VC;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public record AssertionBatchResult(Implementation Implementation, VerificationRunResult Result);
 
   /// <summary>

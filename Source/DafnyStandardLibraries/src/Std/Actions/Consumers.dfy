@@ -64,8 +64,6 @@ module Std.Consumers {
             && newer.capacity == Some(capacity.value - |newConsumed|))
     }
 
-    @ResourceLimit("0")
-    @IsolateAssertions
     lemma ValidChangeTransitive(newer: ConsumerState<T>, now: ConsumerState<T>)
       requires ValidChange(newer) && newer.ValidChange(now)
       ensures ValidChange(now)
@@ -78,12 +76,14 @@ module Std.Consumers {
       assert now.history == history + (newerHistory + nowHistory);
       assert newHistory == newerHistory + nowHistory;
       assert now.history == history + newHistory;
+      assert {:split_here} true;
       Seq.PartitionedDecomposition(history, newHistory, WasConsumed);
       assert Seq.Partitioned(history + newerHistory + nowHistory, WasConsumed);
       Seq.PartitionedDecomposition(history + newerHistory, nowHistory, WasConsumed);
       Seq.PartitionedDecomposition(history, newerHistory, WasConsumed);
       Seq.PartitionedDecomposition(history, newerHistory + nowHistory, WasConsumed);
       assert Seq.Partitioned(newHistory, WasConsumed);
+      assert {:split_here} true;
       var newerConsumed := ConsumedOf(newerHistory);
       var nowConsumed := ConsumedOf(nowHistory);
       var newConsumed := ConsumedOf(newHistory);
@@ -91,14 +91,20 @@ module Std.Consumers {
       ConsumedComposition(newerHistory, nowHistory);
       ConsumedComposition(history + newerHistory, nowHistory);
       assert newConsumed == newerConsumed + nowConsumed;
+      assert {:split_here} true;
       Seq.PartitionedDecomposition(history, newHistory, WasConsumed);
       ConsumedComposition(history, newHistory);
 
+      assert {:split_here} true;
       if capacity.Some? {
         assert |newConsumed| <= capacity.value;
-        assert (!Seq.All(history, WasConsumed) ==> |newConsumed| == capacity.value);
+        assert (!Seq.All(now.history, WasConsumed) ==> |newConsumed| == capacity.value);
         assert now.capacity == Some(capacity.value - |newConsumed|);
       }
+      assert NewConsumed(now) == newConsumed;
+      assert NewConsumed(newer) == newerConsumed;
+      assert newer.NewConsumed(now) == nowConsumed;
+      assert {:split_here} true;
     }
 
     ghost function NewConsumed(newer: ConsumerState<T>): seq<T>
@@ -283,7 +289,6 @@ module Std.Consumers {
     }
   }
 
-  @IsolateAssertions
   lemma ConsumedComposition<T>(left: seq<(T, bool)>, right: seq<(T, bool)>)
     requires Seq.Partitioned(left, WasConsumed)
     requires Seq.Partitioned(right, WasConsumed)
@@ -377,7 +382,6 @@ module Std.Consumers {
       Some(n - consumedCount)
     }
 
-    @IsolateAssertions
     method Invoke(t: T) returns (r: bool)
       requires Requires(t)
       reads Reads(t)
@@ -468,7 +472,6 @@ module Std.Consumers {
       Some(storage.Length - size)
     }
 
-    @IsolateAssertions
     method Invoke(t: T) returns (r: bool)
       requires Requires(t)
       reads Reads(t)

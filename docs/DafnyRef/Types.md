@@ -696,7 +696,9 @@ method InexactConversions() {
   // var huge: real := 1e400;
   // var f2 := fp64.FromReal(huge);  // Becomes positive infinity
   // assert f2 == fp64.PositiveInfinity;
+}
 
+method ToIntExamples() {
   // ToInt truncates towards zero (Round Toward Zero - RTZ)
   var f3: fp64 := 3.75;  // Exactly representable
   var i1 := fp64.ToInt(f3);  // Returns 3

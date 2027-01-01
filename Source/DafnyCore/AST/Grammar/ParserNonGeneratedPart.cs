@@ -3,11 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.CommandLine;
+using System.CommandLine.Parsing;
 using System.Diagnostics.Contracts;
 using System.Threading;
-using static Microsoft.Dafny.ParseErrors;
+using static Dafny.ParseErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public partial class Parser {
 
@@ -277,6 +278,11 @@ public partial class Parser {
   }
   bool IsQSep() {
     return la.kind == _doublecolon;
+  }
+
+  bool IsDecimalLiteral() {
+    scanner.ResetPeek();
+    return la.kind == _digits && scanner.Peek().kind == _dot;
   }
 
   bool IsNonFinalColon() {
@@ -808,10 +814,31 @@ public partial class Parser {
   }
 
 
-  private static readonly Option[] AttributeOptions = [CommonOptionBag.QuantifierSyntax, Function.FunctionSyntaxOption];
+  /// <summary>
+  /// The legacy CLI's names of the attribute's options, as in -functionSyntax:4 or /functionSyntax:4, which libraries
+  /// still use.
+  /// </summary>
+  private static readonly Dictionary<string, Option> LegacyAttributeOptionNames = new() {
+    ["functionSyntax"] = Function.FunctionSyntaxOption,
+    ["quantifierSyntax"] = CommonOptionBag.QuantifierSyntax
+  };
 
-  // Adding an option to a command makes the command its parent for good, so all attributes share one command.
-  private static readonly RootCommand AttributeOptionsCommand = [.. AttributeOptions];
+  // Adding an option to a command makes the command its parent for good, so all attributes share one command. It is
+  // not a root command, whose help option and suggest directive would hide the errors of the other arguments.
+  private static readonly Command AttributeOptionsCommand = new("options") {
+    CommonOptionBag.QuantifierSyntax, Function.FunctionSyntaxOption
+  };
+
+  // An attribute reads no files, but by default, System.CommandLine replaces an argument such as @file by the contents
+  // of the file.
+  private static readonly ParserConfiguration AttributeOptionsConfiguration = new() { ResponseFileTokenReplacer = null };
+
+  private static string WithCurrentName(string argument) {
+    var name = argument.Split(':')[0];
+    return name is ['-' or '/', .. var legacyName] && LegacyAttributeOptionNames.TryGetValue(legacyName, out var option)
+      ? option.Name + argument[name.Length..]
+      : argument;
+  }
 
   public void ApplyOptionsFromAttributes(Attributes attrs) {
     var overrides = attrs.AsEnumerable().Where(a => a.Name == "options" || a is UserSuppliedAtAttribute { UserSuppliedName: "Options" })
@@ -829,22 +856,31 @@ public partial class Parser {
     if (overrides.Any()) {
       // Registering the attribute's options lets them accept repeated values.
       Registrations.Ensure();
-      var options = new DafnyAttributeOptions(theOptions, errors);
+      var options = new DafnyOptions(theOptions);
       foreach (var (token, opts) in overrides) {
-
-        var result = AttributeOptionsCommand.Parse(string.Join(' ', opts));
-
-        if (!result.Errors.Any()) {
-          foreach (var option in AttributeOptions) {
-            var value = result.GetValue(option);
-            options.Options.OptionArguments[option] = value;
-            options.ApplyBinding(option);
-          }
+        var arguments = CommandLineParser.SplitCommandLine(string.Join(' ', opts)).Select(WithCurrentName);
+        // With the command's name first, as on a command line, no argument is taken for the name.
+        var result = AttributeOptionsCommand.Parse([AttributeOptionsCommand.Name, .. arguments], AttributeOptionsConfiguration);
+        // System.CommandLine takes a leading argument such as [x] for a directive: neither an error nor unmatched.
+        var unsupported = result.Tokens.TakeWhile(parsed => parsed.Type == TokenType.Directive)
+          .Select(directive => directive.Value).Concat(result.UnmatchedTokens).ToList();
+        foreach (var argument in unsupported) {
+          errors.SemErr(GenericErrors.ErrorId.g_option_error, token,
+            $"Option {argument} unrecognized or unsupported in ':options' attributes.");
+        }
+        // The command's errors are its unmatched tokens, which are reported above.
+        foreach (var error in result.Errors.Where(error => error.SymbolResult is not CommandResult)) {
+          errors.SemErr(GenericErrors.ErrorId.g_option_error, token, error.Message);
+        }
+        if (unsupported.Any() || result.Errors.Any()) {
           continue;
         }
 
-        options.Token = token;
-        options.Parse(opts);
+        // The options that the attribute does not set keep their values.
+        foreach (var option in AttributeOptionsCommand.Options.Where(option => result.GetResult(option) is { Implicit: false })) {
+          options.Options.OptionArguments[option] = result.GetValue(option);
+          options.ApplyBinding(option);
+        }
       }
       theOptions = options;
     }

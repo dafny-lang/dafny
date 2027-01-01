@@ -7,7 +7,7 @@ using Microsoft.BaseTypes;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.Dafny;
+using Dafny;
 using ISymbol = Microsoft.CodeAnalysis.ISymbol;
 using Type = System.Type;
 

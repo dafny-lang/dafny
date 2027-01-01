@@ -16,9 +16,9 @@ using DafnyCore;
 using DafnyCore.Options;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using static Microsoft.Dafny.GeneratorErrors;
+using static Dafny.GeneratorErrors;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
 
   static class SinglePassCompilerExtensions {
     public static bool CanCompile(this ModuleDefinition module) {
@@ -1047,11 +1047,26 @@ namespace Microsoft.Dafny.Compilers {
       Contract.Requires(wr != null);
 
       resultType = resultType.NormalizeExpand();
-      var thenExpr = Expr(thn, inLetExprBody, wStmts);
-      var castedThenExpr = resultType.Equals(thn.Type.NormalizeExpand()) ? thenExpr : Cast(resultType, thenExpr);
-      var elseExpr = Expr(els, inLetExprBody, wStmts);
-      var castedElseExpr = resultType.Equals(els.Type.NormalizeExpand()) ? elseExpr : Cast(resultType, elseExpr);
+      var castedThenExpr = Branch(thn);
+      var castedElseExpr = Branch(els);
       wr.Format($"(({Expr(guard, inLetExprBody, wStmts)}) ? ({castedThenExpr}) : ({castedElseExpr}))");
+
+      ConcreteSyntaxTree Branch(Expression branch) {
+        if (resultType.Equals(branch.Type.NormalizeExpand())) {
+          return Expr(branch, inLetExprBody, wStmts);
+        }
+        var code = new ConcreteSyntaxTree();
+        EmitExpr(branch, inLetExprBody, EmitTypeArgumentCast(branch.Type, resultType, branch.Origin, code), wStmts);
+        return Cast(resultType, code);
+      }
+    }
+
+    /// <summary>
+    /// Emits a cast from "from" to "to" if the types differ only in their type arguments and the target language does not
+    /// accept a value of the former as a value of the latter. Such a cast does nothing at run time.
+    /// </summary>
+    protected virtual ConcreteSyntaxTree EmitTypeArgumentCast(Type from, Type to, IOrigin tok, ConcreteSyntaxTree wr) {
+      return wr;
     }
 
     public ConcreteSyntaxTree Cast(ICanRender toType, ConcreteSyntaxTree expr) {
@@ -1944,7 +1959,7 @@ namespace Microsoft.Dafny.Compilers {
           }
         }
         if (name != RunAllTestsMainMethod.SyntheticTestMainName) {
-          ReportError(ErrorId.c_could_not_find_stipulated_main_method, program.Reporter, program.DefaultModule.Origin, null, "Could not find the method named by the -Main option: {0}", name);
+          ReportError(ErrorId.c_could_not_find_stipulated_main_method, program.Reporter, program.DefaultModule.Origin, null, "Could not find the method named by the --main-method option: {0}", name);
         }
       }
       foreach (var module in program.CompileModules) {
@@ -3332,6 +3347,8 @@ namespace Microsoft.Dafny.Compilers {
           if (s.Body == null) {
             codeGenerator.Error(ErrorId.c_loop_has_no_body, stmt.Origin, wr, "a loop without a body cannot be compiled");
           }
+        } else if (stmt is OpaqueBlock { IsAssumption: true }) {
+          codeGenerator.Error(ErrorId.c_opaque_block_has_no_body, stmt.Origin, wr, "an opaque block without a body cannot be compiled");
         }
       }
     }
@@ -4214,7 +4231,7 @@ namespace Microsoft.Dafny.Compilers {
           if (ii == 0 && nwElement0 != null) {
             EmitIdentifier(nwElement0, wElement);
           } else {
-            EmitExpr(v, false, wElement, pwStmts);
+            EmitExpr(v, false, EmitTypeArgumentCast(v.Type, allocateArray.ElementType, v.Origin, wElement), pwStmts);
           }
           EmitIdentifier(nw, wArray);
           EndStmt(wStmts);
@@ -4895,8 +4912,22 @@ namespace Microsoft.Dafny.Compilers {
       //      Notes:
       //        - The constraint of a non-null reference type can be omitted in some cases, see note (c) above.
       if (fromType.IsTraitType || fromType.IsRefType) {
-        EmitTypeTestExpr(expr.E, fromType, expr.ToType, expr.Origin, inLetExprBody, wr, ref wStmts);
-        return;
+        if (toType.NormalizeExpandKeepConstraints() is not UserDefinedType { ResolvedClass: SubsetTypeDecl and not NonNullTypeDecl }) {
+          EmitTypeTestExpr(expr.E, fromType, expr.ToType, expr.Origin, inLetExprBody, wr, ref wStmts);
+          return;
+        }
+        var baseType = toType.AsNonNullRefType ?? toType.NormalizeExpand();
+        if (!fromType.IsSubtypeOf(baseType, false, true)) {
+          var boundVariableDecl = new BoundVar(from.Origin, $"_is_{GetUniqueAstNumber(from)}", fromType);
+          wr = CreateIIFE_ExprBody(IdName(boundVariableDecl), fromType, expr.Origin, from, inLetExprBody, Type.Bool, expr.Origin, wr, ref wStmts);
+          var boundVariable = new IdentifierExpr(boundVariableDecl.Origin, boundVariableDecl);
+          var test = Expression.CreateAnd(
+            new TypeTestExpr(expr.Origin, boundVariable, baseType) { Type = Type.Bool },
+            new TypeTestExpr(expr.Origin, new ConversionExpr(from.Origin, boundVariable, baseType) { Type = baseType }, toType) { Type = Type.Bool });
+          EmitExpr(test, inLetExprBody, wr, wStmts);
+          return;
+        }
+        // "from" has type "baseType" up to nullity, which the call of the _Is method at the end of this method checks too
       }
 
       var needsIntegralCheck = fromType.IsNumericBased(Type.NumericPersuasion.Real) && !toType.IsNumericBased(Type.NumericPersuasion.Real);
@@ -5028,7 +5059,8 @@ namespace Microsoft.Dafny.Compilers {
       } else {
         // We need to perform a run-time check to see if the collection value can be assigned to the bound variable.
         var preconditions = wr.Fork();
-        var conditions = GetSubtypeCondition(tmpVarName, boundVarType, tok, preconditions);
+        // for a subset type, test for its base type; MaybeInjectSubsetConstraint checks the constraint
+        var conditions = GetSubtypeCondition(tmpVarName, boundVarType.AsNonNullRefType ?? boundVarType.NormalizeExpand(), tok, preconditions);
         if (conditions == null) {
           preconditions.Clear();
         } else {

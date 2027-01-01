@@ -4,9 +4,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using Microsoft.Dafny.Plugins;
+using Dafny.Plugins;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 using Dafny.Plugins;
 
@@ -146,7 +146,7 @@ public class AssemblyPlugin : ConfiguredPlugin {
     foreach (var configurationType in GetConfigurationsTypes(assembly)) {
       if (pluginConfiguration != null) {
         throw new Exception(
-          $"Only one class should extend Microsoft.Dafny.Plugins.PluginConfiguration from {assembly.Location}. Please remove {configurationType}.");
+          $"Only one class should extend Dafny.Plugins.PluginConfiguration from {assembly.Location}. Please remove {configurationType}.");
       }
 
       pluginConfiguration = (PluginConfiguration)Activator.CreateInstance(configurationType);

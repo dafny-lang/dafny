@@ -73,36 +73,13 @@ method Modify1(w: CellWrapper)
 method Modify2() {
   modify {};
   assume exists c: Cell :: P(c) && fresh(c);
-  assert false; // error: assuming the body-less modify statement allocates a Cell does not lead to any contradiction
+  assert false; // error: assuming the modify statement allocates a Cell does not lead to any contradiction
 }
 
 ghost method Modify3() {
   modify {};
   assume exists c: Cell :: P(c) && fresh(c);
-  assert false; // error: assuming the body-less modify statement allocates a Cell does not lead to any contradiction
-}
-
-method ModifyBody0(w: CellWrapper)
-  modifies w
-{
-  modify w {
-    w.c := new Cell;
-    w.c.data := 15;
-  }
-  assert fresh(w.c);
-  assert false; // error
-}
-
-method ModifyBody1(w: CellWrapper)
-  modifies w
-{
-  modify w`c {
-    var c := new Cell;
-    c.data := 15;
-    w.c := c;
-  }
-  assert fresh(c);
-  assert false; // error
+  assert false; // error: assuming the modify statement allocates a Cell does not lead to any contradiction
 }
 
 // ------------------- new -------------------

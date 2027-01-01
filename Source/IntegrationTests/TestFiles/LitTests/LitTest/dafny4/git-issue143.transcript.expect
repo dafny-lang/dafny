@@ -1,10 +1,12 @@
 # Reading from git-issue143.transcript
+Cache.dfy(1,0): Warning: DafnyServer is deprecated and will be removed in a future release; use the language server, 'dafny server', instead
 
 Verifying B.Bar (correctness) ...
   [1 proof obligation]  error
 Cache.dfy(9,12): Error: assertion could not be proved
 Verification completed successfully!
 [SUCCESS] [[DAFNY-SERVER: EOM]]
+Cache.dfy(1,0): Warning: DafnyServer is deprecated and will be removed in a future release; use the language server, 'dafny server', instead
 
 Verifying B.Bar (correctness) ...
   [1 proof obligation]  verified

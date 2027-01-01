@@ -1,0 +1,1 @@
+In DafnyCore, `ModifyStmt` drops its `Body` and the constructor parameter for it, the error ID `p_deprecated_modify_statement_with_block` becomes `p_modify_statement_with_block`, and `ref_mismatched_statement_body` is gone. Code compiled against them must be recompiled.

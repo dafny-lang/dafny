@@ -36,7 +36,7 @@ abstract module Std.Arithmetic.LittleEndianNat {
   {
     if |xs| == 0 then 0
     else
-      LemmaMulNonnegativeAuto();
+      LemmaMulNonnegative(ToNatRight(DropFirst(xs)), BASE());
       ToNatRight(DropFirst(xs)) * BASE() + First(xs)
   }
 
@@ -46,8 +46,8 @@ abstract module Std.Arithmetic.LittleEndianNat {
   {
     if |xs| == 0 then 0
     else
-      LemmaPowPositiveAuto();
-      LemmaMulNonnegativeAuto();
+      LemmaPowPositive(BASE(), |xs| - 1);
+      LemmaMulNonnegative(Last(xs), Pow(BASE(), |xs| - 1));
       assert Last(xs) * Pow(BASE(), |xs| - 1) >= 0;
       ToNatLeft(DropLast(xs)) + Last(xs) * Pow(BASE(), |xs| - 1)
   }
@@ -165,8 +165,8 @@ abstract module Std.Arithmetic.LittleEndianNat {
          }
         pow + Last(xs) * pow;
       <= {
-           LemmaPowPositiveAuto();
-           LemmaMulInequalityAuto();
+           LemmaPowPositive(BASE(), len');
+           LemmaMulInequality(Last(xs), BASE() - 1, pow);
          }
         pow + (BASE() - 1) * pow;
          { LemmaMulIsDistributiveAuto(); }
@@ -177,14 +177,15 @@ abstract module Std.Arithmetic.LittleEndianNat {
 
   /* The nat representation of a sequence can be calculated using the nat
   representation of its prefix. */
-  @IsolateAssertions
   lemma LemmaSeqPrefix(xs: seq<digit>, i: nat)
     requires 0 <= i <= |xs|
     ensures ToNatRight(xs[..i]) + ToNatRight(xs[i..]) * Pow(BASE(), i) == ToNatRight(xs)
   {
     if i == 1 {
+      LemmaSeqLen1(xs[..1]);
       assert ToNatRight(xs[..1]) == First(xs);
     } else if i > 1 {
+      assert {:split_here} true;
       calc {
         ToNatRight(xs[..i]) + ToNatRight(xs[i..]) * Pow(BASE(), i);
         ToNatRight(DropFirst(xs[..i])) * BASE() + First(xs) + ToNatRight(xs[i..]) * Pow(BASE(), i);
@@ -226,7 +227,6 @@ abstract module Std.Arithmetic.LittleEndianNat {
 
   /* Two sequences do not have the same nat representations if their prefixes
   do not have the same nat representations. Helper lemma for LemmaSeqNeq. */
-  @IsolateAssertions
   lemma LemmaSeqPrefixNeq(xs: seq<digit>, ys: seq<digit>, i: nat)
     requires 0 <= i <= |xs| == |ys|
     requires ToNatRight(xs[..i]) != ToNatRight(ys[..i])
@@ -299,7 +299,6 @@ abstract module Std.Arithmetic.LittleEndianNat {
 
   /* The nat representation of a sequence and its least significant position are
   congruent. */
-  @IsolateAssertions
   lemma LemmaSeqLswModEquivalence(xs: seq<digit>)
     requires |xs| >= 1
     ensures IsModEquivalent(ToNatRight(xs), First(xs), BASE())
@@ -450,7 +449,9 @@ abstract module Std.Arithmetic.LittleEndianNat {
   {
     if |xs| == 0 {
     } else {
-      LemmaMulNonnegativeAuto();
+      LemmaMulNonnegative(ToNatRight(DropFirst(xs)), BASE());
+      // Z3 5.5.0 needs this restatement of the call's postcondition
+      assert 0 <= ToNatRight(DropFirst(xs)) * BASE();
       assert First(xs) == 0;
 
       LemmaMulNonzeroAuto();

@@ -1,0 +1,11 @@
+git-issue-6938.dfy(14,20): Error: function precondition could not be proved
+git-issue-6938.dfy(4,39): Related location: this proposition could not be proved
+git-issue-6938.dfy(11,7): Related location: refining module
+git-issue-6938.dfy(14,36): Error: function precondition could not be proved
+git-issue-6938.dfy(4,39): Related location: this proposition could not be proved
+git-issue-6938.dfy(11,7): Related location: refining module
+git-issue-6938.dfy(19,22): Error: function precondition could not be proved
+git-issue-6938.dfy(4,39): Related location: this proposition could not be proved
+git-issue-6938.dfy(11,7): Related location: refining module
+
+Dafny program verifier finished with 3 verified, 3 errors

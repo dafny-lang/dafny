@@ -3,7 +3,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Class "BreakStmt" represents both "break" and "continue" statements.

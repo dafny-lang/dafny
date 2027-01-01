@@ -48,8 +48,6 @@ method M(c: C)
     a[i] := *;  // error: nondeterministic
   }
   modify c;  // error: nondeterministic
-  modify c {  // fine (except that a modify statement with a block statement is deprecated)
-  }
 }
 
 method OutputParameters0(x: int) returns (s: int, t: int)
