@@ -1,0 +1,2 @@
+AutoContractsRepr.dfy(5,6): Error: a class with {:autocontracts} requires its field 'Repr' to be ghost
+1 resolution/type errors detected in AutoContractsRepr.dfy
