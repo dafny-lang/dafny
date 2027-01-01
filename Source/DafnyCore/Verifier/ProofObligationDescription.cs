@@ -2109,14 +2109,14 @@ internal class Utils {
       objOperand = objOrObjSet;
     }
 
+    var objBaseType = objType.NormalizeExpand();
     var disjuncts = new List<Expression>();
     foreach (var frame in frames) {
       var isSetFrame = frame.E.Type.AsSetType != null;
-      var frameObjType = isSetFrame ? frame.E.Type.AsSetType.Arg : frame.E.Type;
+      var frameObjBaseType = (isSetFrame ? frame.E.Type.AsSetType.Arg : frame.E.Type).NormalizeExpand();
       var isTypeRelated =
-        objType.IsSubtypeOf(frameObjType, false, false) ||
-        frameObjType.IsSubtypeOf(objType, false, false) ||
-        frameObjType.IsObject || objType.IsObject;
+        objBaseType.IsSubtypeOf(frameObjBaseType, false, false) ||
+        frameObjBaseType.IsSubtypeOf(objBaseType, false, false);
       var isFieldRelated = field == null || frame.Field == null || field.Name.Equals(frame.Field.Name);
       if (!(isTypeRelated && isFieldRelated)) {
         continue;
