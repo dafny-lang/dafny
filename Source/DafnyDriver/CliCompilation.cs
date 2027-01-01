@@ -53,8 +53,7 @@ public class CliCompilation : IDisposable {
   }
 
   /// <summary>
-  /// Ends the solver processes that verification started. Without it they end only with this process, so a process
-  /// that runs many commands would keep the solvers of every command it ran.
+  /// Ends the solver processes that verification started, which otherwise live as long as this process.
   /// </summary>
   public void Dispose() {
     Compilation.Dispose();
