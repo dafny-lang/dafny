@@ -1,0 +1,1 @@
+JavaScript backend: set comprehensions and `multiset` conversions take time linear, instead of quadratic, in the number of their elements, unless they are datatype values or reals.

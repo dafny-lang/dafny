@@ -2554,7 +2554,7 @@ namespace Dafny.Compilers {
 
     protected override void EmitSetBuilder_New(ConcreteSyntaxTree wr, SetComprehension e, string collectionName) {
       var wrVarInit = DeclareLocalVar(collectionName, null, null, wr);
-      wrVarInit.Write($"new {DafnySetClass}()");
+      wrVarInit.Write($"new {DafnySetClass}Builder()");
     }
 
     protected override void EmitMapBuilder_New(ConcreteSyntaxTree wr, MapComprehension e, string collectionName) {
@@ -2582,8 +2582,12 @@ namespace Dafny.Compilers {
 
     protected override void GetCollectionBuilder_Build(CollectionType ct, IOrigin tok, string collName,
       ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmt) {
-      // collections are built in place
-      wr.Write(collName);
+      if (ct is SetType) {
+        wr.Write($"{collName}.build()");
+      } else {
+        // maps are built in place
+        wr.Write(collName);
+      }
     }
 
     protected override void EmitSingleValueGenerator(Expression e, bool inLetExprBody, string type, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
