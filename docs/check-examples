@@ -7,6 +7,9 @@
 ##  -- it is intended to be run within a development or CI environment. That is, it finds 
 ##     an executable dafny presuming such an environment. (The variable $dafny in the
 ##     script says what executable to use.)
+##  -- There is one command-line option, which must come before the files:
+##     '-j N' checks up to N files at a time, each in a process of its own, and prints the output of each file
+##     once it and the files before it are done.
 ##
 ## What is checked?
 ## In each input file in turn, each code block delineated by
@@ -62,7 +65,7 @@
 ##    (and is expected to match exactly).
 ## - The 'other options' can be any one of these:
 ##    %save <file> -- save the code block (including anything appended from %use) in the given temporary file
-##    %use <file> -- append to the code block the content of the given file (often a temporary saved by a previous %save)
+##    %use <file> -- append to the code block the content of a file saved by an earlier %save in the same markdown file
 ##    %nomsg -- forget the error pattern from the heading (in the case of subsequent working examples in the explanation)
 ##    %first -- only look at the first error message produced (usually because the error recovery is poor)
 ##    %err -- check stderr output instead of stdout
@@ -104,11 +107,65 @@ dafny="$dafnydir/dafny"
 permOptions="--show-snippets:false "
 defOptions="--function-syntax:4 --use-basename-for-filename --type-system-refresh=true --general-traits=datatype --general-newtypes=true"
 
+jobs=1
+while getopts 'j:' opt; do
+  case "$opt" in
+    "j") jobs=$OPTARG ;;
+    *) exit 1 ;;
+  esac
+done
+shift $(($OPTIND - 1))
+case "$jobs" in
+  ''|*[!0-9]*|0) echo "-j needs a positive number, got: $jobs"; exit 1 ;;
+esac
+
 ## Tracks if there have been any failures
 ANYFAIL=0
 
+if [ "$jobs" -gt 1 -a $# -gt 1 ]; then
+  files=( "$@" )
+  logs=$(mktemp -d "${TMPDIR:-/tmp}/check-examples.XXXXXX") || exit 1
+  trap 'rm -rf "$logs"' EXIT
+  ## Prints the output of file i and records whether it failed, then moves on to the next file
+  report() {
+    cat "$logs/$i.log" 2> /dev/null
+    case "$(cat "$logs/$i.rc" 2> /dev/null)" in
+      0) ;;
+      1) ANYFAIL=1 ;;
+      *) echo "Test Failure: ${files[$i]} (not checked to the end)"; ANYFAIL=1 ;;
+    esac
+    i=$((i+1))
+  }
+  ## The longest files first, so that the last ones to start are short. Once a copy of this script is done with its
+  ## file, the file's index goes to the last stage.
+  for i in "${!files[@]}"; do
+    echo "$(cat 2> /dev/null < "${files[$i]}" | wc -l) $i"
+  done | sort -rn | while read -r lines i; do
+    printf '%s\0%s\0' "$logs/$i" "${files[$i]}"
+  done | xargs -0 -n 2 -P "$jobs" "$BASH" -c \
+    '"$BASH" "$0" -- "$2" > "$1.log" 2>&1; echo $? > "$1.rc"; echo "${1##*/}"' "${BASH_SOURCE[0]}" | {
+    i=0
+    finished=()
+    while read -r done_file; do
+      finished[$done_file]=1
+      while [ -n "${finished[$i]}" ]; do report; done
+    done
+    while [ $i -lt ${#files[@]} ]; do report; done
+    exit $ANYFAIL
+  }
+  exit
+fi
+
+work=
+trap 'rm -rf "$work"' EXIT
+
+commandRegex='^[ ]*<!-- [ ]*%'
+fenceRegex='^[ ]*```'
+langRegex='^[ ]*```[`]*'
+ellipsisRegex='^[ ]*\.\.\.'
+
 ## Loop over all remaining command-line arguments
-for file in $@ ; do
+for file in "$@" ; do
 if [ ! -f "$file" ]; then
   echo "No such file: $file"
   ANYFAIL=1
@@ -123,11 +180,12 @@ defaultLang=
 useHeadings=0
 checkIds=0
 
-## Temporary files
-text="$dir/text.dfy"
-actualOut="$dir/actual_out.tmp"
-actualMsgs="$dir/actual_msgs.tmp"
-actualError="$dir/actual_error.tmp"
+## Temporary files, in a directory of their own, so that files can be checked at the same time
+work=$(mktemp -d "${TMPDIR:-/tmp}/check-examples.XXXXXX") || exit 1
+text="$work/text.dfy"
+actualOut="$work/actual_out.tmp"
+actualMsgs="$work/actual_msgs.tmp"
+actualError="$work/actual_error.tmp"
 tocheck="$actualOut"
 
 ## Whether this file fails
@@ -159,29 +217,25 @@ do
   ## remove the trailing error id if present; remove initial ## **; remove trailing '**' and errorid; turn any italicized text, which marks some
   ## hole in the template to a '.*' matcher. Also, escape any regex-special characters.
 
-  ( echo "$line" | grep -E -e '[#][#] ' > /dev/null ) \
-   && msg=`echo "$line" | sed -E -e 's/ [ ]*\{#.*\}[ ]*$//' -e 's/^##[ ]*[*]*//' -e 's/[*]*$//' -e 's/\\*/\\\\*/' -e 's/\[/\\\[/g' -e 's/\]/\\\]/g' -e 's/_[A-Za-z]+_/.*/g'`\
-   && expid=`echo $line | sed -e 's/^.*[\{][\#]//' -e 's/[\}]$//'`
+  if [[ $line == *'## '* ]]; then
+   msg=`echo "$line" | sed -E -e 's/ [ ]*\{#.*\}[ ]*$//' -e 's/^##[ ]*[*]*//' -e 's/[*]*$//' -e 's/\\*/\\\\*/' -e 's/\[/\\\[/g' -e 's/\]/\\\]/g' -e 's/_[A-Za-z]+_/.*/g'`
+   expid=`echo $line | sed -e 's/^.*[\{][\#]//' -e 's/[\}]$//'`
+  fi
   if [ "$checkIds" == "0" ]; then expid= ; fi
   ## msg - the error message turned into a regex
   ## expid -- the expected errorId if any
 
   ## Check for the test command information
-  echo "$line" | grep '^[ ]*<!-- [ ]*%' > /dev/null
-  if [ "$?" == "0" ]; then 
+  if [[ $line =~ $commandRegex ]]; then
       ##echo COMMAND "$line"
-      contents=( `echo "$line" | sed -e 's/[^<]*<!--//' -e 's/-->//'` )
-      echo "$line" | grep -e '%default' > /dev/null
-      if [ "$?" == "0" ]; then 
-        default=1; 
-        echo "$line" | grep -e '%useHeadings' > /dev/null
-        if [ "$?" == "0" ]; then useHeadings=1; fi
-        echo "$line" | grep -e '%lang=' > /dev/null
-        if [ "$?" == "0" ]; then defaultLang=`echo "$line" | sed -e 's/^.*%lang=//' | sed -e 's/ .*$//'` ; fi
-        echo "$line" | grep -e '%exit=' > /dev/null
-        if [ "$?" == "0" ]; then globalDefaultExit=`echo "$line" | sed -e 's/^.*%exit=//' | sed -e 's/ .*$//'` ; fi
-        echo "$line" | grep -e '%check-ids' > /dev/null
-        if [ "$?" == "0" ]; then checkIds=1; fi
+      words=${line#*<!--}
+      contents=( ${words/-->/} )
+      if [[ $line == *%default* ]]; then
+        default=1;
+        if [[ $line == *%useHeadings* ]]; then useHeadings=1; fi
+        if [[ $line == *%lang=* ]]; then defaultLang=${line##*%lang=}; defaultLang=${defaultLang%% *} ; fi
+        if [[ $line == *%exit=* ]]; then globalDefaultExit=${line##*%exit=}; globalDefaultExit=${globalDefaultExit%% *} ; fi
+        if [[ $line == *%check-ids* ]]; then checkIds=1; fi
         defaultCommand=${contents[0]}
         continue
       fi
@@ -219,16 +273,21 @@ do
       done
   fi
   ## Check for the marker
-  echo "$line" | grep -e '^[ ]*[`][`][`]' > /dev/null 
-  if [ "$?" != "0" ]; then
+  if ! [[ $line =~ $fenceRegex ]]; then
     if [ "$inblock" == "1" ]; then
       ## If in a backtick block, save the text to the temporary file - erase any ... which are just placeholders in some examples
-      echo "$line" | sed -e 's/^[ ]*\.\.\./   /' >> $text
+      if [[ $line =~ $ellipsisRegex ]]; then
+        printf '%s\n' "   ${line:${#BASH_REMATCH[0]}}" >> "$text"
+      else
+        printf '%s\n' "$line" >> "$text"
+      fi
     fi
   elif [ "$inblock" == "0" ]; then
     ## Start of backtick block
     ## get language
-    lang=`echo "$line" | sed -e 's/^[ ]*\`\`\`[\`]*//' -e 's/[ ]*$//'`
+    [[ $line =~ $langRegex ]]
+    lang=${line:${#BASH_REMATCH[0]}}
+    while [[ $lang == *' ' ]]; do lang=${lang% }; done
     if [ -z "$lang" ]; then
       lang=$defaultLang
       if [ -z "$lang" ]; then
@@ -238,8 +297,7 @@ do
     fi
 
     inblock=1
-    rm -f "$text"
-    touch "$text"
+    : > "$text"
   else
       ## End of backtick block, so check the text
       if [ -z "$command" -a "$lang" == "dafny" ]; then
@@ -251,10 +309,10 @@ do
       fi
       inblock=0
       if [ -n "$use" ]; then
-        cat "$use" >> $text
+        cat "$work/$use" >> "$text"
       fi
       if [ -n "$save" ]; then
-         cp $text $save
+         cp "$text" "$work/$save"
          save=
       fi
       if [ "$lang" == "dafny" -o "$lang" == "cli" -o "$lang" == "bash" ]; then
@@ -262,12 +320,11 @@ do
         echo "TESTING $n $file $command $expect $expid"
       fi
       ischeck=0
-      echo $command | grep '%check-' >> /dev/null
-      if [ "$?" == "0" ]; then ischeck=1; fi
+      if [[ $command == *%check-* ]]; then ischeck=1; fi
       iswarn=0
-      echo $command | grep 'warn' >> /dev/null
-      if [ "$?" == "0" ]; then iswarn=1; fi
-      verb=`echo $command | sed -e 's/%check-//' -e 's/-warn//'`
+      if [[ $command == *warn* ]]; then iswarn=1; fi
+      verb=${command/\%check-/}
+      verb=${verb/-warn/}
       if [ "$command" == "%no-check" ]; then
         echo -n ""
       elif [ "$verb" == "cli" ]; then
@@ -279,7 +336,7 @@ do
         else
           isverbose=
           if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
-          PATH="$dafnydir:$PATH" . $text $isverbose > "$actualOut" 2> "$actualError"
+          PATH="$dafnydir:$PATH" . "$text" $isverbose > "$actualOut" 2> "$actualError"
           actualExit=$?
           if [ "$actualExit" != "$expectedExit" ]; then
              if [ "$actualExit" == "127" -a "$expectedExit" == "1" ]; then
@@ -328,7 +385,7 @@ do
         if [ -z "$expectedExit" ]; then expectedExit=$defaultExit ; fi
         isverbose=
         if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
-        ( cd "$dir" ; "$dafny" $verb $isverbose $permOptions $dOptions ${options[@]} $text ) > "$actualOut" 2> "$actualError"
+        ( cd "$dir" ; "$dafny" $verb $isverbose $permOptions $dOptions ${options[@]} "$text" ) > "$actualOut" 2> "$actualError"
         actualExit=$?
         if [ "$useHeadings" == "1" ]; then
           if [ "$first" == "1" ]; then
@@ -423,7 +480,8 @@ do
       tocheck="$actualOut"
   fi
 done < "$file"
-rm -rf *.tmp $text.*
+rm -rf "$work"
+work=
 
 if [ "$inblock" == "1" ]; then
   echo UNCLOSED BACKTICK BLOCK
@@ -435,6 +493,5 @@ if [ "$FAIL" == "1" ] ; then
   ANYFAIL=1
 fi
 
-rm -f $text *.tmp
 done
 exit $ANYFAIL
