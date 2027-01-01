@@ -4,6 +4,7 @@ using Dafny;
 public class IsAllocContext {
   private DafnyOptions options;
   internal bool allVarsGhost;
+  internal bool inOldState; // the values of locals of statements inside "old" need not be allocated in the old state
 
   internal IsAllocContext(DafnyOptions options, bool allVarsGhost) {
     this.options = options;
@@ -11,7 +12,7 @@ public class IsAllocContext {
   }
 
   internal IsAllocType Var(bool isGhost) {
-    return BoogieGenerator.ISALLOC;
+    return inOldState ? BoogieGenerator.NOALLOC : BoogieGenerator.ISALLOC;
   }
 
   internal IsAllocType Var(LocalVariable local) {

@@ -1,0 +1,7 @@
+OldStmtExprLocals.dfy(13,23): Error: assertion could not be proved
+OldStmtExprLocals.dfy(19,23): Error: assertion could not be proved
+OldStmtExprLocals.dfy(25,68): Error: assertion could not be proved
+OldStmtExprLocals.dfy(31,67): Error: assertion could not be proved
+OldStmtExprLocals.dfy(37,74): Error: possible division by zero
+
+Dafny program verifier finished with 1 verified, 5 errors

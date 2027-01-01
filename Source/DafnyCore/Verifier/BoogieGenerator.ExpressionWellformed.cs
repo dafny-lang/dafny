@@ -1711,12 +1711,15 @@ namespace Dafny {
       // Statement. Since statement translation (in particular, translation of CallStmt's)
       // work directly on the global variable $Heap, we temporarily change its value here.
       if (etran.UsesOldHeap) {
+        var outerIsAllocContext = IsAllocContext;
+        IsAllocContext = new IsAllocContext(options, true) { inOldState = true };
         BuildWithHeapAs(stmtExpr.S.Origin, etran.HeapExpr, "StmtExpr#", locals, builder,
           () => {
             foreach (var statement in statements) {
               TrStmt(statement, statementBuilder, locals, etran);
             }
           });
+        IsAllocContext = outerIsAllocContext;
       } else {
         foreach (var statement in statements) {
           TrStmt(statement, statementBuilder, locals, etran);
