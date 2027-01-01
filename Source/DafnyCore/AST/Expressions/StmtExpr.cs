@@ -55,7 +55,7 @@ public class StmtExpr : Expression, ICanFormat, ICloneable<StmtExpr> {
       case PredicateStmt stmt:
         return stmt.Expr;
       case CalcStmt stmt:
-        return stmt.Result!;
+        return stmt.Steps.Count > 1 ? stmt.Result! : CreateBoolLiteral(Origin, true);
       case ForallStmt:
         return CreateBoolLiteral(Origin, true);  // one could wrap a `forall` expression around the `ensures` clause, but "true" is conservative and much simpler :)
       case HideRevealStmt:
