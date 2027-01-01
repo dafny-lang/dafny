@@ -268,6 +268,32 @@ let _dafny = (function() {
       }
     }
   }
+  // Builds a Set from elements added one at a time, as a set comprehension does. Unlike Set.add, which compares an
+  // element with every element added before, add compares it only with those that have the same hash.
+  $module.SetBuilder = class SetBuilder {
+    constructor() {
+      this.set = new _dafny.Set();
+      this.index = null;  // made when the set stops being small
+    }
+    add(k) {
+      if (this.index === null) {
+        if (this.set.length < smallCollectionSize) {
+          this.set.add(k);
+          return;
+        }
+        this.index = newValueIndex();
+        for (let e of this.set) {
+          findOrAddValue(this.index, e);
+        }
+      }
+      if (findOrAddValue(this.index, k) === -1) {
+        this.set.push(k);
+      }
+    }
+    build() {
+      return this.set;
+    }
+  }
   $module.MultiSet = class MultiSet extends Array {
     constructor() {
       super();
@@ -305,8 +331,21 @@ let _dafny = (function() {
     }
     static FromArray(arr) {
       let s = new MultiSet();
+      if (arr.length <= smallCollectionSize) {
+        for (let e of arr) {
+          s.add(e, _dafny.ONE);
+        }
+        return s;
+      }
+      // as add(e, _dafny.ONE) for each e, but comparing e only with the elements that have the same hash
+      let index = newValueIndex();
       for (let e of arr) {
-        s.add(e, _dafny.ONE);
+        let i = findOrAddValue(index, e);
+        if (i === -1) {
+          s.push([e, _dafny.ONE]);
+        } else {
+          s[i] = [e, s[i][1].plus(1)];
+        }
       }
       return s;
     }
@@ -1131,6 +1170,11 @@ let _dafny = (function() {
   $module.UnicodeFromMainArguments = function(args) {
     return $module.FromMainArguments(args).map(_dafny.Seq.UnicodeFromString);
   }
+  // for hashOf, which hashes objects compared by reference by numbering them
+  let identityHashes = new WeakMap();
+  let nextIdentityHash = 0;
+  // Up to this many elements, comparing each with every other is faster than hashing them.
+  const smallCollectionSize = 8;
   return $module;
 
   // What follows are routines private to the Dafny runtime
@@ -1166,5 +1210,163 @@ let _dafny = (function() {
         a = a.modulo(b);
       }
     }
+  }
+  // A hash of a value that agrees with _dafny.areEqual: equal values have equal hashes. It is undefined for a value it
+  // cannot hash, such as a datatype value or a real number, which must then be compared with every other value.
+  function hashOf(a) {
+    if (typeof a === "string") {
+      // A char, or a string, which equals the Seq of its chars: this is the hash of that Seq.
+      let h = 0;
+      for (let i = 0; i < a.length; i++) {
+        h = (Math.imul(h, 31) + a.charCodeAt(i)) | 0;
+      }
+      return h;
+    } else if (typeof a === "number") {
+      // equal to the BigNumber of the same value
+      return Number.isSafeInteger(a) ? hashOfSafeInteger(a) : hashOfBigNumber(new BigNumber(a));
+    } else if (typeof a === "boolean") {
+      return a ? 1231 : 1237;
+    } else if (a === null) {
+      return 0x6e756c6c;
+    } else if (typeof a !== "object") {
+      return undefined;
+    } else if (BigNumber.isBigNumber(a)) {
+      return hashOfBigNumber(a);
+    } else if (a._tname !== undefined || (Array.isArray(a) && a.constructor.name == "Array") ||
+               typeof a.equals !== "function") {
+      // compared by reference
+      let h = identityHashes.get(a);
+      if (h === undefined) {
+        h = nextIdentityHash = (nextIdentityHash + 1) | 0;
+        identityHashes.set(a, h);
+      }
+      return h;
+    } else if (a instanceof _dafny.Seq) {
+      // The same as for a string of the same chars.
+      let h = 0;
+      for (let x of a) {
+        let e = hashOf(x);
+        if (e === undefined) {
+          return undefined;
+        }
+        h = (Math.imul(h, 31) + e) | 0;
+      }
+      return h;
+    } else if (a instanceof _dafny.Tuple) {
+      let h = 17;
+      for (let x of a) {
+        let e = hashOf(x);
+        if (e === undefined) {
+          return undefined;
+        }
+        h = (Math.imul(h, 31) + e) | 0;
+      }
+      return h;
+    } else if (a instanceof _dafny.Set) {
+      // The elements of equal sets can be in any order.
+      let h = 23;
+      for (let x of a) {
+        let e = hashOf(x);
+        if (e === undefined) {
+          return undefined;
+        }
+        h = (h + mixHash(e)) | 0;
+      }
+      return h;
+    } else if (a instanceof _dafny.MultiSet) {
+      // Equal multisets can differ in elements of multiplicity zero.
+      let h = 29;
+      for (let [k, n] of a) {
+        if (!n.isZero()) {
+          let e = hashOf(k);
+          if (e === undefined) {
+            return undefined;
+          }
+          h = (h + mixHash((Math.imul(e, 31) + hashOfBigNumber(n)) | 0)) | 0;
+        }
+      }
+      return h;
+    } else if (a instanceof _dafny.Map) {
+      let h = 37;
+      for (let [k, v] of a) {
+        let ek = hashOf(k), ev = hashOf(v);
+        if (ek === undefined || ev === undefined) {
+          return undefined;
+        }
+        h = (h + mixHash((Math.imul(ek, 31) + ev) | 0)) | 0;
+      }
+      return h;
+    } else if (a instanceof _dafny.CodePoint) {
+      return mixHash(a.value);
+    } else {
+      return undefined;
+    }
+  }
+  function hashOfSafeInteger(n) {
+    let lo = n | 0;  // n modulo 2^32
+    let hi = ((n - lo) / 4294967296) | 0;
+    return mixHash(lo ^ Math.imul(hi, 0x9e3779b1));
+  }
+  function hashOfBigNumber(b) {
+    let n = b.toNumber();
+    return Number.isSafeInteger(n) ? hashOfSafeInteger(n) : hashOf(b.toFixed());
+  }
+  // Scrambles the bits of a hash (the finalizer of MurmurHash3), so that sums of hashes, as for sets, rarely collide.
+  function mixHash(h) {
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return h | 0;
+  }
+  // An index of distinct values by hash, for findOrAddValue.
+  function newValueIndex() {
+    return {
+      values: [],
+      buckets: new Map(),  // hash -> the position of the value with that hash, or an array of the positions
+      unhashed: []         // the positions of the values without a hash
+    };
+  }
+  // Returns the position i of the indexed value equal to k (as _dafny.areEqual(values[i], k)), or else adds k to the
+  // index and returns -1.
+  function findOrAddValue(index, k) {
+    let values = index.values;
+    let h = hashOf(k);
+    if (h === undefined) {
+      for (let i = 0; i < values.length; i++) {
+        if (_dafny.areEqual(values[i], k)) {
+          return i;
+        }
+      }
+      index.unhashed.push(values.length);
+    } else {
+      let bucket = index.buckets.get(h);
+      if (typeof bucket === "number") {
+        if (_dafny.areEqual(values[bucket], k)) {
+          return bucket;
+        }
+      } else if (bucket !== undefined) {
+        for (let i of bucket) {
+          if (_dafny.areEqual(values[i], k)) {
+            return i;
+          }
+        }
+      }
+      for (let i of index.unhashed) {
+        if (_dafny.areEqual(values[i], k)) {
+          return i;
+        }
+      }
+      if (bucket === undefined) {
+        index.buckets.set(h, values.length);
+      } else if (typeof bucket === "number") {
+        index.buckets.set(h, [bucket, values.length]);
+      } else {
+        bucket.push(values.length);
+      }
+    }
+    values.push(k);
+    return -1;
   }
 })();

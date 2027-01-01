@@ -1,0 +1,24 @@
+strings: 1
+sequences of strings: 1
+one-char strings: 10
+integer sequences: 10
+sets: 1
+sets of strings: 1
+multisets: 1
+maps: 1
+tuples: 1
+multiset of strings: 30
+multiset of integers: 100
+big integers: 1
+integers: 100
+negative integers: 20
+native integers: 256
+bitvectors: 256
+chars: 26
+booleans: 2
+datatype values: 10
+datatype values with strings: 1
+sequences of datatype values: 1
+objects: 2
+objects and null: 2
+arrays: 2
