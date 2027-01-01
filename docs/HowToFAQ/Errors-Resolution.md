@@ -837,6 +837,8 @@ lemma m(a: A)
 
 An update to a field of a heap object is not allowed in a proof context such as the body of a lemma.
 This is the case even if the field in question is a ghost field of its containing class or trait.
+It is also the case for a proof in a method, such as a `by` block, and if the new value is the result of a lemma,
+as in `a.k := MyLemma();`.
 
 ## **Error: assignment to _kind_ is not allowed in this context, because _reason_** {#r_assignment_forbidden_in_context}
 
@@ -856,6 +858,8 @@ that is not permitted because the assignment statement occurs in a ghost context
 non-ghost environment. A common example is the then or else branch of a `if` statement that is
 deemed a ghost context because the controlling condition for the loop is a ghost expression.
 Similar situations arise for loops and match statements.
+
+The result of a lemma or ghost method cannot be assigned to a non-ghost variable, field or array element there either.
 
 ## **Error: the result of a ghost constructor can only be assigned to a ghost variable** {#r_assignment_to_ghost_constructor_only_in_ghost}
 

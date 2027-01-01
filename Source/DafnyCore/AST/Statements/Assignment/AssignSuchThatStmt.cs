@@ -117,15 +117,15 @@ public class AssignSuchThatStmt : ConcreteAssignStatement, ICloneable<AssignSuch
     ICodeContext codeContext,
     string? proofContext, bool allowAssumptionVariables, bool inConstructorInitializationPhase) {
     IsGhost = mustBeErasable || AssumeToken != null || Lhss.Any(SingleAssignStmt.LhsIsToGhost);
-    if (mustBeErasable && !codeContext.IsGhost) {
+    if (mustBeErasable) {
       foreach (var lhs in Lhss) {
-        var gk = SingleAssignStmt.LhsIsToGhost_Which(lhs);
-        if (gk != SingleAssignStmt.NonGhostKind.IsGhost) {
+        if (!SingleAssignStmt.ReportHeapUpdateInProof(reporter, lhs, proofContext) &&
+            SingleAssignStmt.IsCompiledStateInGhostContext(lhs, codeContext, inConstructorInitializationPhase)) {
           reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_no_assign_to_var_in_ghost, lhs,
-            "cannot assign to {0} in a ghost context", SingleAssignStmt.NonGhostKind_To_String(gk));
+            "cannot assign to {0} in a ghost context", SingleAssignStmt.NonGhostKind_To_String(SingleAssignStmt.LhsIsToGhost_Which(lhs)));
         }
       }
-    } else if (!mustBeErasable && AssumeToken == null && ExpressionTester.UsesSpecFeatures(Expr)) {
+    } else if (AssumeToken == null && ExpressionTester.UsesSpecFeatures(Expr)) {
       foreach (var lhs in Lhss) {
         var gk = SingleAssignStmt.LhsIsToGhost_Which(lhs);
         if (gk != SingleAssignStmt.NonGhostKind.IsGhost) {
