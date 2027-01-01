@@ -1,1 +1,1 @@
-`Std.JSON` now decodes `\uXXXX` escapes in base 16. It decoded them in base 22, which turned `"\u0041"` into `"Y"` and crashed C# on escapes from `\u6390` up.
+`Std.JSON` now decodes `\uXXXX` escapes in base 16. It decoded them in base 22, which turned `"\u0041"` into `"Y"` and crashed C# on escapes from `\u6390` up. Its lemma `CharsConsistent` is now proved; it was a false axiom, which let any program that uses the standard libraries prove `false`.
