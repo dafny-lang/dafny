@@ -206,3 +206,16 @@ module AutomaticPrefixingOfCoClusterDecreasesClauses {
       B(n - 1)  // termination proved on account of decreasing 0,n
   }
 }
+
+// --------------------------------------------------
+
+module CoRecursionAndConstMembers {
+  codatatype Stream = Cons(head: int, tail: Stream) {
+    const negSecond: int := 1 - tail.head
+  }
+
+  ghost function G(): Stream
+  {
+    Cons(1, Cons(G().negSecond, G()))  // error: G().negSecond may destruct G() arbitrarily deeply
+  }
+}

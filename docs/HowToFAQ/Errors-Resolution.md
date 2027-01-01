@@ -455,6 +455,21 @@ ghost function {:abstemious} BadDestruct(t: EnormousTree): EnormousTree
 <!-- TODO -->
 _Abstemious functions are not documented. Please report occurrences of this error message._
 
+## **Error: an abstemious function is allowed to use only the destructors and discriminators of a codatatype** {#r_bad_astemious_member}
+
+```dafny
+codatatype Stream = Cons(head: int, tail: Stream) {
+  const second: int := tail.head
+}
+function {:abstemious} BadMember(s: Stream): Stream
+{
+  Cons(s.second, s)  // error: s.second destructs s twice
+}
+```
+
+Other members of a codatatype, such as `const` fields, may look arbitrarily deep into the value,
+so an abstemious function is not allowed to use them.
+
 ## **Error: an abstemious function is allowed to codatatype-match only on its parameters** {#r_bad_astemious_nested_match}
 
 ```dafny

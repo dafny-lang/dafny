@@ -1,0 +1,1 @@
+A member of a codatatype that is not a destructor or discriminator, such as a `const`, no longer counts as a destructor in the checks for co-recursive calls and abstemious functions.
