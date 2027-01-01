@@ -1531,7 +1531,7 @@ namespace Microsoft.Dafny {
       }
     }
 
-    // The local variables of the parent module that the refining module declares again, to give them a value.
+    // The local variables of the parent module that the refining module redeclares, to give them a value.
     private readonly HashSet<IVariable> refinedLocals = [];
 
     // Checks that statement stmt, defined in the constructed module m, is a refinement of skip in the parent module
@@ -1548,7 +1548,7 @@ namespace Microsoft.Dafny {
           }
         } else if (l is MemberSelectExpr) {
           var member = ((MemberSelectExpr)l).Member;
-          // The refining module may declare an inherited field again, to make it ghost.
+          // The refining module may redeclare an inherited field or constant field, to make it ghost.
           if (member.Origin.IsInherited(m) ||
               (member.RefinementBase != null && member.EnclosingClass.EnclosingModuleDefinition == m)) {
             Error(ErrorId.ref_invalid_field_assignment, l.Origin, "refinement method cannot assign to a field defined in parent module ('{0}')", member.Name);
