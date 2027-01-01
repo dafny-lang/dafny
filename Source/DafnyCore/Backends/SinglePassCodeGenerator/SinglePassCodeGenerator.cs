@@ -1608,9 +1608,6 @@ namespace Microsoft.Dafny.Compilers {
       return (classIsExtern, include);
     }
 
-    /// <summary>
-    /// The declarations of "module" in the order in which they are emitted, by default the order of the source
-    /// </summary>
     protected virtual IEnumerable<TopLevelDecl> DeclarationsInEmissionOrder(ModuleDefinition module) => module.TopLevelDecls;
 
     private void EmitModule(Program program, ConcreteSyntaxTree programNode, ModuleDefinition module) {

@@ -1,1 +1,1 @@
-Generated Python code no longer fails with a `NameError` when a class or datatype is declared before a trait that it extends
+Python backend: the generated code no longer fails with a `NameError` when a class or datatype is declared before one of its transitive parents, or is declared in a refining module and has a transitive parent copied from the refinement parent.
