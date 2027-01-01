@@ -32,14 +32,18 @@ namespace Dafny {
       this.source = source;
     }
 
+    private Uri TranscriptUri => new("transcript:///" + fname);
+
     public async Task<bool> Verify() {
       ServerUtils.ApplyArgs(args, options);
+      new ConsoleErrorReporter(options).Deprecated(MessageSource.Project, "", new Token(1, 1) { Uri = TranscriptUri },
+        "DafnyServer is deprecated and will be removed in a future release; use the language server, 'dafny server', instead");
       var dafnyProgram = await Parse();
       return dafnyProgram != null && Resolve(dafnyProgram) && Boogie(Translate(dafnyProgram));
     }
 
     private async Task<Program?> Parse() {
-      var uri = new Uri("transcript:///" + fname);
+      var uri = TranscriptUri;
       var reporter = new ConsoleErrorReporter(options);
       var fs = new InMemoryFileSystem(ImmutableDictionary<Uri, string>.Empty.Add(uri, source));
       var file = DafnyFile.HandleDafnyFile(fs, reporter, reporter.Options, uri, Token.NoToken, false);

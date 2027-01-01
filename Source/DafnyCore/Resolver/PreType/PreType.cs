@@ -117,7 +117,7 @@ namespace Dafny {
         if (pt is DPreType { Decl: NewtypeDecl newtypeDecl } preType) {
           // expand the newtype into its base type
           var subst = PreTypeSubstMap(newtypeDecl.TypeArgs, preType.Arguments);
-          var basePreType = ptResolver.Type2PreType(newtypeDecl.BaseType);
+          var basePreType = ptResolver.Type2PreType(newtypeDecl.BaseType!);
           pt = basePreType.Substitute(subst);
         } else {
           // nothing more we can do

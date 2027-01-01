@@ -119,14 +119,29 @@ namespace Dafny {
       return node.Origin.EntireRange == null ? new WithRange(node.Origin, node.EntireRange) : node.Origin;
     }
 
+    /// <summary>
+    /// The locals that "statement" may change: those that its statements assign and those in the frames of the loops and
+    /// opaque blocks without a body among them.
+    /// </summary>
+    internal HashSet<IVariable> ChangedLocals(Statement statement) {
+      return statement.DescendantsAndSelf.SelectMany(s => s switch {
+        OpaqueBlock { HasBody: false } block => block.BodylessFrame(options, InBodyInitContext).Variables,
+        OneBodyLoopStmt { BodySurrogate: { } surrogate } => surrogate.LocalLoopTargets,
+        _ => s.GetAssignedLocals().Select(ie => ie.Var)
+      }).ToHashSet();
+    }
+
     void CheckDefiniteAssignment(IdentifierExpr expr, BoogieStmtListBuilder builder) {
       Contract.Requires(expr != null);
       Contract.Requires(builder != null);
 
       Bpl.IdentifierExpr ie;
       if (DefiniteAssignmentTrackers.TryGetValue(expr.Var.UniqueName, out ie)) {
+        var context = builder.Context.OpaqueBlockEnsures is { } check && check.ChangedLocals.Contains(expr.Var)
+          ? builder.Context with { AssertMode = check.DefiniteAssignmentMode }
+          : builder.Context;
         builder.Add(Assert(GetToken(expr), ie,
-          new DefiniteAssignment("variable", expr.Var.Name, "here"), builder.Context));
+          new DefiniteAssignment("variable", expr.Var.Name, "here"), context));
       }
     }
 

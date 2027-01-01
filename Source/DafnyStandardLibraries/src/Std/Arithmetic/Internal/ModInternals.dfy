@@ -98,8 +98,7 @@ module Std.Arithmetic.ModInternals {
       calc {
         0; // subtract the result of the above calc to get 0
         n * (zp + 1) + ((x + n) % n) - (x % n) - n; {
-          LemmaMulDistributesSpecific (zp, 1, n);
-          assert (zp + 1) * n == n * (zp) + 1 * n;
+          MulInternalsNonlinear.LemmaMulIsDistributiveAdd(n, zp, 1);
         }
         n * (zp) + n + ((x + n) % n) - (x % n) - n;
         n * zp + ((x + n) % n) - (x % n);

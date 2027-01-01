@@ -1,6 +1,4 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 using Dafny;
 using VCGeneration.Splits;
@@ -12,13 +10,8 @@ public class IfStatementVerifier {
 
   public static void EmitBoogie(BoogieGenerator generator, IfStmt stmt, BoogieStmtListBuilder builder,
     Variables locals, BoogieGenerator.ExpressionTranslator etran) {
-    Contract.Requires(stmt != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
     BoogieGenerator.AddComment(builder, stmt, "if statement");
-    Expression guard;
+    Expression? guard;
     if (stmt.Guard == null) {
       guard = null;
     } else {
@@ -28,18 +21,18 @@ public class IfStatementVerifier {
     var thenBuilder = new BoogieStmtListBuilder(generator, generator.Options, builder.Context);
     if (stmt.IsBindingGuard) {
       generator.CurrentIdGenerator.Push();
-      var exists = (ExistsExpr)stmt.Guard; // the original (that is, not alpha-renamed) guard
+      var exists = (ExistsExpr)stmt.Guard!; // the original (that is, not alpha-renamed) guard
       generator.IntroduceAndAssignExistentialVars(exists, thenBuilder, builder, locals, etran, stmt.IsGhost);
       generator.CurrentIdGenerator.Pop();
     }
     generator.CurrentIdGenerator.Push();
     StmtList thenList = generator.TrStmt2StmtList(thenBuilder, stmt.Thn, locals, etran, stmt.Thn is not BlockStmt);
     generator.CurrentIdGenerator.Pop();
-    StmtList elseList;
-    IfCmd elseIf = null;
+    StmtList? elseList;
+    IfCmd? elseIf = null;
     var elseBuilder = new BoogieStmtListBuilder(generator, generator.Options, builder.Context);
     if (stmt.IsBindingGuard) {
-      elseBuilder.Add(generator.TrAssumeCmdWithDependenciesAndExtend(etran, guard.Origin, guard, Expr.Not, "if statement binding guard"));
+      elseBuilder.Add(generator.TrAssumeCmdWithDependenciesAndExtend(etran, guard!.Origin, guard, Expr.Not, "if statement binding guard"));
     }
     if (stmt.Els == null) {
       elseList = elseBuilder.Collect(stmt.Origin);

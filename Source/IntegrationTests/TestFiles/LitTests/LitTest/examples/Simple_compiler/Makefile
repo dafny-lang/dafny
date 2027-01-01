@@ -17,7 +17,7 @@ $(dafny_csharp_dir):
 # Step 2: compile Dafny code, putting C# output in `csharp/dafny`
 dafny_files := $(wildcard *.dfy)
 $(dafny_csharp_dir)/%.cs: %.dfy | $(dafny_csharp_dir)
-	$(DAFNY_COMPILER) -spillTargetCode:3 -compile:0 "-out:$@" "$<"
+	$(DAFNY_COMPILER) translate cs --include-runtime --allow-warnings --output "$@" "$<"
 
 # Step 3: compile resulting C# project
 csproj := SimpleCompiler.csproj

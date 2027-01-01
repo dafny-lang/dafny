@@ -1,0 +1,1 @@
+An `{:options}` attribute that sets only one of `--function-syntax` and `--quantifier-syntax` no longer resets the other to its default value for the module. An attribute such as `{:options "@file"}` no longer reads options from a file, and `{:options "--help --function-syntax:5"}` no longer fails to parse with an internal error.

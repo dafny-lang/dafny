@@ -147,7 +147,7 @@ Most commonly and for clarity, the intended main method is marked with the attri
 
     Add(ErrorId.c_could_not_find_stipulated_main_method,
     @"
-In the legacy command-line syntax, the main method may be specified on the command-line.
+The main method may also be specified on the command line of `dafny run`, with `--main-method`.
 When doing so, the name given must be a fully-qualified name.
 For instance. a method `m` in a (top-level) module `M` is named `M.m` 
 or in a class `C` in a module `M` is named `M.C.m`.

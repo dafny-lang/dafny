@@ -339,3 +339,30 @@ method EmptyBodyInLoopWithGhostFrame(c: Counter, n: nat)
   }
   assert c.x == 2;
 }
+
+type Empty = x: int | false witness *
+
+predicate Small(e: Empty) {
+  e < 10
+}
+
+// An ensures clause that quantifies over an empty type holds trivially and tells the code after the block nothing.
+method QuantifierOverEmptyType() {
+  opaque
+    ensures forall e: Empty :: Small(e)
+  {
+  }
+  assert false; // error
+}
+
+// An opaque block may change what a loop without a body in it may change.
+method NestedLoopWithoutBody() {
+  var c := 0;
+  opaque
+    ensures c == 1
+  {
+    while c != 1
+      invariant true
+  }
+  assert false; // error
+}

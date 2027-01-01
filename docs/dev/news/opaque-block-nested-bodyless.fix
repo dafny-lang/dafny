@@ -1,0 +1,1 @@
+An opaque block now forgets what an opaque block or a loop without a body in it may change, which let the verifier prove `false`.

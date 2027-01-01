@@ -1947,7 +1947,7 @@ namespace Dafny {
             if (!field.IsGhost) {
               ExpressionTester.CheckIsCompilable(Options, this, rhs, field);
             }
-            // A ghost context would make the let variables ghost, but a `ghost const` can share its initializer with the non-ghost constant it refines
+            // For a `ghost const`, a ghost context would let `f :| assume P` with a non-ghost field `f` in a proof reach the verifier, which crashes on it
             CheckExpression(rhs, this, new CodeContextWrapper(field, isGhostContext: false));
           }
 

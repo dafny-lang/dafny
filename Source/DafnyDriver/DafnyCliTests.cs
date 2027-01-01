@@ -44,28 +44,6 @@ public static class DafnyCliTests {
     }
   }
 
-  public static readonly string[] DefaultArgumentsForTesting = [
-    // Try to verify 2 verification conditions at once
-    "/vcsCores:2",
-
-    // We do not want absolute or relative paths in error messages, just the basename of the file
-    "/useBaseNameForFileName",
-
-    // We do not want output such as "Compiled program written to Foo.cs"
-    // from the compilers, since that changes with the target language
-    "/compileVerbose:0",
-
-    // Set a default resource limit, to catch cases where verification runs off the rails
-    "/rlimit:50000000",
-
-    // Also include a time limit, because we do care about using too much time.
-    "/timeLimit:300",
-    "/allowAxioms:1",
-
-    // test results do not include source code snippets
-    "/showSnippets:0"
-  ];
-
   public static readonly string[] NewDefaultArgumentsForTesting = [
     // Use the new resolver
     "--type-system-refresh",

@@ -244,9 +244,8 @@ triggered the message to [the Github issues site](https://www.github.com/dafny-l
 
 This warning indicates that some method marked with {:extern} is not called
 by any method marked with {:test}. The intention is to check coverage of
-the programmed unit tests. The warning only appears when using
-`/testContracts:TestedExterns` with the legacy CLI.
-It is likely to be removed in a future version of `dafny`.
+the programmed unit tests. Only `/testContracts:TestedExterns`, an option of the removed legacy CLI,
+enables it.
 
 <!-- FILE ./DafnyCore/Rewriters/PrintEffectEnforcement.cs-->
 
