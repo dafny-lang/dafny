@@ -1,0 +1,1 @@
+Verification errors now say "could not be proved" instead of "might not hold", as in `assertion could not be proved`. Tools that parse Dafny's output may need to update their patterns.
