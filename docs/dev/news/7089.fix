@@ -1,0 +1,1 @@
+A method call that stores its result into an array element, like `a[i] := M();`, now checks the result against the array's element type also when the array's type is written with a type synonym, such as `type Flip<X, Y> = array<Y>`.

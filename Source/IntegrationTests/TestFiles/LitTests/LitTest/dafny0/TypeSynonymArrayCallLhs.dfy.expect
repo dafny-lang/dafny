@@ -1,0 +1,4 @@
+TypeSynonymArrayCallLhs.dfy(13,3): Error: value does not satisfy the subset constraints of 'nat'
+TypeSynonymArrayCallLhs.dfy(20,3): Error: value does not satisfy the subset constraints of 'nat'
+
+Dafny program verifier finished with 3 verified, 2 errors
