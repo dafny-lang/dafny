@@ -1,0 +1,1 @@
+`{:autocontracts}` no longer adds a body to a `Valid()` predicate without a body in a trait.
