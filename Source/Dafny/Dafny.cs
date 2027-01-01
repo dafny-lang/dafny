@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace Dafny;
 

@@ -35,4 +35,4 @@ Columns:
 Known issues:
 * Due to an incompleteness, the verifier doesn't know that an instance of a class cannot implement traits that the class doesn't extend. Thus, this property is assumed in the programs that need it.
 * Since three-state lemmas are not supported by Dafny, in many programs the transitivity of two-state predicates is checked in a method and is then carefully assumed where needed.
-* The verification time of the latest programs is particularly high, probably due to quantifier instantiations. The `/proverOpt:O:smt.qi.eager_threshold=30` parameter helps reducing the search space. Still, reporting a verification error on incorrect programs usually requires an hour or more.
+* The verification time of the latest programs is particularly high, probably due to quantifier instantiations. The `--solver-option O:smt.qi.eager_threshold=30` parameter helps reducing the search space. Still, reporting a verification error on incorrect programs usually requires an hour or more.

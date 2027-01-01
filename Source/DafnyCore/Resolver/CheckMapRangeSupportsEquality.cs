@@ -4,9 +4,8 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This checker ensures that if the set of values or the set of items

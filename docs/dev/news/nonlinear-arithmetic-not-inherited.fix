@@ -1,0 +1,1 @@
+Disabling nonlinear arithmetic in a module, for example with `@DisableNonlinearArithmetic`, no longer disables it in other modules that the same solver process verifies later.

@@ -147,7 +147,6 @@ module ActionsExamples {
     assert enum.Outputs() == [a];
   }
 
-  @IsolateAssertions
   @ResourceLimit("10e6")
   method ConsumerExample() {
     var a: DynamicArrayWriter<nat> := new DynamicArrayWriter();
@@ -174,7 +173,6 @@ module ActionsExamples {
   // where the consumer provides a predicate for
   // whether it will accept the next element,
   // which would be related therefore to ValidInput().
-  @IsolateAssertions
   method Fill<T>(producer: IProducer<T>, ghost producerTotalProof: TotalActionProof<(), T>,
                  consumer: Consumer<T>, ghost consumerTotalProof: TotalActionProof<T, bool>)
     requires producer.Valid()

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 using Xunit.Sdk;
@@ -45,7 +46,7 @@ namespace XUnitExtensions.Lit {
       baseDir.Delete(true);
     }
     public async Task<int> Execute(TextReader inputReader,
-      TextWriter outputWriter, TextWriter errorWriter) {
+      TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
       if (File.Exists(fileOrFolder)) {
         try {
           File.Delete(fileOrFolder);

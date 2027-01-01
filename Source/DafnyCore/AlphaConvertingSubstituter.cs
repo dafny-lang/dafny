@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// This substituter performs substitutions in such a way that it's okay to print the resulting expression without a human getting confused.
   /// More precisely, bound variables first gets alpha-renamed.  Also, "this" is never left implicit, including in the

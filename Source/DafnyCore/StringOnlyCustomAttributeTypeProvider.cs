@@ -1,7 +1,7 @@
 using System;
 using System.Reflection.Metadata;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Dummy implementation of ICustomAttributeTypeProvider, providing just enough

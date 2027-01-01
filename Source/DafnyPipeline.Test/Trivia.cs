@@ -8,7 +8,7 @@ using DafnyCore.Test;
 using DafnyTestGeneration;
 using Bpl = Microsoft.Boogie;
 using BplParser = Microsoft.Boogie.Parser;
-using Microsoft.Dafny;
+using Dafny;
 using Xunit;
 
 namespace DafnyPipeline.Test {

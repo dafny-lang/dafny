@@ -6,8 +6,9 @@ using System.IO;
 using System.Linq;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
-using Token = Microsoft.Dafny.Token;
+using Microsoft.Boogie.AbstractInterpretation;
+using Dafny;
+using Token = Dafny.Token;
 using IdentifierExpr = Microsoft.Boogie.IdentifierExpr;
 using LiteralExpr = Microsoft.Boogie.LiteralExpr;
 using LocalVariable = Microsoft.Boogie.LocalVariable;
@@ -59,9 +60,14 @@ namespace DafnyTestGeneration {
       program.RemoveTopLevelDeclarations(declaration => declaration is Implementation or Procedure && Utils.DeclarationHasAttribute(declaration, "inline"));
       program = new RemoveChecks(options).VisitProgram(program);
       if (options.TestGenOptions.Mode is TestGenerationOptions.Modes.InlinedBlock) {
+        // Block IDs include Block.UniqueId in this mode, so the program must not be cloned after this
         program = new AnnotationVisitor(options).VisitProgram(program);
       }
-      program = Utils.DeepCloneResolvedProgram(program, options); // need to make sure the program is resolved and typed
+      if (options.UseAbstractInterpretation) {
+        // Before any trap: abstract interpretation takes `assert false` to end a path, and Boogie inserts the
+        // invariants it infers into the program, which all queries share
+        new NativeAbstractInterpretation(options).RunAbstractInterpretation(program);
+      }
       TestEntries = program.Implementations
         .Where(implementation =>
           Utils.DeclarationHasAttribute(implementation, TestGenerationOptions.TestEntryAttribute) &&

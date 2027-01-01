@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Window;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace {
+namespace Dafny.LanguageServer.Workspace {
   public class LspTelemetryPublisher : TelemetryPublisherBase {
     private readonly ILanguageServerFacade languageServer;
 

@@ -8,13 +8,12 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using Program = Microsoft.Boogie.Program;
 
 namespace DafnyTestGeneration {
   public class Modifications {
     private readonly DafnyOptions options;
-    internal HashSet<int> preprocessedPrograms = [];
     // List of all types for which a {:synthesize} - annotated method is needed
     // These methods are used to get fresh instances of the corresponding types
     internal readonly List<UserDefinedType> TypesToSynthesize = [];
@@ -97,6 +96,7 @@ namespace DafnyTestGeneration {
       options.ModelViewFile = "-";
       options.Prune = options.TestGenOptions.ForcePrune;
       options.PruneInfeasibleEdges = false;  // because same implementation object is reused to generate multiple tests
+      options.UseAbstractInterpretation = false; // ProgramModifier has inferred the invariants
     }
 
     /// <summary>
@@ -112,10 +112,6 @@ namespace DafnyTestGeneration {
       var options = CopyForProcedure(Options, testEntryNames);
       SetupForCounterexamples(options);
       var writer = new StringWriter();
-      if (!cache.preprocessedPrograms.Add(program.UniqueId)) {
-        options.UseAbstractInterpretation = false; // running abs. inter. twice on the same program leads to errors
-      }
-
       using (var engine = ExecutionEngine.CreateWithoutSharedCache(options)) {
         var guid = Guid.NewGuid().ToString();
         var result = await Task.WhenAny(engine.InferAndVerify(writer, program,

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Security.Policy;
 using System.Text;
 
-namespace Microsoft.Dafny.Auditor;
+namespace Dafny.Auditor;
 
 /// <summary>
 /// Represents an audit report of a Dafny program, ultimately intended to give an overview of

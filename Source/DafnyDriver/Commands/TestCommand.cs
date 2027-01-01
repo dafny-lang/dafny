@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.CommandLine;
 using DafnyCore;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class TestCommand {
 
@@ -37,6 +37,7 @@ static class TestCommand {
       options.Set(RunAllTestsMainMethod.IncludeTestRunner, true);
       options.ForceCompile = options.Get(BoogieOptionBag.NoVerify);
       options.MainMethod = RunAllTestsMainMethod.SyntheticTestMainName;
+      options.ResolveOnlyUsedLibraryModules = true;
       return SynchronousCliCompilation.Run(options);
     });
     return result;

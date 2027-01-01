@@ -32,6 +32,17 @@ jobs:
       # Omit Rust because Rust is known to have random issues
       compilers: cs,java,go,js,cpp,dfy,py
 
+  # Pull requests test the standard libraries on ubuntu only, and verification can differ
+  # across platforms (#1807).
+  standard-libraries-macos:
+    if: github.repository_owner == 'dafny-lang'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/standard-libraries.yml
+    with:
+      os: macos-15
+      ref: ${{ inputs.ref }}
+
   determine-vars:
     if: github.repository_owner == 'dafny-lang' && inputs.publish-prerelease
     runs-on: ubuntu-22.04
@@ -60,7 +71,7 @@ jobs:
       id-token: write
       contents: write
     uses: ./.github/workflows/publish-release-reusable.yml
-    needs: [deep-integration-tests, determine-vars]
+    needs: [deep-integration-tests, standard-libraries-macos, determine-vars]
     with:
       name: ${{ needs.determine-vars.outputs.name }}
       ref: ${{ inputs.ref }}

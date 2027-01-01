@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class AssertStmt : PredicateStmt, ICloneable<AssertStmt>, ICanFormat {
   public AssertLabel? Label;
@@ -65,10 +65,10 @@ public class AssertStmt : PredicateStmt, ICloneable<AssertStmt>, ICanFormat {
     if (((statement as BlockByProofStmt)?.Body ?? statement) is not AssertStmt { Label: { } label }) {
       return;
     }
-    if (resolver.DominatingStatementLabels.Find(label.Name) != null) {
+    if (resolver.DominatingStatementLabels.Find(label.Name!) != null) {
       resolver.Reporter.Error(MessageSource.Resolver, label.Tok, "assert label shadows a dominating label");
     } else {
-      var rr = resolver.DominatingStatementLabels.Push(label.Name, label);
+      var rr = resolver.DominatingStatementLabels.Push(label.Name!, label);
       Contract.Assert(rr == Scope<Label>.PushResult.Success); // since we just checked for duplicates, we expect the Push to succeed
     }
   }

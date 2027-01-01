@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +12,7 @@ using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public class UnderspecificationDetector : ResolverPass {
     public UnderspecificationDetector(ModuleResolver resolver)
       : base(resolver) {
@@ -33,8 +32,6 @@ namespace Microsoft.Dafny {
     ///         -- in VisitOneExpr and BinaryExpr cases of VisitOneExpr
     /// </summary>
     public void Check(List<TopLevelDecl> declarations) {
-      Contract.Requires(declarations != null);
-
       foreach (TopLevelDecl d in declarations) {
         var context = new UnderspecificationDetectorContext(d);
         CheckAttributes(d.Attributes, context);
@@ -56,7 +53,7 @@ namespace Microsoft.Dafny {
 
         } else if (d is SubsetTypeDecl) {
           var dd = (SubsetTypeDecl)d;
-          if (!DetectUnderspecificationVisitor.IsDetermined(dd.Var.PreType)) {
+          if (!DetectUnderspecificationVisitor.IsDetermined(PreType.Of(dd.Var))) {
             ReportError(dd, $"base type of {dd.WhatKindAndName} is not fully determined; add an explicit type for bound variable '{dd.Var.Name}'");
           }
           CheckExpression(dd.Constraint, context);
@@ -67,10 +64,10 @@ namespace Microsoft.Dafny {
         } else if (d is NewtypeDecl) {
           var dd = (NewtypeDecl)d;
           if (dd.Var != null) {
-            if (!DetectUnderspecificationVisitor.IsDetermined(dd.BasePreType)) {
+            if (!DetectUnderspecificationVisitor.IsDetermined(PreType.BaseOf(dd))) {
               ReportError(dd, $"base type of {dd.WhatKindAndName} is not fully determined; add an explicit type for bound variable '{dd.Var.Name}'");
             }
-            CheckExpression(dd.Constraint, context);
+            CheckExpression(dd.Constraint!, context);
             if (dd.Witness != null) {
               CheckExpression(dd.Witness, context);
             }
@@ -111,7 +108,6 @@ namespace Microsoft.Dafny {
     }
 
     private void CheckMembers(TopLevelDeclWithMembers cl) {
-      Contract.Requires(cl != null);
       foreach (var member in cl.Members) {
         CheckMember(member);
       }
@@ -131,7 +127,7 @@ namespace Microsoft.Dafny {
         if (field.Rhs != null) {
           CheckExpression(field.Rhs, context);
         }
-        CheckPreType(field.PreType, context, field.Origin, "const");
+        CheckPreType(PreType.Of(field), context, field.Origin, "const");
 
       } else if (member is MethodOrConstructor method) {
         CheckParameterDefaultValues(method.Ins, context);
@@ -174,25 +170,23 @@ namespace Microsoft.Dafny {
     }
 
     private void CheckStatement(Statement stmt, UnderspecificationDetectorContext context) {
-      Contract.Requires(stmt != null);
       var visitor = new DetectUnderspecificationVisitor(this, context);
       visitor.Visit(stmt);
     }
 
     private void CheckExpression(Expression expr, UnderspecificationDetectorContext context) {
-      Contract.Requires(expr != null);
       var visitor = new DetectUnderspecificationVisitor(this, context);
       visitor.Visit(expr);
     }
 
     private void CheckSpecExpression(Specification<Expression> spec, UnderspecificationDetectorContext context) {
       CheckAttributes(spec.Attributes, context);
-      spec.Expressions.ForEach(e => CheckExpression(e, context));
+      spec.Expressions!.ForEach(e => CheckExpression(e, context));
     }
 
     private void CheckSpecFrameExpression(Specification<FrameExpression> spec, UnderspecificationDetectorContext context) {
       CheckAttributes(spec.Attributes, context);
-      spec.Expressions.ForEach(fe => CheckExpression(fe.E, context));
+      spec.Expressions!.ForEach(fe => CheckExpression(fe.E, context));
     }
 
     private void CheckAttributedExpression(AttributedExpression ae, UnderspecificationDetectorContext context) {
@@ -200,7 +194,7 @@ namespace Microsoft.Dafny {
       CheckExpression(ae.E, context);
     }
 
-    private void CheckAttributes(Attributes attributes, UnderspecificationDetectorContext context) {
+    private void CheckAttributes(Attributes? attributes, UnderspecificationDetectorContext context) {
       Attributes.SubExpressions(attributes).ForEach(e => CheckExpression(e, context));
     }
 
@@ -227,8 +221,6 @@ namespace Microsoft.Dafny {
     private readonly UnderspecificationDetectorContext context;
 
     public DetectUnderspecificationVisitor(UnderspecificationDetector cus, UnderspecificationDetectorContext context) {
-      Contract.Requires(cus != null);
-      Contract.Requires(context != null);
       this.cus = cus;
       this.context = context;
     }
@@ -237,18 +229,18 @@ namespace Microsoft.Dafny {
       if (stmt is VarDeclStmt) {
         var s = (VarDeclStmt)stmt;
         foreach (var local in s.Locals) {
-          CheckPreTypeIsDetermined(local.Origin, local.PreType, "local variable");
-          CheckTypeArgsContainNoOrdinal(local.Origin, local.PreType);
+          CheckPreTypeIsDetermined(local.Origin, PreType.Of(local), "local variable");
+          CheckTypeArgsContainNoOrdinal(local.Origin, PreType.Of(local));
         }
       } else if (stmt is VarDeclPattern) {
         var s = (VarDeclPattern)stmt;
-        s.LocalVars.ForEach(local => CheckPreTypeIsDetermined(local.Origin, local.PreType, "local variable"));
-        s.LocalVars.ForEach(local => CheckTypeArgsContainNoOrdinal(local.Origin, local.PreType));
+        s.LocalVars.ForEach(local => CheckPreTypeIsDetermined(local.Origin, PreType.Of(local), "local variable"));
+        s.LocalVars.ForEach(local => CheckTypeArgsContainNoOrdinal(local.Origin, PreType.Of(local)));
 
       } else if (stmt is ForallStmt) {
         var s = (ForallStmt)stmt;
-        s.BoundVars.ForEach(bv => CheckPreTypeIsDetermined(bv.Origin, bv.PreType, "bound variable"));
-        s.BoundVars.ForEach(bv => CheckTypeArgsContainNoOrdinal(bv.Origin, bv.PreType));
+        s.BoundVars.ForEach(bv => CheckPreTypeIsDetermined(bv.Origin, PreType.Of(bv), "bound variable"));
+        s.BoundVars.ForEach(bv => CheckTypeArgsContainNoOrdinal(bv.Origin, PreType.Of(bv)));
 
       } else if (stmt is AssignSuchThatStmt) {
         var s = (AssignSuchThatStmt)stmt;
@@ -260,7 +252,7 @@ namespace Microsoft.Dafny {
           }
         }
         foreach (var lhs in s.Lhss) {
-          CheckTypeArgsContainNoOrdinal(lhs.Origin, lhs.PreType);
+          CheckTypeArgsContainNoOrdinal(lhs.Origin, PreType.Of(lhs));
         }
 
       } else if (stmt is CalcStmt) {
@@ -271,7 +263,7 @@ namespace Microsoft.Dafny {
         foreach (var e in s.Steps) {
           Visit(e);
         }
-        Visit(s.Result);
+        Visit(s.Result!);
       }
     }
 
@@ -281,29 +273,28 @@ namespace Microsoft.Dafny {
         return;
       }
 
-      var familyDeclName = PreTypeResolver.AncestorName(expr.PreType);
+      var familyDeclName = PreTypeResolver.AncestorName(PreType.Of(expr));
 
       if (expr is LiteralExpr) {
         var e = (LiteralExpr)expr;
-        if (PreTypeResolver.IsBitvectorName(familyDeclName) || familyDeclName == PreType.TypeNameORDINAL) {
-          var n = (BigInteger)e.Value;
+        if ((PreTypeResolver.IsBitvectorName(familyDeclName) || familyDeclName == PreType.TypeNameORDINAL) && e.Value is BigInteger n) {
           var absN = n < 0 ? -n : n;
           // For bitvectors, check that the magnitude fits the width
           if (PreTypeResolver.IsBitvectorName(familyDeclName, out var width) && ConstantFolder.MaxBv(width) < absN) {
             cus.ReportError(ResolutionErrors.ErrorId.r_literal_too_large_for_bitvector, e.Origin,
-              "literal ({0}) is too large for the bitvector type {1}", absN, e.PreType);
+              "literal ({0}) is too large for the bitvector type {1}", absN, PreType.Of(e));
           }
           // For bitvectors and ORDINALs, check for a unary minus that, earlier, was mistaken for a negative literal
           // This can happen only in `match` patterns (see comment by LitPattern.OptimisticallyDesugaredLit).
           if (n < 0 || e.Origin.val == "-0") {
             Contract.Assert(e.Origin.val == "-0");  // this and the "if" above tests that "n < 0" happens only when the token is "-0"
             cus.ReportError(ResolutionErrors.ErrorId.r_no_unary_minus_in_case_patterns, e.Origin,
-              "unary minus (-{0}, type {1}) not allowed in case pattern", absN, e.PreType);
+              "unary minus (-{0}, type {1}) not allowed in case pattern", absN, PreType.Of(e));
           }
         }
 
         if (expr is StaticReceiverExpr stexpr) {
-          CheckPreTypeIsDetermined(stexpr.Origin, stexpr.PreType, "static receiver");
+          CheckPreTypeIsDetermined(stexpr.Origin, PreType.Of(stexpr), "static receiver");
         }
 
       } else if (expr is ComprehensionExpr) {
@@ -311,7 +302,7 @@ namespace Microsoft.Dafny {
         foreach (var bv in e.BoundVars) {
           CheckVariable(bv, "bound variable");
           if (context.IsExtremePredicate || context.IsExtremeLemma) {
-            CheckContainsNoOrdinal(bv.Origin, bv.PreType, $"type of bound variable '{bv.Name}' ('{bv.PreType}') is not allowed to use type ORDINAL");
+            CheckContainsNoOrdinal(bv.Origin, PreType.Of(bv), $"type of bound variable '{bv.Name}' ('{bv.PreType}') is not allowed to use type ORDINAL");
           }
         }
 
@@ -319,9 +310,9 @@ namespace Microsoft.Dafny {
         var e = (MemberSelectExpr)expr;
         if (e.Member is Function || e.Member is MethodOrConstructor) {
           var i = 0;
-          foreach (var p in Util.Concat(e.PreTypeApplicationAtEnclosingClass, e.PreTypeApplicationJustMember)) {
+          foreach (var p in Util.Concat(e.PreTypeApplicationAtEnclosingClass!, e.PreTypeApplicationJustMember!)) {
             var tp =
-              i < e.PreTypeApplicationAtEnclosingClass.Count
+              i < e.PreTypeApplicationAtEnclosingClass!.Count
                 ? e.Member.EnclosingClass.TypeArgs[i]
                 : ((ICallable)e.Member).TypeArgs[i - e.PreTypeApplicationAtEnclosingClass.Count];
             if (!IsDetermined(p)) {
@@ -336,9 +327,9 @@ namespace Microsoft.Dafny {
       } else if (expr is FunctionCallExpr) {
         var e = (FunctionCallExpr)expr;
         var i = 0;
-        foreach (var p in Util.Concat(e.PreTypeApplication_AtEnclosingClass, e.PreTypeApplication_JustFunction)) {
+        foreach (var p in Util.Concat(e.PreTypeApplication_AtEnclosingClass!, e.PreTypeApplication_JustFunction!)) {
           var tp =
-            i < e.PreTypeApplication_AtEnclosingClass.Count
+            i < e.PreTypeApplication_AtEnclosingClass!.Count
               ? e.Function.EnclosingClass.TypeArgs[i]
               : e.Function.TypeArgs[i - e.PreTypeApplication_AtEnclosingClass.Count];
           if (!IsDetermined(p)) {
@@ -355,17 +346,17 @@ namespace Microsoft.Dafny {
         foreach (var lhsPattern in e.LHSs) {
           foreach (var bv in lhsPattern.Vars) {
             CheckVariable(bv, "bound variable");
-            CheckTypeArgsContainNoOrdinal(bv.Origin, bv.PreType);
+            CheckTypeArgsContainNoOrdinal(bv.Origin, PreType.Of(bv));
           }
         }
 
       } else if (expr is IdentifierExpr) {
         // by specializing for IdentifierExpr, error messages will be clearer
-        CheckPreTypeIsDetermined(expr.Origin, expr.PreType, "variable");
+        CheckPreTypeIsDetermined(expr.Origin, PreType.Of(expr), "variable");
 
-      } else if (CheckPreTypeIsDetermined(expr.Origin, expr.PreType, "expression")) {
+      } else if (CheckPreTypeIsDetermined(expr.Origin, PreType.Of(expr), "expression")) {
         if (expr is UnaryOpExpr uop) {
-          var resolvedOp = (uop.Op, PreTypeResolver.AncestorName(uop.E.PreType)) switch {
+          var resolvedOp = (uop.Op, PreTypeResolver.AncestorName(PreType.Of(uop.E))) switch {
             (UnaryOpExpr.Opcode.Not, PreType.TypeNameBool) => UnaryOpExpr.ResolvedOpcode.BoolNot,
             (UnaryOpExpr.Opcode.Not, _) => UnaryOpExpr.ResolvedOpcode.BVNot,
             (UnaryOpExpr.Opcode.Cardinality, PreType.TypeNameSet) => UnaryOpExpr.ResolvedOpcode.SetCard,
@@ -386,7 +377,7 @@ namespace Microsoft.Dafny {
 
         } else if (expr is BinaryExpr) {
           var e = (BinaryExpr)expr;
-          e.ResolvedOp = ResolveOp(e.Op, e.E0.PreType, e.E1.PreType);
+          e.ResolvedOp = ResolveOp(e.Op, PreType.Of(e.E0), PreType.Of(e.E1));
 
         }
       }
@@ -398,8 +389,6 @@ namespace Microsoft.Dafny {
     /// name "operandPreType" instead of, say, "rightOperandType").
     /// </summary>
     static BinaryExpr.ResolvedOpcode ResolveOp(BinaryExpr.Opcode op, PreType leftOperandPreType, PreType operandPreType) {
-      Contract.Requires(leftOperandPreType != null);
-      Contract.Requires(operandPreType != null);
       operandPreType = operandPreType.Normalize();
       var operandFamilyName = PreTypeResolver.AncestorName(operandPreType);
       switch (op) {
@@ -534,8 +523,8 @@ namespace Microsoft.Dafny {
     }
 
     void CheckVariable(IVariable v, string whatIsBeingChecked) {
-      if (!IsDetermined(v.PreType)) {
-        cus.ReportError(v.Origin, $"type of {whatIsBeingChecked} '{v.Name}' could not be determined{UndeterminedPreTypeToString(v.PreType)}; please specify the type explicitly");
+      if (!IsDetermined(PreType.Of(v))) {
+        cus.ReportError(v.Origin, $"type of {whatIsBeingChecked} '{v.Name}' could not be determined{UndeterminedPreTypeToString(PreType.Of(v))}; please specify the type explicitly");
       }
     }
 
@@ -548,13 +537,11 @@ namespace Microsoft.Dafny {
     }
 
     public static bool IsDetermined(PreType pt) {
-      Contract.Requires(pt != null);
       if (pt.Normalize() is DPreType dp) {
         if (dp.PrintablePreType != null) {
           // If the type is a synonym, focus on it, which will check that all its type arguments have been filled in
           dp = dp.PrintablePreType;
         }
-        Contract.Assert(dp.Decl != null); // every DPreType has a non-null .Decl
         return dp.Arguments.TrueForAll(IsDetermined);
       }
       return false;
@@ -566,10 +553,7 @@ namespace Microsoft.Dafny {
     /// Check if "pt" is fully determined. If it is, return "true". If it is not, then
     /// report an error and return "false".
     /// </summary>
-    public bool CheckPreTypeIsDetermined(IOrigin tok, PreType pt, string whatIsBeingChecked, PreType origPreType = null) {
-      Contract.Requires(tok != null);
-      Contract.Requires(pt != null);
-      Contract.Requires(whatIsBeingChecked != null);
+    public bool CheckPreTypeIsDetermined(IOrigin tok, PreType pt, string whatIsBeingChecked, PreType? origPreType = null) {
       origPreType ??= pt;
       pt = pt.Normalize();
 
@@ -591,17 +575,12 @@ namespace Microsoft.Dafny {
     }
 
     public void CheckTypeArgsContainNoOrdinal(IOrigin tok, PreType preType) {
-      Contract.Requires(tok != null);
-      Contract.Requires(preType != null);
       if (preType.Normalize() is DPreType dp) {
         dp.Arguments.ForEach(tt => CheckContainsNoOrdinal(tok, tt, "an ORDINAL type is not allowed to be used as a type argument"));
       }
     }
 
     public void CheckContainsNoOrdinal(IOrigin tok, PreType preType, string errMsg) {
-      Contract.Requires(tok != null);
-      Contract.Requires(preType != null);
-      Contract.Requires(errMsg != null);
       if (preType.Normalize() is DPreType dp) {
         if (PreTypeResolver.AncestorName(dp) == PreType.TypeNameORDINAL) {
           cus.ReportError(tok, errMsg);

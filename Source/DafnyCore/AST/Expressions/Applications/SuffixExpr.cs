@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The parsing and resolution/type checking of expressions of the forms

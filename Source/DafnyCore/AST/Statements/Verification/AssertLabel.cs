@@ -1,4 +1,6 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public class AssertLabel : Label {
 

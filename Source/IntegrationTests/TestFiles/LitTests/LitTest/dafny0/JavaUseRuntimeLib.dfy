@@ -1,4 +1,4 @@
-// RUN: %dafny "%s" /useRuntimeLib /out:%S/Output/DafnyConsole.jar /compileTarget java > "%t"
+// RUN: %build --include-runtime=false --target java --output %S/Output/DafnyConsole.jar "%s" > "%t"
 // RUN: java -cp %binaryDir/DafnyRuntime.jar%{pathsep}%S/Output/DafnyConsole.jar DafnyConsole >> "%t"
 // RUN: %diff "%s.expect" "%t"
 

@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using System.Reflection;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.Dafny;
+using Dafny;
 using Type = System.Type;
 
 namespace Scripts;

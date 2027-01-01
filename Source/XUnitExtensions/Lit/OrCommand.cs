@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -13,13 +14,13 @@ namespace XUnitExtensions.Lit {
     }
 
     public async Task<int> Execute(TextReader inputReader,
-      TextWriter outputWriter, TextWriter errorWriter) {
-      var leftExitCode = await lhs.Execute(inputReader, outputWriter, errorWriter);
+      TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
+      var leftExitCode = await lhs.Execute(inputReader, outputWriter, errorWriter, cancellationToken);
       if (leftExitCode == 0) {
         return leftExitCode;
       }
 
-      var rightExitCode = await rhs.Execute(inputReader, outputWriter, errorWriter);
+      var rightExitCode = await rhs.Execute(inputReader, outputWriter, errorWriter, cancellationToken);
       return rightExitCode;
     }
 

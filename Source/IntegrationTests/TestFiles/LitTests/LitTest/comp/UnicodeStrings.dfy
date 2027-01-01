@@ -238,6 +238,8 @@ method CharQuantification() {
   // Even just computing allChars at runtime seems to be too slow in Javascript. :(
   // It seems to be fast enough just to iterate over all characters though.
   expect forall c: char {:trigger Identity(c)} :: 0 <= c as int < 0xD800 || 0xE000 <= c as int < 0x11_0000;
+  // The check above also holds if characters are skipped
+  expect |set c: char {:trigger Identity(c)} | Identity(c) as int in {0, 0xD7FF, 0xE000, 0x10FFFF}| == 4;
 }
 
 // Dummy identity function just to enable triggers that Dafny and Boogie are happy with

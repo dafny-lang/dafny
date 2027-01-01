@@ -1,4 +1,4 @@
-// RUN: %testDafnyForEachResolver --expect-exit-code=4 "%s"
+// RUN: %testDafnyForEachResolver --expect-exit-code=4 "%s" -- --error-limit:0
 
 // Test wellformedness checks on fp32 operators
 

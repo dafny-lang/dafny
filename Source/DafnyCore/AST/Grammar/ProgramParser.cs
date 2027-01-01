@@ -9,12 +9,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Boogie;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using static Microsoft.Dafny.ParseErrors;
+using static Dafny.ParseErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record DfyParseFileResult(
   int? Version,
@@ -87,7 +87,8 @@ public class ProgramParser {
       }
     }
 
-    if (options.PrintIncludesMode == DafnyOptions.IncludesModes.Immediate) {
+    // With Immediate, the included files are not parsed, so the map has the includes of the input files only.
+    if (options.PrintIncludesMode != DafnyOptions.IncludesModes.None) {
       var dependencyMap = new DependencyMap();
       dependencyMap.AddIncludes(defaultModule.Includes);
       await dependencyMap.PrintMap(options);

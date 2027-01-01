@@ -1,0 +1,9 @@
+git-issue-6786-captured.dfy(36,12): Warning: Could not find a trigger for this quantifier. Without a trigger, the quantifier may cause brittle verification. To silence this warning, add an explicit trigger using the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
+git-issue-6786-captured.dfy(41,8): Error: variable 'x' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(9,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(45,7): Error: variable 'k' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(16,16): Related location: inherited use of the name
+git-issue-6786-captured.dfy(49,8): Error: variable 'k' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6786-captured.dfy(23,9): Related location: inherited use of the name
+git-issue-6786-captured.dfy(55,4): Error: refinement method cannot assign to variable defined in parent module ('i')
+4 resolution/type errors detected in git-issue-6786-captured.dfy
