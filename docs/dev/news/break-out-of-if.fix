@@ -1,0 +1,1 @@
+A `break` out of a labeled `if` statement no longer produces invalid code
