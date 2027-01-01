@@ -1007,7 +1007,7 @@ _Refining statements are no longer supported in Dafny._
 
 _Refining statements are no longer supported in Dafny._
 
-## **Error: variable '_name_' captures a name that is used in code inherited from module '_module_'; rename the variable** {#ref_captured_name}
+## **Error: _kind_ '_name_' captures a name that is used in code inherited from module '_module_'; rename the _kind_** {#ref_captured_name}
 
 ```dafny
 abstract module A {
@@ -1024,9 +1024,38 @@ module B refines A {
 }
 ```
 
-The body of a refining method is merged with the body that it inherits. A variable that the refining method declares
-must not have the name of something else that inherited code in its scope uses, such as a parameter, a field, or a constant.
-The inherited code would then refer to the new variable, and what was proved about it in the refinement parent might no longer hold.
+A variable, member, type, or other declaration that a refining module adds or imports must not have the name of something
+else that inherited code in its scope uses, such as a parameter, a constant, or a function of an imported module. The
+inherited code would then refer to the new declaration, and what was proved with it in the refinement parent might no
+longer hold. If the declaration is not the refining module's own, such as a member of a trait that one of its classes now
+extends or a declaration of a module that it imports, rename it there or change what the refining module extends or
+imports.
+
+## **Error: inherited pattern '_name_' no longer refers to a constant, because of a declaration of that name that the refining module adds or imports** {#ref_captured_pattern_constant}
+
+```dafny
+abstract module A {
+  const K := 5
+  class C {
+    static method M(n: int) returns (r: int) {
+      match n
+      case K => r := 1;
+      case _ => r := 0;
+    }
+  }
+}
+module B refines A {
+  class C ... {
+    const K := 7
+  }
+}
+```
+
+An inherited pattern whose identifier names a symbolic constant matches only the value of that constant. In the refining
+module, the name lookup no longer finds the constant, because of a declaration that the refining module adds or imports,
+such as an instance constant that a static method cannot use, or another declaration of the name that makes it ambiguous.
+The identifier would then be a new bound variable, which matches every value. Rename that declaration, or change the import
+that brings it in.
 
 ## **Error: assignment RHS in refinement method is not allowed to affect previously defined state** {#ref_invalid_assignment_rhs}
 

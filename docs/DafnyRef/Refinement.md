@@ -38,6 +38,9 @@ result may exist in a different enclosing module and with a different set of
 imports than the refinement parent, so that if names were reresolved, the
 result might be different (and possibly not semantically valid).
 This is why Dafny does not re-resolve the names in their new context.
+Dafny reports an error if something that the refining module adds or imports would change what one of these names refers
+to, also in the parts of refined declarations (see 3) that come from the refinement parent: for example, a function with
+the name of an imported function that this code calls.
 
 2) All the declarations of the refining module that have different names
 than the declarations in the refinement parent are also copied into the

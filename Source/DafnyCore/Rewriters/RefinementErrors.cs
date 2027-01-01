@@ -98,6 +98,7 @@ public class RefinementErrors {
     ref_invalid_field_assignment,
     ref_invalid_new_assignments,
     ref_captured_name,
+    ref_captured_pattern_constant,
     ref_invalid_assignment_rhs,
   }
 }

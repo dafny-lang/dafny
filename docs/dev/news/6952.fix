@@ -1,0 +1,1 @@
+A function, constant, type, or other declaration that a refining module adds or imports, or a name that a refining function gives to its result, can no longer change what a name in the inherited code refers to. What was proved with the inherited code is not necessarily re-verified, so such a declaration is now an error.

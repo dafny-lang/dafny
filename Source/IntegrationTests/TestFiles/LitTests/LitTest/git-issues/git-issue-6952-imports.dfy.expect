@@ -1,0 +1,3 @@
+git-issue-6952-imports.dfy(57,9): Error: module 'Small' captures a name that is used in code inherited from module 'A'; rename the module
+git-issue-6952-imports.dfy(42,22): Related location: inherited use of the name
+1 resolution/type errors detected in git-issue-6952-imports.dfy
