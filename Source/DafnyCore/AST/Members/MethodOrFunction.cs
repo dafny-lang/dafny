@@ -4,7 +4,7 @@ using System.Linq;
 using DafnyCore;
 using DafnyCore.Options;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class MethodOrFunction : MemberDecl, ICodeContainer {
   public static readonly Option<bool> AllowExternalContracts = new("--allow-external-contracts") {

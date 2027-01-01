@@ -5,7 +5,7 @@
 //
 //-----------------------------------------------------------------------------
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SuperSetBoundedPool : BoundedPool {
   public readonly Expression LowerBound;

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class ConcreteTypeSynonymDecl : TypeSynonymDecl {
   public ConcreteTypeSynonymDecl(IOrigin origin, Name nameNode, TypeParameterCharacteristics characteristics,

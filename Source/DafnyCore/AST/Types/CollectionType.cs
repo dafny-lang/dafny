@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class CollectionType : NonProxyType {
   public abstract string CollectionTypeName { get; }

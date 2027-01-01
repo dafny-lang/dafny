@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+﻿namespace Dafny.LanguageServer.Language.Symbols {
   public class ClassSymbol : TypeWithMembersSymbolBase<TopLevelDeclWithMembers> {
     public ClassSymbol(ILegacySymbol? scope, TopLevelDeclWithMembers classDeclaration) : base(scope, classDeclaration) { }
 

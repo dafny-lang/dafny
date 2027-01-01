@@ -192,34 +192,7 @@ module MoreReturn {
   }
 }
 
-// ---------- refinement of modify statements
-
-module NoRefinement {
-  class Cell {
-    var data: int
-  }
-
-  method W(c: Cell)
-  {
-    var c := new Cell;
-    var i := 0;
-    label L:
-    while i < 10
-      invariant i == 0 || c.data == 10
-    {
-      modify c {
-        if * {
-          break; // fine
-        } else if * {
-          break L; // fine
-        }
-        c.data := 9;
-      }
-      c.data := 10;
-      i := i + 1;
-    }
-  }
-}
+// ---------- breaks out of new statements in refinement skeletons
 
 module ModifyStmtBreak0 {
   class Cell {
@@ -246,30 +219,14 @@ module ModifyStmtBreak1 refines ModifyStmtBreak0 {
   method W... {
     ...;
     while ... {
-      modify ... {
+      { // a new block statement
         if * {
-          break; // error: a "break" here would cause a problem with the refinement
-        } else {
-          break L; // error: a "break" here would cause a problem with the refinement
-        }
-      }
-      ...;
-    }
-  }
-}
-
-module ModifyStmtBreak1' refines ModifyStmtBreak0 {
-  method W... {
-    ...;
-    while ... {
-      modify c { // note, this is a new "modify" statement, not a refinement of the one above
-        if * {
-          break; // error: this is still not allowed, since it skips the rest of the loop body
+          break; // error: this is not allowed, since it skips the rest of the loop body
         } else {
           break L; // error: ditto
         }
       }
-      ...; // (the previous "modify c;" statement is included here)
+      ...; // (the inherited "modify c;" statement is included here)
     }
   }
 }
@@ -278,7 +235,7 @@ module ModifyStmtContinue refines ModifyStmtBreak0 {
   method W... {
     ...;
     while ... {
-      modify ... {
+      {
         if * {
           continue; // error: a "continue" here would cause a problem with the refinement
         } else {

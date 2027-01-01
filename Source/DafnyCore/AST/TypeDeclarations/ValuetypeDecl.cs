@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The "ValuetypeDecl" class models the built-in value types (like bool, int, set, and seq.

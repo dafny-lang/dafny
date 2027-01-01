@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SeqSelectExpr : Expression, ICloneable<SeqSelectExpr> {
   public bool SelectOne;  // false means select a range

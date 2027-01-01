@@ -1,5 +1,4 @@
-#nullable disable
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// If ResolveType/ResolveTypeLenient encounters a (datatype or class) type "C" with no supplied arguments, then

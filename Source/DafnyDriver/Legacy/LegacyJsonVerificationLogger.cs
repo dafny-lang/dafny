@@ -8,7 +8,9 @@ using DafnyCore.Verifier;
 using Microsoft.Boogie;
 using VC;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public class LegacyJsonVerificationLogger : IDisposable, IAsyncDisposable {
   private TextWriter tw = null!;

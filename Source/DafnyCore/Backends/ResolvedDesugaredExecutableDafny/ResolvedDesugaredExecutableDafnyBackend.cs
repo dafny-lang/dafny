@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 public class ResolvedDesugaredExecutableDafnyBackend : DafnyExecutableBackend {
   protected override bool CanEmitUncompilableCode => false;

@@ -954,3 +954,11 @@ module Cycle3 {
   type W<X> = X
   newtype A = W<A> // error: cycle: A -> A
 }
+
+module StaticMembersOfGenericNewtypes {
+  newtype N<X> = x: X | true witness * {  // (error under /generalNewtypes:0)
+    static const c: int := 0
+  }
+
+  const k := N.c  // (error under /generalNewtypes:1) the type argument of N is not determined
+}

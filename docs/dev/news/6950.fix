@@ -1,0 +1,1 @@
+Dafny no longer rejects `var y: int := d.x;` for `datatype D = D(x: M.T<int>)` in a module that sees the definition of `M.T`, if `D` is declared where `M.T` is only provided. The same goes for other members, for parameters, and for base types such as `seq<M.T<int>>` of subset types and newtypes. In such a module, `var D(x) := d;` no longer crashes Dafny.

@@ -5,6 +5,8 @@
 // Optionally, you may want to include compiler switches like
 //     /debug /nowarn:162,164,168,183,219,436,1717,1718
 
+extern alias DafnyRuntime;
+
 using System;
 using System.Numerics;
 using System.Collections;
@@ -13,12 +15,14 @@ using System.Collections;
 #pragma warning disable CS1717 // Assignment made to same variable
 
 namespace D2DPrettyPrinter {
+  using Dafny = DafnyRuntime::Dafny;
+  using _System = DafnyRuntime::_System;
 
   public partial class __default {
     public static Dafny.ISequence<Dafny.Rune> PrettyPrint(Dafny.ISequence<DAST._IModule> d)
     {
       Dafny.ISequence<Dafny.Rune> s = Dafny.Sequence<Dafny.Rune>.Empty;
-      Microsoft.Dafny.Compilers.WrapException.Throw();
+      global::Dafny.Compilers.WrapException.Throw();
       s = Dafny.Sequence<Dafny.Rune>.UnicodeFromString("Not Implemented Yet");
       return s;
     }

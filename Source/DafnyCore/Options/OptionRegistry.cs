@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.CommandLine;
 using System.Linq;
 using JetBrains.Annotations;
-using Microsoft.Dafny;
+using Dafny;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class OptionRegistry {
 

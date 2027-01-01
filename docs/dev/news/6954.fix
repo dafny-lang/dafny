@@ -1,0 +1,1 @@
+Java backend: more programs that use a value of a covariant datatype `D<A>` as a `D<P>` now compile, for example when the value is an initial value in an array allocation, an argument of a datatype constructor, a branch of an if expression or a case of a match expression.

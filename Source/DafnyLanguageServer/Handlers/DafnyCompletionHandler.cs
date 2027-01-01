@@ -1,7 +1,7 @@
-﻿using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Util;
-using Microsoft.Dafny.LanguageServer.Workspace;
+﻿using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Util;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
@@ -14,7 +14,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.Handlers {
+namespace Dafny.LanguageServer.Handlers {
   public class DafnyCompletionHandler : CompletionHandlerBase {
     private readonly ILogger<DafnyCompletionHandler> logger;
     private readonly IProjectDatabase projects;
@@ -154,7 +154,7 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
       private CompletionList CreateCompletionListFromSymbols(IEnumerable<ILegacySymbol> symbols) {
         var completionItems = symbols.WithCancellation(cancellationToken)
-          .Where(symbol => !IsConstructor(symbol))
+          .Where(symbol => !IsConstructor(symbol) && !IsRevealLemma(symbol))
           .Select(CreateCompletionItem)
           .ToArray();
         return new CompletionList(completionItems);
@@ -162,6 +162,10 @@ namespace Microsoft.Dafny.LanguageServer.Handlers {
 
       private static bool IsConstructor(ILegacySymbol symbol) {
         return symbol is MethodSymbol method && method.Name == "_ctor";
+      }
+
+      private static bool IsRevealLemma(ILegacySymbol symbol) {
+        return symbol is MethodSymbol method && Attributes.Contains(method.Declaration.Attributes, "opaque_reveal");
       }
 
       private CompletionItem CreateCompletionItem(string attributeName) {

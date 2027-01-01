@@ -78,7 +78,6 @@ module Std.Arithmetic.ModInternals {
   }
 
 
-  @IsolateAssertions
   lemma HelperAddDenom (n : int, x : int)
     requires n > 0
     ensures  var zp := (x + n) / n - x / n - 1; 0 == n * zp + ((x + n) % n) - (x % n)
@@ -99,8 +98,7 @@ module Std.Arithmetic.ModInternals {
       calc {
         0; // subtract the result of the above calc to get 0
         n * (zp + 1) + ((x + n) % n) - (x % n) - n; {
-          LemmaMulDistributesSpecific (zp, 1, n);
-          assert (zp + 1) * n == n * (zp) + 1 * n;
+          MulInternalsNonlinear.LemmaMulIsDistributiveAdd(n, zp, 1);
         }
         n * (zp) + n + ((x + n) % n) - (x % n) - n;
         n * zp + ((x + n) % n) - (x % n);
@@ -108,7 +106,6 @@ module Std.Arithmetic.ModInternals {
     }
   }
 
-  @IsolateAssertions
   lemma HelperSubDenom (n : int, x : int)
     requires n > 0
     ensures var zm := (x - n) / n - x / n + 1; 0 == n * zm + ((x - n) % n) - (x % n)
@@ -140,7 +137,6 @@ module Std.Arithmetic.ModInternals {
 
 
 
-  @IsolateAssertions
   lemma LemmaDivAddDenominator(n: int, x: int)
     requires n > 0
     ensures (x + n) / n == x / n + 1
@@ -158,7 +154,6 @@ module Std.Arithmetic.ModInternals {
     }
   }
 
-  @IsolateAssertions
   lemma LemmaDivSubDenominator(n: int, x: int)
     requires n > 0
     ensures (x - n) / n == x / n - 1
@@ -179,7 +174,6 @@ module Std.Arithmetic.ModInternals {
     }
   }
 
-  @IsolateAssertions
   lemma LemmaModAddDenominator(n: int, x: int)
     requires n > 0
     ensures (x + n) % n == x % n
@@ -198,7 +192,6 @@ module Std.Arithmetic.ModInternals {
     }
   }
 
-  @IsolateAssertions
   lemma LemmaModSubDenominator(n: int, x: int)
     requires n > 0
     ensures (x - n) % n == x % n
@@ -258,7 +251,6 @@ module Std.Arithmetic.ModInternals {
   }
 
   /* proves the quotient remainder theorem */
-  @IsolateAssertions
   lemma LemmaQuotientAndRemainder(x: int, q: int, r: int, n: int)
     requires n > 0
     requires 0 <= r < n

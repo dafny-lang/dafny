@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 [SyntaxBaseType(typeof(Declaration))]
 public class Lemma : Method {

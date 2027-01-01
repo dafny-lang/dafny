@@ -13,13 +13,22 @@ using System.Numerics;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using BaseTypes = Microsoft.BaseTypes;
 
 class CheckTypeInferenceVisitor : ASTVisitor<TypeInferenceCheckingContext> {
   private readonly ModuleResolver resolver;
 
   public CheckTypeInferenceVisitor(ModuleResolver resolver) {
     this.resolver = resolver;
+  }
+
+  /// <summary>
+  /// Reference types may have values in common even if neither is a subtype of the other, if one is a subset type of "object".
+  /// </summary>
+  private static bool MayShareObjects(Type a, Type b) {
+    return (a.IsObject || b.IsObject) && a.IsRefType && b.IsRefType;
   }
 
   public override TypeInferenceCheckingContext GetContext(IASTVisitorContext astVisitorContext, bool inFunctionPostcondition) {
@@ -355,7 +364,7 @@ class CheckTypeInferenceVisitor : ASTVisitor<TypeInferenceCheckingContext> {
         if (e.ToType.IsRefType) {
           var fromType = e.E.Type;
           Contract.Assert(resolver.Options.Get(CommonOptionBag.GeneralTraits) != CommonOptionBag.GeneralTraitsOptions.Legacy || fromType.IsRefType);
-          if (fromType.IsSubtypeOf(e.ToType, false, true) || e.ToType.IsSubtypeOf(fromType, false, true)) {
+          if (fromType.IsSubtypeOf(e.ToType, false, true) || e.ToType.IsSubtypeOf(fromType, false, true) || MayShareObjects(fromType, e.ToType)) {
             // looks good
           } else {
             resolver.ReportError(ResolutionErrors.ErrorId.r_never_succeeding_type_cast, e.Origin,
@@ -374,7 +383,7 @@ class CheckTypeInferenceVisitor : ASTVisitor<TypeInferenceCheckingContext> {
         var fromType = e.E.Type;
         if (fromType.IsSubtypeOf(e.ToType, false, true)) {
           // This test is allowed and it always returns true
-        } else if (!e.ToType.IsSubtypeOf(fromType, false, true)) {
+        } else if (!e.ToType.IsSubtypeOf(fromType, false, true) && !MayShareObjects(fromType, e.ToType)) {
           resolver.ReportError(ResolutionErrors.ErrorId.r_never_succeeding_type_test, e.Origin,
             "a type test to '{0}' must be from a compatible type (got '{1}')", e.ToType, fromType);
         } else if (resolver.Options.Get(CommonOptionBag.GeneralTraits) != CommonOptionBag.GeneralTraitsOptions.Legacy && (fromType.IsTraitType || fromType.Equals(e.ToType))) {

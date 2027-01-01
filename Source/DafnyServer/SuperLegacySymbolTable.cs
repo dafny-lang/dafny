@@ -5,10 +5,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Serialization;
-using Microsoft.Dafny;
-using Type = Microsoft.Dafny.Type;
-using Function = Microsoft.Dafny.Function;
-using Program = Microsoft.Dafny.Program;
+using Dafny;
+using Type = Dafny.Type;
+using Function = Dafny.Function;
+using Program = Dafny.Program;
 
 namespace DafnyServer {
   public class SuperLegacySymbolTable {
