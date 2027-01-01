@@ -344,13 +344,13 @@ The `is` expression is grammatically similar to the `as` expression, with the
 same binding power. The `is` expression is a type test that
 returns a `bool` value indicating whether the LHS expression is a legal
 value of the RHS type. The expression can be used to check
-whether a trait value is of a particular class type. That is, the expression
-in effect checks the allocated type of a trait.
+whether a trait value is of a particular type that extends the trait, such as a class or a
+datatype. For a reference, the expression in effect checks the allocated type of the object.
 
 The RHS type of an `is` expression can always be a supertype of the type of the LHS
 expression, in which case the result is trivially true. 
-Other than that, the RHS must be based on a reference type and the
-LHS expression must be assignable to the RHS type. Furthermore, in order to be
+Other than that, the RHS must be based on a reference type or on another type that extends a
+trait, such as a datatype, and the LHS expression must be assignable to the RHS type. Furthermore, in order to be
 compilable, the RHS type must not be a subset type other than a non-null reference
 type, and the type parameters of the RHS must be uniquely determined from the
 type parameters of the LHS type. The last restriction is designed to make it
