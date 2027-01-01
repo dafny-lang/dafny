@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Boogie;
 using static Dafny.ResolutionErrors;
 
@@ -57,14 +59,9 @@ public class Abstemious {
           return;
         }
       }
-    } else if (expr is BinaryExpr) {
-      var e = (BinaryExpr)expr;
-      if (e.ResolvedOp == BinaryExpr.ResolvedOpcode.EqCommon || e.ResolvedOp == BinaryExpr.ResolvedOpcode.NeqCommon) {
-        if (e.E0.Type.IsCoDatatype) {
-          reporter.Error(MessageSource.Resolver, ErrorId.r_bad_astemious_codatatype_equality, expr, "an abstemious function is not allowed to check codatatype equality");
-          return;
-        }
-      }
+    } else if (ComparesCodatatypes(expr)) {
+      reporter.Error(MessageSource.Resolver, ErrorId.r_bad_astemious_codatatype_equality, expr, "an abstemious function is not allowed to check codatatype equality");
+      return;
     } else if (expr is StmtExpr) {
       var e = (StmtExpr)expr;
       // ignore the statement part
@@ -72,5 +69,29 @@ public class Abstemious {
       return;
     }
     expr.SubExpressions.ForEach(CheckDestructsAreAbstemiousCompliant);
+  }
+
+  /// <summary>
+  /// Returns whether evaluating "expr" itself, not its subexpressions, compares values that contain a codatatype value.
+  /// </summary>
+  private static bool ComparesCodatatypes(Expression expr) {
+    return expr switch {
+      BinaryExpr { ResolvedOp: not BinaryExpr.ResolvedOpcode.Concat } e => ContainsCodatatype(e.E0.Type, []),
+      TernaryExpr { Op: TernaryExpr.Opcode.PrefixEqOp or TernaryExpr.Opcode.PrefixNeqOp } => true,
+      SetDisplayExpr { Elements.Count: > 1 } e => ContainsCodatatype(e.Elements[0].Type, []),
+      MapDisplayExpr { Elements.Count: > 1 } e => ContainsCodatatype(e.Elements[0].A.Type, []),
+      SeqSelectExpr { SelectOne: true, E0: { } index } => ContainsCodatatype(index.Type, []),
+      SeqUpdateExpr e => ContainsCodatatype(e.Index.Type, []),
+      SetComprehension { TermIsSimple: false } e => ContainsCodatatype(e.Term.Type, []),
+      MapComprehension { TermLeft: { } key } => ContainsCodatatype(key.Type, []),
+      _ => false
+    };
+  }
+
+  private static bool ContainsCodatatype(Type type, HashSet<DatatypeDecl> visited) {
+    type = type.NormalizeToAncestorType();
+    return type.IsCoDatatype || type.TypeArgs.Any(arg => ContainsCodatatype(arg, visited)) ||
+           type.AsDatatype is { } datatype && visited.Add(datatype) &&
+           datatype.Ctors.Any(ctor => ctor.Formals.Any(formal => ContainsCodatatype(formal.Type, visited)));
   }
 }
