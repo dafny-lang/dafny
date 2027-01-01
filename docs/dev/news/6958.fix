@@ -1,0 +1,1 @@
+Go backend: the generated code now compiles for a codatatype or trait whose name starts with a lowercase letter, for a datatype or trait with a name such as `Default`, and, outside `{:extern}` modules, for a datatype, newtype, or subset type with an extern name such as `color` or `String`.

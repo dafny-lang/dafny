@@ -3536,7 +3536,9 @@ namespace Dafny.Compilers {
       Type sourceType, bool introduceBoundVar, IOrigin tok, ConcreteSyntaxTree wr) {
 
       var typeName = TypeName(boundVarType, wr, tok);
-      wr.WriteLine("{0}{1} = ({2}){3};", introduceBoundVar ? typeName + " " : "", boundVarName, typeName, tmpVarName);
+      wr.Write("{0}{1} = ({2})", introduceBoundVar ? typeName + " " : "", boundVarName, typeName);
+      EmitTypeArgumentCast(sourceType, boundVarType, tok, wr.Fork()).Write(tmpVarName);
+      EndStmt(wr);
     }
 
     protected override ConcreteSyntaxTree CreateForeachIngredientLoop(string boundVarName, int L, string tupleTypeArgs, out ConcreteSyntaxTree collectionWriter, ConcreteSyntaxTree wr) {
@@ -3920,11 +3922,23 @@ namespace Dafny.Compilers {
       wr.Write($"{prefix}.dtor__{i}()");
     }
 
+    protected override ConcreteSyntaxTree EmitTypeArgumentCast(Type from, Type to, IOrigin tok, ConcreteSyntaxTree wr) {
+      from = DatatypeWrapperEraser.SimplifyTypeAndTrimNewtypes(Options, from);
+      to = DatatypeWrapperEraser.SimplifyTypeAndTrimNewtypes(Options, to);
+      return Type.SameHead(from, to) && !IsTargetSupertype(to, from) ? EmitDowncast(from, to, tok, wr) : wr;
+    }
+
     protected override void EmitApplyExpr(Type functionType, IOrigin tok, Expression function, List<Expression> arguments, bool inLetExprBody, ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       wr = EmitCoercionIfNecessary(NativeObjectType, functionType.AsArrowType.Result, tok, wr);
       TrParenExpr(function, wr, inLetExprBody, wStmts);
       wr.Write(".apply");
-      TrExprList(arguments, wr, inLetExprBody, wStmts, typeAt: _ => NativeObjectType);
+      var parameterTypes = functionType.AsArrowType.Args;
+      wr = wr.ForkInParens();
+      wr.Comma(arguments, (argument, i) => {
+        var wArgument = EmitTypeArgumentCast(argument.Type, parameterTypes[i], argument.Origin, wr.Fork());
+        wArgument = EmitCoercionIfNecessary(argument.Type, NativeObjectType, argument.Origin, wArgument);
+        EmitExpr(argument, inLetExprBody, wArgument, wStmts);
+      });
     }
 
     protected override bool NeedsCastFromTypeParameter => true;
