@@ -1,0 +1,4 @@
+iterator-ensures-assert.dfy(15,16): Error: assertion could not be proved
+iterator-ensures-assert.dfy(16,10): Error: assertion could not be proved
+
+Dafny program verifier finished with 5 verified, 2 errors
