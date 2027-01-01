@@ -20,10 +20,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using Microsoft.Dafny.Plugins;
-using static Microsoft.Dafny.RefinementErrors;
+using Dafny.Plugins;
+using static Dafny.RefinementErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// The "RefinementTransformer" is responsible for transforming a refining module (that is,
   /// a module defined as "module Y refines X") according to the body of this module and
@@ -416,65 +416,123 @@ namespace Microsoft.Dafny {
     }
 
     /// <summary>
-    /// Inherited code is resolved again, in the scope of the refining module, but not verified again. Complain if one of its
-    /// names now refers to something that the refining module adds. This leaves out type parameters: a type parameter hides every
-    /// other type, and a refining module may not rename, add, or remove one, so CheckAgreement_TypeParameters has complained.
+    /// Inherited code is resolved again, in the scope of the refining module, but what the refinement parent proved with it is
+    /// not necessarily proved again. Complain if one of its names now refers to something other than what it refers to in the
+    /// refinement parent, or a counterpart of that.
     /// </summary>
     private void CheckCapturedNames() {
       var reported = new HashSet<object>();
-      void Report(object capturer, string kind, string name, IOrigin origin, IOrigin use) {
-        if (reported.Add(capturer)) {
-          Error(ErrorId.ref_captured_name, new NestedOrigin(origin, use, "inherited use of the name"),
-            "{0} '{1}' captures a name that is used in code inherited from module '{2}'; rename the {0}",
-            kind, name, moduleUnderConstruction.Implements.Target.Def.Name);
+      void Report(object capturer, IOrigin use) {
+        if (!reported.Add(capturer)) {
+          return;
         }
+        var (kind, name, origin) = capturer switch {
+          IVariable variable => ("variable", variable.Name, variable.Origin),
+          MemberDecl member => (member.WhatKind, member.Name, member.Origin),
+          TopLevelDecl topLevelDecl => (topLevelDecl.WhatKind, topLevelDecl.Name, topLevelDecl.Origin),
+          DatatypeCtor constructor => ("datatype constructor", constructor.Name, constructor.Origin),
+          _ => throw new Cce.UnreachableException()
+        };
+        if (origin.IsInherited(moduleUnderConstruction) ||
+            capturer is Declaration declaration && Scope(declaration).Module != moduleUnderConstruction) {
+          use = new RefinementOrigin(use, moduleUnderConstruction);
+        }
+        Error(ErrorId.ref_captured_name, new NestedOrigin(origin, use, "inherited use of the name"),
+          "{0} '{1}' captures a name that is used in code inherited from module '{2}'; rename the {0}",
+          kind, name, moduleUnderConstruction.Implements.Target.Def.Name);
       }
 
       foreach (var (clone, original) in refinementCloner.InheritedNames) {
-        if (clone.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable }) {
-          if (!variable.Origin.IsInherited(moduleUnderConstruction) && !refinementCloner.RefinedLocals.Contains(variable)) {
-            Report(variable, "variable", variable.Name, variable.Origin, original.Origin);
+        if (ResolvedOf(clone) is IdentifierExpr { Var: { } variable }) {
+          // In a reverified postcondition, which keeps its origins, only the result can be a new variable
+          if (!variable.Origin.IsInherited(moduleUnderConstruction) &&
+              (clone.Origin.IsInherited(moduleUnderConstruction) || variable is Formal)) {
+            Report(variable, original.Origin);
           }
-        } else if (ReferredDeclaration(clone) is { } and not TypeParameter and var declaration &&
-                   ReferredDeclaration(original) is { } and not TypeParameter and var originalDeclaration &&
+        } else if (ReferredDeclaration(clone) is { } declaration && ReferredDeclaration(original) is { } originalDeclaration &&
                    !IsCounterpart(declaration, originalDeclaration)) {
-          var kind = declaration switch {
-            MemberDecl member => member.WhatKind,
-            TopLevelDecl topLevelDecl => topLevelDecl.WhatKind,
-            _ => "datatype constructor"
-          };
-          Report(declaration, kind, declaration.Name, declaration.Origin, original.Origin);
+          Report(declaration, original.Origin);
         }
       }
 
-      // A pattern "k" matches everything, unless there is a constant "k"
+      // A pattern "k" matches everything, unless there is a constructor or a constant "k"
       foreach (var (clone, original) in refinementCloner.InheritedPatterns) {
-        if (clone.ResolvedLit is { } value && !Equals(value.Value, original.ResolvedLit?.Value)) {
-          Report(value, "constant", clone.Id, value.Origin, original.Origin);
+        // BoundVar, not Ctor: the legacy resolver sets Ctor also for a bound variable that has the name of a constructor with parameters
+        if (original.BoundVar != null && clone.BoundVar == null) {
+          if (clone.ConstantName?.Resolved is MemberSelectExpr { Member: var constant }) {
+            Report(constant, original.Origin);
+          } else if (clone.Ctor is { } constructor) {
+            Report(constructor, original.Origin);
+          }
+        } else if (original.ResolvedLit != null && clone.BoundVar != null && clone.ConstantName?.ResolvedExpression == null) {
+          // The lookup of the constant reports no errors, so a name that no longer resolves is a new bound variable
+          Error(ErrorId.ref_captured_pattern_constant, clone.Origin,
+            "inherited pattern '{0}' no longer refers to a constant, because of a declaration of that name that the refining module adds or imports",
+            clone.Id);
+        }
+      }
+      foreach (var (constructor, use) in refinementCloner.InheritedCaseBinders) {
+        if (constructor() is { } capturer) {
+          Report(capturer, use);
         }
       }
     }
 
+    /// <summary>
+    /// What "name" resolves to. Unlike "Resolved", this does not assert that the expression has a type, which the callee of a call
+    /// in a reads clause lacks.
+    /// </summary>
+    private static Expression ResolvedOf(NameSegment name) {
+      var e = name.ResolvedExpression;
+      while (e is ConcreteSyntaxExpression { ResolvedExpression: { } resolved }) {
+        e = resolved;
+      }
+      return e;
+    }
+
+    /// <summary>
+    /// The declaration that "name" refers to, if any, other than a type parameter: a type parameter hides every other type with
+    /// its name, and a refining module may not rename, add, or remove one, so CheckAgreement_TypeParameters has complained.
+    /// </summary>
     private static Declaration ReferredDeclaration(NameSegment name) {
-      return name.ResolvedExpression?.Resolved switch {
+      return ResolvedOf(name) switch {
         MemberSelectExpr e => e.Member,
         DatatypeValue e => e.Ctor,
         ResolverIdentifierExpr { Decl: NonNullTypeDecl type } => type.Class,
+        ResolverIdentifierExpr { Decl: TypeParameter } => null,
         ResolverIdentifierExpr e => e.Decl,
         _ => null
       };
     }
 
     /// <summary>
-    /// Whether "declaration", which a name in the refining module refers to, is what the same name refers to in the refined
-    /// module, or is a copy, a refinement, or an override of that.
+    /// Whether "declaration", which a name in the refining module refers to, is what the same name refers to in the refinement
+    /// parent or its counterpart: the declaration of that name in the same type in the module that takes the place of the
+    /// original's module, an import of the module that the original import refers to in the refining module, or an override of
+    /// a counterpart.
     /// </summary>
     private bool IsCounterpart(Declaration declaration, Declaration original) {
       var (type, module) = Scope(declaration);
       var (originalType, originalModule) = Scope(original);
-      return type?.Name == originalType?.Name &&
-             (module == moduleUnderConstruction) == (originalModule == moduleUnderConstruction.Implements.Target.Def) ||
+      return type?.Name == originalType?.Name && (module == originalModule || module == CounterpartModule(originalModule)) ||
+             declaration is ModuleDecl import && original is ModuleDecl originalImport && import.Signature?.ModuleDef is { } target &&
+             target == (CounterpartModule(originalModule)?.TopLevelDecls.OfType<ModuleDecl>().FirstOrDefault(d => d.Name == originalImport.Name)
+                        ?? originalImport).Signature?.ModuleDef ||
              declaration is MemberDecl { OverriddenMember: { } overridden } && IsCounterpart(overridden, original);
+    }
+
+    /// <summary>
+    /// The module that takes the place of "module" in the refining module: the refining module itself for the refinement parent,
+    /// and for the module of an abstract import of the parent, the module of the refining module's import of the same name.
+    /// </summary>
+    private ModuleDefinition CounterpartModule(ModuleDefinition module) {
+      var parent = moduleUnderConstruction.Implements.Target.Def;
+      if (module == parent) {
+        return moduleUnderConstruction;
+      }
+      var abstractImport = parent.TopLevelDecls.OfType<AbstractModuleDecl>().FirstOrDefault(import => import.Signature?.ModuleDef == module);
+      return abstractImport == null ? module
+        : moduleUnderConstruction.TopLevelDecls.OfType<ModuleDecl>().FirstOrDefault(import => import.Name == abstractImport.Name)?.Signature?.ModuleDef ?? module;
     }
 
     private static (TopLevelDecl Type, ModuleDefinition Module) Scope(Declaration declaration) {
@@ -495,10 +553,8 @@ namespace Microsoft.Dafny {
       var req = previousFunction.Req.ConvertAll(refinementCloner.CloneAttributedExpr);
       var reads = refinementCloner.CloneSpecFrameExpr(previousFunction.Reads);
       var decreases = refinementCloner.CloneSpecExpr(previousFunction.Decreases);
-      var result = previousFunction.Result ?? newFunction.Result;
-      if (result != null) {
-        result = refinementCloner.CloneFormal(result, false);
-      }
+      // A name that only the refining function gives to the result is not inherited
+      var result = previousFunction.Result == null ? newFunction.Result : refinementCloner.CloneFormal(previousFunction.Result, false);
 
       var ens = refinementCloner.WithRefinementTokenWrapping(
         () => previousFunction.Ens.ConvertAll(refinementCloner.CloneAttributedExpr),
@@ -642,7 +698,7 @@ namespace Microsoft.Dafny {
 
       BlockStmt newBody;
       if (nw.Body == null) {
-        newBody = prev.Body;
+        newBody = refinementCloner.CloneBlockStmt(prev.Body);
       } else if (prev.Body == null) {
         newBody = nw.Body;
       } else {
@@ -670,7 +726,9 @@ namespace Microsoft.Dafny {
         yens,
         newBody,
         refinementCloner.MergeAttributes(prev.Attributes, nw.Attributes),
-        null);
+        null) {
+        MustReverify = true // a new statement or "yield ensures" clause can keep inherited code from verifying
+      };
     }
 
     TopLevelDeclWithMembers MergeClass(TopLevelDeclWithMembers nw, TopLevelDeclWithMembers prev) {
@@ -715,7 +773,7 @@ namespace Microsoft.Dafny {
             if (origConst != null) {
               if ((!(origConst.Type is InferredTypeProxy) && newConst.Type is InferredTypeProxy) || (origConst.Rhs != null && newConst.Rhs == null)) {
                 var typ = newConst.Type is InferredTypeProxy ? refinementCloner.CloneType(origConst.Type) : newConst.Type;
-                var rhs = newConst.Rhs ?? origConst.Rhs;
+                var rhs = newConst.Rhs ?? refinementCloner.CloneExpr(origConst.Rhs);
                 nw.Members[index] = new ConstantField(newConst.Origin, newConst.NameNode, rhs, newConst.HasStaticKeyword, newConst.IsGhost, newConst.IsOpaque, typ, newConst.Attributes);
               }
             }
@@ -1057,8 +1115,6 @@ namespace Microsoft.Dafny {
            *   x :| P;                      x := E;                     x := E; assert P;
            *
            *   modify E;                    modify ...;                 modify E;
-           *   modify E;                    modify ... { S }            modify E { S }
-           *   modify E { S }               modify ... { S' }           modify E { Merge(S, S') }
            *
            *   if (G) Then' else Else'      if ... Then else Else       if (G) Merge(Then,Then') else Merge(Else,Else')
            *   if (*) Then' else Else'      if (G) Then else Else       if (G) Merge(Then,Then') else Merge(Else,Else')
@@ -1195,26 +1251,15 @@ namespace Microsoft.Dafny {
               var skel = (ModifyStmt)skeletonStatementType;
               Contract.Assert(c.ConditionOmitted);
               var oldModifyStmt = oldS as ModifyStmt;
-              if (oldModifyStmt == null) {
+              if (SkeletonMatchesOpaqueBlock(oldS)) {
+                body.Add(refinementCloner.CloneStmt(oldS, false));
+                i++; j++;
+              } else if (oldModifyStmt == null) {
                 Error(ErrorId.ref_mismatched_modify_statement, cur.Origin, "modify template does not match inherited statement");
                 i++;
               } else {
                 var mod = refinementCloner.CloneSpecFrameExpr(oldModifyStmt.Mod);
-                BlockStmt mbody;
-                if (oldModifyStmt.Body == null && skel.Body == null) {
-                  mbody = null;
-                } else if (oldModifyStmt.Body == null) {
-                  // Note, it is important to call MergeBlockStmt here (rather than just setting "mbody" to "skel.Body"), even
-                  // though we're passing in an empty block as its second argument. The reason for this is that MergeBlockStmt
-                  // also sets ".ReverifyPost" to "true" for any "return" statements.
-                  mbody = MergeBlockStmt(skel.Body, new BlockStmt(oldModifyStmt.Origin, []));
-                } else if (skel.Body == null) {
-                  Error(ErrorId.ref_mismatched_statement_body, cur.Origin, "modify template must have a body if the inherited modify statement does");
-                  mbody = null;
-                } else {
-                  mbody = MergeBlockStmt(skel.Body, oldModifyStmt.Body);
-                }
-                body.Add(new ModifyStmt(skel.Origin, mod.Expressions, mod.Attributes, mbody));
+                body.Add(new ModifyStmt(skel.Origin, mod.Expressions, mod.Attributes));
                 Reporter.Info(MessageSource.RefinementTransformer, c.ConditionEllipsis, Printer.FrameExprListToString(Reporter.Options, mod.Expressions));
                 i++; j++;
               }
@@ -1256,7 +1301,8 @@ namespace Microsoft.Dafny {
             }
             if (doMerge) {
               // Go ahead with the merge:
-              refinementCloner.RefinedLocals.UnionWith(cNew.Locals);
+              // These variables take the place of the inherited ones
+              cNew.Locals.ForEach(local => local.SetOrigin(new RefinementOrigin(local.Origin, moduleUnderConstruction)));
               body.Add(cNew);
               i++; j++;
               if (addedAssert != null) {
@@ -1365,7 +1411,9 @@ namespace Microsoft.Dafny {
               MergeAddStatement(cur, body);
               i++;
             }
-          } else if (cur is LabeledStatement) {
+          } else if (cur.GetType() == typeof(LabeledStatement) && oldS.GetType() == typeof(LabeledStatement) &&
+                     ((LabeledStatement)oldS).Labels.All(o => ((LabeledStatement)cur).Labels.Any(l => l.Name == o.Name))) {
+            // Both are only labels ("if", loops and blocks are subclasses). If an inherited label L got lost, "old@L" could refer to another L.
             MergeAddStatement(cur, body);
             i++;
             j++;
@@ -1415,6 +1463,13 @@ namespace Microsoft.Dafny {
       return true;
     }
 
+    /// <summary>
+    /// A `modify ...;` skeleton also refines an opaque block without statements, which is what the deprecation warning
+    /// for `modify F;` suggests in its place.
+    /// </summary>
+    private static bool SkeletonMatchesOpaqueBlock(Statement inherited) =>
+      inherited is OpaqueBlock { Body.Count: 0 };
+
     bool PotentialMatch(Statement nxt, Statement other) {
       Contract.Requires(nxt != null);
       Contract.Requires(!(nxt is SkeletonStatement) || ((SkeletonStatement)nxt).S != null);  // nxt is not "...;"
@@ -1442,7 +1497,7 @@ namespace Microsoft.Dafny {
         } else if (S is WhileStmt) {
           return other is WhileStmt;
         } else if (S is ModifyStmt) {
-          return other is ModifyStmt;
+          return other is ModifyStmt || SkeletonMatchesOpaqueBlock(other);
         } else {
           Contract.Assume(false);  // unexpected skeleton
         }
@@ -1663,7 +1718,7 @@ namespace Microsoft.Dafny {
     private bool wrapWithRefinementToken = true;
 
     /// <summary>
-    /// The names in the inherited code: each copy in the refining module, and its original in the refined module.
+    /// The clones of the names in inherited code, with their originals.
     /// </summary>
     public readonly List<(NameSegment Clone, NameSegment Original)> InheritedNames = [];
 
@@ -1673,9 +1728,10 @@ namespace Microsoft.Dafny {
     public readonly List<(IdPattern Clone, IdPattern Original)> InheritedPatterns = [];
 
     /// <summary>
-    /// The local variables of the refining module that refine an inherited one, as "var x := 5;" does with "var x := *;".
+    /// For the clones of the patterns of let expressions and variable declarations in inherited code that bind a variable, the
+    /// constructor that a clone refers to instead, if any, with the origin of the original.
     /// </summary>
-    public readonly HashSet<IVariable> RefinedLocals = [];
+    public readonly List<(Func<DatatypeCtor> Constructor, IOrigin Original)> InheritedCaseBinders = [];
 
     public RefinementCloner(ModuleDefinition m) : base(false, false) {
       moduleUnderConstruction = m;
@@ -1683,15 +1739,25 @@ namespace Microsoft.Dafny {
 
     public override Expression CloneExpr(Expression expr) {
       var clone = base.CloneExpr(expr);
-      if (wrapWithRefinementToken && expr is NameSegment original && clone is NameSegment copy) {
+      // Expressions of the refining module, which MergeAttributes clones, too, are not resolved yet
+      if (expr is NameSegment { ResolvedExpression: not null } original && clone is NameSegment copy) {
         InheritedNames.Add((copy, original));
+      }
+      return clone;
+    }
+
+    public override CasePattern<VT> CloneCasePattern<VT>(CasePattern<VT> pattern) {
+      var clone = base.CloneCasePattern(pattern);
+      // Patterns of the refining module, which MergeAttributes clones, too, are not resolved yet
+      if (pattern is { Var: not null, Expr: not null }) {
+        InheritedCaseBinders.Add((() => clone.Ctor, pattern.Origin));
       }
       return clone;
     }
 
     public override ExtendedPattern CloneExtendedPattern(ExtendedPattern pattern) {
       var clone = base.CloneExtendedPattern(pattern);
-      if (wrapWithRefinementToken && pattern is IdPattern original && clone is IdPattern copy) {
+      if (pattern is IdPattern original && clone is IdPattern copy) {
         InheritedPatterns.Add((copy, original));
       }
       return clone;

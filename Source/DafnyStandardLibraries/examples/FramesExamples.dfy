@@ -130,7 +130,6 @@ module FramesExamples {
     // Instead, it is necessary to define a more domain-specific
     // termination measure based on what work is being done
     // (in this case a count of the number of nodes in subtrees)
-    @IsolateAssertions
     @ResourceLimit("1e7")
     method RotateRight()
       requires Valid()

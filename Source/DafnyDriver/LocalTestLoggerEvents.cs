@@ -6,7 +6,7 @@ using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
 using Microsoft.VisualStudio.TestPlatform.Utilities;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   /// <summary>
   /// Simple implementation of TestLoggerEvents in order to drive test results loggers.

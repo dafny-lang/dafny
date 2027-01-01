@@ -1,4 +1,4 @@
-// RUN: %testDafnyForEachResolver --expect-exit-code=2 "%s"
+// RUN: %testDafnyForEachResolver --expect-exit-code=2 "%s" -- --allow-deprecation
 
 abstract module A {
   const k := 1
@@ -14,6 +14,14 @@ abstract module A {
     ensures r == 1
   {
     if * { r := k; } else { r := 1; }
+  }
+
+  method Pattern(n: int) returns (r: int)
+    ensures n != k ==> r == 0
+  {
+    match n
+    case k => r := 1;
+    case _ => r := 0;
   }
 
   method Inherited(s: seq<int>)
@@ -37,10 +45,16 @@ module B refines A {
     if k :| k == 2 { } else { } // error: the inherited "r := k" would refer to it
   }
 
+  method Pattern(n: int) returns (r: int) {
+    var k := 2; // error: the inherited "case k" would refer to it
+  }
+
   method Inherited(s: seq<int>) {
     ...;
     var i := 0; // refines the inherited i
+    i := 1; // error: the inherited assertion uses i
     var k := 2; // the inherited body does not use k
+    assert {:myattr k} ...; // this attribute is the refining module's own
   }
 
   method NoBody() { }

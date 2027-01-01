@@ -1,17 +1,20 @@
 #nullable disable
+extern alias DafnyRuntime;
+
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Dafny;
+using DafnyRuntime::Dafny;
+using _System = DafnyRuntime::_System;
 using DAST;
 using DAST.Format;
 using JetBrains.Annotations;
 using Microsoft.CodeAnalysis;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 using Std.Wrappers;
 using Attribute = DAST.Attribute;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
 
   interface Container {
     public void AddUnsupported(string why);

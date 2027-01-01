@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny.Triggers;
+namespace Dafny.Triggers;
 
 /// <summary>
 /// Determines the triggers for a comprehension that resulted from splitting another one
@@ -187,7 +187,6 @@ class SplitPartTriggerWriter {
     }
 
     if (!NeedsAutoTriggers()) {
-      DisableEmptyTriggers(Comprehension.Attributes, "trigger");
       return;
     }
 

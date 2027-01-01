@@ -1,16 +1,15 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Numerics;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class FuelAdjustment {
 
   public static void CheckForFuelAdjustments(ErrorReporter reporter, ModuleDefinition module) {
     CheckForFuelAdjustments(reporter, module.Origin, module.Attributes, module);
     foreach (var clbl in ModuleDefinition.AllItersAndCallables(module.TopLevelDecls)) {
-      Statement body = null;
+      Statement? body = null;
       if (clbl is MethodOrConstructor method) {
         body = method.Body;
         CheckForFuelAdjustments(reporter, clbl.Origin, method.Attributes, module);
@@ -33,15 +32,15 @@ public static class FuelAdjustment {
     }
   }
 
-  public static void CheckForFuelAdjustments(ErrorReporter reporter, IOrigin tok, Attributes attrs, ModuleDefinition currentModule) {
-    List<List<Expression>> results = Attributes.FindAllExpressions(attrs, "fuel");
+  public static void CheckForFuelAdjustments(ErrorReporter reporter, IOrigin tok, Attributes? attrs, ModuleDefinition currentModule) {
+    List<List<Expression>>? results = Attributes.FindAllExpressions(attrs, "fuel");
 
     if (results == null) {
       return;
     }
 
     foreach (var args in results) {
-      if (args == null || args.Count < 2) {
+      if (args.Count < 2) {
         continue;
       }
 

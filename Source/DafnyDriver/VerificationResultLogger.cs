@@ -16,7 +16,8 @@ using Microsoft.VisualStudio.TestPlatform.ObjectModel;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
   public record VerificationScope(string Name, Boogie.IToken Token);
 
   public record VerificationScopeResult(VerificationScope Scope, IReadOnlyList<VerificationTaskResult> Results);
@@ -89,7 +90,7 @@ namespace Microsoft.Dafny {
           if (equalsIndex >= 0) {
             parameters.Add(s[..equalsIndex], s[(equalsIndex + 1)..]);
           } else {
-            throw new ArgumentException($"unknown parameter to `/verificationLogger:csv`: {s}");
+            throw new ArgumentException($"unknown parameter to `--log-format {loggerName}`: {s}");
           }
         }
       } else {

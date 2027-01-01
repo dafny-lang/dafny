@@ -1,17 +1,13 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class CheckDividedConstructorInitVisitor : ResolverTopDownVisitor<int> {
   public CheckDividedConstructorInitVisitor(ErrorReporter reporter)
     : base(reporter) {
-    Contract.Requires(reporter != null);
   }
   public void CheckInit(List<Statement> initStmts) {
-    Contract.Requires(initStmts != null);
     initStmts.ForEach(CheckInit);
   }
   /// <summary>
@@ -19,14 +15,12 @@ class CheckDividedConstructorInitVisitor : ResolverTopDownVisitor<int> {
   /// fields differently.
   /// </summary>
   void CheckInit(Statement stmt) {
-    Contract.Requires(stmt != null);
     // Visit(stmt) would do:
     //     stmt.SubExpressions.Iter(Visit);    (*)
     //     stmt.SubStatements.Iter(Visit);     (**)
     //     VisitOneStmt(stmt);                 (***)
     // We may do less for (*), we always use CheckInit instead of Visit in (**), and we do (***) the same.
-    if (stmt is SingleAssignStmt) {
-      var s = stmt as SingleAssignStmt;
+    if (stmt is SingleAssignStmt s) {
       // The usual visitation of s.SubExpressions.Iter(Visit) would do the following:
       //   Attributes.SubExpressions(s.Attributes).Iter(Visit);  (+)
       //   Visit(s.Lhs);                                         (++)
@@ -55,7 +49,6 @@ class CheckDividedConstructorInitVisitor : ResolverTopDownVisitor<int> {
     VisitOneStmt(stmt, ref dummy);  // (***)
   }
   void VisitExpr(Expression expr) {
-    Contract.Requires(expr != null);
     Visit(expr, 0);
   }
   protected override bool VisitOneExpr(Expression expr, ref int unused) {
@@ -72,7 +65,6 @@ class CheckDividedConstructorInitVisitor : ResolverTopDownVisitor<int> {
     return base.VisitOneExpr(expr, ref unused);
   }
   void LiberalRHSVisit(Expression expr) {
-    Contract.Requires(expr != null);
     // It is important not to allow "this" to flow into something that can be used (for compilation or
     // verification purposes) before the "new;", because, to the verifier, "this" has not yet been allocated.
     // The verifier is told that everything reachable from the heap is expected to be allocated and satisfy all
@@ -105,7 +97,6 @@ class CheckDividedConstructorInitVisitor : ResolverTopDownVisitor<int> {
     expr.SubExpressions.ForEach(LiberalRHSVisit);
   }
   static bool IsThisDotField(MemberSelectExpr expr) {
-    Contract.Requires(expr != null);
     return Expression.AsThis(expr.Obj) != null && expr.Member is Field;
   }
   static bool IsCollectionOperator(BinaryExpr.ResolvedOpcode op) {

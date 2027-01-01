@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Boogie;
 using VC;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class TextVerificationLogger : IVerificationResultFormatLogger {
   private TextWriter output = null!;

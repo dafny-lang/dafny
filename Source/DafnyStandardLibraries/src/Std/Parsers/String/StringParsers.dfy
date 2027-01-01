@@ -190,7 +190,6 @@ module Std.Parsers.StringParsers refines Core {
   // Returns the line number, the extracted line, and the column number
   // corresponding to a given position in the given input
   // If you ask, the method was created first and then lifted up to a function
-  @IsolateAssertions
   opaque function ExtractLineCol(input: string, pos: nat):  (output: CodeLocation)
   {
     var vars := ExtractLineColSpecAux(ExtractLineMutableState(input, pos, 0, 0, 1, 0));
@@ -233,6 +232,7 @@ module Std.Parsers.StringParsers refines Core {
       }
       i := i + 1;
     }
+    assert {:split_here} true;
     ghost var tmpMutableState := ExtractLineMutableState(input, pos, startLinePos, i, lineNumber, colNumber);
     assert ExtractLineCol(input, pos) ==
            ToCodeLocation(ExtractLineColSpecAux2(tmpMutableState))
@@ -253,6 +253,7 @@ module Std.Parsers.StringParsers refines Core {
       reveal ExtractLineColSpecAux2();
       i := i + 1;
     }
+    assert {:split_here} true;
     reveal ExtractLineCol();
     assert ExtractLineCol(input, pos) == ToCodeLocation(ExtractLineMutableState(input, pos, startLinePos, i, lineNumber, colNumber));
     lineStr := input[startLinePos..i];

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Represents an expression prefixed with ~, which is only valid for inexact fp64 literals.

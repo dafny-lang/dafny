@@ -5,9 +5,9 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Text.RegularExpressions;
 using DafnyCore;
-using static Microsoft.Dafny.RewriterErrors;
+using static Dafny.RewriterErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class RunAllTestsMainMethod : IRewriter {
 
@@ -104,7 +104,7 @@ public class RunAllTestsMainMethod : IRewriter {
   /// }
   /// </summary>
   internal override void PostResolve(Program program) {
-    var tok = program.GetStartOfFirstFileToken() ?? Token.NoToken;
+    var tok = program.GetStartOfFirstFileToken();
     List<Statement> mainMethodStatements = [];
     var idGenerator = new CodeGenIdGenerator();
 

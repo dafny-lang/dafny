@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public interface IPointer<T> {
   T Get();

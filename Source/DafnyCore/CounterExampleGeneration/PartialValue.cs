@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Each PartialValue corresponds to an Element in the counterexample model returned by Boogie and represents a

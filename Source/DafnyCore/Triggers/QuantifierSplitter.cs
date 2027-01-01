@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny.Triggers {
+namespace Dafny.Triggers {
 
   /// <summary>
   /// See section 2.3 of "Trigger Selection Strategies to Stabilize Program Verifiers" to learn

@@ -1,4 +1,4 @@
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class NestedMatchCase : NodeWithOrigin {
   public ExtendedPattern Pat;

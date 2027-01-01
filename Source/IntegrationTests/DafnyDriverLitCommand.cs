@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using XUnitExtensions.Lit;
 
@@ -19,7 +20,9 @@ class MainWithWritersCommand : ILitCommand {
     Arguments = arguments.ToArray();
   }
 
-  public Task<int> Execute(TextReader inputReader, TextWriter outputWriter, TextWriter errorWriter) {
+  public Task<int> Execute(TextReader inputReader, TextWriter outputWriter, TextWriter errorWriter,
+    CancellationToken cancellationToken) {
+    // The main method runs in this process and cannot be stopped
     return main(outputWriter, errorWriter, inputReader, Arguments);
   }
 

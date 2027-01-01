@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 using Xunit.Sdk;
@@ -40,7 +41,7 @@ namespace XUnitExtensions.Lit {
     }
 
     public async Task<int> Execute(TextReader inputReader,
-      TextWriter outputWriter, TextWriter errorWriter) {
+      TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
       var fileContent = await File.ReadAllTextAsync(file);
       try {
         var stdOutput = Regex.Replace(fileContent, "(?m)" + regexp, replaceBy);

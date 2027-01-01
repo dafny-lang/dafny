@@ -127,4 +127,4 @@ Saying that pre-type constraints built up and then solved for each declaration i
 
 ## Debugging
 
-The `/ntitrace:1` flag (for "New Type Inference TRACE") spills out information from pre-type inference and from type refinement.
+The `--type-system-debug` flag (`/ntitrace:1` in the legacy CLI, for "New Type Inference TRACE") spills out information from pre-type inference and from type refinement.

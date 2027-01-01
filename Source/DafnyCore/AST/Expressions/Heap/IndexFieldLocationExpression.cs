@@ -2,7 +2,7 @@
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Representation of an expression like arrayRef`[index1, index2...] or arrayRefSet`[index1, index2...]

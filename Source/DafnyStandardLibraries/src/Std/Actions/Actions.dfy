@@ -431,8 +431,6 @@ module Std.Actions {
       ReprTerminationMetric().Ordinal()
     }
 
-    @IsolateAssertions
-    @ResourceLimit("0")
     method Invoke(i: I) returns (o: O)
       requires Requires(i)
       reads this, Repr

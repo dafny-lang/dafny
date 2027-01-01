@@ -20,17 +20,17 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using Core;
 using DafnyCore.Verifier;
 using Microsoft.BaseTypes;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Triggers;
+using Dafny.Compilers;
+using Dafny.Triggers;
 using Action = System.Action;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
-using static Microsoft.Dafny.GenericErrors;
+using PODesc = Dafny.ProofObligationDescription;
+using static Dafny.GenericErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class BoogieGenerator {
     void AddIteratorSpecAndBody(IteratorDecl iter) {
       Contract.Requires(iter != null);
@@ -103,16 +103,23 @@ namespace Microsoft.Dafny {
             }
           }
         }
+        // Clients get the ensures clauses from MoveNext, so "old" in them refers to the heap on entry to that call
+        var oldIterHeap = new Bpl.IdentifierExpr(iter.Origin, "$_OldIterHeap", Predef.HeapType);
+        var wh = BplAnd(
+          FunctionCall(iter.Origin, BuiltinFunction.IsGoodHeap, null, oldIterHeap),
+          HeapSucc(oldIterHeap, etran.HeapExpr));
+        outParams.GetOrAdd(new Bpl.Formal(iter.Origin, new Bpl.TypedIdent(iter.Origin, "$_OldIterHeap", Predef.HeapType, wh), false));
+        var ensEtran = new ExpressionTranslator(this, Predef, etran.HeapExpr, oldIterHeap, iter);
         comment = "user-defined postconditions";
         foreach (var p in iter.Ensures) {
-          var canCalls = etran.CanCallAssumption(p.E);
+          var canCalls = ensEtran.CanCallAssumption(p.E);
           AddEnsures(ens, FreeEnsures(p.E.Origin, canCalls, comment, true));
 
-          foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(false), p.E, etran, kind)) {
+          foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(false), p.E, ensEtran, kind)) {
             if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule)) {
               // this postcondition was inherited into this module, so just ignore it
             } else {
-              ens.Add(Ensures(split.Tok, split.IsOnlyFree, p.E, split.E, null, null, comment));
+              AddEnsures(ens, Ensures(split.Tok, split.IsOnlyFree, p.E, split.E, null, null, comment));
               comment = null;
             }
           }
@@ -278,7 +285,7 @@ namespace Microsoft.Dafny {
 
       List<Variable> inParams = Bpl.Formal.StripWhereClauses(proc.InParams);
       Contract.Assert(1 <= inParams.Count);  // there should at least be a receiver parameter
-      Contract.Assert(proc.OutParams.Count == 0);
+      List<Variable> outParams = Bpl.Formal.StripWhereClauses(proc.OutParams);
 
       var builder = new BoogieStmtListBuilder(this, options, new BodyTranslationContext(iter.ContainsHide));
       var etran = new ExpressionTranslator(this, Predef, iter.Origin, iter);
@@ -307,13 +314,6 @@ namespace Microsoft.Dafny {
         new Bpl.TypedIdent(iter.Origin, iter.YieldCountVariable.AssignUniqueName(CurrentDeclaration.IdGenerator), TrType(iter.YieldCountVariable.Type))));
       yieldCountVariable.TypedIdent.WhereExpr = YieldCountAssumption(iter, etran);  // by doing this after setting "yieldCountVariable", the variable can be used by YieldCountAssumption
       builder.Add(TrAssumeCmd(iter.Origin, Bpl.Expr.Eq(new Bpl.IdentifierExpr(iter.Origin, yieldCountVariable), Bpl.Expr.Literal(0))));
-      // add a variable $_OldIterHeap
-      var oih = new Bpl.IdentifierExpr(iter.Origin, "$_OldIterHeap", Predef.HeapType);
-      Bpl.Expr wh = BplAnd(
-        FunctionCall(iter.Origin, BuiltinFunction.IsGoodHeap, null, oih),
-        HeapSucc(oih, etran.HeapExpr));
-      localVariables.GetOrAdd(new Bpl.LocalVariable(iter.Origin, new Bpl.TypedIdent(iter.Origin, "$_OldIterHeap", Predef.HeapType, wh)));
-
       // do an initial YieldHavoc
       YieldHavoc(iter.Origin, iter, builder, etran);
 
@@ -325,7 +325,7 @@ namespace Microsoft.Dafny {
         QKeyValue kv = etran.TrAttributes(iter.Attributes, null);
 
         AddImplementationWithAttributes(GetToken(iter), proc, inParams,
-          [], localVariables, stmts, kv);
+          outParams, localVariables, stmts, kv);
       }
 
       yieldCountVariable = null;

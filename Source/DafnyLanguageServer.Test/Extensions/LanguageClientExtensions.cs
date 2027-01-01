@@ -5,9 +5,9 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.Handlers.Custom;
+using Dafny.LanguageServer.Handlers.Custom;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions {
+namespace Dafny.LanguageServer.IntegrationTest.Extensions {
   /// <summary>
   /// Extension methods for simplified interaction with the language client.
   /// </summary>

@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer.Handlers.Custom;
-using Microsoft.Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Handlers.Custom;
+using Dafny.LanguageServer.Language;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.Plugins;
+namespace Dafny.LanguageServer.Plugins;
 
 /// <summary>
 /// Helpers for plugins defining a DafnyCodeActionProvider

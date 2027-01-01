@@ -1,3 +1,4 @@
+opaqueBlock.dfy(364,4): Warning: this loop has no body (loop frame: c)
 opaqueBlock.dfy(15,2): Error: assertion could not be proved
 opaqueBlock.dfy(28,2): Error: assertion could not be proved
 opaqueBlock.dfy(42,2): Error: assertion could not be proved
@@ -8,10 +9,16 @@ opaqueBlock.dfy(85,12): Error: modified field could not be proved to be in the c
 opaqueBlock.dfy(93,2): Error: modified object in opaque block could not be proved to be in the current modifies clause
 opaqueBlock.dfy(106,4): Error: modified object in opaque block could not be proved to be in the current modifies clause
 opaqueBlock.dfy(127,12): Error: variable 'y', which is subject to definite-assignment rules, could not be proved to be initialized here
-opaqueBlock.dfy(130,17): Error: variable 'z', which is subject to definite-assignment rules, could not be proved to be initialized here
+opaqueBlock.dfy(130,12): Error: variable 'z', which is subject to definite-assignment rules, could not be proved to be initialized here
 opaqueBlock.dfy(142,12): Error: ensures could not be proved
 opaqueBlock.dfy(206,6): Error: modified field could not be proved to be in the current modifies clause
 opaqueBlock.dfy(218,2): Error: assertion could not be proved
 opaqueBlock.dfy(228,2): Error: assertion could not be proved
+opaqueBlock.dfy(262,2): Error: assertion could not be proved
+opaqueBlock.dfy(294,2): Error: assertion could not be proved
+opaqueBlock.dfy(307,2): Error: assertion could not be proved
+opaqueBlock.dfy(318,2): Error: assertion could not be proved
+opaqueBlock.dfy(355,2): Error: assertion could not be proved
+opaqueBlock.dfy(367,2): Error: assertion could not be proved
 
-Dafny program verifier finished with 4 verified, 15 errors
+Dafny program verifier finished with 6 verified, 21 errors

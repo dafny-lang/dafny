@@ -934,8 +934,6 @@ in [Section 10](#sec-module-refinement)).
 Local names take precedence over imported names. If a name is used more than
 once among imported names (coming from different imports), then it is
 ambiguous to _use_ the name without qualification.
-However, a refining module may not declare a name that the code it inherits
-uses for an imported declaration.
 
 ### 4.8.2. Module Id Context Name Resolution
 

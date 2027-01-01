@@ -1,15 +1,36 @@
-git-issue-6952.dfy(89,11): Error: function 'Function' captures a name that is used in code inherited from module 'A'; rename the function
-git-issue-6952.dfy(76,9): Related location: inherited use of the name
-git-issue-6952.dfy(109,10): Error: const field 'Constant' captures a name that is used in code inherited from module 'A'; rename the const field
-git-issue-6952.dfy(39,11): Related location: inherited use of the name
-git-issue-6952.dfy(96,19): Error: datatype constructor 'Constructor' captures a name that is used in code inherited from module 'A'; rename the datatype constructor
-git-issue-6952.dfy(40,15): Related location: inherited use of the name
-git-issue-6952.dfy(90,8): Error: class 'Class' captures a name that is used in code inherited from module 'A'; rename the class
-git-issue-6952.dfy(41,11): Related location: inherited use of the name
-git-issue-6952.dfy(93,11): Error: datatype 'Datatype' captures a name that is used in code inherited from module 'A'; rename the datatype
-git-issue-6952.dfy(41,23): Related location: inherited use of the name
-git-issue-6952.dfy(82,10): Error: const field 'FromTrait' captures a name that is used in code inherited from module 'A'; rename the const field
-git-issue-6952.dfy(67,11): Related location: inherited use of the name
-git-issue-6952.dfy(97,19): Error: constant 'Pattern' captures a name that is used in code inherited from module 'A'; rename the constant
-git-issue-6952.dfy(43,13): Related location: inherited use of the name
-7 resolution/type errors detected in git-issue-6952.dfy
+git-issue-6952.dfy(153,27): Error: variable 'Result' captures a name that is used in code inherited from module 'A'; rename the variable
+git-issue-6952.dfy(36,12): Related location: inherited use of the name
+git-issue-6952.dfy(142,17): Error: function 'Frame' captures a name that is used in code inherited from module 'A'; rename the function
+git-issue-6952.dfy(38,10): Related location: inherited use of the name
+git-issue-6952.dfy(141,11): Error: function 'Function' captures a name that is used in code inherited from module 'A'; rename the function
+git-issue-6952.dfy(116,9): Related location: inherited use of the name
+git-issue-6952.dfy(167,10): Error: const field 'Spec' captures a name that is used in code inherited from module 'A'; rename the const field
+git-issue-6952.dfy(56,29): Related location: inherited use of the name
+git-issue-6952.dfy(164,10): Error: const field 'Constant' captures a name that is used in code inherited from module 'A'; rename the const field
+git-issue-6952.dfy(61,11): Related location: inherited use of the name
+git-issue-6952.dfy(149,19): Error: datatype constructor 'Constructor' captures a name that is used in code inherited from module 'A'; rename the datatype constructor
+git-issue-6952.dfy(62,15): Related location: inherited use of the name
+git-issue-6952.dfy(143,8): Error: class 'Class' captures a name that is used in code inherited from module 'A'; rename the class
+git-issue-6952.dfy(63,11): Related location: inherited use of the name
+git-issue-6952.dfy(146,11): Error: datatype 'Datatype' captures a name that is used in code inherited from module 'A'; rename the datatype
+git-issue-6952.dfy(63,23): Related location: inherited use of the name
+git-issue-6952.dfy(19,8): Error: class 'Switched' captures a name that is used in code inherited from module 'A'; rename the class
+git-issue-6952.dfy(64,15): Related location: inherited use of the name
+git-issue-6952.dfy(137,7): Related location: refining module
+git-issue-6952.dfy(165,10): Error: const field 'PatternConstant' captures a name that is used in code inherited from module 'A'; rename the const field
+git-issue-6952.dfy(66,13): Related location: inherited use of the name
+git-issue-6952.dfy(133,10): Error: const field 'FromTrait' captures a name that is used in code inherited from module 'A'; rename the const field
+git-issue-6952.dfy(101,11): Related location: inherited use of the name
+git-issue-6952.dfy(137,7): Related location: refining module
+git-issue-6952.dfy(107,10): Error: const field 'FromParent' captures a name that is used in code inherited from module 'A'; rename the const field
+git-issue-6952.dfy(102,15): Related location: inherited use of the name
+git-issue-6952.dfy(137,7): Related location: refining module
+git-issue-6952.dfy(150,19): Error: datatype constructor 'Light' captures a name that is used in code inherited from module 'A'; rename the datatype constructor
+git-issue-6952.dfy(124,12): Related location: inherited use of the name
+git-issue-6952.dfy(151,8): Error: const field 'Pattern' captures a name that is used in code inherited from module 'A'; rename the const field
+git-issue-6952.dfy(70,13): Related location: inherited use of the name
+git-issue-6952.dfy(76,13): Error: inherited pattern 'StaticPattern' no longer refers to a constant, because of a declaration of that name that the refining module adds or imports
+git-issue-6952.dfy(137,7): Related location: refining module
+git-issue-6952.dfy(150,27): Error: datatype constructor 'Dark' captures a name that is used in code inherited from module 'A'; rename the datatype constructor
+git-issue-6952.dfy(127,9): Related location: inherited use of the name
+16 resolution/type errors detected in git-issue-6952.dfy

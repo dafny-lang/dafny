@@ -190,3 +190,37 @@ module TpJ refines OrigJ {
   ... {
   }
 }
+
+// ---------------------- labels ----------------------
+
+module OrigK {
+  method M() { label L: if true { } }
+  method N() { label L: assert true; }
+  method O() { label K: label L: assert true; }
+}
+module LabelK refines OrigK {
+  method M() { label L: assert true; }  // error: the inherited label is on an "if"
+  method N() { label L: for i := 0 to 0 { } }  // error: the added label is on a loop
+  method O() { label K: assert true; }  // error: repeats only one of the two inherited labels
+}
+
+// ---------------------- modify templates ----------------------
+
+module OrigL {
+  class Cell {
+    var data: int
+  }
+
+  method M(c: Cell)
+    modifies c
+  {
+    opaque modifies c {
+      c.data := 1;
+    }
+  }
+}
+module ModifyL refines OrigL {
+  method M... {
+    modify ...; // error: an opaque block with statements does not stand for a modify statement
+  }
+}

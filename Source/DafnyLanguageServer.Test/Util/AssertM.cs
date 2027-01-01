@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using Xunit;
 using Xunit.Sdk;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+namespace Dafny.LanguageServer.IntegrationTest.Util;
 
 /// <summary>
 /// Asserts whose failure reports the given message instead of xUnit.net's.

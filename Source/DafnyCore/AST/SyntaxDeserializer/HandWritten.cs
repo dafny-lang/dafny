@@ -4,7 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Microsoft.BaseTypes;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// When using Dafny as a downstream tool, it can be useful to pass already parsed Dafny programs to Dafny,
@@ -136,7 +136,7 @@ public partial class SyntaxDeserializer(IDecoder decoder, DafnyOptions options) 
 
   public T ReadAbstract<T>() {
     var typeName = decoder.ReadQualifiedName();
-    var actualType = System.Type.GetType("Microsoft.Dafny." + typeName) ??
+    var actualType = System.Type.GetType("Dafny." + typeName) ??
                      System.Type.GetType("System." + typeName) ??
                      (typeName == "BigInteger" ? typeof(BigInteger) : null) ??
                      (typeName == "BigDec" ? typeof(BigDec) : null);

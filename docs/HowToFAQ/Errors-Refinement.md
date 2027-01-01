@@ -948,10 +948,6 @@ _Refining statements are no longer supported in Dafny._
 
 _Refining statements are no longer supported in Dafny._
 
-## **Error: modify template must have a body if the inherited modify statement does** {#ref_mismatched_statement_body}
-
-_Refining statements are no longer supported in Dafny._
-
 ## **Error: a refining loop can provide a decreases clause only if the loop being refined was declared with 'decreases *'** {#ref_mismatched_loop_decreases}
 
 _Refining statements are no longer supported in Dafny._
@@ -982,7 +978,26 @@ _Refining statements are no longer supported in Dafny._
 
 ## **Error: refinement method cannot assign to variable defined in parent module ('_name_')** {#ref_invalid_variable_assignment}
 
-_Refining statements are no longer supported in Dafny._
+```dafny
+abstract module A {
+  method M() returns (r: int)
+    ensures r == 1
+  {
+    var x :| x == 1;
+    r := x;
+  }
+}
+module B refines A {
+  method M... {
+    var x := 1;
+    x := 0;
+  }
+}
+```
+
+The statements that a refining method adds must not change a variable of the inherited code, since what the refinement parent
+proved about that code is not reverified. That includes a variable whose value the refining method determines in its
+declaration, like `x` here.
 
 ## **Error: refinement method cannot assign to a field defined in parent module ('{0}')** {#ref_invalid_field_assignment}
 
@@ -1009,10 +1024,38 @@ module B refines A {
 }
 ```
 
-The code that a refining module inherits is resolved again in that module, but not verified again. A variable, member, type,
-or other declaration that the refining module adds must not have the name of something else that the inherited code uses, such as
-a parameter, or a function of an imported module. The inherited code would then refer to the new declaration, and what was proved
-about it in the refined module might no longer hold.
+A variable, member, type, or other declaration that a refining module adds or imports must not have the name of something
+else that inherited code in its scope uses, such as a parameter, a constant, or a function of an imported module. The
+inherited code would then refer to the new declaration, and what was proved with it in the refinement parent might no
+longer hold. If the declaration is not the refining module's own, such as a member of a trait that one of its classes now
+extends or a declaration of a module that it imports, rename it there or change what the refining module extends or
+imports.
+
+## **Error: inherited pattern '_name_' no longer refers to a constant, because of a declaration of that name that the refining module adds or imports** {#ref_captured_pattern_constant}
+
+```dafny
+abstract module A {
+  const K := 5
+  class C {
+    static method M(n: int) returns (r: int) {
+      match n
+      case K => r := 1;
+      case _ => r := 0;
+    }
+  }
+}
+module B refines A {
+  class C ... {
+    const K := 7
+  }
+}
+```
+
+An inherited pattern whose identifier names a symbolic constant matches only the value of that constant. In the refining
+module, the name lookup no longer finds the constant, because of a declaration that the refining module adds or imports,
+such as an instance constant that a static method cannot use, or another declaration of the name that makes it ambiguous.
+The identifier would then be a new bound variable, which matches every value. Rename that declaration, or change the import
+that brings it in.
 
 ## **Error: assignment RHS in refinement method is not allowed to affect previously defined state** {#ref_invalid_assignment_rhs}
 
