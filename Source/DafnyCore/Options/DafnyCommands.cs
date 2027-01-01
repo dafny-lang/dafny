@@ -35,6 +35,7 @@ public static class DafnyCommands {
     CommonOptionBag.DisableNonLinearArithmetic,
     BoogieOptionBag.IsolateAssertions,
     BoogieOptionBag.BoogieArguments,
+    BoogieOptionBag.BoogieHelp,
     CommonOptionBag.VerificationLogFormat,
     BoogieOptionBag.SolverResourceLimit,
     BoogieOptionBag.SolverOption,

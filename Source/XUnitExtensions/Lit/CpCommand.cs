@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 using Xunit.Sdk;
@@ -72,7 +73,7 @@ namespace XUnitExtensions.Lit {
       }
     }
     public async Task<int> Execute(TextReader inputReader,
-      TextWriter outputWriter, TextWriter errorWriter) {
+      TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
       if (File.Exists(fileOrFolder)) {
         try {
           if (File.Exists(destination) && options.Contains('f')) {

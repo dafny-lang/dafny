@@ -1944,7 +1944,7 @@ namespace Dafny.Compilers {
           }
         }
         if (name != RunAllTestsMainMethod.SyntheticTestMainName) {
-          ReportError(ErrorId.c_could_not_find_stipulated_main_method, program.Reporter, program.DefaultModule.Origin, null, "Could not find the method named by the -Main option: {0}", name);
+          ReportError(ErrorId.c_could_not_find_stipulated_main_method, program.Reporter, program.DefaultModule.Origin, null, "Could not find the method named by the --main-method option: {0}", name);
         }
       }
       foreach (var module in program.CompileModules) {

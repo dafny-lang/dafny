@@ -67,7 +67,7 @@ const c := '\U{D000}'
 With `--unicode-chars=false`, all unicode characters are written with a lower-case `u`.
 
 
-<!-- FILE DafnyCore/DafnyOptions.cs -->
+<!-- FILE DafnyCore/AST/Grammar/ParserNonGeneratedPart.cs -->
 
 ## **Error: Option _name_ unrecognized or unsupported in ':options' attributes.** {#g_option_error}
 

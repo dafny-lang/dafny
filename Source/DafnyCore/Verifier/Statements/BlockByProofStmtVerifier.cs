@@ -1,4 +1,3 @@
-#nullable disable
 using Dafny;
 
 namespace Dafny;

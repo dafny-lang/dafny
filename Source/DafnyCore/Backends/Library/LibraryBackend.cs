@@ -33,7 +33,6 @@ public class LibraryBackend : ExecutableBackend {
   public override bool SupportsInMemoryCompilation => false;
 
   public override IReadOnlySet<Feature> UnsupportedFeatures => new HashSet<Feature> {
-    Feature.LegacyCLI,
     Feature.RuntimeCoverageReport
   };
 
@@ -58,10 +57,6 @@ public class LibraryBackend : ExecutableBackend {
   }
 
   public override void Compile(Program dafnyProgram, string dafnyProgramName, ConcreteSyntaxTree output) {
-    if (!Options.UsingNewCli) {
-      throw new UnsupportedFeatureException(dafnyProgram.GetStartOfFirstFileToken(), Feature.LegacyCLI);
-    }
-
     var compilation = dafnyProgram.Compilation;
     var dooPath = DooFilePath(dafnyProgramName);
     copiedDooFiles = compilation.RootSourceUris.Where(uri =>

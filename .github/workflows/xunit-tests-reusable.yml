@@ -81,7 +81,7 @@ jobs:
             coverage: true
     env:
       solutionPath: Source/Dafny.slnx
-      z3BaseUri: https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03
+      z3BaseUri: https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-12-31
       Logging__LogLevel__Microsoft: Debug
       coverageArgs: ${{ matrix.coverage && '--coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml' || '' }}
       # A .coverage file outside TestResults, so that test-coverage-analysis reports the language server separately
@@ -103,7 +103,7 @@ jobs:
     - name: Load Z3
       shell: pwsh
       run: |
-        Invoke-WebRequest ${{env.z3BaseUri}}/z3-4.16.0-x64-${{matrix.z3_os}}-bin.zip -OutFile z3.zip
+        Invoke-WebRequest ${{env.z3BaseUri}}/z3-5.5.0-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}-${{matrix.z3_os}}-bin.zip -OutFile z3.zip
         Expand-Archive z3.zip .
         Remove-Item z3.zip
     - name: Move Z3

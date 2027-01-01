@@ -47,7 +47,7 @@ namespace IntegrationTests {
     private static readonly LitTestConfiguration Config;
 
     static LitTests() {
-      // Set this to true in order to debug the execution of commands like %dafny.
+      // Set this to true in order to debug the execution of commands like %verify.
       // This is false by default because the main dafny CLI implementation currently has shared static state, which
       // causes errors when invoking the CLI in the same process on multiple inputs in sequence, much less in parallel.
       InvokeMainMethodsDirectly = Environment.GetEnvironmentVariable("DAFNY_INTEGRATION_TESTS_IN_PROCESS") == "true";
@@ -179,9 +179,6 @@ namespace IntegrationTests {
           "%audit", (args, config) =>
             DafnyCommand(AddExtraArgs(defaultAuditArgs, args), config, InvokeMainMethodsDirectly)
         }, {
-          "%dafny", (args, config) =>
-            DafnyCommand(AddExtraArgs(DafnyCliTests.DefaultArgumentsForTesting, args), config, InvokeMainMethodsDirectly)
-        }, {
           "%testDafnyForEachCompiler", (args, config) => {
             var fullArguments = new[] { "for-each-compiler" }.Concat(args);
             return MainCommand("testDafnyForEachCompiler", fullArguments,
@@ -249,9 +246,6 @@ namespace IntegrationTests {
         var dafnyCliPath = Path.Join(dafnyReleaseDir, "dafny");
         commands["%baredafny"] = (args, config) =>
           new ShellLitCommand(dafnyCliPath, args, config.PassthroughEnvironmentVariables);
-        commands["%dafny"] = (args, config) =>
-          new ShellLitCommand(dafnyCliPath,
-            AddExtraArgs(DafnyCliTests.DefaultArgumentsForTesting, args), config.PassthroughEnvironmentVariables);
         commands["%testDafnyForEachCompiler"] = (args, config) => {
           var shellArguments = new[] { TestDafnyAssembly.Location, "for-each-compiler", "--dafny", dafnyCliPath }
             .Concat(args);
@@ -363,7 +357,7 @@ namespace IntegrationTests {
               return false;
             }
 
-            if (arguments.Any(arg => arg is "/compile:3" or "/compile:4" or "run")) {
+            if (arguments.Contains("run")) {
               return true;
             }
           }
@@ -405,25 +399,12 @@ namespace IntegrationTests {
         if (DafnyCliTests.NewDefaultArgumentsForTesting.Contains(arg)) {
           return true;
         }
-        if (DafnyCliTests.DefaultArgumentsForTesting.Contains(arg)) {
+
+        if (arg is "%basedafny" or "%args" or "verify" or "run" or "--no-verify") {
           return true;
         }
 
-        if (arg is "%dafny" or "%basedafny" or "%args" or "verify" or "run" or "--no-verify" or "/noVerify") {
-          return true;
-        }
-
-        if (arg.StartsWith("/compile:") || arg.StartsWith("/compileTarget:")) {
-          return true;
-        }
         if (arg.StartsWith("--target") || arg.StartsWith("-t:") || arg.StartsWith("-t=")) {
-          return true;
-        }
-        // MultiBackendTest always adds all three of these to temporary files.
-        if (arg.StartsWith("/print:") || arg.StartsWith("/dprint:") || arg.StartsWith("/rprint:")) {
-          return true;
-        }
-        if (arg.StartsWith("/env")) {
           return true;
         }
 
@@ -434,9 +415,8 @@ namespace IntegrationTests {
       var commonExtraOptions = new HashSet<string>();
       var extraOptionsLocked = false;
       string? expectFile = null;
-      // null is used here to mean /compile:0 or dafny verify
+      // null is used here to mean dafny verify
       var backends = new List<string?>();
-      var wasLegacyCli = false;
       foreach (var command in testCase.Commands) {
         var leafCommand = GetLeafCommand(command);
         switch (leafCommand) {
@@ -444,10 +424,6 @@ namespace IntegrationTests {
               var arguments = GetDafnyArguments(leafCommand);
               if (arguments == null) {
                 throw new ArgumentException();
-              }
-
-              if (arguments.Any(arg => arg.StartsWith("/compile"))) {
-                wasLegacyCli = true;
               }
 
               var backend = GetBackendFromCommand(arguments);
@@ -540,27 +516,7 @@ namespace IntegrationTests {
       var testFileLines = File.ReadAllLines(testCase.FilePath);
 
       var multiBackendCommand = "// RUN: %testDafnyForEachCompiler \"%s\"";
-      var testDafnyExtraArgs = new SortedSet<string>();
-      foreach (var extraOption in commonExtraOptions) {
-        // Map some common legacy options to new CLI options
-        testDafnyExtraArgs.Add(extraOption switch {
-          "/unicodeChar:0" => "--unicode-char:false",
-          "/unicodeChar:1" => "--unicode-char:true",
-          "/functionSyntax:3" => "--function-syntax:3",
-          "/functionSyntax:4" => "--function-syntax:4",
-          "/spillTargetCode:2" => "--spill-translation",
-          "/spillTargetCode:3" => "--spill-translation",
-          "/optimizeErasableDatatypeWrapper:0" => "--optimize-erasable-datatype-wrapper:false",
-          "/verifyAllModules" => "--verify-included-files",
-          "/errorLimit:0" => "--error-limit:0",
-          "/deprecation:0" => "--allow-deprecation",
-          _ => extraOption
-        });
-      }
-      if (wasLegacyCli) {
-        // Accounting for different defaults
-        testDafnyExtraArgs.Add("--relax-definite-assignment");
-      }
+      var testDafnyExtraArgs = new SortedSet<string>(commonExtraOptions);
       if (testDafnyExtraArgs.Any()) {
         multiBackendCommand += " -- " + string.Join(" ", testDafnyExtraArgs);
       }
@@ -618,14 +574,13 @@ namespace IntegrationTests {
     }
 
     private static string? GetBackendFromCommand(IEnumerable<string> arguments) {
-      if (arguments.Any(arg => arg is "/compile:0" or "verify")) {
+      if (arguments.Contains("verify")) {
         return null;
       }
 
       var patterns = new[] {
         new Regex("--target[:=]([^\\s]*)"),
         new Regex("-t[:=]([^\\s]*)"),
-        new Regex("/compileTarget:([^\\s]*)"),
       };
       foreach (var pattern in patterns) {
         var match = arguments.Select(arg => pattern.Match(arg)).SingleOrDefault(m => m.Success);
