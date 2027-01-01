@@ -13,11 +13,11 @@ To unroll a function, axioms ensure that a recursive call is provided with the c
 
 **Opaque behavior:** When Dafny sees an `{:opaque}` attribute on a function `foo`, Dafny declares to Boogie two unknown constants `StartFuel_f` and `StartFuelAssert_f`. It uses `StartFuelAssert_f` in lieu of the default fuel (`$LS($LS($LZ))`) in the context of `assert` statements or expressions, and `StartFuel_f` in lieu of the default fuel (`$LS($LZ)`) in the context of the `assume` that immediately follows the `assert`. These two constants don't have any axioms so, by default, the verifier is unable to unroll the functions and they behave like uninterpreted functions.
 
-**Reveal lemma:** Every statement (or part of expression) `reveal foo(), bar();` is translated to calls to lemmas `reveal_foo(); reveal_bar();`.
+**Reveal lemma:** Every statement (or part of expression) `reveal foo(), bar();` is translated to calls to the lemmas `reveal#foo` and `reveal#bar`, whose names a program cannot write.
 Such lemmas are defined in Dafny and with special attribute provide the postcondition that 1) `StartFuel_f` is `$LS(MoreFuel_f)` (where `MoreFuel_f` is an declared constant without axiom), and `StartFuelAssert_f` is `$LS($LS(MoreFuel_f))`. This makes the call to a function the same as if it was not opaque.
 
 ```dafny
-  lemma {:axiom} {:opaque_reveal} {:auto_generated} {:fuel foo,1,2} reveal_foo()
+  lemma {:axiom} {:opaque_reveal} {:auto_generated} {:fuel foo,1,2} reveal#foo()
 ```
 
 The `{:fuel foo,1,2}` annotation in Dafny corresponds to the Boogie equivalent of:

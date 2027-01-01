@@ -309,6 +309,7 @@ namespace Dafny {
       } else if (expr is MemberSelectExpr) {
         var e = (MemberSelectExpr)expr;
         if (e.Member is Function || e.Member is MethodOrConstructor) {
+          var namedMember = HideRevealStmt.NamedInMessages(e.Member);
           var i = 0;
           foreach (var p in Util.Concat(e.PreTypeApplicationAtEnclosingClass!, e.PreTypeApplicationJustMember!)) {
             var tp =
@@ -316,9 +317,9 @@ namespace Dafny {
                 ? e.Member.EnclosingClass.TypeArgs[i]
                 : ((ICallable)e.Member).TypeArgs[i - e.PreTypeApplicationAtEnclosingClass.Count];
             if (!IsDetermined(p)) {
-              cus.ReportError(e.Origin, $"type parameter '{tp.Name}' (inferred to be '{p}') to the {e.Member.WhatKind} '{e.Member.Name}' could not be determined");
+              cus.ReportError(e.Origin, $"type parameter '{tp.Name}' (inferred to be '{p}') to the {namedMember.WhatKind} '{namedMember.Name}' could not be determined");
             } else {
-              CheckContainsNoOrdinal(e.Origin, p, $"type parameter '{tp.Name}' (passed in as '{p}') to the {e.Member.WhatKind} '{e.Member.Name}' is not allowed to use ORDINAL");
+              CheckContainsNoOrdinal(e.Origin, p, $"type parameter '{tp.Name}' (passed in as '{p}') to the {namedMember.WhatKind} '{namedMember.Name}' is not allowed to use ORDINAL");
             }
             i++;
           }
@@ -333,8 +334,7 @@ namespace Dafny {
               ? e.Function.EnclosingClass.TypeArgs[i]
               : e.Function.TypeArgs[i - e.PreTypeApplication_AtEnclosingClass.Count];
           if (!IsDetermined(p)) {
-            var hint = e.Name.StartsWith(HideRevealStmt.RevealLemmaPrefix) ? ". If you are making an opaque function, make sure that the function can be called." : "";
-            cus.ReportError(e.Origin, $"type parameter '{tp.Name}' (inferred to be '{p}') in the function call to '{e.Name}' could not be determined{hint}");
+            cus.ReportError(e.Origin, $"type parameter '{tp.Name}' (inferred to be '{p}') in the function call to '{e.Name}' could not be determined");
           } else {
             CheckContainsNoOrdinal(e.Origin, p, $"type parameter '{tp.Name}' (passed in as '{p}') to function call '{e.Name}' is not allowed to use ORDINAL");
           }

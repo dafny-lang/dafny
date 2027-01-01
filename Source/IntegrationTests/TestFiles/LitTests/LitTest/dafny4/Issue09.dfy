@@ -1,4 +1,4 @@
-// RUN: %testDafnyForEachResolver "%s" -- --allow-deprecation
+// RUN: %testDafnyForEachResolver "%s"
 
 
 ghost function Transform(x:int) : int
@@ -18,7 +18,7 @@ lemma proof(s1:seq<int>, s2:seq<int>)
     requires Looper(s1) == Looper(s2)
     ensures forall i :: i in s1 <==> i in s2
 {
-    reveal_Looper();
+    reveal Looper();
     TransformProperties();
 }
 

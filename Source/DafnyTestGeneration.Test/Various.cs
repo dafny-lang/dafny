@@ -61,7 +61,7 @@ module M {
 module M {
   opaque function F(x: int): int { x + 1 }
   const {:opaque} {:verify false} N: int := 10 // {:opaque} must go even when another attribute follows it
-  lemma L() ensures F(0) == 1 { reveal_F(); } // reveal_F() resolves only while F is opaque
+  lemma L() ensures F(0) == 1 { reveal F; } // resolved to a call of F's reveal lemma before F is made transparent
   method {:testEntry} CallsF(x: int) returns (r: int) {
     if F(x) > 10 {
       r := 1;

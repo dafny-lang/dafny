@@ -1,0 +1,6 @@
+revealTypeParameters.dfy(9,9): Error: type of type parameter could not be determined; please specify the type explicitly
+revealTypeParameters.dfy(9,11): Error: type parameter 'T' (inferred to be '?') to the function 'F' could not be determined
+revealTypeParameters.dfy(9,14): Error: type of type parameter could not be determined; please specify the type explicitly
+revealTypeParameters.dfy(9,16): Error: type parameter 'T' (inferred to be '?') to the const field 'K' could not be determined
+revealTypeParameters.dfy(13,20): Error: type parameter 'T' (passed in as 'ORDINAL') to the function 'F' is not allowed to use ORDINAL
+5 resolution/type errors detected in revealTypeParameters.dfy

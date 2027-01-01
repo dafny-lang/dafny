@@ -9,10 +9,10 @@ namespace Dafny;
 /// For any function foo() with the :opaque attribute,
 /// hide the body, so that it can only be seen within its
 /// recursive clique (if any), or if the programmer
-/// specifically asks to see it via the reveal_foo() lemma
+/// specifically asks to see it with a reveal statement, which calls the lemma reveal#foo()
 /// </summary>
 public class OpaqueMemberRewriter : IRewriter {
-  protected Dictionary<MethodOrConstructor, Function> revealOriginal; // Map reveal_* lemmas (or two-state lemmas) back to their original functions
+  protected Dictionary<MethodOrConstructor, Function> revealOriginal; // Map reveal#* lemmas (or two-state lemmas) back to their original functions
 
   public OpaqueMemberRewriter(ErrorReporter reporter)
     : base(reporter) {
@@ -106,9 +106,9 @@ public class OpaqueMemberRewriter : IRewriter {
       //     ensures foo(x, y) < 10;
       //   { x + y }
       // We produce:
-      //   lemma {:axiom} {:auto_generated} {:fuel foo, 1, 2 } reveal_foo()
+      //   lemma {:axiom} {:auto_generated} {:fuel foo, 1, 2 } reveal#foo()
       //
-      // If "foo" is a two-state function, then "reveal_foo" will be declared as a two-state lemma.
+      // If "foo" is a two-state function, then "reveal#foo" will be declared as a two-state lemma.
       //
       // The translator, in AddMethod, then adds ensures clauses to bump up the fuel parameters appropriately
 
@@ -127,7 +127,7 @@ public class OpaqueMemberRewriter : IRewriter {
     // Given:
     //   const {:opaque} foo := x
     // We produce:
-    //   lemma {:auto_generated} {:opaque_reveal} {:verify false} reveal_foo()
+    //   lemma {:auto_generated} {:opaque_reveal} {:verify false} reveal#foo()
     //     ensures foo == x
 
     // Add an axiom attribute so that the compiler won't complain about the lemma's lack of a body

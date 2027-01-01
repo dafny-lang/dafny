@@ -35,7 +35,7 @@ public static class InliningTranslator {
     if (dafnyProgram.Reporter.HasErrors) {
       return false;
     }
-    // Make opaque functions and constants transparent, after resolution, since reveal_F() resolves only while F is opaque
+    // Make opaque functions and constants transparent, after resolution, so that resolution sees them as declared
     foreach (var member in dafnyProgram.RawModules().SelectMany(module => module.TopLevelDecls)
                .OfType<TopLevelDeclWithMembers>().SelectMany(decl => decl.Members)) {
       member.MakeTransparent();

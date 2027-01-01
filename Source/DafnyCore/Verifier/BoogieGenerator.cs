@@ -1410,7 +1410,7 @@ namespace Dafny {
 
     private void CreateRevealableConstant(Function f) {
       if (!this.functionReveals.ContainsKey(f)) {
-        // const reveal_FunctionA : bool
+        // const reveal#FunctionA : bool
         Bpl.Constant revealTrigger =
           new Bpl.Constant(f.Origin, new Bpl.TypedIdent(f.Origin, HideRevealStmt.RevealLemmaPrefix + f.FullName, Bpl.Type.Bool), false);
         sink.AddTopLevelDeclaration(revealTrigger);
@@ -1418,7 +1418,7 @@ namespace Dafny {
         this.functionReveals[f] = revealTrigger_expr;
 
         // If this is an override, generate:
-        //     axiom reveal_FunctionA ==> reveal_FunctionParent;
+        //     axiom reveal#FunctionA ==> reveal#FunctionParent;
         if (f.OverriddenFunction is { IsOpaque: true }) {
           var revealParent = GetRevealConstant(f.OverriddenFunction);
           var implication = BplImp(revealTrigger_expr, revealParent);

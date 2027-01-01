@@ -1,14 +1,11 @@
-revealLemmaCalls.dfy(55,12): Warning: calling 'reveal_H' is deprecated; use the reveal statement 'reveal H;' instead
-revealLemmaCalls.dfy(15,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
-revealLemmaCalls.dfy(16,10): Warning: calling 'reveal_K' is deprecated; use the reveal statement 'reveal K;' instead
-revealLemmaCalls.dfy(17,12): Warning: calling 'reveal_M' is deprecated; use the reveal statement 'reveal C.M;' instead
-revealLemmaCalls.dfy(18,12): Warning: calling 'reveal_M' is deprecated; use the reveal statement 'reveal c.M;' instead
-revealLemmaCalls.dfy(19,14): Warning: calling 'reveal_G' is deprecated; use the reveal statement 'reveal Lib.G;' instead
-revealLemmaCalls.dfy(20,20): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
-revealLemmaCalls.dfy(24,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
-revealLemmaCalls.dfy(34,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
-revealLemmaCalls.dfy(39,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
-revealLemmaCalls.dfy(47,24): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
-revealLemmaCalls.dfy(29,10): Warning: calling 'reveal_F' is deprecated; use the reveal statement 'reveal F;' instead
-
-Dafny program verifier finished with 10 verified, 0 errors
+revealLemmaCalls.dfy(14,2): Error: unresolved identifier: reveal_F (if 'F' is an opaque function or constant, use the reveal statement 'reveal F;')
+revealLemmaCalls.dfy(14,10): Error: expected method call, found expression
+revealLemmaCalls.dfy(15,4): Error: member 'reveal_M' does not exist in non-null type 'C' (if 'M' is an opaque function or constant, use the reveal statement 'reveal C.M;')
+revealLemmaCalls.dfy(15,12): Error: expected method call, found expression
+revealLemmaCalls.dfy(16,4): Error: member 'reveal_M' does not exist in class 'C' (if 'M' is an opaque function or constant, use the reveal statement 'reveal c.M;')
+revealLemmaCalls.dfy(16,12): Error: expected method call, found expression
+revealLemmaCalls.dfy(17,6): Error: unresolved identifier: reveal_H (if 'H' is an opaque function or constant, use the reveal statement 'reveal Lib.H;')
+revealLemmaCalls.dfy(17,14): Error: expected method call, found expression
+revealLemmaCalls.dfy(18,2): Error: unresolved identifier: reveal_
+revealLemmaCalls.dfy(18,9): Error: expected method call, found expression
+10 resolution/type errors detected in revealLemmaCalls.dfy
