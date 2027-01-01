@@ -87,7 +87,6 @@ public static class TokenExtensions {
 
     return token.Uri.Scheme switch {
       "stdin" => "<stdin>",
-      "transcript" => Path.GetFileName(token.Filepath),
       _ => GetRelativeFilename(options, token.Filepath)
     };
   }

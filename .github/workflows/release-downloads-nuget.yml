@@ -125,14 +125,14 @@ jobs:
       matrix:
         # Hopefully we can automatically populate this list in the future,
         # but note we need to skip Dafny since nuget install doesn't work for dotnet tools.
-        library-name: [ DafnyPipeline, DafnyServer, DafnyLanguageServer, DafnyRuntime, DafnyCore, DafnyDriver ]
+        library-name: [ DafnyPipeline, DafnyLanguageServer, DafnyRuntime, DafnyCore, DafnyDriver ]
 
     steps:
     # Verify that the dependencies of the libraries we publish (e.g. DafnyLanguageServer)
     # are also published through NuGet.
     # Ideally we would have a test project that actually uses part of the public API of each package.
     # The default -DependencyVersion of "Lowest" seems to override the minimum version on transitive dependencies,
-    # which leads to a spurious circular dependency between DafnyServer and DafnyLanguageServer.
+    # which led to a spurious circular dependency between DafnyServer and DafnyLanguageServer.
     # We use "Highest" instead just to avoid this and still get some validation that all dependencies
     # are at least published at all, but it would be great to understand this issue better.
     - name: Check library dependencies

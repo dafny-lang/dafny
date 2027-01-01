@@ -13,7 +13,6 @@
   <Project Path="DafnyPipeline/DafnyPipeline.csproj" />
   <Project Path="DafnyRuntime.Tests/DafnyRuntime.Tests.csproj" />
   <Project Path="DafnyRuntime/DafnyRuntime.csproj" />
-  <Project Path="DafnyServer/DafnyServer.csproj" />
   <Project Path="DafnyTestGeneration.Test/DafnyTestGeneration.Test.csproj" />
   <Project Path="DafnyTestGeneration/DafnyTestGeneration.csproj" />
   <Project Path="IntegrationTests/IntegrationTests.csproj" />

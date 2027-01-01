@@ -43,7 +43,7 @@ DAFNY_PACKAGE_PREFIX = path.join("dafny")
 Z3_PACKAGE_PREFIX = path.join("z3", "bin")
 
 ## On unix systems, which Dafny files should be marked as executable? (Glob syntax; Z3's permissions are preserved)
-UNIX_EXECUTABLES = ["dafny", "dafny-server"]
+UNIX_EXECUTABLES = ["dafny"]
 
 # Constants
 
@@ -176,7 +176,6 @@ class Release:
         if path.exists(self.buildDirectory):
             shutil.rmtree(self.buildDirectory)
         run(["make", "--quiet", "clean"])
-        self.run_publish("DafnyServer")
         self.run_publish("DafnyRuntime", "netstandard2.0")
         self.run_publish("DafnyRuntime", "net452")
         self.run_publish("Dafny")
