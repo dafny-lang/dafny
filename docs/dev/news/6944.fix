@@ -1,0 +1,1 @@
+Java backend: concatenating or updating a sequence that was converted to a sequence of a trait, such as `t` after `var t: seq<P> := [a, a];` for an object `a` of a class that extends `P`, no longer throws `ArrayStoreException`. C# backend: updating a sequence that was converted to a sequence of a supertype, such as this `t`, no longer throws `ArrayTypeMismatchException`.
