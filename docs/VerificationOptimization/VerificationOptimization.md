@@ -80,7 +80,7 @@ Dafny provides several attributes that tell it to verify certain assertions sepa
 
 * The [`{:isolate_assertions}`](../DafnyRef/DafnyRef#sec-isolate_assertions) attribute on a definition tells Dafny to verify each assertion in that definition in its own batch. You can think of this as being similar to having many `{:focus}` or `{:split_here}` occurrences, including on assertions that arise implicitly, such as preconditions of calls or side conditions on partial operations.
 
-We recommend using `{:isolate_assertions}` over either of the other attributes under most circumstances.  It can also be specified globally, applying to all definitions, with `dafny verify --isolate-assertions`. If you're using the legacy options without top-level commands, use the `/vcsSplitOnEveryAssert` flag, instead.
+We recommend using `{:isolate_assertions}` over either of the other attributes under most circumstances.  It can also be specified globally, applying to all definitions, with `dafny verify --isolate-assertions`.
 
 When Dafny verifies a definition in smaller batches, the VS Code plugin will display performance statistics for each batch when you hover over a particular definition.
 
@@ -108,7 +108,7 @@ Hovering over a specific assertion will show you performance statistics for the 
 
 ![image](hover-assertion.png)
 
-Statistics are also available using command-line options, in formats optimized for either human or machine consumption. The `--log-format text` option to `dafny verify`, or the `/verificationLogger:text` old-style option, produces text to standard output. A snippet of the output for the method above might look something like this.
+Statistics are also available using command-line options, in formats optimized for either human or machine consumption. The `--log-format text` option to `dafny verify` produces text to standard output. A snippet of the output for the method above might look something like this.
 
 <!-- %no-check -->
 ```text
@@ -139,7 +139,7 @@ Statistics are also available using command-line options, in formats optimized f
 ...
 ```
 
-The `--log-format csv` option to `dafny verify`, or the `/verificationLogger:csv` old-style option, produces output in a file in CSV format, and prints the name of the file. For the above method, this file might look something like the following.
+The `--log-format csv` option to `dafny verify` produces output in a file in CSV format, and prints the name of the file. For the above method, this file might look something like the following.
 
 <!-- %no-check -->
 ```text
@@ -216,7 +216,7 @@ Fortunately, Dafny gives you the power to prove complex facts about non-linear a
 
 There are a number of examples in the Dafny [`libraries`](https://github.com/dafny-lang/libraries) repository that do just this. For example, consider the following sequence of lemmas that builds up from basic properties about multiplication all the way to basic properties about exponentiation.
 
-<!-- %check-verify -->
+<!-- %check-verify %options --disable-nonlinear-arithmetic -->
 ```dafny
 lemma LemmaMulBasics(x: int)
   ensures 0 * x == 0
@@ -258,7 +258,7 @@ lemma LemmaPow1(b: int)
 
 All of these lemmas can be proved and used with the `--disable-nonlinear-arithmetic` flag enabled. These lemmas also demonstrate several techniques that we'll describe in more detail later: lots of small lemmas, opaque functions, and [`calc`](../DafnyRef/DafnyRef#sec-calc-statement) statements.
 
-If you have a difficult non-linear fact to prove, and proving it from the ground up is infeasible, it is possible, as a last resort, to adjust how Z3 attempts to prove arithmetic formulas. It contains a parameter, `smt.arith.solver`, that allows you to choose between one of six different arithmetic decision procedures. Dafny has historically used solver "2", and continues to do so by default. This peforms most effectively on the corpus of examples that we have experimented with. However, solver "6", which is the default for Z3 when not being invoked from Dafny, performs better at non-linear arithmetic. Currently, it's possible to choose this solver using the Dafny flag `--boogie /proverOpt:O:smt.arith.solver=6` (or just `/proverOpt:O:smt.arith.solver=6`, when not using top-level commands).
+If you have a difficult non-linear fact to prove, and proving it from the ground up is infeasible, it is possible, as a last resort, to adjust how Z3 attempts to prove arithmetic formulas. It contains a parameter, `smt.arith.solver`, that allows you to choose between one of six different arithmetic decision procedures. Dafny has historically used solver "2", and continues to do so by default. This peforms most effectively on the corpus of examples that we have experimented with. However, solver "6", which is the default for Z3 when not being invoked from Dafny, performs better at non-linear arithmetic. Currently, it's possible to choose this solver using the option `--solver-option O:smt.arith.solver=6`.
 
 ## Relationships between integers and bit vectors
 
@@ -288,11 +288,11 @@ lemma DropLSBLessAsBV(x: uint32)
 lemma DropLSBLessIntBVLemma(x: uint32)
   ensures ((x as bv32) & 0xFFFFFFFE) as uint32 <= x
 {
-  assume false;
+  assume {:axiom} false;
 }
 ```
 
-These all show that clearing the least significant bit of a 32-bit word results in a value less than or equal to the original. The first lemma operates purely on bit vectors, whereas the second starts with an integer constrained to be in the range representable in a 32-bit integer. Although Dafny is able to prove both both, proving the latter, with Dafny 4.0.0 and Z3 4.12.1, takes around 7x the resource count of the former (and about twice as much time). The third requires reasoning about the relationship between the result of a bit vector operation and its value as an integer, and Dafny is unable to prove this variant at all (hence the `assume false` in the body of the lemma, to allow automatic checking of the examples in this document to succeed).
+These all show that clearing the least significant bit of a 32-bit word results in a value less than or equal to the original. The first lemma operates purely on bit vectors, whereas the second starts with an integer constrained to be in the range representable in a 32-bit integer. Although Dafny is able to prove both, proving the latter, with Dafny 4.0.0 and Z3 4.12.1, takes around 7x the resource count of the former (and about twice as much time). The third requires reasoning about the relationship between the result of a bit vector operation and its value as an integer, and Dafny is unable to prove this variant at all (hence the `assume {:axiom} false` in the body of the lemma, to allow automatic checking of the examples in this document to succeed).
 
 A wiki page providing more detail on optimizing bit-vector verification is available [here](https://github.com/dafny-lang/dafny/wiki/Bit-Vector-Cookbook).
 
@@ -486,7 +486,7 @@ datatype URL = URL(scheme: string, host: string, path: string) {
     scheme + "://" + host + "/" + path
   }
 
-  static function Parse(text: string): (url: URL)
+  static function {:axiom} Parse(text: string): (url: URL)
     ensures url.Valid()
 }
 
@@ -568,7 +568,7 @@ lemma LemmaMulEquality(x: int, y: int, z: int)
 lemma LemmaMulEqualityAuto()
   ensures forall x: int, y: int, z: int :: x == y ==> x * z == y * z
 {
-  forall (x: int, y: int, z: int | x == y)
+  forall x: int, y: int, z: int | x == y
     ensures x * z == y * z
   {
     LemmaMulEquality(x, y, z);
@@ -594,7 +594,7 @@ lemma LemmaMulEquality(x: int, y: int, z: int)
 lemma LemmaMulEqualityAuto()
   ensures forall x: int, y: int, z: int {:trigger x * z, y * z } :: x == y ==> x * z == y * z
 {
-  forall (x: int, y: int, z: int | x == y)
+  forall x: int, y: int, z: int | x == y
     ensures x * z == y * z
   {
     LemmaMulEquality(x, y, z);
@@ -621,12 +621,14 @@ As a general rule, designing a program from the start so that it can be broken i
 ## Conjunction vs. Nested ifs
 
 We have witnessed cases where the following code:
+<!-- %no-check -->
 ```dafny
     if (a && b) {
         assert true;
     }
 ```
 verifies slower than
+<!-- %no-check -->
 ```dafny
     if (a) {
         if (b) {

@@ -393,7 +393,15 @@ namespace Dafny {
     IMultiSet<U> DowncastClone<U>(Func<T, U> converter);
   }
 
-  public class MultiSet<T> : IMultiSet<T> {
+  // Lets Helpers.MultiSetUpdate update a multiset of a subtype of its type argument without copying it, if it can, and
+  // MultiSet.FromIMultiSet copy it without looking up its elements, which would compare them
+  internal interface IMultiSetTryUpdate {
+    object TryUpdate(object element, BigInteger i);  // null if only a copy of the multiset can be updated
+    IEnumerable<KeyValuePair<object, BigInteger>> Multiplicities { get; }  // the elements other than null
+    BigInteger OccurrencesOfNull { get; }
+  }
+
+  public class MultiSet<T> : IMultiSet<T>, IMultiSetTryUpdate {
     readonly ImmutableDictionary<T, BigInteger> dict;  // every multiplicity is positive
     readonly BigInteger occurrencesOfNull;  // stupidly, a Dictionary in .NET cannot use "null" as a key
     MultiSet(ImmutableDictionary<T, BigInteger>.Builder d, BigInteger occurrencesOfNull) {
@@ -408,8 +416,27 @@ namespace Dafny {
     }
 
     public static MultiSet<T> FromIMultiSet(IMultiSet<T> s) {
-      return s as MultiSet<T> ?? FromCollection(s.Elements);
+      if (s is MultiSet<T> ms) {
+        return ms;
+      }
+      if (!(s is IMultiSetTryUpdate other)) {
+        // An extern's Select can take time linear in the size of the multiset
+        return FromCollection(s.Elements);
+      }
+      var d = ImmutableDictionary<T, BigInteger>.Empty.ToBuilder();
+      foreach (var kv in other.Multiplicities) {
+        d[(T)kv.Key] = kv.Value;
+      }
+      return new MultiSet<T>(d, other.OccurrencesOfNull);
     }
+    IEnumerable<KeyValuePair<object, BigInteger>> IMultiSetTryUpdate.Multiplicities {
+      get {
+        foreach (var kv in dict) {
+          yield return new KeyValuePair<object, BigInteger>(kv.Key, kv.Value);
+        }
+      }
+    }
+    BigInteger IMultiSetTryUpdate.OccurrencesOfNull => occurrencesOfNull;
     public static MultiSet<T> FromElements(params T[] values) {
       var d = ImmutableDictionary<T, BigInteger>.Empty.ToBuilder();
       var occurrencesOfNull = BigInteger.Zero;
@@ -520,12 +547,12 @@ namespace Dafny {
       var hashCode = 1;
       if (occurrencesOfNull > 0) {
         var key = Dafny.Helpers.GetHashCode(default(T));
-        key = (key << 3) | (key >> 29) ^ occurrencesOfNull.GetHashCode();
+        key = Dafny.Helpers.CombineHashes(key, occurrencesOfNull.GetHashCode());
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = (key << 3) | (key >> 29) ^ kv.Value.GetHashCode();
+        key = Dafny.Helpers.CombineHashes(key, kv.Value.GetHashCode());
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -587,6 +614,14 @@ namespace Dafny {
         return BigInteger.Zero;
       }
     }
+    object IMultiSetTryUpdate.TryUpdate(object element, BigInteger i) {
+      if (element == null || element is T) {
+        return UpdateElement((T)element, i);
+      }
+      // "element" is not a T, so it is not in this multiset unless it can equal a T
+      return i.IsZero && !(ElementsCanEqualOtherTypes && element.GetType().IsGenericType) ? this : null;
+    }
+    static readonly bool ElementsCanEqualOtherTypes = Helpers.CanEqualOtherTypes(typeof(T));
     public IMultiSet<T> Update<G>(G t, BigInteger i) {
       if (Select(t) == i) {
         return this;
@@ -602,6 +637,18 @@ namespace Dafny {
         }
         return new MultiSet<T>(r, occurrencesOfNull);
       }
+    }
+    // Faster than Update<G> when T is a reference type, because it is not generic
+    internal IMultiSet<T> UpdateElement(T t, BigInteger i) {
+      if (t == null) {
+        return i == occurrencesOfNull ? this : new MultiSet<T>(dict.ToBuilder(), i);
+      }
+      dict.TryGetValue(t, out var current);  // zero if "t" is absent
+      if (current == i) {
+        return this;
+      }
+      var d = i.IsZero ? dict.Remove(t) : dict.SetItem(t, i);
+      return new MultiSet<T>(d.ToBuilder(), occurrencesOfNull);
     }
     public static IMultiSet<T> Union(IMultiSet<T> th, IMultiSet<T> other) {
       if (th.IsEmpty) {
@@ -852,12 +899,12 @@ namespace Dafny {
       var hashCode = 1;
       if (hasNullKey) {
         var key = Dafny.Helpers.GetHashCode(default(U));
-        key = (key << 3) | (key >> 29) ^ Dafny.Helpers.GetHashCode(nullValue);
+        key = Dafny.Helpers.CombineHashes(key, Dafny.Helpers.GetHashCode(nullValue));
         hashCode = hashCode * (key + 3);
       }
       foreach (var kv in dict) {
         var key = Dafny.Helpers.GetHashCode(kv.Key);
-        key = (key << 3) | (key >> 29) ^ Dafny.Helpers.GetHashCode(kv.Value);
+        key = Dafny.Helpers.CombineHashes(key, Dafny.Helpers.GetHashCode(kv.Value));
         hashCode = hashCode * (key + 3);
       }
       return hashCode;
@@ -904,6 +951,27 @@ namespace Dafny {
     public static IMap<U, V> Subtract(IMap<U, V> th, ISet<U> keys) {
       var a = FromIMap(th);
       ImmutableDictionary<U, V> d = a.dict.RemoveRange(keys.Elements);
+      return new Map<U, V>(d, a.hasNullKey && !keys.Contains<object>(null), a.nullValue);
+    }
+
+    static readonly bool KeysCanEqualOtherTypes = Helpers.CanEqualOtherTypes(typeof(U));
+
+    // The element type of "keys" may be a supertype of "U"
+    public static IMap<U, V> Subtract<K>(IMap<U, V> th, ISet<K> keys) {
+      if (keys is ISet<U> sameKeys) {
+        return Subtract(th, sameKeys);
+      }
+      var a = FromIMap(th);
+      ImmutableDictionary<U, V> d = a.dict.RemoveRange(keys.Elements.OfType<U>());
+      if (KeysCanEqualOtherTypes) {
+        // An element of "keys" that is not a U can still equal a key of the map.
+        // "keys.Contains" finds a key that is not of the run-time element type of "keys" slowly, if at all, so hash these
+        // elements instead.
+        var others = new HashSet<object>(keys.Elements.Where(key => key != null && !(key is U) && key.GetType().IsGenericType).Cast<object>());
+        if (others.Count != 0) {
+          d = d.RemoveRange(d.Keys.Where(key => others.Contains(key)));
+        }
+      }
       return new Map<U, V>(d, a.hasNullKey && !keys.Contains<object>(null), a.nullValue);
     }
 
@@ -1160,9 +1228,9 @@ namespace Dafny {
         return 0;
       }
 
-      var hashCode = 0;
+      var hashCode = 1;
       for (var i = 0; i < elmts.Length; i++) {
-        hashCode = (hashCode << 3) | (hashCode >> 29) ^ Dafny.Helpers.GetHashCode(elmts[i]);
+        hashCode = Dafny.Helpers.CombineHashes(hashCode, Dafny.Helpers.GetHashCode(elmts[i]));
       }
       return hashCode;
     }
@@ -1375,6 +1443,10 @@ namespace Dafny {
   public partial class Helpers {
     public static int GetHashCode<G>(G g) {
       return g == null ? 1001 : g.GetHashCode();
+    }
+
+    internal static int CombineHashes(int hash, int next) {
+      return unchecked(hash * 16777619 + next);
     }
 
     // fp64.IsPositive helper - matches SMT-LIB fp.isPositive semantics
@@ -1645,6 +1717,27 @@ namespace Dafny {
 
     public static U Let<T, U>(T t, Func<T, U> f) {
       return f(t);
+    }
+
+    // Whether a value of type "t" can equal a value of another C# type, which is then an instance of a generic class.
+    // Only values of collection and datatype types can, at types that differ in a co- or contravariant type argument;
+    // C# represents such types by generic interfaces with a co- or contravariant type parameter. A generic trait, say,
+    // is a generic interface whose type parameters are non-variant.
+    internal static bool CanEqualOtherTypes(System.Type t) {
+      return t.IsInterface && t.IsGenericType && t.GetGenericTypeDefinition().GetGenericArguments().Any(a =>
+        (a.GenericParameterAttributes & System.Reflection.GenericParameterAttributes.VarianceMask) != 0);
+    }
+
+    // "m" can be a multiset of a subtype of "T", which may need to be copied into a MultiSet<T> to store "t". C# infers
+    // "T" from "m" and "t".
+    public static IMultiSet<T> MultiSetUpdate<T>(IMultiSet<T> m, T t, BigInteger i) {
+      if (m is MultiSet<T> same) {
+        return same.UpdateElement(t, i);
+      }
+      if (m is IMultiSetTryUpdate other && other.TryUpdate(t, i) is IMultiSet<T> updated) {
+        return updated;
+      }
+      return MultiSet<T>.FromIMultiSet(m).UpdateElement(t, i);
     }
 
     public static A Id<A>(A a) {

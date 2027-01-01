@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The right-hand-side of an expression of the type obj`fieldName

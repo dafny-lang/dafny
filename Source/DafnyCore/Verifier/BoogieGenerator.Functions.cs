@@ -5,12 +5,14 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using DafnyCore.Verifier;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using Bpl = Microsoft.Boogie;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
-using static Microsoft.Dafny.GenericErrors;
+using PODesc = Dafny.ProofObligationDescription;
+using static Dafny.GenericErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public partial class BoogieGenerator {
 

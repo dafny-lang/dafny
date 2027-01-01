@@ -4,15 +4,13 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using JetBrains.Annotations;
 
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public class TypeCharacteristicChecker {
 
     /// <summary>
@@ -63,7 +61,7 @@ namespace Microsoft.Dafny {
             foreach (var tp in newtypeDecl.TypeArgs) {
               if (tp.Characteristics.EqualitySupport == TypeParameter.EqualitySupportValue.Unspecified) {
                 // here's our chance to infer the need for equality support
-                if (InferAndSetEqualitySupport(tp, newtypeDecl.BaseType, reporter)) {
+                if (InferAndSetEqualitySupport(tp, newtypeDecl.BaseType!, reporter)) {
                   inferredSomething = true;
                 }
               }
@@ -76,7 +74,7 @@ namespace Microsoft.Dafny {
       foreach (var d in declarations) {
         if (d is IteratorDecl iter) {
           var done = false;
-          var nonnullIter = iter.NonNullTypeDecl;
+          var nonnullIter = iter.NonNullTypeDecl!;
           Contract.Assert(nonnullIter.TypeArgs.Count == iter.TypeArgs.Count);
           for (var i = 0; i < iter.TypeArgs.Count; i++) {
             var tp = iter.TypeArgs[i];
@@ -105,7 +103,7 @@ namespace Microsoft.Dafny {
         } else if (d is ClassLikeDecl or DefaultClassDecl) {
           var cl = (TopLevelDeclWithMembers)d;
           foreach (var member in cl.Members.Where(member => !member.IsGhost)) {
-            List<TypeParameter> memberTypeArguments = null;
+            List<TypeParameter>? memberTypeArguments = null;
             if (member is Function function) {
               memberTypeArguments = function.TypeArgs;
               foreach (var tp in function.TypeArgs) {
@@ -172,9 +170,6 @@ namespace Microsoft.Dafny {
     }
 
     private static bool InferRequiredEqualitySupport(TypeParameter tp, Type type) {
-      Contract.Requires(tp != null);
-      Contract.Requires(type != null);
-
       type = type.Normalize();  // we only do a .Normalize() here, because we want to stop at any type synonym or subset type
       if (type is BasicType) {
       } else if (type is SetType setType) {
@@ -187,7 +182,6 @@ namespace Microsoft.Dafny {
         return InferRequiredEqualitySupport(tp, seqType.Arg);
       } else if (type is UserDefinedType udt) {
         var formalTypeArgs = udt.ResolvedClass.TypeArgs;
-        Contract.Assert(formalTypeArgs != null);
         Contract.Assert(formalTypeArgs.Count == udt.TypeArgs.Count);
         var i = 0;
         foreach (var argType in udt.TypeArgs) {
@@ -296,7 +290,7 @@ namespace Microsoft.Dafny {
       }
     }
 
-    private static void CheckAttributes(Attributes attributes, CheckTypeCharacteristicsVisitor visitor) {
+    private static void CheckAttributes(Attributes? attributes, CheckTypeCharacteristicsVisitor visitor) {
       for (var attr = attributes; attr != null; attr = attr.Prev) {
         attr.Args.ForEach(e => visitor.Visit(e, true));
       }
@@ -312,7 +306,7 @@ namespace Microsoft.Dafny {
     }
 
     private static void CheckSpecification(List<AttributedExpression> requires, Specification<FrameExpression> frame,
-      List<AttributedExpression> ensures, [CanBeNull] Specification<Expression> decreases,
+      List<AttributedExpression> ensures, Specification<Expression>? decreases,
       CheckTypeCharacteristicsVisitor visitor) {
 
       foreach (var aexpr in requires) {
@@ -321,7 +315,7 @@ namespace Microsoft.Dafny {
       }
 
       CheckAttributes(frame.Attributes, visitor);
-      foreach (var expr in frame.Expressions) {
+      foreach (var expr in frame.Expressions!) {
         visitor.Visit(expr, true);
       }
 
@@ -332,7 +326,7 @@ namespace Microsoft.Dafny {
 
       if (decreases != null) {
         CheckAttributes(decreases.Attributes, visitor);
-        foreach (var expr in decreases.Expressions) {
+        foreach (var expr in decreases.Expressions!) {
           visitor.Visit(expr, true);
         }
       }

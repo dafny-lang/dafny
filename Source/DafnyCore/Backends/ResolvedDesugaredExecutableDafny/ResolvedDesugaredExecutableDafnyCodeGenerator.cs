@@ -1,10 +1,12 @@
+extern alias DafnyRuntime;
+
 using System;
 using System.IO;
 using System.Linq;
-using Dafny;
+using DafnyRuntime::Dafny;
 using ResolvedDesugaredExecutableDafnyPlugin;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 class ResolvedDesugaredExecutableDafnyCodeGenerator : DafnyWrittenCodeGenerator {
 

@@ -7,7 +7,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Threading;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class Type : NodeWithOrigin {
   public static readonly BoolType Bool = new BoolType();
@@ -640,7 +640,7 @@ public abstract class Type : NodeWithOrigin {
     }
   }
   /// <summary>
-  /// Returns "true" if the type represents the type "object".
+  /// Returns "true" if the type represents the type "object" or any subset type thereof.
   /// </summary>
   public bool IsObject {
     get {
@@ -1821,7 +1821,7 @@ public abstract class Type : NodeWithOrigin {
 
     // There is a special case, namely when super is the non-null "object". Since "sub.ParentTypes()" only gives
     // back the explicitly declared parent traits, the general case below may miss it.
-    if (super.IsObject) {
+    if (super.IsObject && super.AsRedirectingType is NonNullTypeDecl) {
       return sub.IsNonNullRefType;
     }
 

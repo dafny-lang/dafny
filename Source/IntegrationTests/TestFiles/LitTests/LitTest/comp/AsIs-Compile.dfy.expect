@@ -35,3 +35,16 @@ TestFromTraits ----
 4
 4
 4
+SubsetConstraints ----
+true false true true
+true false true true
+false false false false
+false true
+true false false false
+true true false
+2
+true false true true
+true false true true
+false false false false
+false true
+true false

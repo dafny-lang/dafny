@@ -53,4 +53,5 @@ TypeInferenceRefreshErrors.dfy(293,9): Error: character literal used as if it ha
 TypeInferenceRefreshErrors.dfy(294,9): Error: character literal used as if it had type int
 TypeInferenceRefreshErrors.dfy(304,17): Error: Function body type mismatch (expected set<object>, got set<set<?4>>) (covariant type parameter 'T' would require set<?4> :> object)
 TypeInferenceRefreshErrors.dfy(313,17): Error: Function body type mismatch (expected set<object> -> bool, got set<set<?7>> -> bool) (contravariant type parameter 'T0' would require set<set<?7>> :> set<object>) (covariant type parameter 'T' would require set<?7> :> object)
-52 resolution/type errors detected in TypeInferenceRefreshErrors.dfy
+TypeInferenceRefreshErrors.dfy(322,16): Error: literal (2) is too large for the bitvector type T
+53 resolution/type errors detected in TypeInferenceRefreshErrors.dfy

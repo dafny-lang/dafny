@@ -7,10 +7,10 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
-using MapType = Microsoft.Dafny.MapType;
-using Token = Microsoft.Dafny.Token;
-using Type = Microsoft.Dafny.Type;
+using Dafny;
+using MapType = Dafny.MapType;
+using Token = Dafny.Token;
+using Type = Dafny.Type;
 
 namespace DafnyTestGeneration {
 
@@ -60,7 +60,7 @@ namespace DafnyTestGeneration {
       NOfTypeArgs = dafnyInfo.GetTypeArgs(MethodName).Count;
       constraintContext = new Dictionary<PartialValue, Expression>();
       foreach (var partialValue in dafnyModel.States.First().KnownVariableNames.Keys) {
-        constraintContext[partialValue] = new Microsoft.Dafny.IdentifierExpr(Token.NoToken, dafnyModel.States.First().KnownVariableNames[partialValue].First());
+        constraintContext[partialValue] = new Dafny.IdentifierExpr(Token.NoToken, dafnyModel.States.First().KnownVariableNames[partialValue].First());
         constraintContext[partialValue].Type = partialValue.Type;
       }
       ArgValues = ExtractInputs(dafnyModel.States.First(), argumentNames, typeNames);

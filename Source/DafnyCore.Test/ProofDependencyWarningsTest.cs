@@ -1,9 +1,9 @@
 using DafnyCore.Verifier;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using VC;
 using IToken = Microsoft.Boogie.IToken;
-using Token = Microsoft.Dafny.Token;
+using Token = Dafny.Token;
 
 namespace DafnyCore.Test;
 

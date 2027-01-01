@@ -15,9 +15,9 @@ using System.Diagnostics.Contracts;
 using DafnyCore;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using static Microsoft.Dafny.GeneratorErrors;
+using static Dafny.GeneratorErrors;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
   public abstract partial class SinglePassCodeGenerator {
 
     public virtual Type GetRuntimeType(Type tpe) {
@@ -263,16 +263,17 @@ namespace Microsoft.Dafny.Compilers {
             var dtv = value;
             Contract.Assert(dtv.Ctor != null); // since dtv has been successfully resolved
 
+            var typeSubst = TypeParameter.SubstitutionMap(dtv.Ctor.EnclosingDatatype.TypeArgs, dtv.InferredTypeArgs);
             if (DatatypeWrapperEraser.IsErasableDatatypeWrapper(Options, dtv.Ctor.EnclosingDatatype, out var dtor)) {
               var i = dtv.Ctor.Destructors.IndexOf(dtor);
               Contract.Assert(0 <= i);
-              EmitExpr(dtv.Arguments[i], inLetExprBody, wr, wStmts);
+              var argument = dtv.Arguments[i];
+              EmitExpr(argument, inLetExprBody, EmitTypeArgumentCast(argument.Type, dtor.Type.Subst(typeSubst), argument.Origin, wr), wStmts);
               return;
             }
 
             var wrArgumentList = new ConcreteSyntaxTree();
             var wTypeDescriptorArguments = new ConcreteSyntaxTree();
-            var typeSubst = TypeParameter.SubstitutionMap(dtv.Ctor.EnclosingDatatype.TypeArgs, dtv.InferredTypeArgs);
             string sep = "";
             Contract.Assert(dtv.Ctor.EnclosingDatatype.TypeArgs.Count == dtv.InferredTypeArgs.Count);
             WriteTypeDescriptors(dtv.Ctor.EnclosingDatatype, dtv.InferredTypeArgs, wTypeDescriptorArguments, ref sep);
@@ -281,8 +282,10 @@ namespace Microsoft.Dafny.Compilers {
               var formal = dtv.Ctor.Formals[i];
               if (!formal.IsGhost) {
                 wrArgumentList.Write(sep);
-                var w = EmitCoercionIfNecessary(from: dtv.Arguments[i].Type, to: dtv.Ctor.Formals[i].Type.Subst(typeSubst),
-                  toOrig: dtv.Ctor.Formals[i].Type, tok: dtv.Origin, wr: wrArgumentList);
+                var formalType = formal.Type.Subst(typeSubst);
+                var w = EmitCoercionIfNecessary(from: dtv.Arguments[i].Type, to: formalType,
+                  toOrig: formal.Type, tok: dtv.Origin, wr: wrArgumentList);
+                w = EmitTypeArgumentCast(dtv.Arguments[i].Type, formalType, dtv.Arguments[i].Origin, w);
                 EmitExpr(dtv.Arguments[i], inLetExprBody, w, wStmts);
                 sep = ", ";
               }
@@ -598,6 +601,8 @@ namespace Microsoft.Dafny.Compilers {
           }
         case ConcreteSyntaxExpression expression: {
             var e = expression;
+            // The default value of a parameter can differ from the parameter's type in its type arguments
+            wr = EmitTypeArgumentCast(e.ResolvedExpression.Type, e.Type, e.Origin, wr);
             EmitExpr(e.ResolvedExpression, inLetExprBody, wr, wStmts);
             break;
           }
@@ -724,7 +729,7 @@ namespace Microsoft.Dafny.Compilers {
         foreach (MatchCaseExpr mc in e.Cases) {
           var wCase = MatchCasePrelude(source, sourceType, mc.Ctor, mc.Arguments, i, e.Cases.Count, w);
           var continuation = new OptimizedExpressionContinuation(EmitReturnExpr, false);
-          TrExprOpt(mc.Body, mc.Body.Type, wCase, wStmts, inLetExprBody: true, accumulatorVar: null, continuation);
+          TrExprOpt(mc.Body, e.Type, wCase, wStmts, inLetExprBody: true, accumulatorVar: null, continuation);
           i++;
         }
       }

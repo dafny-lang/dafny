@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using AstElement = System.Object;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   public class DafnyLangTypeResolver {
     private readonly IDictionary<AstElement, ILocalizableSymbol> declarations;
 

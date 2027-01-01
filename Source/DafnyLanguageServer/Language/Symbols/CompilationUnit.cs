@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
+  using Boogie = Microsoft.Boogie;
   /// <summary>
   /// A compilation unit represents the outermost scope/symbol of a document.
   /// </summary>

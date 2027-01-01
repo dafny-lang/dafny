@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
-namespace Microsoft.Dafny.Auditor;
+namespace Dafny.Auditor;
 
 public record AssumptionDescription(
   string Issue,
@@ -76,6 +76,11 @@ public record AssumptionDescription(
     IsExplicit: false);
   public static readonly AssumptionDescription LoopWithoutBody = new(
     Issue: "Definition contains loop with no body.",
+    Mitigation: "Provide a body.",
+    MitigationIetf: "MUST provide a body.",
+    IsExplicit: false);
+  public static readonly AssumptionDescription OpaqueBlockWithoutBody = new(
+    Issue: "Definition contains [opaque] block with an [ensures] clause and no body.",
     Mitigation: "Provide a body.",
     MitigationIetf: "MUST provide a body.",
     IsExplicit: false);

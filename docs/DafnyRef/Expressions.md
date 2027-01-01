@@ -1404,7 +1404,6 @@ Examples:
 assert x != 0; 10/x
 assert x != 0; assert y > 0; y/x
 assume x != 0; 10/x
-expect x != 0; 10/x
 reveal M.f; M.f(x)
 calc { x * 0; == 0; } x/1;
 ```
@@ -1418,7 +1417,7 @@ can be evaluated without error. For example:
 assume x != 0; 10/x
 ```
 
-`Assert`, `assume`, `expect`, `reveal` and `calc` statements can be used in this way.
+`Assert`, `assume`, `reveal` and `calc` statements can be used in this way.
 
 ### 9.31.7. Let and Let or Fail Expression ([grammar](#g-let-expression)) {#sec-let-expression}
 

@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 public class CsharpBackend : ExecutableBackend {
 

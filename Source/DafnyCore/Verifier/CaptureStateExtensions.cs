@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public static class CaptureStateExtensions {
 
     public const string AfterLoopIterationsStateMarker = "after some loop iterations";

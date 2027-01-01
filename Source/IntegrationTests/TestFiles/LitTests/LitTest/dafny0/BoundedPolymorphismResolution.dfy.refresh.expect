@@ -69,4 +69,6 @@ BoundedPolymorphismResolution.dfy(394,28): Error: character literal used as if i
 BoundedPolymorphismResolution.dfy(398,9): Related location: refining module
 BoundedPolymorphismResolution.dfy(425,4): Error: actual type argument 'real' for formal type parameter 'G' must satisfy the type bound 'GoodTrait'
 BoundedPolymorphismResolution.dfy(425,5): Error: actual type argument 'real' for formal type parameter 'G' must satisfy the type bound 'GoodTrait'
-70 resolution/type errors detected in BoundedPolymorphismResolution.dfy
+BoundedPolymorphismResolution.dfy(474,13): Error: type parameter ('X') passed to method 'M' must meet type bound 'S' (got 'object')
+BoundedPolymorphismResolution.dfy(475,8): Error: type parameter ('X') passed to method 'M' must meet type bound 'S' (got 'D')
+72 resolution/type errors detected in BoundedPolymorphismResolution.dfy

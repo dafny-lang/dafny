@@ -6,7 +6,7 @@ The Dafny compilation process translates Dafny programs into target language
 source code, in particular a `.go` file, compiles the result, and then potentially runs the result. 
 
 The Dafny-to-Go compiler writes out the translated files of a file _A_`.dfy`
-to a folder _A_`-go/src`. The `-out` option can be used to choose a
+to a folder _A_`-go/src`. The `--output` option can be used to choose a
 different output folder. The file _A_`.dfy` is translated to _A_`.go`,
 which is placed in the output folder along with helper files.
 If more than one `.dfy` file is listed on the command-line, then the output

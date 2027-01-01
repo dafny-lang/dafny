@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+﻿namespace Dafny.LanguageServer.Language.Symbols {
   public class DataTypeSymbol : TypeWithMembersSymbolBase<DatatypeDecl> {
     public DataTypeSymbol(ILegacySymbol? scope, DatatypeDecl dataTypeDeclaration) : base(scope, dataTypeDeclaration) { }
 

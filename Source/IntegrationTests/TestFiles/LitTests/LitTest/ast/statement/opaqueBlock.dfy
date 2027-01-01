@@ -250,3 +250,119 @@ class GranularModifies
     }
   }
 }
+
+method EmptyBody(w: Wrapper)
+  modifies w
+{
+  w.x := 2;
+  opaque
+    modifies w
+  {
+  }
+  assert w.x == 2; // error
+}
+
+method EmptyBodyInGhostIfInLoop(w: Wrapper, ghost g: bool, n: nat)
+  modifies w
+{
+  var x := w.x;
+  for i := 0 to n {
+    if g {
+      opaque
+        modifies w
+      {
+      }
+      assert w.x == x;
+    }
+  }
+  assert w.x == x;
+}
+
+// MatchFlattener resolves the flattened match again, as ghost since its cases are
+method EmptyBodyInMatch(w: Wrapper, o: Option<int>)
+  modifies w
+{
+  w.x := 2;
+  match o {
+    case Some(_) =>
+      opaque
+        modifies w
+      {
+      }
+    case None =>
+  }
+  assert w.x == 2; // error
+}
+
+method EmptyBodyInLoop(w: Wrapper, n: nat)
+  modifies w
+{
+  w.x := 2;
+  for i := 0 to n {
+    opaque
+      modifies w
+    {
+    }
+  }
+  assert w.x == 2; // error
+}
+
+method EmptyBodyInLoopWithoutModifies(w: Wrapper, n: nat)
+  modifies w
+{
+  w.x := 2;
+  for i := 0 to n {
+    opaque {
+    }
+  }
+  assert w.x == 2; // error
+}
+
+class Counter {
+  var x: int
+  ghost var count: int
+}
+
+method EmptyBodyInLoopWithGhostFrame(c: Counter, n: nat)
+  modifies c
+{
+  c.x := 2;
+  for i := 0 to n {
+    opaque
+      modifies {}
+    {
+    }
+    opaque
+      modifies c`count
+    {
+    }
+  }
+  assert c.x == 2;
+}
+
+type Empty = x: int | false witness *
+
+predicate Small(e: Empty) {
+  e < 10
+}
+
+// An ensures clause that quantifies over an empty type holds trivially and tells the code after the block nothing.
+method QuantifierOverEmptyType() {
+  opaque
+    ensures forall e: Empty :: Small(e)
+  {
+  }
+  assert false; // error
+}
+
+// An opaque block may change what a loop without a body in it may change.
+method NestedLoopWithoutBody() {
+  var c := 0;
+  opaque
+    ensures c == 1
+  {
+    while c != 1
+      invariant true
+  }
+  assert false; // error
+}

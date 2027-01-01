@@ -22,7 +22,7 @@
 // An unknown label is a usage error:
 // RUN: ! %baredafny merge-coverage-reports --only-label Covered "%t"/coverage_unknown_label 2> "%t"/unknown_label.txt
 // RUN: %OutputCheck --file-to-check "%t"/unknown_label.txt "%s"
-// CHECK-L: Cannot parse argument 'Covered' for option '--only-label' as expected type 'Microsoft.Dafny.CoverageLabel'. Did you mean one of the following?
+// CHECK-L: Cannot parse argument 'Covered' for option '--only-label' as expected type 'Dafny.CoverageLabel'. Did you mean one of the following?
 
 
 include "ProofDependencies.dfy"

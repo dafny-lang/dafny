@@ -1,7 +1,4 @@
-// NONUNIFORM: Multiple testing scenarios (could be split)
-// RUN: %dafny /compile:3 "%s" > "%t"
-// RUN: %dafny /compile:3 /optimize "%s" >> "%t"
-// RUN: %diff "%s.expect" "%t"
+// RUN: %testDafnyForEachCompiler --refresh-exit-code=0 "%s"
 // See https://github.com/dafny-lang/dafny/issues/508
 
 class Class { }
