@@ -56,7 +56,7 @@ static class ResolveCommand {
 
   public static async Task<int> HandleWithoutSolver(DafnyOptions options, Func<CliCompilation, Task> process) {
     options.Set(DafnyFile.DoNotVerifyDependencies, true);
-    var compilation = CliCompilation.Create(options);
+    using var compilation = CliCompilation.Create(options);
     compilation.Compilation.ShouldProcessSolverOptions = false;
     compilation.Start();
     await process(compilation);

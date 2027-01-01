@@ -7,9 +7,10 @@
 ##  -- it is intended to be run within a development or CI environment. That is, it finds 
 ##     an executable dafny presuming such an environment. (The variable $dafny in the
 ##     script says what executable to use.)
-##  -- There is one command-line option, which must come before the files:
+##  -- There are two command-line options, which must come before the files:
 ##     '-j N' checks up to N files at a time, each in a process of its own, and prints the output of each file
 ##     once it and the files before it are done.
+##     '-p' starts dafny for each example it checks with dafny instead of using one 'dafny batch' per process.
 ##
 ## What is checked?
 ## In each input file in turn, each code block delineated by
@@ -108,9 +109,11 @@ permOptions="--show-snippets:false "
 defOptions="--function-syntax:4 --use-basename-for-filename --type-system-refresh=true --general-traits=datatype --general-newtypes=true"
 
 jobs=1
-while getopts 'j:' opt; do
+separate=
+while getopts 'j:p' opt; do
   case "$opt" in
     "j") jobs=$OPTARG ;;
+    "p") separate=-p ;;
     *) exit 1 ;;
   esac
 done
@@ -143,7 +146,7 @@ if [ "$jobs" -gt 1 -a $# -gt 1 ]; then
   done | sort -rn | while read -r lines i; do
     printf '%s\0%s\0' "$logs/$i" "${files[$i]}"
   done | xargs -0 -n 2 -P "$jobs" "$BASH" -c \
-    '"$BASH" "$0" -- "$2" > "$1.log" 2>&1; echo $? > "$1.rc"; echo "${1##*/}"' "${BASH_SOURCE[0]}" | {
+    '"$BASH" "$0" $1 -- "$3" > "$2.log" 2>&1; echo $? > "$2.rc"; echo "${2##*/}"' "${BASH_SOURCE[0]}" "$separate" | {
     i=0
     finished=()
     while read -r done_file; do
@@ -156,8 +159,48 @@ if [ "$jobs" -gt 1 -a $# -gt 1 ]; then
   exit
 fi
 
+batch=
+start_batch() {
+  batchdir=$(mktemp -d "${TMPDIR:-/tmp}/check-examples.XXXXXX") || exit 1
+  mkfifo "$batchdir/commands" "$batchdir/exits"
+  "$dafny" batch "$batchdir/commands" "$batchdir/exits" > "$batchdir/output" 2>&1 &
+  batch=$!
+  ## Opening them for reading and writing does not wait for dafny to open them, which it may never do
+  exec 3<> "$batchdir/commands" 4<> "$batchdir/exits"
+}
+stop_batch() {
+  if [ -n "$batch" ]; then
+    exec 3>&- 4<&-
+    wait $batch
+    local code=$?
+    batch=
+    rm -rf "$batchdir"
+    return $code
+  fi
+}
+## run_dafny DIR OUT ERR ARGS...
+run_dafny() {
+  local d=$1 o=$2 e=$3 code
+  shift 3
+  if [ -n "$separate" ]; then
+    ( cd "$d" ; "$dafny" "$@" ) > "$o" 2> "$e"
+    return
+  fi
+  if [ -z "$batch" ]; then start_batch; fi
+  printf '%s\0' "$d" "$o" "$e" "$@" >&3; echo >&3
+  while ! read -r -t 1 code <&4; do
+    if ! kill -0 $batch 2> /dev/null; then
+      cat "$batchdir/output"
+      stop_batch
+      echo "dafny batch ended with exit code $? before answering; -p starts dafny for each example"
+      return 125
+    fi
+  done
+  return $code
+}
+
 work=
-trap 'rm -rf "$work"' EXIT
+trap 'stop_batch; rm -rf "$work"' EXIT
 
 commandRegex='^[ ]*<!-- [ ]*%'
 fenceRegex='^[ ]*```'
@@ -336,7 +379,8 @@ do
         else
           isverbose=
           if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
-          PATH="$dafnydir:$PATH" . "$text" $isverbose > "$actualOut" 2> "$actualError"
+          ## In a subshell without dafny batch's pipes: neither this shell nor what the block starts may keep them open
+          ( PATH="$dafnydir:$PATH" . "$text" $isverbose ) > "$actualOut" 2> "$actualError" 3>&- 4>&-
           actualExit=$?
           if [ "$actualExit" != "$expectedExit" ]; then
              if [ "$actualExit" == "127" -a "$expectedExit" == "1" ]; then
@@ -385,7 +429,7 @@ do
         if [ -z "$expectedExit" ]; then expectedExit=$defaultExit ; fi
         isverbose=
         if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
-        ( cd "$dir" ; "$dafny" $verb $isverbose $permOptions $dOptions ${options[@]} "$text" ) > "$actualOut" 2> "$actualError"
+        run_dafny "$dir" "$actualOut" "$actualError" $verb $isverbose $permOptions $dOptions ${options[@]} "$text"
         actualExit=$?
         if [ "$useHeadings" == "1" ]; then
           if [ "$first" == "1" ]; then
