@@ -136,6 +136,11 @@ ANYFAIL=0
 
 ## Loop over all remaining command-line arguments
 for file in $@ ; do
+if [ ! -f "$file" ]; then
+  echo "No such file: $file"
+  ANYFAIL=1
+  continue
+fi
 dir=$(dirname "$file")
 dir=`cd "$dir" && pwd`
 

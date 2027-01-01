@@ -65,8 +65,8 @@ jobs:
         cd dafny/docs
         chmod +x ./check-examples
         PATH=../bin:$PATH ./check-examples DafnyRef/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
-    - name: Check ProofOptimization examples
+    - name: Check VerificationOptimization examples
       run: |
         cd dafny/docs
         chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples ProofOptimization/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
+        PATH=../bin:$PATH ./check-examples VerificationOptimization/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
