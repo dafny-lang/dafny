@@ -87,7 +87,8 @@ public class ProgramParser {
       }
     }
 
-    if (options.PrintIncludesMode == DafnyOptions.IncludesModes.Immediate) {
+    // With Immediate, the included files are not parsed, so the map has the includes of the input files only.
+    if (options.PrintIncludesMode != DafnyOptions.IncludesModes.None) {
       var dependencyMap = new DependencyMap();
       dependencyMap.AddIncludes(defaultModule.Includes);
       await dependencyMap.PrintMap(options);

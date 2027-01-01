@@ -55,6 +55,7 @@ internal static class LegacyCommandLineTranslator {
     public bool WarningsAsErrors;
     public int DefiniteAssignment = 1;
     public bool UseRuntimeLib;
+    public string? PrintIncludesRaw;
     public string? InfoRequest;
     public readonly List<string> Files = new();
     public readonly List<string> ProgramArguments = new();
@@ -87,9 +88,24 @@ internal static class LegacyCommandLineTranslator {
   /// <summary>
   /// How to translate a legacy option: <paramref name="Replacement"/> describes its replacement in the migration
   /// table, and <paramref name="TakesValue"/> says whether the legacy parser reads a value from the next argument when
-  /// the option has no colon.
+  /// the option has no colon. <paramref name="Description"/>, if given, is what DescribeReplacement says instead of
+  /// "its replacement is" and <paramref name="Replacement"/>.
   /// </summary>
-  private sealed record Entry(Handler Apply, string Replacement, bool TakesValue);
+  private sealed record Entry(Handler Apply, string Replacement, bool TakesValue, string? Description = null);
+
+  /// <summary>
+  /// Describes what replaces the legacy option with this name, as in "its replacement is --verify-included-files", or
+  /// returns null if there is no such option or Boogie has an option of that name.
+  /// </summary>
+  public static string? DescribeReplacement(string name) {
+    if (!Entries.TryGetValue(name, out var entry) ||
+        BoogieOptionRecognizer.Recognizes("/" + name, null, out _, out _) ||
+        // Boogie documents /recursionBound, which it does not recognize.
+        name == "recursionBound") {
+      return null;
+    }
+    return entry.Description ?? $"its replacement is {entry.Replacement}";
+  }
 
   private static readonly string[] DafnyExtensions =
     [DafnyFile.DafnyFileExtension, ".dfyi", DafnyFile.DafnyBinaryExtension, DooFile.Extension];
@@ -274,8 +290,7 @@ internal static class LegacyCommandLineTranslator {
         return new Info("Dafny's attributes are documented at " +
                         "https://dafny.org/latest/DafnyRef/DafnyRef#sec-attributes");
       default:
-        return new Info(MigrationTable() + Environment.NewLine + "The options of Boogie, which --boogie passes to it:" +
-                        BoogieOptionRecognizer.OptionHelp);
+        return new Info(MigrationTable() + Environment.NewLine + DafnyOptions.Default.BoogieOptionHelp);
     }
   }
 
@@ -340,6 +355,14 @@ internal static class LegacyCommandLineTranslator {
   ];
 
   private static Result BuildEquivalent(State s) {
+    if (s.PrintIncludesRaw != null) {
+      // --print-includes does what /noResolve and /noTypecheck added to /printIncludes.
+      var parsedOnly = s.BoogieArguments.RemoveAll(a => NameOf(a) is "noResolve" or "noTypecheck") > 0;
+      if (!parsedOnly) {
+        s.Notes.Add($"{ResolveCommand.PrintIncludes.Name} only parses the program, so unlike {s.PrintIncludesRaw}, it " +
+                    "reports no resolution errors");
+      }
+    }
     var verify = !s.NoVerify && s.DafnyVerify;
     var compile = s.Compile ?? 1;
     var target = s.Target ?? "cs";
@@ -676,11 +699,11 @@ internal static class LegacyCommandLineTranslator {
 
   /// <summary>An option that had an effect, which the command-based CLI does not offer.</summary>
   private static Entry Removed(string reason, bool takesValue = false) =>
-    new((s, o) => Remove(s, o, reason), $"removed: {reason}", takesValue);
+    new((s, o) => Remove(s, o, reason), $"removed: {reason}", takesValue, $"it was removed: {reason}");
 
   /// <summary>An option that had no effect, or none that the command-based CLI misses.</summary>
   private static Entry Dropped(string reason, bool takesValue = false) =>
-    new((s, o) => s.Notes.Add($"{o.Raw} is dropped: {reason}"), $"dropped: {reason}", takesValue);
+    new((s, o) => s.Notes.Add($"{o.Raw} is dropped: {reason}"), $"dropped: {reason}", takesValue, $"leave it out: {reason}");
 
   private static Entry Request(string request, string replacement) =>
     new((s, _) => s.InfoRequest ??= request, replacement, false);
@@ -827,15 +850,17 @@ internal static class LegacyCommandLineTranslator {
     ["pmtrace"] = Dropped("it was documented but never implemented"),
     ["recursionBound"] = Dropped("Boogie documents it but never implemented it", takesValue: true),
 
-    ["printIncludes"] = Custom("removed: the command-based CLI cannot list the included files yet", true, (s, o) => {
-      if (o.Value is not ("None" or "Immediate" or "Transitive")) {
-        InvalidArgument(s, o);
-      } else if (o.Value != "None") {
-        Remove(s, o, "the command-based CLI cannot list the included files yet");
-        s.Compile = 0;
-        s.DafnyVerify = false;
-      }
-    }),
+    ["printIncludes"] = Custom($"Immediate or Transitive: resolve {ResolveCommand.PrintIncludes.Name} <value>, which only parses",
+      true, (s, o) => {
+        if (o.Value is not ("None" or "Immediate" or "Transitive")) {
+          InvalidArgument(s, o);
+        } else if (o.Value != "None") {
+          s.Add(ResolveCommand.PrintIncludes, o.Value, o);
+          s.PrintIncludesRaw = o.Raw;
+          s.Compile = 0;
+          s.DafnyVerify = false;
+        }
+      }),
 
     ["version"] = Request("version", "--version; /version still answers"),
     ["help"] = Request("help", "--help; /help prints this table"),
@@ -856,8 +881,6 @@ internal static class LegacyCommandLineTranslator {
 
     private BoogieOptionRecognizer() : base(TextWriter.Null, new Bpl.ConsolePrinter()) {
     }
-
-    public static string OptionHelp => new BoogieOptionRecognizer().HelpBody;
 
     /// <summary>
     /// Whether the argument is a Boogie option, whether that option takes <paramref name="next"/> as its value, and

@@ -61,7 +61,7 @@ Legacy option                               Replacement
   /plugin:<value>                           --plugin <value>
   /pmtrace                                  dropped: it was documented but never implemented
   /print:<value>                            --bprint <value>
-  /printIncludes:<value>                    removed: the command-based CLI cannot list the included files yet
+  /printIncludes:<value>                    Immediate or Transitive: resolve --print-includes <value>, which only parses
   /printMode:<value>                        --print-mode <mode> (NoGhost is NoGhostOrIncludes, DllEmbed is Serialization)
   /printPassive:<value>                     --pprint <value>
   /printPruned:<value>                      --sprint <value>

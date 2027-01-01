@@ -36,6 +36,17 @@ public class HelpTest {
     Assert.Contains("SMT-specific options:", output.ToString());
   }
 
+  [Theory]
+  [InlineData("--boogie-help")]
+  [InlineData("--boogie", "/help")]
+  public async Task BoogieHelpPrintsBoogiesOptions(params string[] help) {
+    var output = new StringWriter();
+    var exitCode = await DafnyNewCli.Execute(TextReader.Null, output, output, ["verify", .. help]);
+    Assert.True(exitCode == 0, output.ToString());
+    Assert.StartsWith("The options of Boogie, which --boogie passes to it:", output.ToString());
+    Assert.Contains("/proverOpt:", output.ToString());
+  }
+
   private static async Task<string> Run(params string[] arguments) {
     var output = new StringWriter();
     await DafnyBackwardsCompatibleCli.MainWithWriters(output, output, TextReader.Null, arguments);
