@@ -1,0 +1,1 @@
+An override of an `{:abstemious}` function must now be declared `{:abstemious}` too, so that it is checked.

@@ -2538,6 +2538,13 @@ namespace Dafny {
 
             CheckOverride_FunctionParameters(classFunction, traitFunction, cl.ParentFormalTypeParametersToActuals);
 
+            var traitAbstemious = true;
+            var classAbstemious = true;
+            if (Attributes.ContainsBool(traitFunction.Attributes, "abstemious", ref traitAbstemious) && traitAbstemious &&
+                !(Attributes.ContainsBool(classFunction.Attributes, "abstemious", ref classAbstemious) && classAbstemious)) {
+              reporter.Error(MessageSource.Resolver, classFunction.Origin,
+                $"overridden {traitFunction.WhatKindAndName} in '{cl.Name}' must be declared with '{{:abstemious}}' since the function is abstemious in {baseType.WhatKindAndName}");
+            }
           } else if (baseMember is Constructor) {
             throw new Exception("traits can not contain constructors");
           } else {
