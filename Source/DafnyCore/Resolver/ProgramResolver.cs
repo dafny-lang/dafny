@@ -46,6 +46,8 @@ public class ProgramResolver {
     }
 
     if (Reporter.ErrorCount != startingErrorCount) {
+      // The scopes belong to the thread, whose later work can be on another program
+      Type.DisableScopes();
       return Task.CompletedTask;
     }
 
@@ -74,6 +76,7 @@ public class ProgramResolver {
     }
 
     if (Reporter.ErrorCount != startingErrorCount) {
+      Type.DisableScopes();
       return Task.CompletedTask;
     }
 
