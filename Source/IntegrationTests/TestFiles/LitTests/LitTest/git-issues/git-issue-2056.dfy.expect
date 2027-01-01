@@ -1,0 +1,76 @@
+git-issue-2056.dfy(205,21): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+git-issue-2056.dfy(207,47): Warning: this loop has no body (loop frame: x)
+git-issue-2056.dfy(208,33): Warning: this loop has no body (loop frame: i, r)
+git-issue-2056.dfy(207,47): Warning: this loop has no body (loop frame: x)
+git-issue-2056.dfy(70,36): Error: field 'cell', which is subject to definite-assignment rules, could not be proved to be initialized at this point in the constructor body
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(72,56): Error: field 'cell', which is subject to definite-assignment rules, could not be proved to be initialized at this point in the constructor body
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(130,4): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(130,4): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(135,4): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(135,4): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(136,48): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(136,11): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(133,25): Related location: this proposition could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(139,116): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(139,103): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(141,127): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(141,124): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(142,112): Error: possible violation of yield-ensures condition
+git-issue-2056.dfy(142,107): Related location: this is the yield ensures that could not be proved
+git-issue-2056.dfy(133,25): Related location: this proposition could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(145,131): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(145,118): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(146,85): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(146,82): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(52,25): Related location: this proposition could not be proved
+git-issue-2056.dfy(55,7): Related location: refining module
+git-issue-2056.dfy(200,19): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(76,19): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(201,27): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(81,16): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(202,30): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(86,16): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(203,21): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(91,12): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(204,17): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(96,19): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(205,19): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(101,19): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(206,30): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(106,19): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(111,4): Error: assertion could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(208,27): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(115,14): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(209,28): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(121,14): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(153,21): Error: the calculation step between the previous line and this line could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(159,18): Error: a precondition for this call could not be proved
+git-issue-2056.dfy(46,13): Related location: this is the precondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+git-issue-2056.dfy(217,26): Error: a postcondition could not be proved on this return path
+git-issue-2056.dfy(165,14): Related location: this is the postcondition that could not be proved
+git-issue-2056.dfy(190,7): Related location: refining module
+
+Dafny program verifier finished with 60 verified, 23 errors

@@ -96,7 +96,8 @@ namespace Dafny {
   ///      was already verified in module "X". In some special cases, a superimposition needs
   ///      some condition to be verified (for example, an added "return;" statement causes the
   ///      postcondition to be reverified, but only at the point of the "return;"), so the verifier
-  ///      adds the necessary additional checks.
+  ///      adds the necessary additional checks. If a superimposition may change state that the old
+  ///      code depends on, the verifier re-verifies all of it (see MayAffectInheritedCode).
   ///  
   ///   3. Some modifiers and other decorations may be changed. For example, a "ghost var"
   ///      field can be changed to a "var" field, and vice versa. It may seem odd that a
@@ -1501,14 +1502,14 @@ namespace Dafny {
           Error(ErrorId.ref_invalid_break_in_skeleton, s, $"{b.Kind} statement in skeleton is not allowed to break outside the skeleton fragment");
         }
       } else if (s is SingleAssignStmt) {
-        // TODO: To be a refinement automatically (that is, without any further verification), only variables and fields defined
-        // in this module are allowed.  This needs to be checked.  If the LHS refers to an l-value that was not declared within
-        // this module, then either an error should be reported or the Translator needs to know to translate new proof obligations.
         var a = (SingleAssignStmt)s;
         Error(ErrorId.ref_misplaced_assignment, a.Origin, "cannot have assignment statement");
       } else if (s is ConcreteAssignStatement) {
         postTasks.Enqueue(() => {
           CheckIsOkayUpdateStmt((ConcreteAssignStatement)s, moduleUnderConstruction);
+          foreach (var returnStmt in s.DescendantsAndSelf.OfType<ReturnStmt>()) { // from ":-"
+            returnStmt.ReverifyPost = true;
+          }
         });
       } else if (s is CallStmt) {
         Error(ErrorId.ref_misplaced_call, s.Origin, "cannot have call statement");
@@ -1557,6 +1558,75 @@ namespace Dafny {
           }
         }
       }
+    }
+
+    // By now, the rewriters have added their statements, such as those of {:autocontracts}, and all types are visible.
+    internal override void PostResolve(Program program) {
+      foreach (var callable in program.RawModules().SelectMany(module => ModuleDefinition.AllItersAndCallables(module.TopLevelDecls))) {
+        if (callable is MethodOrConstructor method) {
+          method.MustReverify |= MayAffectInheritedCode(method);
+          if (method is ExtremeLemma lemma) {
+            lemma.PrefixLemma.MustReverify |= method.MustReverify;
+          }
+        } else if (callable is Function function) {
+          function.MustReverify |= MayAffectInheritedCode(function);
+        } else if (callable is IteratorDecl iterator) {
+          iterator.MustReverify |= MayAffectInheritedCode(iterator);
+        }
+      }
+    }
+
+    /// <summary>
+    /// Whether the inherited parts of "callable" may depend on something that a refining module adds: a statement, a field, or a
+    /// change to a function that they use.
+    /// </summary>
+    static bool MayAffectInheritedCode(ICallable callable) {
+      var module = callable.EnclosingModule;
+      var nodes = ((Node)callable).Visit();
+      var inherited = nodes.Where(node => node.Origin.IsInherited(module)).ToList();
+
+      // Only fields are counted: CheckIsOkayUpdateStmt rejects assignments to inherited variables and to array elements, but not to a
+      // variable that the refining module redeclares.
+      bool MayAffect(Expression lhs) => lhs.Resolved is MemberSelectExpr select && Uses(inherited, node => node switch {
+        UnchangedExpr or Expression { Type: { IsArrowType: true, IsArrowTypeWithoutReadEffects: false } } => true,
+        MemberSelectExpr read => read.Member == select.Member,
+        FunctionCallExpr { Function: { ReadsHeap: true, Body: null } } => true,
+        _ => false
+      }, []);
+
+      return inherited.Count != 0 && (nodes.Except(inherited).Any(node => node switch {
+        SingleAssignStmt assign => MayAffect(assign.Lhs),
+        ConcreteAssignStatement assign => assign.Lhss.Any(MayAffect),
+        CallStmt { Method.IsLemmaLike: false } or TypeRhs or ModifyStmt or OpaqueBlock { HasBody: false } or OneBodyLoopStmt { Body: null } => true,
+        _ => false
+      }) || Uses(inherited, node => node is FunctionCallExpr call && IsExtended(call.Function), []) ||
+        callable is Constructor { EnclosingClass: TopLevelDeclWithMembers cl } && cl.InheritedMembers.Concat(cl.Members).Any(member =>
+          member is Field { RefinementBase: null } && member.EnclosingClass.EnclosingModuleDefinition == module && // a new field
+          !member.Origin.IsInherited(module)));
+    }
+
+    /// <summary>
+    /// Whether the module that declares "function" changed its body, as {:autocontracts} extends Valid().
+    /// </summary>
+    static bool IsExtended(Function function) {
+      var module = function.EnclosingClass.EnclosingModuleDefinition;
+      return function.Body is { } body && !body.Origin.IsInherited(module) &&
+        (function.Origin.IsInherited(module) || function.RefinementBase is Function { Body: not null });
+    }
+
+    /// <summary>
+    /// Whether "nodes", or the specifications and function bodies that they use, have a node that satisfies "found".
+    /// </summary>
+    static bool Uses(IEnumerable<INode> nodes, Func<INode, bool> found, HashSet<MemberDecl> visited) {
+      bool CalleeUses(MemberDecl callee) =>
+        visited.Add(callee) && Uses(callee.SubExpressions.SelectMany(e => e.DescendantsAndSelf), found, visited);
+
+      return nodes.Any(node => found(node) || node switch {
+        FunctionCallExpr call => CalleeUses(call.Function),
+        MemberSelectExpr { Member: Function function } => CalleeUses(function),
+        CallStmt call => CalleeUses(call.Method),
+        _ => false
+      });
     }
     // ---------------------- additional methods -----------------------------------------------------------------------------
 
