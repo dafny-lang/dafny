@@ -1,12 +1,12 @@
-CircularDatatypeValue.dfy(17,20): Error: type parameter (X) passed to type S must be nonempty (got D)
-CircularDatatypeValue.dfy(24,20): Error: type parameter (X) passed to type S0 must support auto-initialization (got D)
-CircularDatatypeValue.dfy(29,20): Error: type parameter (X) passed to type N must be nonempty (got D)
-CircularDatatypeValue.dfy(34,20): Error: type parameter (X) passed to type Abstract must be nonempty (got D)
-CircularDatatypeValue.dfy(39,20): Error: type parameter (X) passed to type Synonym must be nonempty (got D)
-CircularDatatypeValue.dfy(46,20): Error: type parameter (X) passed to type E must be nonempty (got D)
-CircularDatatypeValue.dfy(48,20): Error: type parameter (X) passed to type F must be nonempty (got G)
-CircularDatatypeValue.dfy(49,28): Error: type parameter (X) passed to type S must be nonempty (got Second)
-CircularDatatypeValue.dfy(54,11): Warning: because of cyclic dependencies among constructor argument types, no instances of datatype 'D' can be constructed
-CircularDatatypeValue.dfy(55,14): Error: static ghost const field 'd' of type 'D' (which may be empty) must give a defining value
-CircularDatatypeValue.dfy(60,14): Error: static ghost const field 'd' of type 'D' (which may be empty) must give a defining value
+CircularDatatypeValue.dfy(16,20): Error: type parameter (X) passed to type S must be nonempty (got D)
+CircularDatatypeValue.dfy(21,20): Error: type parameter (X) passed to type S0 must support auto-initialization (got D)
+CircularDatatypeValue.dfy(26,20): Error: type parameter (X) passed to type N must be nonempty (got D)
+CircularDatatypeValue.dfy(31,20): Error: type parameter (X) passed to type Abstract must be nonempty (got D)
+CircularDatatypeValue.dfy(36,20): Error: type parameter (X) passed to type Synonym must be nonempty (got D)
+CircularDatatypeValue.dfy(43,20): Error: type parameter (X) passed to type E must be nonempty (got D)
+CircularDatatypeValue.dfy(45,20): Error: type parameter (X) passed to type F must be nonempty (got G)
+CircularDatatypeValue.dfy(46,28): Error: type parameter (X) passed to type S must be nonempty (got Second)
+CircularDatatypeValue.dfy(51,11): Warning: because of cyclic dependencies among constructor argument types, no instances of datatype 'D' can be constructed
+CircularDatatypeValue.dfy(52,14): Error: static ghost const field 'd' of type 'D' (which may be empty) must give a defining value
+CircularDatatypeValue.dfy(57,14): Error: static ghost const field 'd' of type 'D' (which may be empty) must give a defining value
 10 resolution/type errors detected in CircularDatatypeValue.dfy

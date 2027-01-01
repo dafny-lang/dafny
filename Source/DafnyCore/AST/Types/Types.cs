@@ -404,7 +404,7 @@ public abstract class Type : NodeWithOrigin {
   /// <summary>
   /// This property returns true if the type is known to be nonempty.
   /// This property should be used only after successful resolution. It is assumed that all type proxies have
-  /// been resolved and that all recursion through types comes to an end.
+  /// been resolved.
   /// Note, HasCompilableValue ==> IsNonEmpty.
   /// </summary>
   public bool IsNonempty => GetAutoInit() != AutoInitInfo.MaybeEmpty;
@@ -412,7 +412,7 @@ public abstract class Type : NodeWithOrigin {
   /// <summary>
   /// This property returns true if the type has a known compilable value.
   /// This property should be used only after successful resolution. It is assumed that all type proxies have
-  /// been resolved and that all recursion through types comes to an end.
+  /// been resolved.
   /// Note, HasCompilableValue ==> IsNonEmpty.
   /// </summary>
   public bool HasCompilableValue => GetAutoInit() == AutoInitInfo.CompilableValue;

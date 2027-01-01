@@ -3,9 +3,8 @@
 // A type like S<D> may have a value only if D does. So, S<D> does not show that the datatype D has a value.
 
 module Types {
-  export Opaque provides Abstract, Synonym
+  export Opaque provides Synonym
   export Promise reveals S, S0, N
-  type Abstract(00)<X(00)>
   type Synonym(00)<X(00)> = S<X>
   type S<X(00)> = s: seq<X> | |s| == 1 ghost witness [var x: X :| true; x]
   newtype N<X(00)> = i: int | i == 0
@@ -15,8 +14,6 @@ module Types {
 module FromSubsetType {
   import opened Types`Promise
   datatype D = A(s: S<D>) // error: D may be empty
-  lemma Empty(d: D) ensures false { Empty(d.s[0]); }
-  lemma False() ensures false { var d: D :| true; Empty(d); }
 }
 
 module FromSubsetTypeCompiled {

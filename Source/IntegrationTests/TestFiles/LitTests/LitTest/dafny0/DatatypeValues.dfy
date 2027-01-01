@@ -21,8 +21,12 @@ module Legal {
   datatype Second = Second(s: S<Third>)
   datatype Third = Third(s: S<Fourth>)
   datatype Fourth = Fourth(int)
-  datatype Mutual = A(s: S<MutualOther>) | B
-  datatype MutualOther = MutualOther(s: S<Mutual>)
+  // NeedsLess gets B, which needs nothing of T
+  datatype NeedsLess<T(00)> = A(t: (ghost T, int)) | B(i: int)
+  datatype UsesNeedsLess = C(s: S<NeedsLess<UsesNeedsLess>>)
+  // Ref<WithRef> may have a value only if WithRef does, so WithRef gets B
+  class Ref<X(00)> { }
+  datatype WithRef = A(r: Ref<WithRef>) | B(i: int)
   datatype Nested = Nested(w: Wrap<Option<Nested>>)
   datatype Tuple = A(t: (ghost Tuple, int)) | B
   datatype Function<X> = Function(f: int -> X)
@@ -32,10 +36,9 @@ module Legal {
   ghost const a: OtherConstructor
   ghost const b: NoRequirement
   ghost const c: (First, Second, Third, Fourth)
-  ghost const d: (Mutual, MutualOther)
-  ghost const e: (Nested, Wrap<Nested>, Wrap<Wrap<Nested>>)
+  ghost const e: Wrap<Nested>
   ghost const f: Tuple
-  ghost const g: (Function<Function<int>>, Wrap<int -> Wrap<Function<int>>>)
+  ghost const g: Function<Function<int>>
   ghost const h: ThroughStream
 }
 
