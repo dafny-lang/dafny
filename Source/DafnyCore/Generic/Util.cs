@@ -327,6 +327,8 @@ namespace Dafny {
         foreach (var s in TokensWithEscapes(p, true)) {
           if (s == "\"\"") {
             yield return '"';
+          } else if (unicodeChars && char.IsHighSurrogate(s[0])) {
+            yield return char.ConvertToUtf32(s[0], s[1]);
           } else {
             foreach (var c in s) {
               yield return c;
@@ -369,17 +371,17 @@ namespace Dafny {
     /// </summary>
     public static IEnumerable<string> TokensWithEscapes(string p, bool isVerbatimString) {
       if (isVerbatimString) {
-        var skipNext = false;
-        foreach (var ch in p) {
-          if (skipNext) {
-            skipNext = false;
+        var i = 0;
+        while (i < p.Length) {
+          if (p[i] == '"') {
+            yield return "\"";
+            i += 2;
+          } else if (char.IsHighSurrogate(p[i])) {
+            yield return p[i..(i + 2)];
+            i += 2;
           } else {
-            if (ch == '"') {
-              skipNext = true;
-              yield return "\"";
-            } else {
-              yield return ch.ToString();
-            }
+            yield return p[i].ToString();
+            i++;
           }
         }
       } else {
