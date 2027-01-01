@@ -1,0 +1,1 @@
+Python backend: a `downto` loop whose start is a bitwise operation, such as `for i := (a | b) as int downto 0`, no longer starts at a wrong value outside the loop range.
