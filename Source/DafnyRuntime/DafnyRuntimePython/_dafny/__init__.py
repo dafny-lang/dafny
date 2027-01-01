@@ -343,6 +343,19 @@ class Set(frozenset):
     def __sub__(self, other):
         return Set(super().__sub__(other))
 
+class SetBuilder(set):
+    # Iterates, and so prints, in the order that adding each element with Set.union gives, in linear time.
+    # `|= {x}` merges x as union does. Union also copies the set, but a copy changes the order only where
+    # CPython gives it a table of another size: after a duplicate at 4 elements and at each power of two from 8 on.
+    def add(self, x):
+        n = len(self)
+        self |= {x}
+        m = len(self)
+        if m == n == 4 or (m != n and m >= 8 and m & (m - 1) == 0):
+            copy = set(self)
+            self.clear()
+            self |= copy
+
 class MultiSet(Counter):
     def __dafnystr__(self) -> str:
         return 'multiset{' + ', '.join(map(string_of, self.elements())) + '}'
