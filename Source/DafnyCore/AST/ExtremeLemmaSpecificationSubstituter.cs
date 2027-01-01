@@ -35,6 +35,8 @@ class ExtremeLemmaSpecificationSubstituter : ExtremeCloner {
     } else if (expr is SuffixExpr) {
       // make sure to clone any user-supplied type-parameter instantiations
       return base.CloneExpr(expr);
+    } else if (expr is DatatypeUpdateExpr) {
+      return base.CloneExpr(expr);
     } else if (expr is ConcreteSyntaxExpression) {
       var e = (ConcreteSyntaxExpression)expr;
       // Note, the ExtremeLemmaSpecificationSubstituter is an unusual cloner in that it operates on
