@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -20,7 +21,7 @@ namespace XUnitExtensions.Lit {
     }
 
     public async Task<int> Execute(TextReader inputReader,
-      TextWriter outputWriter, TextWriter errorWriter) {
+      TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
       using var process = new Process();
 
       if (shellCommand.Contains('/') && Path.GetFileName(shellCommand) is var command and ("python3" or "cargo")) {
@@ -110,6 +111,13 @@ namespace XUnitExtensions.Lit {
       // needed because that is also what C# will use to decode the output of `process`.
 
       process.Start();
+      using var killOnCancellation = cancellationToken.Register(() => {
+        try {
+          process.Kill(entireProcessTree: true);
+        } catch (AggregateException) {
+          // Thrown if not every process in the tree could be stopped; the test case still reports the timeout
+        }
+      });
       string input = await inputReader.ReadToEndAsync();
       inputReader.Close();
       await process.StandardInput.WriteAsync(input);
@@ -123,6 +131,7 @@ namespace XUnitExtensions.Lit {
       await errorWriter.WriteAsync(error);
       errorWriter.Close();
       await process.WaitForExitAsync();
+      cancellationToken.ThrowIfCancellationRequested();
 
       return process.ExitCode;
     }
