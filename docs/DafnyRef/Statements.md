@@ -2140,9 +2140,9 @@ By default, function bodies are revealed and available for constructing proofs o
 However, if a function body is not necessary for a proof, the runtime of the proof can be improved by hiding that body.
 To do this, use the hide statement. Here's an example:
 
-<!-- %check-verify %options --isolate-assertions --type-system-refresh -->
+<!-- %check-verify %options --isolate-assertions -->
 ```dafny
-// We are using the options --isolate-assertions and --type-system-refresh
+// We are using the option --isolate-assertions
 method Outer(x: int)
   requires ComplicatedBody(x) 
 {
@@ -2170,9 +2170,9 @@ but the statement applies to `F` in all instantiations of `C`.
 
 Here is a larger example that shows the rules for hide and reveal statements when used on functions:
 
-<!-- %check-verify Statements.8b.expect %options --isolate-assertions --type-system-refresh -->
+<!-- %check-verify Statements.8b.expect %options --isolate-assertions -->
 ```dafny
-// We are using the options --isolate-assertions and --type-system-refresh
+// We are using the option --isolate-assertions
 predicate P() { true }
 predicate Q(x: bool) requires x
 

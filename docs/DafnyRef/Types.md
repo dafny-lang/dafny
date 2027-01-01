@@ -43,7 +43,8 @@ _references_ to objects allocated dynamically in the program heap.  To
 access the members of an object, a reference to (that is, a _pointer_
 to or _object identity_ of) the object is _dereferenced_.
 
-The reference types are class types, traits and array types.
+The reference types are class types, array types, and the types of traits that extend `object`
+([Section 5.9.1](#sec-object-type)).
 Dafny supports both reference types that contain the special `null` value
 (_nullable types_) and reference types that do not (_non-null types_).
 
@@ -2005,7 +2006,8 @@ function Fib(n: int): int
 
 #### 5.6.3.2. Non-null types
 
-Every class, trait, and iterator declaration `C` gives rise to two types.
+Every class and iterator declaration `C`, and every declaration of a trait `C` that extends `object`,
+gives rise to two types.
 
 One type has the name `C?` (that is, the name of the class, trait,
 or iterator declaration with a `?` character appended to the end).
@@ -2032,7 +2034,7 @@ type `C` and the value `null`, but, technically, Dafny defines
 
 From being a subset type, we get that `C` is a subtype of `C?`.
 Moreover, if a class or trait `C` extends a trait `B`, then
-type `C` is a subtype of `B` and type `C?` is a subtype of `B?`.
+type `C` is a subtype of `B`, and if `B` extends `object`, type `C?` is a subtype of `B?`.
 
 Every possibly-null reference type is a subtype of the
 built-in possibly-null trait type `object?`, and
@@ -2243,8 +2245,9 @@ can be inferred from `Q`, the "`: M`" can be omitted.  If `Q` is just
 ```dafny
 newtype N = M
 ```
-Type `M` is known as the _base type_ of `N`. At present, Dafny only supports
-`int` and `real` as base types of newtypes.
+Type `M` is known as the _base type_ of `N`. It can be any type other than a reference type, a trait
+type, an arrow type, a datatype or `ORDINAL`, for example `bool`, `char`, a bit-vector type,
+`seq<int>` or `string`. With `--general-newtypes=false`, the base type must be a numeric type.
 
 A newtype is a type that supports the same operations as its
 base type.  The newtype is distinct from and incompatible with other
@@ -2481,11 +2484,11 @@ The details of constructors and other class members are described in [Section 6.
 ## 5.9. Trait types ([grammar](#g-trait-type)) {#sec-trait-types}
 
 A _trait_ is an abstract superclass, similar to an "interface" or
-"mixin". A trait can be _extended_ only by another trait or
-by a class (and in the latter case we say that the class _implements_
-the trait). More specifically, algebraic datatypes cannot extend traits.[^fn-traits]
-
-[^fn-traits]: Traits are new to Dafny and are likely to evolve for a while.
+"mixin". A trait can be _extended_ by another trait, by a class (in which case we say that the
+class _implements_ the trait), and by other types with members, such as datatypes, codatatypes and
+abstract types, but not by newtypes. A trait is a reference type only if it or one of its ancestor
+traits is `object` ([Section 5.9.1](#sec-object-type)). With `--general-traits=legacy`, every trait is a
+reference type, and only traits and classes can extend traits.
 
 The declaration of a trait is much like that of a class:
 <!-- %no-check -->
@@ -2499,11 +2502,11 @@ where _members_ can include fields, constant fields, functions, methods and decl
 no constructor methods.  The functions and methods are allowed to be
 declared `static`.
 
-A reference type `C` that extends a trait `J` is assignable to a variable of
+A type `C` that extends a trait `J` is assignable to a variable of
 type `J`;
-a value of type `J` is assignable to a variable of a reference type `C` that
-extends `J` only if the verifier can prove that the reference does
-indeed refer to an object of allocated type `C`.
+a value of type `J` is assignable to a variable of a type `C` that
+extends `J` only if the verifier can prove that the value is indeed a `C`; for a reference, that it
+refers to an object of allocated type `C`.
 The members of `J` are available as members
 of `C`.  A member in `J` is not allowed to be redeclared in `C`,
 except if the member is a non-`static` function or method without a
@@ -2518,7 +2521,12 @@ such a `C` object can be used as a value of type `J`.
 
 ### 5.9.1. Type `object` ([grammar](#g-object-type)) {#sec-object-type}
 
-There is a built-in trait `object` that is implicitly extended by all classes and traits.
+There is a built-in trait `object` that is implicitly extended by all classes.
+A trait extends `object`, and so is a reference type, only if it or one of its ancestor traits lists
+`object` in its `extends` clause, as in `trait Shape extends object` below. Only then can the trait
+declare mutable fields, and only then can its values appear in `reads` and `modifies` clauses;
+otherwise, Dafny reports an error that suggests declaring the trait with `extends object`.
+With `--general-traits=legacy`, every trait implicitly extends `object`.
 It produces two types: the type `object?` that is a supertype of all
 reference types and a subset type `object` that is a supertype of all non-null reference types.
 This includes reference types like arrays and iterators that do not permit
@@ -2528,7 +2536,7 @@ is useful to keep a ghost field (typically named `Repr` for
 "representation") of type `set<object>`.
 
 It serves no purpose (but does no harm) to explicitly list the trait `object` as
-an extendee in a class or trait declaration.
+an extendee in a class declaration. In a trait declaration, it makes the trait a reference type.
 
 Traits `object?` and  `object` contain no members.
 
@@ -2550,8 +2558,8 @@ _inherit_ those behaviors, perhaps specializing them.
 A trait or class may extend multiple other traits.
 The traits syntactically listed in a trait or class's `extends` clause
 are called its _direct parents_; the _transitive parents_ of a trait or class
-are its direct parents, the transitive parents of its direct parents, and
-the `object` trait (if it is not itself `object`).
+are its direct parents, the transitive parents of its direct parents, and,
+for a class, the `object` trait.
 These are sets of traits, in that it does not matter if
 there are repetitions of a given trait in a class or trait's direct or
 transitive parents. However, if a trait with type parameters is repeated,
