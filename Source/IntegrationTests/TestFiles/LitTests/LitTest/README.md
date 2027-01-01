@@ -99,7 +99,7 @@ immediately cancel it just to populate the tree for this purpose.
 
 ## Debugging Tests
 
-The xUnit test runner supports executing commands such as `%dafny` by directly invoking the main entry point
+The xUnit test runner supports executing commands such as `%verify` by directly invoking the main entry point
 of the corresponding C# package (i.e. [`DafnyDriver`](../../../../DafnyDriver)), which makes running the debugger against
 a particular test much more convenient. By default this is disabled and the runner creates a separate dafny process
 just as LIT does, however. This is because the main CLI implementation currently has shared static state, which
@@ -110,7 +110,7 @@ which will likely improve performance.
 To debug a single test, you change the value of the `DAFNY_INTEGRATION_TESTS_IN_PROCESS` environment variable
 to `true` (See https://www.jetbrains.com/help/rider/Reference__Options__Tools__Unit_Testing__Test_Runner.html),
 and then right-click the test you wish to debug and select
-`Debug Selected Unit Tests`. You will see exceptions if the test you are running makes multiple calls to commands like `%dafny`,
+`Debug Selected Unit Tests`. You will see exceptions if the test you are running makes multiple calls to commands like `%verify`,
 so you may wish to remove the calls you are not interested in first, e.g. if you are debugging an issue with a specific compiler.
 
 ## Updating test expect files

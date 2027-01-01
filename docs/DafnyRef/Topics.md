@@ -1073,11 +1073,9 @@ is no syntactic place to give these initial values. Therefore, every compiled yi
 auto-init types and every ghost yield-parameter must be of an auto-init or nonempty type.
 
 For local variables and out-parameters, Dafny supports two definite-assignment modes:
-- A strict mode (the default, which is `--relax-definite-assignment=false`; or `/definiteAssignment:4`
-  in the legacy CLI), in which local variables and out-parameters are always subject
+- A strict mode (the default, which is `--relax-definite-assignment=false`), in which local variables and out-parameters are always subject
   to definite-assignment rules, even for auto-initializable types.
-- A relaxed mode (enabled by the option `--relax-definite-assignment`; or `/definiteAssignment:1`
-  in the legacy CLI), in which the auto-initialization (or, for ghost variables and parametes, nonemptiness)
+- A relaxed mode (enabled by the option `--relax-definite-assignment`), in which the auto-initialization (or, for ghost variables and parametes, nonemptiness)
   is sufficient to satisfy the definite assignment rules.
 
 A program using the strict mode can still indicate that it is okay with an arbitrary value of a variable `x`
@@ -1100,15 +1098,10 @@ statement that may have nondeterministic behavior and it disables auto-initializ
 This mode enforces definite assignments everywhere, going beyond what the strict mode does by enforcing
 definite assignment also for fields and array elements. It also forbids the use of `iterator` declarations
 and `constructor`-less `class` declarations. It is up to a user's build process to ensure that
-`--enforce-determinism` is used consistently throughout the program. (In the legacy CLI, this
-mode is enabled by `/definiteAssignment:3`.)
+`--enforce-determinism` is used consistently throughout the program.
 
 [This document](../Compilation/AutoInitialization), which is intended for developers of the
 Dafny tool itself, has more detail on auto-initialization and how it is implemented.
-
-Finally, note that `--relax-definite-assignment=false` is the default in the command-based CLI,
-but, for backwards compatibility, the relaxed rules (`/definiteAssignment:1) are still the default
-in the legacy CLI.
 
 ## 12.7. Well-founded Orders {#sec-well-founded-orders}
 

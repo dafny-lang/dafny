@@ -101,6 +101,11 @@ to your `.emacs`:
 (setq flycheck-dafny-executable "[path to dafny]/dafny/Scripts/dafny")
 ```
 
+By default, its checker passes options of Dafny's legacy command line, such as `/compile:0`, which Dafny no longer
+runs: set `dafny-prover-args` to `'("verify")` and `dafny-prover-alternate-args` to `'()`, and give the options in
+`dafny-prover-foreground-args` and `dafny-prover-background-args` the spellings of `dafny verify`, which `dafny /help`
+lists.
+
 Do look at the README, though! It's full of useful tips.
 
 

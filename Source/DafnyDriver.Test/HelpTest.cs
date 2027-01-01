@@ -5,20 +5,17 @@ namespace DafnyDriver.Test;
 public class HelpTest {
   [Fact]
   public async Task HelpThatShowsHiddenSymbolsLeavesThemHidden() {
-    var legacyHelp = await Run("/help");
     var help = await Run("--help");
 
     Assert.NotEqual(help, await Run("--help-internal"));
     await Run("extract", "--help");
 
-    // Check the legacy help first: it changes no symbol, so it sees what the helps above left behind.
-    Assert.Equal(legacyHelp, await Run("/help"));
     Assert.Equal(help, await Run("--help"));
   }
 
   [Fact]
   public async Task HelpPrintsOneAtATime() {
-    string[] helpOptions = ["--help", "--help-internal", "/help"];
+    string[] helpOptions = ["--help", "--help-internal"];
     var helps = new List<string>();
     foreach (var helpOption in helpOptions) {
       helps.Add(await Run(helpOption));

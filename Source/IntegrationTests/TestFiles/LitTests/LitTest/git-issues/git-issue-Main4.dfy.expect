@@ -62,15 +62,15 @@ Dafny program verifier did not attempt verification
 Test5
 
 Dafny program verifier did not attempt verification
-(0,-1): Error: Could not find the method named by the -Main option: X
+(0,-1): Error: Could not find the method named by the --main-method option: X
 
 Dafny program verifier did not attempt verification
-(0,-1): Error: Could not find the method named by the -Main option: X
+(0,-1): Error: Could not find the method named by the --main-method option: X
 
 Dafny program verifier did not attempt verification
-(0,-1): Error: Could not find the method named by the -Main option: X
+(0,-1): Error: Could not find the method named by the --main-method option: X
 Wrote textual form of partial target program to git-issue-Main4-go/src/git-issue-Main4.go
 
 Dafny program verifier did not attempt verification
-(0,-1): Error: Could not find the method named by the -Main option: X
+(0,-1): Error: Could not find the method named by the --main-method option: X
 Wrote textual form of partial target program to git-issue-Main4-java/git_issue_Main4.java
