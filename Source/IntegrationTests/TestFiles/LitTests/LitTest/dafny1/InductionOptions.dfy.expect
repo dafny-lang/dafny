@@ -1,0 +1,14 @@
+InductionOptions.dfy(18,0): Error: a postcondition could not be proved on this return path
+InductionOptions.dfy(17,26): Related location: this is the postcondition that could not be proved
+InductionOptions.dfy(22,9): Error: assertion could not be proved
+InductionOptions.dfy(27,0): Error: a postcondition could not be proved on this return path
+InductionOptions.dfy(26,10): Related location: this is the postcondition that could not be proved
+InductionOptions.dfy(32,9): Error: assertion could not be proved
+
+Dafny program verifier finished with 3 verified, 4 errors
+InductionOptions.dfy(22,9): Error: assertion could not be proved
+InductionOptions.dfy(27,0): Error: a postcondition could not be proved on this return path
+InductionOptions.dfy(26,10): Related location: this is the postcondition that could not be proved
+InductionOptions.dfy(32,9): Error: assertion could not be proved
+
+Dafny program verifier finished with 4 verified, 3 errors

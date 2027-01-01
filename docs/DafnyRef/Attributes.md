@@ -404,7 +404,7 @@ in which methods or functions are verified (default: N = 1).
 
 `{:resource_limit N}` limits the verifier resource usage to verify the method or function to `N`.
 
-This is the per-method equivalent of the command-line flag `/rlimit:N` or `--resource-limit N`.
+This is the per-method equivalent of the command-line option `--resource-limit N`.
 If using [`{:isolate_assertions}`](#sec-isolate_assertions) as well, the limit will be set for each assertion.
 
 The attribute `{:rlimit N}` is also available, and limits the verifier resource usage to verify the method or function to `N * 1000`. This version is deprecated, however.
@@ -593,7 +593,7 @@ and has an integer argument. If `{:timeLimitMultiplier X}` was
 specified a `{:timeLimit Y}` attribute is passed on to Boogie
 where `Y` is `X` times either the default verification time limit
 for a function or method, or times the value specified by the
-Boogie `-timeLimit` command-line option.
+`--verification-time-limit` command-line option.
 
 ### 11.2.21. `{:transparent}` {#sec-transparent}
 
@@ -609,7 +609,7 @@ which performs these minimal checks while not checking that the body satisfies t
 If you simply want to temporarily disable all verification except on a single function or method, use the [`{:only}`](#sec-only-functions-methods) attribute on that function or method.
 
 ### 11.2.23. `{:vcs_max_cost N}` {#sec-vcs_max_cost}
-Per-method version of the command-line option `/vcsMaxCost`.
+Per-method version of Boogie's option `/vcsMaxCost`.
 
 The [assertion batch](#sec-assertion-batches) of a method
 will not be split unless the cost of an [assertion batch](#sec-assertion-batches) exceeds this
@@ -619,7 +619,7 @@ If [`{:isolate_assertions}`](#sec-isolate_assertions) is set, then this paramete
 
 ### 11.2.24. `{:vcs_max_keep_going_splits N}` {#sec-vcs_max_keep_going_splits}
 
-Per-method version of the command-line option `/vcsMaxKeepGoingSplits`.
+Per-method version of Boogie's option `/vcsMaxKeepGoingSplits`.
 If set to more than 1, activates the _keep going mode_ where, after the first round of splitting,
 [assertion batches](#sec-assertion-batches) that timed out are split into N [assertion batches](#sec-assertion-batches) and retried
 until we succeed proving them, or there is only one
@@ -630,14 +630,14 @@ If [`{:isolate_assertions}`](#sec-isolate_assertions) is set, then this paramete
 
 ### 11.2.25. `{:vcs_max_splits N}` {#sec-vcs_max_splits}
 
-Per-method version of the command-line option `/vcsMaxSplits`.
+Per-method version of Boogie's option `/vcsMaxSplits`.
 Maximal number of [assertion batches](#sec-assertion-batches) generated for this method.
 In [keep-going mode](#sec-vcs_max_keep_going_splits), only applies to the first round.
 Defaults to 1.
 If [`{:isolate_assertions}`](#sec-isolate_assertions) is set, then this parameter is useless.
 
 ### 11.2.26. `{:isolate_assertions}` {#sec-isolate_assertions}
-Per-method version of the command-line option<span id="sec-vcs_split_on_every_assert"></span> `/vcsSplitOnEveryAssert`
+Per-method version of the command-line option<span id="sec-vcs_split_on_every_assert"></span> `--isolate-assertions`
 
 In the first and only verification round, this option will split the original [assertion batch](#sec-assertion-batches)
 into one assertion batch per assertion.
@@ -825,7 +825,7 @@ method doSplitHere(x: bool) returns (y: int) {
 ```
 
 ### 11.4.4. `{:subsumption n}`
-Overrides the `/subsumption` command-line setting for this assertion.
+Overrides Boogie's `/subsumption` setting for this assertion.
 `{:subsumption 0}` checks an assertion but does not assume it after proving it.
 You can achieve the same effect using [labelled assertions](#sec-labeling-revealing-assertions).
 
@@ -925,7 +925,7 @@ Here are ways one can prove `assert P(j + 4);`:
 * Add `assert Q(j + 2);` just before `assert P(j + 4);`, so that the verifier sees the trigger.
 * Change the trigger `{:trigger Q(i)}` to `{:trigger P(i)}` (replace the trigger)
 * Change the trigger `{:trigger Q(i)}` to `{:trigger Q(i)} {:trigger P(i)}` (add a trigger)
-* Remove `{:trigger Q(i)}` so that it will automatically determine all possible triggers thanks to the option `/autoTriggers:1` which is the default.
+* Remove `{:trigger Q(i)}` so that it will automatically determine all possible triggers, which Dafny does by default.
 
 
 ## 11.7. Deprecated attributes

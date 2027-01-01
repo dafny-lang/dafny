@@ -4,7 +4,6 @@ namespace Dafny;
 
 public class ModifyStmt : Statement, ICloneable<ModifyStmt>, ICanFormat {
   public Specification<FrameExpression> Mod;
-  public BlockStmt? Body;
 
   public ModifyStmt Clone(Cloner cloner) {
     return new ModifyStmt(cloner, this);
@@ -12,21 +11,11 @@ public class ModifyStmt : Statement, ICloneable<ModifyStmt>, ICanFormat {
 
   public ModifyStmt(Cloner cloner, ModifyStmt original) : base(cloner, original) {
     Mod = cloner.CloneSpecFrameExpr(original.Mod);
-    Body = cloner.CloneBlockStmt(original.Body);
   }
 
-  public ModifyStmt(IOrigin origin, List<FrameExpression> mod, Attributes? attrs, BlockStmt? body)
+  public ModifyStmt(IOrigin origin, List<FrameExpression> mod, Attributes? attrs)
     : base(origin) {
     Mod = new Specification<FrameExpression>(mod, attrs);
-    Body = body;
-  }
-
-  public override IEnumerable<Statement> SubStatements {
-    get {
-      if (Body != null) {
-        yield return Body;
-      }
-    }
   }
   public override IEnumerable<Expression> SpecificationSubExpressions {
     get {
@@ -57,18 +46,11 @@ public class ModifyStmt : Statement, ICloneable<ModifyStmt>, ICanFormat {
         case ",":
           formatter.SetIndentations(token, afterCommaIndent, commaIndent, afterCommaIndent);
           break;
-        case "{":
-          formatter.SetOpeningIndentedRegion(token, indentBefore);
-          break;
         case "}":
         case ";":
           formatter.SetClosingIndentedRegion(token, indentBefore);
           break;
       }
-    }
-
-    if (Body != null && Body.StartToken.line > 0) {
-      formatter.SetOpeningIndentedRegion(Body.StartToken, indentBefore);
     }
 
     return true;
@@ -84,10 +66,6 @@ public class ModifyStmt : Statement, ICloneable<ModifyStmt>, ICanFormat {
     IsGhost = mustBeErasable;
     if (IsGhost) {
       Mod.Expressions!.ForEach(resolver.DisallowNonGhostFieldSpecifiers);
-    }
-    if (Body != null) {
-      Body.ResolveGhostness(resolver, reporter, mustBeErasable, codeContext, proofContext, allowAssumptionVariables,
-        inConstructorInitializationPhase);
     }
   }
 }

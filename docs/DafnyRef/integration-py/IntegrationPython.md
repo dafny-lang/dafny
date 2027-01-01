@@ -6,7 +6,7 @@ The Dafny compilation process translates Dafny programs into target language
 source code and then potentially runs the result. 
 
 The Dafny-to-Python compiler writes out the translated files of a file _A_`.dfy`
-to a folder _A_`-py`. The `-out` option can be used to choose a
+to a folder _A_`-py`. The `--output` option can be used to choose a
 different output folder. The input `.dfy` files are translated to various `.py` files 
 which are placed in the output folder along with helper files.
 If more than one `.dfy` file is listed on the command-line, then the output

@@ -30,17 +30,6 @@ method Test0()
   modify c.more; // error: c may be null
 }
 
-method Test1()
-{
-  var c := C.MaybeNew();
-  // The following once omitted the well-formedness check
-  modify c.more { // error: c may be null
-    if c != null && c.more != null {
-      c.more.more := null;
-    }
-  }
-}
-
 method Test2(c: C?)
   modifies c.more // error: c may be null
 {

@@ -107,7 +107,7 @@ public enum Feature {
   [FeatureDescription("`m.Items` when `m` is a map", "sec-maps")]
   MapItems,
 
-  [FeatureDescription("The /runAllTests option", "sec-test-attribute")]
+  [FeatureDescription("The `test` command", "sec-test-attribute")]
   RunAllTests,
 
   [FeatureDescription("Integer range constraints in quantifiers (e.g. `a <= x <= b`)", "sec-quantifier-domains")]
@@ -176,10 +176,6 @@ public enum Feature {
 
   [FeatureDescription("Converting values to strings", "sec-print-statement")]
   ConvertingValuesToStrings,
-
-  // Only used internally for the DooBackend to skip legacy CLI tests
-  [FeatureDescription("Legacy CLI without commands", "sec-dafny-commands")]
-  LegacyCLI,
 
   [FeatureDescription("Separate compilation", "sec-compilation")]
   SeparateCompilation,

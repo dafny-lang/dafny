@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: MIT
 #nullable disable
 
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using static Dafny.ErrorRegistry;
 
 namespace Dafny;
@@ -102,7 +105,7 @@ public class ParseErrors {
     p_deprecated_forall_statement_with_parentheses_around_bound_variables,
     p_forall_with_ensures_must_have_body,
     p_bodyless_opaque_block_without_specification,
-    p_deprecated_modify_statement_with_block,
+    p_modify_statement_with_block,
     p_deprecated_modify_statement,
     p_calc_operator_must_be_transitive,
     p_invalid_calc_op_combination,
@@ -1253,10 +1256,14 @@ Statement refinement has been deprecated. Refinement is restricted to changing d
 <!-- TODO -->
 ".TrimStart());
 
-    Add(ErrorId.p_deprecated_modify_statement_with_block,
+    Add(ErrorId.p_modify_statement_with_block,
     @"
-<!-- TODO-->
-".TrimStart());
+The form of the `modify` statement that included a block statement has been removed.
+Without `modify`, the frame and the braces, the statements in the block do the same,
+except that nothing checks that they modify only the frame,
+and a loop among them without a `modifies` clause may modify anything the enclosing context is allowed to modify.
+A `modify ... { S }` statement in a refining module has no replacement.
+".TrimStart(), InlineModifyBody);
 
     Add(ErrorId.p_deprecated_modify_statement,
     @"
@@ -1280,5 +1287,42 @@ Please rename your use of opaque as an identifier to some other name.
     Add(ErrorId.p_needs_referrers,
       @"
 Array memory locations are supported only with --referrers here".TrimStart());
+  }
+
+  /// <summary>
+  /// Replaces a modify statement whose "modify F" is the range, and which has a block statement, by the statements in the block,
+  /// without the braces, since the block's locals are in scope after the modify statement.
+  /// </summary>
+  private static List<DafnyAction> InlineModifyBody(TokenRange range) {
+    if (range.EndToken.val == "...") {
+      return [];
+    }
+    var openingBrace = range.EndToken.Next;
+    var closingBrace = openingBrace.Next;
+    var shift = int.MaxValue;
+    for (var depth = 1; closingBrace != null; closingBrace = closingBrace.Next) {
+      if (closingBrace.val is "{" or "{:") {
+        depth++;
+      } else if (closingBrace.val == "}" && --depth == 0) {
+        break;
+      }
+      if (closingBrace.Prev.TrailingTrivia.EndsWith('\n')) {
+        shift = Math.Min(shift, closingBrace.col - range.StartToken.col);
+      }
+    }
+    if (closingBrace == null) {
+      return [];
+    }
+    // The lines of the block move left until the least indented one starts where "modify" does.
+    // Only trivia moves, so that the lines of a multi-line string stay as they are.
+    string Dedent(string trivia) => shift <= 0 ? trivia : string.Join('\n',
+      trivia.Split('\n').Select(line => line[Math.Min(shift, line.Length - line.TrimStart(' ').Length)..]));
+    var statements = new StringBuilder(openingBrace.TrailingTrivia);
+    for (var token = openingBrace.Next; token != closingBrace; token = token.Next) {
+      statements.Append(Dedent(token.LeadingTrivia)).Append(token.val).Append(token.TrailingTrivia);
+    }
+    statements.Append(closingBrace.LeadingTrivia);
+    return [OneAction("replace with the statements in the block", new TokenRange(range.StartToken, closingBrace),
+      statements.ToString().Trim())];
   }
 }

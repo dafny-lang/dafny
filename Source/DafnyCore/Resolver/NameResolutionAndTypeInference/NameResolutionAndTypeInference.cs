@@ -4221,18 +4221,13 @@ namespace Dafny {
 
       } else if (stmt is ModifyStmt) {
         var modifyStmt = (ModifyStmt)stmt;
-        if (modifyStmt.Body == null) {
-          if (!resolutionContext.IsGhost && Options.ForbidNondeterminism) {
-            Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_bodyless_modify_statement_forbidden,
-              modifyStmt.Origin, "modify statement without a body forbidden by the --enforce-determinism option");
-          }
+        if (!resolutionContext.IsGhost && Options.ForbidNondeterminism) {
+          Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_bodyless_modify_statement_forbidden,
+            modifyStmt.Origin, "modify statement forbidden by the --enforce-determinism option");
         }
         ResolveAttributes(modifyStmt.Mod, resolutionContext);
         foreach (FrameExpression fe in modifyStmt.Mod.Expressions) {
           ResolveFrameExpression(fe, FrameExpressionUse.Modifies, resolutionContext);
-        }
-        if (modifyStmt.Body != null) {
-          ResolveBlockStatement(modifyStmt.Body, resolutionContext);
         }
 
       } else if (stmt is CalcStmt) {

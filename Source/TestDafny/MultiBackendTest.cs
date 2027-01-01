@@ -607,7 +607,7 @@ public class MultiBackendTest {
 
     var outputWriter = new StringWriter();
     var errorWriter = new StringWriter();
-    var exitCode = await command.Execute(TextReader.Null, outputWriter, errorWriter);
+    var exitCode = await command.Execute(TextReader.Null, outputWriter, errorWriter, CancellationToken.None);
     return (exitCode, outputWriter.ToString(), errorWriter.ToString());
   }
 

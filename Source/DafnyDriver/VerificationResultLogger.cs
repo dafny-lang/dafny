@@ -90,7 +90,7 @@ namespace Dafny {
           if (equalsIndex >= 0) {
             parameters.Add(s[..equalsIndex], s[(equalsIndex + 1)..]);
           } else {
-            throw new ArgumentException($"unknown parameter to `/verificationLogger:csv`: {s}");
+            throw new ArgumentException($"unknown parameter to `--log-format {loggerName}`: {s}");
           }
         }
       } else {

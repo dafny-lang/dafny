@@ -56,7 +56,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
       // The choice between these two is done in a later phase during resolution. For now, if there are two, we visit them both.
       // ASTVisitor arranges to visit ResolvedExpression, but we consider ResolvedCompiledExpression here.
       if (datatypeUpdateExpr.ResolvedCompiledExpression != datatypeUpdateExpr.ResolvedExpression) {
-        VisitExpression(datatypeUpdateExpr.ResolvedCompiledExpression, context);
+        VisitExpression(datatypeUpdateExpr.ResolvedCompiledExpression!, context);
       }
     }
     return base.VisitOneExpression(expr, context);

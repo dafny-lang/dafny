@@ -196,12 +196,16 @@ public class DooFile {
         libraryValue = option.ParseAlone([]).GetValue(option);
       }
 
-      result.Options.OptionArguments[option] = libraryValue;
-      result.ApplyBinding(option);
       var prefix = $"cannot load {options.GetPrintPath(libraryFile.LocalPath)}";
       // RegisterGlobalOption only takes bool and IEnumerable<string> options, which always have a value.
       var checkpasses = OptionRegistry.GlobalCheck(option)?.Invoke(reporter, origin, prefix, option, localValue, libraryValue!) ?? true;
       success = success && checkpasses;
+      // Only after a passing check: a failing one discards the copy, and binding an invalid value, such as a legacy
+      // option in --boogie, would print errors that do not name the library.
+      if (checkpasses) {
+        result.Options.OptionArguments[option] = libraryValue;
+        result.ApplyBinding(option);
+      }
     }
 
     if (!success) {
