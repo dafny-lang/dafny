@@ -264,6 +264,24 @@ namespace Dafny.Compilers {
       return name;
     }
 
+    // Python evaluates the base classes of a class when it reaches the class statement, so the traits that a type extends come before it.
+    // A trait is emitted without base classes, so nothing else has to move.
+    protected override IEnumerable<TopLevelDecl> DeclarationsInEmissionOrder(ModuleDefinition module) {
+      var emitted = new HashSet<TopLevelDecl>();
+      foreach (var declaration in module.TopLevelDecls) {
+        if (declaration is TopLevelDeclWithMembers type and not TraitDecl) {
+          foreach (var parent in type.ParentTypeInformation?.UniqueParentTraits() ?? []) {
+            if (parent.AsTraitType is { } trait && trait.EnclosingModuleDefinition == module && emitted.Add(trait)) {
+              yield return trait;
+            }
+          }
+        }
+        if (emitted.Add(declaration)) {
+          yield return declaration;
+        }
+      }
+    }
+
     protected override IClassWriter CreateClass(string moduleName, bool isExtern, string/*?*/ fullPrintName,
       List<TypeParameter> typeParameters, TopLevelDecl cls, List<Type> superClasses, IOrigin tok, ConcreteSyntaxTree wr) {
       var realSuperClasses = superClasses?.Where(trait => !trait.IsObject).ToList() ?? [];
