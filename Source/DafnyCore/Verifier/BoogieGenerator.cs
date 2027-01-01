@@ -4970,12 +4970,13 @@ namespace Dafny {
     }
 
     Bpl.Trigger TrTrigger(ExpressionTranslator etran, Attributes attribs, IOrigin tok, Dictionary<IVariable, Expression> substMap = null,
-      List<BoundVar> keepOnlyThoseTermsThatMentionTheseVariables = null) {
+      List<BoundVar> keepOnlyThoseTermsThatMentionTheseVariables = null, NamedTerms names = null, List<Variable> boundVariables = null) {
       Contract.Requires(etran != null);
       Contract.Requires(tok != null);
       var argsEtran = etran.WithNoLits();
       Bpl.Trigger tr = null;
-      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger").Select(aa => aa.Args)) {
+      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger" || names != null && aa.Name == "_trigger")
+                 .Select(aa => aa.Args)) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in trigger) {
           var term = substMap == null ? arg : Substitute(arg, null, substMap);
@@ -4986,14 +4987,15 @@ namespace Dafny {
           }
         }
 
-        if (tt.Count != 0) {
+        if (tt.Count != 0 && (names == null || names.Replace(argsEtran, tt, boundVariables))) {
           tr = new Bpl.Trigger(tok, true, tt, tr);
         }
       }
       return tr;
     }
 
-    Bpl.Trigger TrTrigger(ExpressionTranslator etran, Attributes attribs, IOrigin tok, List<Variable> bvars, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap) {
+    Bpl.Trigger TrTrigger(ExpressionTranslator etran, Attributes attribs, IOrigin tok, List<Variable> bvars, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap,
+      NamedTerms names) {
       Contract.Requires(etran != null);
       Contract.Requires(tok != null);
       var argsEtran = etran.WithNoLits();
@@ -5001,7 +5003,7 @@ namespace Dafny {
       var fueledTrigger = new Dictionary<List<Expression>, bool>();
       // translate the triggers once to see if fuel or the heap is used as quantifier boundvar
       foreach (var aa in attribs.AsEnumerable()) {
-        if (aa.Name == "trigger") {
+        if (aa.Name is "trigger" or "_trigger") {
           int fuelCount = argsEtran.Statistics_CustomLayerFunctionCount;
           foreach (var arg in aa.Args) {
             argsEtran.TrExpr(arg);
@@ -5018,7 +5020,7 @@ namespace Dafny {
       }
 
       // now translate it with the correct layer and heapExpr
-      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name == "trigger" && aa.Args.Count != 0)) {
+      foreach (var trigger in attribs.AsEnumerable().Where(aa => aa.Name is "trigger" or "_trigger" && aa.Args.Count != 0)) {
         List<Bpl.Expr> tt = [];
         foreach (var arg in trigger.Args) {
           Bpl.Expr term;
@@ -5032,7 +5034,9 @@ namespace Dafny {
         if (useHeapAsQuantifier) {
           tt.Add(FunctionCall(tok, BuiltinFunction.IsGoodHeap, null, argsEtran.HeapExpr));
         }
-        tr = new Bpl.Trigger(tok, true, tt, tr);
+        if (names.Replace(argsEtran, tt, bvars)) {
+          tr = new Bpl.Trigger(tok, true, tt, tr);
+        }
       }
       return tr;
     }

@@ -1,0 +1,6 @@
+matching-loop-rewrite-breaks-loops.dfy(13,2): Error: assertion could not be proved
+matching-loop-rewrite-breaks-loops.dfy(23,2): Error: assertion could not be proved
+matching-loop-rewrite-breaks-loops.dfy(28,0): Error: a postcondition could not be proved on this return path
+matching-loop-rewrite-breaks-loops.dfy(27,10): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 0 verified, 3 errors

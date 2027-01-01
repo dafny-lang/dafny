@@ -1,0 +1,1 @@
+Dafny no longer breaks a matching loop through a term that mentions the variable of a nested quantifier, such as `i + j` in `forall i :: F(i) <= 0 || forall j :: P(j) ==> F(i + j) > 1`, but warns about the loop and, where a new variable bound alongside `j` breaks it, suggests one, as in `forall j, t | t == i + j`.
