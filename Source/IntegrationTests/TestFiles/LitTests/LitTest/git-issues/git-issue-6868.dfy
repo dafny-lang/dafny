@@ -103,6 +103,6 @@ iterator BlockInLoopTerminates()
 iterator HistoryInFrame() yields (x: int)
 {
   yield;
-  opaque modifies this { yield; modify this; }
-  assert |xs| >= 1; // error: modify this may set xs to []
+  opaque modifies this { yield; opaque modifies this }
+  assert |xs| >= 1; // error: the inner block may set xs to []
 }
