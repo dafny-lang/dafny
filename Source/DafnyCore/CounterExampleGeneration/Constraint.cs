@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This class represents constraints over partial values in the counterexample model.

@@ -4,11 +4,10 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class TypeRefinementWrapper : TypeProxy {
   private static int count = 0;
@@ -43,7 +42,7 @@ public class TypeRefinementWrapper : TypeProxy {
   }
 
   public static Type NormalizeSansBottom(Expression expr) {
-    return NormalizeSansBottom(expr.UnnormalizedType);
+    return NormalizeSansBottom(expr.UnnormalizedType!);
   }
 
   public static Type NormalizeSansBottom(IVariable variable) {
@@ -64,7 +63,7 @@ public class TypeRefinementWrapper : TypeProxy {
       return type.ToString();
     }
     if (type.AsArrowType is { } arrowType) {
-      string arrow = type is ArrowType
+      string? arrow = type is ArrowType
         ? "~>"
         : type is UserDefinedType userDefinedType
           ? ArrowType.IsPartialArrowTypeName(userDefinedType.Name)

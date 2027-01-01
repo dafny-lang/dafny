@@ -4,23 +4,21 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics.Contracts;
-using JetBrains.Annotations;
 using RAST;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class PreTypeResolver : INewOrOldResolver {
     private readonly DominatingLabels dominatingLabels;
     public Scope<Label> DominatingStatementLabels => dominatingLabels;
 
     public Scope<LabeledStatement> EnclosingStatementLabels { get; set; }
 
-    [CanBeNull] public MethodOrConstructor EnclosingMethodCall { get; set; }
+    public MethodOrConstructor? EnclosingMethodCall { get; set; }
     public Scope<Formal> EnclosingInputParameterFormals { get; set; }
 
     public List<LabeledStatement> LoopStack {
@@ -31,9 +29,6 @@ namespace Microsoft.Dafny {
     private List<LabeledStatement> loopStack = [];  // the enclosing loops (from which it is possible to break out)
 
     public void ResolveBlockStatement(BlockLikeStmt blockStmt, ResolutionContext resolutionContext) {
-      Contract.Requires(blockStmt != null);
-      Contract.Requires(resolutionContext != null);
-
       if (blockStmt is DividedBlockStmt div) {
         Contract.Assert(currentMethod is Constructor);  // divided bodies occur only in class constructors
         foreach (Statement ss in div.BodyInit) {
@@ -50,9 +45,6 @@ namespace Microsoft.Dafny {
     }
 
     public void ResolveStatementWithLabels(Statement stmt, ResolutionContext resolutionContext) {
-      Contract.Requires(stmt != null);
-      Contract.Requires(resolutionContext != null);
-
       EnclosingStatementLabels.PushMarker();
       EnclosingInputParameterFormals.PushMarker();
       // push labels
@@ -84,12 +76,8 @@ namespace Microsoft.Dafny {
       EnclosingInputParameterFormals.PopMarker();
     }
 
-    Label/*?*/ ResolveDominatingLabelInExpr(IOrigin tok, string/*?*/ labelName, string expressionDescription, ResolutionContext resolutionContext) {
-      Contract.Requires(tok != null);
-      Contract.Requires(expressionDescription != null);
-      Contract.Requires(resolutionContext != null);
-
-      Label label = null;
+    Label? ResolveDominatingLabelInExpr(IOrigin tok, string? labelName, string expressionDescription, ResolutionContext resolutionContext) {
+      Label? label = null;
       if (!resolutionContext.IsTwoState) {
         ReportError(tok, $"{expressionDescription} expressions are not allowed in this context");
       } else if (labelName != null) {
@@ -102,9 +90,6 @@ namespace Microsoft.Dafny {
     }
 
     public void ResolveStatement(Statement stmt, ResolutionContext resolutionContext) {
-      Contract.Requires(stmt != null);
-      Contract.Requires(resolutionContext != null);
-
       if (stmt is ICanResolveNewAndOld canResolve) {
         canResolve.GenResolve(this, resolutionContext);
         return;
@@ -181,7 +166,6 @@ namespace Microsoft.Dafny {
               if (stmt is ReturnStmt) {
                 var ident = new IdentifierExpr(f.Origin, f.Name);
                 // resolve it here to avoid capture into more closely declared local variables
-                Contract.Assert(f.Type != null);
                 ident.Var = f;
                 ident.PreType = Type2PreType(ident.Var.Type);
                 produceLhs = ident;
@@ -213,7 +197,7 @@ namespace Microsoft.Dafny {
           local.PreType = Type2PreType(local.type);
         }
         ResolveExpression(s.RHS, resolutionContext);
-        ResolveCasePattern(s.LHS, s.RHS.PreType, resolutionContext);
+        ResolveCasePattern(s.LHS, PreType.Of(s.RHS), resolutionContext);
         // Check for duplicate names now, because not until after resolving the case pattern do we know if identifiers inside it refer to bound variables or nullary constructors
         var c = 0;
         foreach (var bv in s.LHS.Vars) {
@@ -251,15 +235,15 @@ namespace Microsoft.Dafny {
         } else {
           CheckIsLvalue(lhs, resolutionContext);
         }
-        var lhsPreType = s.Lhs.PreType;
+        var lhsPreType = PreType.Of(s.Lhs);
         if (s.Rhs is ExprRhs) {
           var rr = (ExprRhs)s.Rhs;
           ResolveExpression(rr.Expr, resolutionContext);
-          AddSubtypeConstraint(lhsPreType, rr.Expr.PreType, stmt.Origin, "RHS (of type {1}) not assignable to LHS (of type {0})");
+          AddSubtypeConstraint(lhsPreType, PreType.Of(rr.Expr), stmt.Origin, "RHS (of type {1}) not assignable to LHS (of type {0})");
         } else if (s.Rhs is TypeRhs) {
           var rr = (TypeRhs)s.Rhs;
           ResolveTypeRhs(rr, stmt, resolutionContext);
-          AddSubtypeConstraint(lhsPreType, rr.PreType, stmt.Origin, "type {1} is not assignable to LHS (of type {0})");
+          AddSubtypeConstraint(lhsPreType, PreType.Of(rr), stmt.Origin, "type {1} is not assignable to LHS (of type {0})");
         } else if (s.Rhs is HavocRhs havocRhs) {
           havocRhs.Resolve(this, resolutionContext);
         } else {
@@ -309,6 +293,7 @@ namespace Microsoft.Dafny {
         }
         // Since the range and postconditions are more likely to infer the types of the bound variables, resolve them
         // first (above) and only then resolve the attributes (below).
+        s.Ens.ForEach(ens => ResolveAttributes(ens, resolutionContext, false));
         ResolveAttributes(s, resolutionContext, false);
 
         if (s.Body != null) {
@@ -343,7 +328,7 @@ namespace Microsoft.Dafny {
             // * A single calc statement, which is a special case of Proof where the postcondition can be inferred.
             // The effect of Assign and the postcondition of Call will be seen outside the forall
             // statement.
-            Statement s0 = s.S0;
+            Statement? s0 = s.S0;
             if (s0 is SingleAssignStmt) {
               s.Kind = ForallStmt.BodyKind.Assign;
 
@@ -354,7 +339,7 @@ namespace Microsoft.Dafny {
 
             } else if (s0 is CallStmt) {
               s.Kind = ForallStmt.BodyKind.Call;
-              var call = (CallStmt)s.S0;
+              var call = (CallStmt)s0;
               var method = call.Method;
               // if the called method is not in the same module as the ForallCall stmt
               // don't convert it to ForallExpression since the inlined called method's
@@ -367,7 +352,7 @@ namespace Microsoft.Dafny {
             } else if (s0 is CalcStmt) {
               s.Kind = ForallStmt.BodyKind.Proof;
               // add the conclusion of the calc as a free postcondition
-              var result = ((CalcStmt)s0).Result;
+              var result = ((CalcStmt)s0).Result!;
               s.Ens.Add(new AttributedExpression(result));
               ReportInfo(s.Origin, "ensures " + Printer.ExprToString(resolver.Options, result));
             } else {
@@ -388,18 +373,13 @@ namespace Microsoft.Dafny {
         }
 
       } else if (stmt is ModifyStmt modifyStmt) {
-        if (modifyStmt.Body == null) {
-          if (!resolutionContext.IsGhost && Options.ForbidNondeterminism) {
-            Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_bodyless_modify_statement_forbidden,
-              modifyStmt.Origin, "modify statement without a body forbidden by the --enforce-determinism option");
-          }
+        if (!resolutionContext.IsGhost && Options.ForbidNondeterminism) {
+          Reporter.Error(MessageSource.Resolver, GeneratorErrors.ErrorId.c_bodyless_modify_statement_forbidden,
+            modifyStmt.Origin, "modify statement forbidden by the --enforce-determinism option");
         }
         ResolveAttributes(modifyStmt.Mod, resolutionContext, false);
-        foreach (FrameExpression fe in modifyStmt.Mod.Expressions) {
+        foreach (FrameExpression fe in modifyStmt.Mod.Expressions!) {
           ResolveFrameExpression(fe, FrameExpressionUse.Modifies, resolutionContext.CodeContext);
-        }
-        if (modifyStmt.Body != null) {
-          ResolveBlockStatement(modifyStmt.Body, resolutionContext);
         }
 
       } else if (stmt is CalcStmt calcStmt) {
@@ -426,9 +406,6 @@ namespace Microsoft.Dafny {
     }
 
     private void ResolveOneBodyLoopStmt(OneBodyLoopStmt s, ResolutionContext resolutionContext) {
-      Contract.Requires(s != null);
-      Contract.Requires(resolutionContext != null);
-
       if (s is WhileStmt whileS) {
         if (whileS.Guard != null) {
           ResolveExpression(whileS.Guard, resolutionContext);
@@ -447,17 +424,17 @@ namespace Microsoft.Dafny {
         AddConfirmation(PreTypeConstraints.CommonConfirmationBag.InIntFamily, loopIndex.PreType, loopIndex.Origin, "index variable is expected to be of an integer type (got {0})");
 
         ResolveExpression(forS.Start, resolutionContext);
-        AddSubtypeConstraint(loopIndex.PreType, forS.Start.PreType, forS.Start.Origin,
+        AddSubtypeConstraint(loopIndex.PreType, PreType.Of(forS.Start), forS.Start.Origin,
           "lower bound (of type {1}) not assignable to index variable (of type {0})");
         if (forS.End != null) {
           ResolveExpression(forS.End, resolutionContext);
-          AddSubtypeConstraint(loopIndex.PreType, forS.End.PreType, forS.End.Origin,
+          AddSubtypeConstraint(loopIndex.PreType, PreType.Of(forS.End), forS.End.Origin,
             "upper bound (of type {1}) not assignable to index variable (of type {0})");
-          if (forS.Decreases.Expressions.Count != 0) {
+          if (forS.Decreases.Expressions!.Count != 0) {
             ReportError(forS.Decreases.Expressions[0].Origin,
               "a 'for' loop is allowed an explicit 'decreases' clause only if the end-expression is '*'");
           }
-        } else if (forS.Decreases.Expressions.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination) {
+        } else if (forS.Decreases.Expressions!.Count == 0 && !resolutionContext.CodeContext.AllowsNontermination && resolutionContext.CodeContext is not IteratorDecl) {
           // note, the following error message is also emitted elsewhere (if the loop bears a "decreases *")
           ReportError(forS.Origin,
             "a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating" +
@@ -493,14 +470,14 @@ namespace Microsoft.Dafny {
         s.Op = s.UserSuppliedOp;
       } else {
         s.Op = s.GetInferredDefaultOp() ?? CalcStmt.DefaultOp;
-        ReportInfo(s.Origin, s.Op.ToString());
+        ReportInfo(s.Origin, s.Op.ToString()!);
       }
 
       if (s.Lines.Count > 0) {
         PreType linePreType = CreatePreTypeProxy("calc line");
         var e0 = s.Lines.First();
         ResolveExpression(e0, resolutionContext);
-        AddSubtypeConstraint(linePreType, e0.PreType, e0.Origin, "all lines in a calculation must have the same type (got {1} after {0})");
+        AddSubtypeConstraint(linePreType, PreType.Of(e0), e0.Origin, "all lines in a calculation must have the same type (got {1} after {0})");
         for (var i = 1; i < s.Lines.Count; i++) {
           var e1 = s.Lines[i];
           ResolveExpression(e1, resolutionContext);
@@ -508,7 +485,7 @@ namespace Microsoft.Dafny {
           // reuse the error object if we're on the dummy line; this prevents a duplicate error message
 #endif
           if (i < s.Lines.Count - 1) {
-            AddSubtypeConstraint(linePreType, e1.PreType, e1.Origin, "all lines in a calculation must have the same type (got {1} after {0})");
+            AddSubtypeConstraint(linePreType, PreType.Of(e1), e1.Origin, "all lines in a calculation must have the same type (got {1} after {0})");
           }
           var step = (s.StepOps[i - 1] ?? s.Op).StepExpr(e0, e1); // Use custom line operator
           ResolveExpression(step, resolutionContext);
@@ -540,7 +517,7 @@ namespace Microsoft.Dafny {
       }
       if (prevErrorCount == ErrorCount && s.Lines.Count > 0) {
         // do not build Result from the lines if there were errors, as it might be ill-typed and produce unnecessary resolution errors
-        var resultOp = s.StepOps.Aggregate(s.Op, (op0, op1) => op1 == null ? op0 : op0.ResultOp(op1));
+        var resultOp = s.StepOps.Aggregate(s.Op, (op0, op1) => op1 == null ? op0 : op0.ResultOp(op1)!);
         s.Result = resultOp.StepExpr(s.Lines.First(), s.Lines.Last());
       } else {
         s.Result = CalcStmt.DefaultOp.StepExpr(Expression.CreateIntLiteral(s.Origin, 0), Expression.CreateIntLiteral(s.Origin, 0));
@@ -550,7 +527,7 @@ namespace Microsoft.Dafny {
       Contract.Assert(prevErrorCount != ErrorCount || s.Steps.Count == s.Hints.Count);
     }
 
-    private void ResolveConcreteUpdateStmt(ConcreteAssignStatement assign, List<LocalVariable> locals, ResolutionContext resolutionContext) {
+    private void ResolveConcreteUpdateStmt(ConcreteAssignStatement? assign, List<LocalVariable>? locals, ResolutionContext resolutionContext) {
       Contract.Requires(assign != null || locals != null);
       // We have four cases.
       Contract.Assert(assign is null or AssignSuchThatStmt or AssignStatement or AssignOrReturnStmt);
@@ -575,10 +552,8 @@ namespace Microsoft.Dafny {
         elephantStmt.ResolveKeywordToken(this, resolutionContext);
 
         ResolveAssignmentRhs(elephantStmt.Rhs, elephantStmt, resolutionContext);
-        if (elephantStmt.Rhss != null) {
-          foreach (var rhs in elephantStmt.Rhss) {
-            ResolveAssignmentRhs(rhs, elephantStmt, resolutionContext);
-          }
+        foreach (var rhs in elephantStmt.Rhss) {
+          ResolveAssignmentRhs(rhs, elephantStmt, resolutionContext);
         }
       }
 
@@ -617,10 +592,6 @@ namespace Microsoft.Dafny {
     }
 
     void ResolveAssignmentRhs(AssignmentRhs rhs, Statement enclosingStmt, ResolutionContext resolutionContext) {
-      Contract.Requires(rhs != null);
-      Contract.Requires(enclosingStmt != null);
-      Contract.Requires(resolutionContext != null);
-
       if (rhs is TypeRhs tr) {
         ResolveTypeRhs(tr, enclosingStmt, resolutionContext);
       } else if (rhs is ExprRhs er) {
@@ -644,10 +615,8 @@ namespace Microsoft.Dafny {
     /// </summary>
     private void ResolveUpdateStmt(AssignStatement update, ResolutionContext resolutionContext,
       int errorCountBeforeCheckingStmt) {
-      Contract.Requires(update != null);
-      Contract.Requires(resolutionContext != null);
-      IOrigin firstEffectfulRhs = null;
-      MethodCallInformation methodCallInfo = null;
+      IOrigin? firstEffectfulRhs = null;
+      MethodCallInformation? methodCallInfo = null;
       update.ResolvedStatements = [];
       foreach (var rhs in update.Rhss) {
         bool isEffectful;
@@ -745,11 +714,6 @@ namespace Microsoft.Dafny {
     private void ResolveLoopSpecificationComponents(List<AttributedExpression> invariants,
       Specification<Expression> decreases, Specification<FrameExpression> modifies,
       ResolutionContext resolutionContext) {
-      Contract.Requires(invariants != null);
-      Contract.Requires(decreases != null);
-      Contract.Requires(modifies != null);
-      Contract.Requires(resolutionContext != null);
-
       foreach (AttributedExpression inv in invariants) {
         ResolveAttributes(inv, resolutionContext, false);
         ResolveExpression(inv.E, resolutionContext);
@@ -757,7 +721,7 @@ namespace Microsoft.Dafny {
       }
 
       ResolveAttributes(decreases, resolutionContext, false);
-      foreach (Expression e in decreases.Expressions) {
+      foreach (Expression e in decreases.Expressions!) {
         ResolveExpression(e, resolutionContext);
         if (e is WildcardExpr && !resolutionContext.CodeContext.AllowsNontermination) {
           ReportError(e, "a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating");
@@ -777,13 +741,10 @@ namespace Microsoft.Dafny {
     /// Resolves the given call statement.
     /// Assumes all LHSs have already been resolved (and checked for mutability).
     /// </summary>
-    void ResolveCallStmt(CallStmt s, ResolutionContext resolutionContext, Type receiverType) {
-      Contract.Requires(s != null);
-      Contract.Requires(resolutionContext != null);
+    void ResolveCallStmt(CallStmt s, ResolutionContext resolutionContext, Type? receiverType) {
       bool isInitCall = receiverType != null;
 
       var callee = s.Method;
-      Contract.Assert(callee != null);  // follows from the invariant of CallStmt
       if (!isInitCall && callee is Constructor) {
         ReportError(s, "a constructor is allowed to be called only when an object is being allocated");
       }
@@ -834,11 +795,11 @@ namespace Microsoft.Dafny {
         // type check the out-parameter arguments (in-parameters were type checked as part of ResolveActualParameters)
         for (var i = 0; i < callee.Outs.Count && i < s.Lhs.Count; i++) {
           var outFormal = callee.Outs[i];
-          var st = outFormal.PreType.Substitute(typeMap);
+          var st = DeclaredPreType(outFormal).Substitute(typeMap);
           var lhs = s.Lhs[i];
           var what = GetLocationInformation(outFormal, callee.Outs.Count, i, "method out-parameter");
 
-          AddSubtypeConstraint(lhs.PreType, st, s.Origin, $"incorrect return type {what} (expected {{1}}, got {{0}})");
+          AddSubtypeConstraint(PreType.Of(lhs), st, s.Origin, $"incorrect return type {what} (expected {{1}}, got {{0}})");
         }
         for (int i = 0; i < s.Lhs.Count; i++) {
           var lhs = s.Lhs[i];
@@ -847,7 +808,7 @@ namespace Microsoft.Dafny {
         }
 
       }
-      if (Contract.Exists(callee.Decreases.Expressions, e => e is WildcardExpr) && !resolutionContext.CodeContext.AllowsNontermination) {
+      if (Contract.Exists(callee.Decreases.Expressions!, e => e is WildcardExpr) && !resolutionContext.CodeContext.AllowsNontermination) {
         ReportError(s.Origin, "a call to a possibly non-terminating method is allowed only if the calling method is also declared (with 'decreases *') to be possibly non-terminating");
       }
     }
@@ -890,17 +851,16 @@ namespace Microsoft.Dafny {
       // to do some partial type resolution.
 
       bool expectExtract = s.Lhss.Count != 0; // default value if we cannot determine and inspect the type
-      PreType firstPreType = null;
-      MethodOrConstructor callee = null;
-      Contract.Assert(s.Rhss != null);
+      PreType? firstPreType = null;
+      MethodOrConstructor? callee = null;
       if (s.Rhss.Count == 0 && s.Rhs.Expr is ApplySuffix asx) {
         var methodCallInfo = ResolveApplySuffix(asx, resolutionContext, true);
         callee = methodCallInfo?.Callee.Member as MethodOrConstructor;
         if (callee != null) {
           // We're looking at a method call
           if (callee.Outs.Count != 0) {
-            var typeMap = PreType.PreTypeSubstMap(callee.TypeArgs, methodCallInfo.Callee.PreTypeApplicationJustMember);
-            firstPreType = callee.Outs[0].PreType.Substitute(typeMap);
+            var typeMap = PreType.PreTypeSubstMap(callee.TypeArgs, methodCallInfo!.Callee.PreTypeApplicationJustMember!);
+            firstPreType = DeclaredPreType(callee.Outs[0]).Substitute(typeMap);
           } else {
             ReportError(s.Rhs.Origin, $"Expected '{callee.Name}' to have a success/failure output value, but the method returns nothing.");
           }
@@ -918,7 +878,7 @@ namespace Microsoft.Dafny {
         ReportError(s.Origin, $"A method containing a :- statement must have an out-parameter ({enclosingMethod.Name})");
         return;
       }
-      TopLevelDeclWithMembers failureSupportingType = null;
+      TopLevelDeclWithMembers? failureSupportingType = null;
       if (firstPreType != null) {
         Constraints.FindDefinedPreType(firstPreType, true);
         failureSupportingType = (firstPreType.Normalize() as DPreType)?.Decl as TopLevelDeclWithMembers;
@@ -957,7 +917,7 @@ namespace Microsoft.Dafny {
         return;
       }
 
-      Expression lhsExtract = null;
+      Expression? lhsExtract = null;
       if (expectExtract) {
         if (enclosingMethod.Outs.Count == 0 && s.KeywordToken == null) {
           ReportError(s.Rhs.Origin, $"Expected {enclosingMethod.Name} to have a Success/Failure output value");
@@ -1028,7 +988,7 @@ namespace Microsoft.Dafny {
       if (s.KeywordToken != null) {
         var keyword = s.KeywordToken.Token;
         var notFailureExpr = new UnaryOpExpr(keyword, UnaryOpExpr.Opcode.Not, resolver.VarDotMethod(s.Origin, temp, "IsFailure"));
-        Statement ss = null;
+        Statement? ss = null;
         if (keyword.val == "expect") {
           // "expect !temp.IsFailure(), temp"
           ss = new ExpectStmt(new SourceOrigin(keyword, s.EndToken), notFailureExpr, new IdentifierExpr(s.Origin, temp), s.KeywordToken.Attrs);
@@ -1067,7 +1027,7 @@ namespace Microsoft.Dafny {
           ));
       }
 
-      if (expectExtract) {
+      if (lhsExtract != null) {
         // "y := temp.Extract();"
         var lhs = s.Lhss[0];
         s.ResolvedStatements.Add(
@@ -1081,7 +1041,7 @@ namespace Microsoft.Dafny {
       EnsureSupportsErrorHandling(s.Origin, failureSupportingType, expectExtract, s.KeywordToken?.Token.val);
     }
 
-    private void EnsureSupportsErrorHandling(IOrigin tok, TopLevelDeclWithMembers failureSupportingType, bool expectExtract, [CanBeNull] string keyword) {
+    private void EnsureSupportsErrorHandling(IOrigin tok, TopLevelDeclWithMembers failureSupportingType, bool expectExtract, string? keyword) {
 
       var isFailure = failureSupportingType.Members.Find(x => x.Name == "IsFailure");
       var propagateFailure = failureSupportingType.Members.Find(x => x.Name == "PropagateFailure");
@@ -1105,7 +1065,7 @@ namespace Microsoft.Dafny {
         }
       }
 
-      void CheckIsFunction([CanBeNull] MemberDecl memberDecl, bool allowMethod) {
+      void CheckIsFunction(MemberDecl? memberDecl, bool allowMethod) {
         if (memberDecl is null or Function) {
           // fine
         } else if (allowMethod && memberDecl is MethodOrConstructor) {
@@ -1130,11 +1090,6 @@ namespace Microsoft.Dafny {
     }
 
     public void ResolveTypeRhs(TypeRhs rr, Statement stmt, ResolutionContext resolutionContext) {
-      Contract.Requires(rr != null);
-      Contract.Requires(stmt != null);
-      Contract.Requires(resolutionContext != null);
-      Contract.Ensures(Contract.Result<Type>() != null);
-
       if (rr.PreType != null) {
         // the job's already been done
         return;
@@ -1148,7 +1103,7 @@ namespace Microsoft.Dafny {
         foreach (var dim in allocateArray.ArrayDimensions) {
           ResolveExpression(dim, resolutionContext);
           var indexHint = dims == 1 ? "" : " for index " + i;
-          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.InIntFamily, dim.PreType, dim.Origin,
+          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.InIntFamily, PreType.Of(dim), dim.Origin,
             $"new must use an integer-based expression for the array size (got {{0}}{indexHint})");
           i++;
         }
@@ -1162,8 +1117,8 @@ namespace Microsoft.Dafny {
           resolver.SystemModuleManager.CreateArrowTypeDecl(dims);  // TODO: should this be done already in the parser?
           var indexPreTypes = Enumerable.Repeat(Type2PreType(resolver.SystemModuleManager.Nat()), dims).ToList();
           var arrowPreType = BuiltInArrowType(indexPreTypes, elementPreType, true, true);
-          Constraints.AddSubtypeConstraint(arrowPreType, allocateArray.ElementInit.PreType, allocateArray.ElementInit.Origin, () => {
-            var hintString = !PreType.Same(arrowPreType, allocateArray.ElementInit.PreType) ? "" :
+          Constraints.AddSubtypeConstraint(arrowPreType, PreType.Of(allocateArray.ElementInit), allocateArray.ElementInit.Origin, () => {
+            var hintString = !PreType.Same(arrowPreType, PreType.Of(allocateArray.ElementInit)) ? "" :
               string.Format(" (perhaps write '{0} =>' in front of the expression you gave in order to make it an arrow type)",
               dims == 1 ? "_" : "(" + Util.Comma(dims, x => "_") + ")");
             return $"array-allocation initialization expression expected to have type '{{0}}' (instead got '{{1}}'){hintString}";
@@ -1171,7 +1126,7 @@ namespace Microsoft.Dafny {
         } else if (allocateArray.InitDisplay != null) {
           foreach (var v in allocateArray.InitDisplay) {
             ResolveExpression(v, resolutionContext);
-            AddSubtypeConstraint(elementPreType, v.PreType, v.Origin, "initial value must be assignable to array's elements (expected '{0}', got '{1}')");
+            AddSubtypeConstraint(elementPreType, PreType.Of(v), v.Origin, "initial value must be assignable to array's elements (expected '{0}', got '{1}')");
           }
         }
       } else if (rr is AllocateClass allocateClass) {
@@ -1186,8 +1141,8 @@ namespace Microsoft.Dafny {
           rr.Type = allocateClass.Path;
           rr.PreType = Type2PreType(allocateClass.Path);
         } else {
-          string initCallName = null;
-          IOrigin initCallTok = null;
+          string? initCallName = null;
+          IOrigin? initCallTok = null;
           // Resolve rr.Path and do one of three things:
           // * If rr.Path denotes a type, then set EType,initCallName to rr.Path,"_ctor", which sets up a call to the anonymous constructor.
           // * If the all-but-last components of rr.Path denote a type, then do EType,initCallName := allButLast(EType),last(EType)
@@ -1209,7 +1164,7 @@ namespace Microsoft.Dafny {
             initCallTok = rr.Origin;
           }
 
-          var cl = (rr.Type as UserDefinedType).ResolvedClass as NonNullTypeDecl;
+          var cl = (rr.Type as UserDefinedType)?.ResolvedClass as NonNullTypeDecl;
           if (cl == null || allocateClass.Type.IsTraitType) {
             ReportError(rr.Origin, "new can be applied only to class types (got {0})", rr.Type);
           } else {
@@ -1249,8 +1204,6 @@ namespace Microsoft.Dafny {
     /// or array element.  If a violation is detected, an error is reported.
     /// </summary>
     public void CheckIsLvalue(Expression lhs, ResolutionContext resolutionContext) {
-      Contract.Requires(lhs != null);
-      Contract.Requires(resolutionContext != null);
       if (lhs is IdentifierExpr) {
         var ll = (IdentifierExpr)lhs;
         if (!ll.Var.IsMutable) {
@@ -1273,7 +1226,7 @@ namespace Microsoft.Dafny {
       } else if (lhs is SeqSelectExpr) {
         var ll = (SeqSelectExpr)lhs;
         var arrayType = resolver.ResolvedArrayType(ll.Seq.Origin, 1, new InferredTypeProxy(), resolutionContext, true);
-        AddSubtypeConstraint(Type2PreType(arrayType), ll.Seq.PreType, ll.Seq.Origin, "LHS of array assignment must denote an array element (found {1})");
+        AddSubtypeConstraint(Type2PreType(arrayType), PreType.Of(ll.Seq), ll.Seq.Origin, "LHS of array assignment must denote an array element (found {1})");
         if (!ll.SelectOne) {
           ReportError(ll, "cannot assign to a range of array elements (try the 'forall' statement)");
         }

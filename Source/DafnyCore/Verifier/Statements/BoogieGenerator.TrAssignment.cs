@@ -1,13 +1,12 @@
-#nullable disable
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Contracts;
 using DafnyCore.Verifier;
 using Microsoft.Boogie;
 using Bpl = Microsoft.Boogie;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public partial class BoogieGenerator {
 
@@ -17,14 +16,8 @@ public partial class BoogieGenerator {
   /// </summary>
   void TrAssignment(Statement stmt, Expression lhs, AssignmentRhs rhs,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran) {
-    Contract.Requires(stmt != null);
-    Contract.Requires(lhs != null);
     Contract.Requires(!(lhs is ConcreteSyntaxExpression));
     Contract.Requires(!(lhs is SeqSelectExpr && !((SeqSelectExpr)lhs).SelectOne));  // these were once allowed, but their functionality is now provided by 'forall' statements
-    Contract.Requires(rhs != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(Predef != null);
 
     var lhss = new List<Expression>() { lhs };
     ProcessLhss(lhss, rhs.CanAffectPreviouslyKnownExpressions, true, builder, locals, etran, stmt,
@@ -36,25 +29,21 @@ public partial class BoogieGenerator {
     builder.AddCaptureState(stmt);
   }
 
-  void ProcessRhss(List<AssignToLhs> lhsBuilder, List<Bpl.IdentifierExpr/*may be null*/> bLhss,
+  void ProcessRhss(List<AssignToLhs> lhsBuilder, List<Bpl.IdentifierExpr?> bLhss,
     List<Expression> lhss, List<AssignmentRhs> rhss,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran, Statement stmt) {
-    Contract.Requires(lhsBuilder != null);
-    Contract.Requires(bLhss != null);
     Contract.Requires(Cce.NonNullElements(lhss));
     Contract.Requires(Cce.NonNullElements(rhss));
-    Contract.Requires(builder != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(Predef != null);
 
-    var finalRhss = new List<Bpl.Expr>();
+    var finalRhss = new List<Bpl.Expr?>();
     for (int i = 0; i < lhss.Count; i++) {
       var lhs = lhss[i];
       // the following assumes are part of the precondition, really
       Contract.Assume(!(lhs is ConcreteSyntaxExpression));
       Contract.Assume(!(lhs is SeqSelectExpr && !((SeqSelectExpr)lhs).SelectOne));  // array-range assignments are not allowed
 
-      Type lhsType, rhsTypeConstraint;
+      Type? lhsType;
+      Type rhsTypeConstraint;
       if (lhs is IdentifierExpr) {
         var ide = (IdentifierExpr)lhs;
         lhsType = ide.Var.Type;
@@ -80,7 +69,6 @@ public partial class BoogieGenerator {
         // assignment has already been done by TrAssignmentRhs
         finalRhss.Add(null);
       } else {
-        Contract.Assert(bRhs != null);  // this is what the postcondition of TrAssignmentRhs promises
         finalRhss.Add(bRhs);
       }
     }
@@ -94,9 +82,6 @@ public partial class BoogieGenerator {
     Statement stmt) {
     Contract.Requires(Cce.NonNullElements(lhss));
     Contract.Requires(Cce.NonNullElements(rhss));
-    Contract.Requires(builder != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(Predef != null);
     Contract.Ensures(Contract.ForAll(Contract.Result<List<Bpl.Expr>>(), i => i != null));
 
     var finalRhss = new List<Bpl.Expr>();
@@ -106,7 +91,8 @@ public partial class BoogieGenerator {
       Contract.Assume(!(lhs is ConcreteSyntaxExpression));
       Contract.Assume(!(lhs is SeqSelectExpr && !((SeqSelectExpr)lhs).SelectOne));  // array-range assignments are not allowed
 
-      Type lhsType, rhsTypeConstraint;
+      Type? lhsType;
+      Type rhsTypeConstraint;
       if (lhs is IdentifierExpr) {
         lhsType = ((IdentifierExpr)lhs).Var.Type;
         rhsTypeConstraint = lhsType;
@@ -134,15 +120,9 @@ public partial class BoogieGenerator {
 
   private void CheckLhssDistinctness(List<Bpl.Expr> rhs, List<AssignmentRhs> rhsOriginal, List<Expression> lhss,
     BoogieStmtListBuilder builder, ExpressionTranslator etran,
-    Bpl.Expr[] objs, Bpl.Expr[] fields, string[] names, Expression originalInitialLhs = null) {
-    Contract.Requires(rhs != null);
-    Contract.Requires(rhsOriginal != null);
-    Contract.Requires(lhss != null);
+    Bpl.Expr?[] objs, Bpl.Expr?[] fields, string?[] names, Expression? originalInitialLhs = null) {
     Contract.Requires(rhs.Count == rhsOriginal.Count);
     Contract.Requires(lhss.Count == rhsOriginal.Count);
-    Contract.Requires(builder != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(Predef != null);
 
     for (int i = 0; i < lhss.Count; i++) {
       var lhs = lhss[i];
@@ -164,7 +144,7 @@ public partial class BoogieGenerator {
   /// Note, if "rhs" is "null", then the assignment has already been done elsewhere. However, any other bookkeeping
   /// is still done.
   /// </summary>
-  delegate void AssignToLhs(Bpl.Expr/*?*/ rhs, bool origRhsIsHavoc, BoogieStmtListBuilder builder, ExpressionTranslator etran);
+  delegate void AssignToLhs(Bpl.Expr? rhs, bool origRhsIsHavoc, BoogieStmtListBuilder builder, ExpressionTranslator etran);
 
   void AssertDistinctness(Expression lhsa, Expression lhsb, BoogieStmtListBuilder builder, ExpressionTranslator etran) {
     CheckDistinctness(lhsa, lhsb, etran, out var dExpr, out var bExpr);
@@ -191,13 +171,10 @@ public partial class BoogieGenerator {
   /// </summary>
   void ProcessLhss(List<Expression> lhss, bool rhsCanAffectPreviouslyKnownExpressions, bool checkDistinctness,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran, Statement stmt,
-    out List<AssignToLhs> lhsBuilders, out List<Bpl.IdentifierExpr/*may be null*/> bLhss,
-    out Bpl.Expr[] prevObj, out Bpl.Expr[] prevIndex, out string[] prevNames, Expression originalInitialLhs = null) {
+    out List<AssignToLhs> lhsBuilders, out List<Bpl.IdentifierExpr?> bLhss,
+    out Bpl.Expr?[] prevObj, out Bpl.Expr?[] prevIndex, out string?[] prevNames, Expression? originalInitialLhs = null) {
 
     Contract.Requires(Cce.NonNullElements(lhss));
-    Contract.Requires(builder != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(Predef != null);
     Contract.Ensures(Contract.ValueAtReturn(out lhsBuilders).Count == lhss.Count);
     Contract.Ensures(Contract.ValueAtReturn(out lhsBuilders).Count == Contract.ValueAtReturn(out bLhss).Count);
 
@@ -206,9 +183,9 @@ public partial class BoogieGenerator {
     // for each Dafny LHS, build a protected Boogie LHS for the eventual assignment
     lhsBuilders = [];
     bLhss = [];
-    prevObj = new Bpl.Expr[lhss.Count];
-    prevIndex = new Bpl.Expr[lhss.Count];
-    prevNames = new string[lhss.Count];
+    prevObj = new Bpl.Expr?[lhss.Count];
+    prevIndex = new Bpl.Expr?[lhss.Count];
+    prevNames = new string?[lhss.Count];
     int i = 0;
 
     var lhsNameSet = new Dictionary<string, object>();
@@ -239,7 +216,7 @@ public partial class BoogieGenerator {
         prevNames[i] = ie.Name;
         var bLhs = (Bpl.IdentifierExpr)etran.TrExpr(lhs);  // TODO: is this cast always justified?
         bLhss.Add(rhsCanAffectPreviouslyKnownExpressions ? null : bLhs);
-        lhsBuilders.Add(delegate (Bpl.Expr rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
+        lhsBuilders.Add(delegate (Bpl.Expr? rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
           if (rhs != null) {
             var cmd = Bpl.Cmd.SimpleAssign(tok, bLhs, rhs);
             proofDependencies?.AddProofDependencyId(cmd, lhs.Origin, new AssignmentDependency(stmt.Origin));
@@ -273,7 +250,7 @@ public partial class BoogieGenerator {
           var bLhs = new Bpl.IdentifierExpr(fse.Origin, nm, TrType(field.Type));
           AssignedSurrogates.Add(bLhs);
           bLhss.Add(rhsCanAffectPreviouslyKnownExpressions ? null : bLhs);
-          lhsBuilders.Add(delegate (Bpl.Expr rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
+          lhsBuilders.Add(delegate (Bpl.Expr? rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
             if (rhs != null) {
               var cmd = Bpl.Cmd.SimpleAssign(tok, bLhs, rhs);
               proofDependencies?.AddProofDependencyId(cmd, fse.Origin, new AssignmentDependency(stmt.Origin));
@@ -286,7 +263,7 @@ public partial class BoogieGenerator {
           });
         } else {
           bLhss.Add(null);
-          lhsBuilders.Add(delegate (Bpl.Expr rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
+          lhsBuilders.Add(delegate (Bpl.Expr? rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
             if (rhs != null) {
               var fseField = fse.Member as Field;
               Contract.Assert(fseField != null);
@@ -319,7 +296,7 @@ public partial class BoogieGenerator {
         builder.Add(Assert(tok, Bpl.Expr.SelectTok(tok, etran.ModifiesFrame(tok), obj, fieldName), desc, builder.Context));
 
         bLhss.Add(null);
-        lhsBuilders.Add(delegate (Bpl.Expr rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
+        lhsBuilders.Add(delegate (Bpl.Expr? rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
           if (rhs != null) {
             var h = (Bpl.IdentifierExpr)et.HeapExpr;  // TODO: is this cast always justified?
             var cmd = Bpl.Cmd.SimpleAssign(tok, h, UpdateHeap(tok, h, obj, fieldName, rhs));
@@ -344,7 +321,7 @@ public partial class BoogieGenerator {
         builder.Add(Assert(tok, Bpl.Expr.SelectTok(tok, etran.ModifiesFrame(tok), obj, fieldName), desc, builder.Context));
 
         bLhss.Add(null);
-        lhsBuilders.Add(delegate (Bpl.Expr rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
+        lhsBuilders.Add(delegate (Bpl.Expr? rhs, bool origRhsIsHavoc, BoogieStmtListBuilder bldr, ExpressionTranslator et) {
           if (rhs != null) {
             var h = (Bpl.IdentifierExpr)et.HeapExpr;  // TODO: is this cast always justified?
             var cmd = Bpl.Cmd.SimpleAssign(tok, h, UpdateHeap(tok, h, obj, fieldName, rhs));
@@ -378,18 +355,10 @@ public partial class BoogieGenerator {
   /// which indicates that the result should always be a box.  Note that "lhsType" may refer to a formal type parameter that is not in
   /// scope; this is okay, since the purpose of "lhsType" is just to say whether or not the result should be boxed.
   /// </summary>
-  Bpl.Expr TrAssignmentRhs(IOrigin tok, Bpl.IdentifierExpr bGivenLhs, IVariable lhsVar, Type lhsType,
+  Bpl.Expr TrAssignmentRhs(IOrigin tok, Bpl.IdentifierExpr? bGivenLhs, IVariable? lhsVar, Type? lhsType,
     AssignmentRhs rhs, Type rhsTypeConstraint,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran,
     Statement stmt) {
-    Contract.Requires(tok != null);
-    Contract.Requires(rhs != null);
-    Contract.Requires(rhsTypeConstraint != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(Predef != null);
-    Contract.Ensures(Contract.Result<Bpl.Expr>() != null);
     Contract.Ensures(bGivenLhs == null || Contract.Result<Bpl.Expr>() == bGivenLhs);
 
     Bpl.IdentifierExpr bLhs;
@@ -399,7 +368,7 @@ public partial class BoogieGenerator {
       Type localType = rhsTypeConstraint;  // this is a type that is appropriate for capturing the value of the RHS
       var ty = TrType(localType);
       var nm = CurrentIdGenerator.FreshId("$rhs#");
-      Bpl.Expr wh;
+      Bpl.Expr? wh;
       if (rhs is HavocRhs && localType.IsNonempty) {
         wh = GetWhereClause(tok, new Bpl.IdentifierExpr(tok, nm, ty), localType, etran, NOALLOC);
       } else if (rhs is HavocRhs && lhsVar != null && GetDefiniteAssignmentTracker(lhsVar) != null) {
@@ -456,7 +425,7 @@ public partial class BoogieGenerator {
       Bpl.IdentifierExpr nw = GetNewVar_IdExpr(tok, locals);
       if (!callsConstructor) {
         SelectAllocateObject(tok, nw, allocateClass.Type, true, builder, etran);
-        Bpl.Cmd heapAllocationRecorder = null;
+        Bpl.Cmd? heapAllocationRecorder = null;
         if (codeContext is IteratorDecl iter) {
           // $Heap[this, _new] := Set#UnionOne($Heap[this, _new], $Box($nw));
           var th = new Bpl.IdentifierExpr(tok, etran.This, Predef.RefType);
@@ -532,7 +501,7 @@ public partial class BoogieGenerator {
           ii++;
         }
       }
-      Bpl.Cmd heapAllocationRecorder = null;
+      Bpl.Cmd? heapAllocationRecorder = null;
       if (codeContext is IteratorDecl) {
         var iter = (IteratorDecl)codeContext;
         // $Heap[this, _new] := Set#UnionOne($Heap[this, _new], $Box($nw));
@@ -552,7 +521,7 @@ public partial class BoogieGenerator {
     }
   }
 
-  private Expr HandleGivenLhs(IOrigin tok, Bpl.IdentifierExpr bGivenLhs, Type lhsType, BoogieStmtListBuilder builder,
+  private Expr HandleGivenLhs(IOrigin tok, Bpl.IdentifierExpr? bGivenLhs, Type? lhsType, BoogieStmtListBuilder builder,
     Statement stmt, Bpl.IdentifierExpr bLhs, Bpl.IdentifierExpr nw, TypeRhs typeRhs) {
     if (bGivenLhs != null) {
       Contract.Assert(bGivenLhs == bLhs);

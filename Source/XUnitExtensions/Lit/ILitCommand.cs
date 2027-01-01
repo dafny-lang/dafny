@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.AccessControl;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
@@ -25,11 +26,12 @@ namespace XUnitExtensions.Lit {
 
     public Task<int> Execute(TextReader inputReader,
       TextWriter outputWriter,
-      TextWriter errorWriter) {
+      TextWriter errorWriter,
+      CancellationToken cancellationToken) {
       if (command == null) {
         command = Factory();
       }
-      return command.Execute(inputReader, outputWriter, errorWriter);
+      return command.Execute(inputReader, outputWriter, errorWriter, cancellationToken);
     }
 
     public override string? ToString() {
@@ -99,6 +101,7 @@ namespace XUnitExtensions.Lit {
       return result.ToArray();
     }
 
-    public Task<int> Execute(TextReader inputReader, TextWriter outputWriter, TextWriter errorWriter);
+    public Task<int> Execute(TextReader inputReader, TextWriter outputWriter, TextWriter errorWriter,
+      CancellationToken cancellationToken);
   }
 }

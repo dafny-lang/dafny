@@ -2,15 +2,15 @@
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
-using Microsoft.Dafny.LanguageServer.Handlers;
-using Microsoft.Dafny.LanguageServer.Plugins;
-using Microsoft.Dafny.LanguageServer.Workspace;
-using Microsoft.Dafny.LanguageServer.Workspace.Notifications;
+using Dafny.LanguageServer.Handlers;
+using Dafny.LanguageServer.Plugins;
+using Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace.Notifications;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.Language;
+namespace Dafny.LanguageServer.Language;
 
 class ImplicitFailingAssertionCodeActionProvider : DiagnosticDafnyCodeActionProvider {
   private readonly DafnyOptions options;

@@ -5,18 +5,24 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Text;
 using System.Transactions;
 using DafnyCore;
 using DafnyCore.Options;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class BoogieOptionBag {
   public static readonly Option<IEnumerable<string>> BoogieArguments = new("--boogie") {
-    Description = "Specify arguments that are passed to Boogie, a tool used to verify Dafny programs.",
+    Description = "Specify options that are passed to Boogie, a tool used to verify Dafny programs. Use --boogie-help to see them.",
     HelpName = "arguments",
     Arity = ArgumentArity.ZeroOrMore
+  };
+
+  public static readonly Option<bool> BoogieHelp = new("--boogie-help") {
+    Description = "Describe the options that --boogie takes.",
+    Hidden = true
   };
 
   public static readonly Option<uint> Cores = new("--cores") {
@@ -130,8 +136,8 @@ public static class BoogieOptionBag {
   internal static void RegisterOptions() {
     DafnyOptions.RegisterLegacyBinding(BoogieArguments, (o, boogieOptions) => {
       var splitOptions = boogieOptions.SelectMany(SplitArguments).ToArray();
-      if (splitOptions.Any()) {
-        o.BaseParse(splitOptions.ToArray(), false);
+      if (splitOptions.Any() && !o.ParseBoogieArguments(splitOptions)) {
+        o.InvalidBoogieArguments = true;
       }
     });
     DafnyOptions.RegisterLegacyBinding(Cores,
@@ -160,13 +166,21 @@ public static class BoogieOptionBag {
       }
     });
     DafnyOptions.RegisterLegacyBinding(SolverResourceLimit, (o, v) => o.ResourceLimit = v);
-    DafnyOptions.RegisterLegacyBinding(SolverLog, (o, v) => o.ProverLogFilePath = v);
+    DafnyOptions.RegisterLegacyBinding(SolverLog, (o, v) => {
+      // Keeps a file given with --boogie /proverLog.
+      if (v != null) {
+        o.ProverLogFilePath = v;
+      }
+    });
     DafnyOptions.RegisterLegacyBinding(SolverOption, (o, v) => {
       if (v is not null) {
         o.ProverOptions.AddRange(v);
       }
     });
-    DafnyOptions.RegisterLegacyBinding(SolverOptionHelp, (o, v) => o.ProverHelpRequested = v);
+    // Keeps a request made with --boogie -proverHelp, whose binding runs first.
+    DafnyOptions.RegisterLegacyBinding(SolverOptionHelp, (o, v) => o.ProverHelpRequested |= v);
+    // Keeps a request made with --boogie /help.
+    DafnyOptions.RegisterLegacyBinding(BoogieHelp, (o, v) => o.HelpRequested |= v);
     DafnyOptions.RegisterLegacyBinding(VerificationErrorLimit, (options, value) => { options.ErrorLimit = value; });
     DafnyOptions.RegisterLegacyBinding(IsolateAssertions, (o, v) => o.VcsSplitOnEveryAssert = v);
 
@@ -180,40 +194,36 @@ public static class BoogieOptionBag {
     OptionRegistry.RegisterOption(SolverLog, OptionScope.Cli);
     OptionRegistry.RegisterOption(SolverOption, OptionScope.Cli);
     OptionRegistry.RegisterOption(SolverOptionHelp, OptionScope.Cli);
+    OptionRegistry.RegisterOption(BoogieHelp, OptionScope.Cli);
     OptionRegistry.RegisterOption(SolverPath, OptionScope.Cli);
     OptionRegistry.RegisterOption(SolverPlugin, OptionScope.Cli);
     OptionRegistry.RegisterOption(SolverResourceLimit, OptionScope.Cli);
   }
 
   private static IReadOnlyList<string> SplitArguments(string commandLine) {
-    if (string.IsNullOrEmpty(commandLine)) {
-      return Array.Empty<string>();
-    }
-
-    var inSingleQuote = false;
-    var inDoubleQuote = false;
     var result = new List<string>();
-    var start = 0;
-    for (var end = 0; end < commandLine.Length; end++) {
-      var store = false;
-      if (commandLine[end] == '"' && !inSingleQuote) {
-        store = inDoubleQuote;
-        inDoubleQuote = !inDoubleQuote;
-      }
-      if (commandLine[end] == '\'' && !inDoubleQuote) {
-        store = inSingleQuote;
-        inSingleQuote = !inSingleQuote;
-      }
-      if (!inSingleQuote && !inDoubleQuote && commandLine[end] == ' ') {
-        store = true;
-      }
-
-      if (store) {
-        result.Add(commandLine.Substring(start, end - start));
-        start = end + 1; // Skip the single or double quote or space in the next entry
+    var argument = new StringBuilder();
+    for (var i = 0; i < commandLine.Length; i++) {
+      var c = commandLine[i];
+      // A quote without a closing one, as in Bob's.bpl, is an ordinary character.
+      var closingQuote = c is '"' or '\'' ? commandLine.IndexOf(c, i + 1) : -1;
+      if (closingQuote >= 0) {
+        argument.Append(commandLine, i + 1, closingQuote - i - 1);
+        i = closingQuote;
+      } else if (c == ' ') {
+        AddArgument();
+      } else {
+        argument.Append(c);
       }
     }
-    result.Add(commandLine.Substring(start, commandLine.Length - start));
+    AddArgument();
     return result;
+
+    void AddArgument() {
+      if (argument.Length > 0) {
+        result.Add(argument.ToString());
+        argument.Clear();
+      }
+    }
   }
 }

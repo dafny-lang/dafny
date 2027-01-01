@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
@@ -92,7 +93,8 @@ namespace XUnitExtensions.Lit {
       this.ErrorFile = errorFile;
     }
 
-    public async Task<int> Execute(TextReader inputReader, TextWriter outWriter, TextWriter errWriter) {
+    public async Task<int> Execute(TextReader inputReader, TextWriter outWriter, TextWriter errWriter,
+      CancellationToken cancellationToken) {
       var outputWriters = new List<TextWriter> { outWriter };
       var writersToClose = new List<StreamWriter>();
       var errorWriters = new List<TextWriter> { errWriter };
@@ -112,7 +114,7 @@ namespace XUnitExtensions.Lit {
 
       var result = await Command.Execute(inputReader,
         new CombinedWriter(outWriter.Encoding, outputWriters),
-        new CombinedWriter(errWriter.Encoding, errorWriters));
+        new CombinedWriter(errWriter.Encoding, errorWriters), cancellationToken);
       inputReader.Close();
       foreach (var writer in writersToClose) {
         writer.Close();

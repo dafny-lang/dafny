@@ -7,7 +7,7 @@ using System.CommandLine.Invocation;
 using System.Linq;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class DeadCodeCommand {
   public static IEnumerable<Option> Options =>

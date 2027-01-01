@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Representation of an expression like obj`fieldName or objSet`fieldName

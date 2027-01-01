@@ -3,7 +3,7 @@ using System.CommandLine;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class CommandLineOptionExtensions {
   /// <summary>

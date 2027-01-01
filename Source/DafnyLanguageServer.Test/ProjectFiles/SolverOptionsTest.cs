@@ -1,12 +1,12 @@
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.ProjectFiles;
+namespace Dafny.LanguageServer.IntegrationTest.ProjectFiles;
 
 public class SolverOptionsTest : ClientBasedLanguageServerTest {
 
@@ -26,6 +26,28 @@ lemma Test(a: real, b: real)
     CreateAndOpenTestDocument(projectFileSource, Path.Combine(directory, DafnyProject.FileName));
     var sourceDocument =
       CreateAndOpenTestDocument(source, Path.Combine(directory, "DisableNonLinearArithmeticIsUsed.dfy"));
+    var diagnostics = await GetLastDiagnostics(sourceDocument);
+    Assert.Single(diagnostics);
+    Assert.Contains("a postcondition", diagnostics.First().Message.String);
+  }
+
+  [Fact]
+  public async Task UnknownBoogieOptionIsIgnored() {
+    var projectFileSource = @"
+[options]
+boogie = [""/noSuchBoogieOption""]".TrimStart();
+
+    var source = @"
+method M(x: int) returns (y: int)
+  ensures y > 0
+{
+  y := x;
+}".TrimStart();
+
+    var directory = Path.GetRandomFileName();
+    CreateAndOpenTestDocument(projectFileSource, Path.Combine(directory, DafnyProject.FileName));
+    var sourceDocument =
+      CreateAndOpenTestDocument(source, Path.Combine(directory, "UnknownBoogieOptionIsIgnored.dfy"));
     var diagnostics = await GetLastDiagnostics(sourceDocument);
     Assert.Single(diagnostics);
     Assert.Contains("a postcondition", diagnostics.First().Message.String);

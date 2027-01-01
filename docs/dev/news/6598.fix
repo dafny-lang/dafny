@@ -1,0 +1,1 @@
+JavaScript backend: quantifiers, comprehensions and `:|` no longer skip the `char` values `'\U{E000}'` through `'\U{DFFFF}'`.

@@ -1,3 +1,5 @@
+extern alias DafnyRuntime;
+
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -8,12 +10,12 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using DafnyAssembly;
+using DafnyRuntime::DafnyAssembly;
 using DafnyCore;
 using DafnyCore.Options;
 using Tomlyn;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class DafnyFile {
   public const string DafnyFileExtension = ".dfy";

@@ -221,7 +221,7 @@ module InitializationDependencies {
 }
 
 module A {
-  const x: int := 100
+  const x: int := var y := 100; y // making B.x ghost must not make y ghost
 }
 module B refines A {
   ghost const x: int

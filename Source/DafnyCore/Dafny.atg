@@ -16,9 +16,9 @@ using Microsoft.Boogie;
 using System.IO;
 using System.Text;
 using System.Linq;
-using Microsoft.Dafny;
+using Dafny;
 using System.CommandLine;
-using static Microsoft.Dafny.ParseErrors;
+using static Dafny.ParseErrors;
 COMPILER Dafny
 
 /*--------------------------------------------------------------------------*/
@@ -824,7 +824,7 @@ SynonymTypeName<out Name name> = Name<out name> .
 // The following includes Opaque type definitions
 SynonymTypeDecl<DeclModifierData dmod, ModuleDefinition module, out TopLevelDecl td>
 = (. Token bvId;
-     var characteristics = Microsoft.Dafny.TypeParameterCharacteristics.Default();
+     var characteristics = global::Dafny.TypeParameterCharacteristics.Default();
      var typeArgs = new List<TypeParameter>();
      td = null;
      Type ty = null;
@@ -1088,7 +1088,7 @@ GenericParameters<.List<TypeParameter> typeParameters, bool allowVariance.>
 
 OneTypeParameter<.List<TypeParameter> typeParameters, bool allowVariance.>
 = (. var variance = TPVarianceSyntax.NonVariant_Strict; // assignment is to please compiler
-     var characteristics = Microsoft.Dafny.TypeParameterCharacteristics.Default();
+     var characteristics = global::Dafny.TypeParameterCharacteristics.Default();
      Name name;
      Type typeBound;
      var typeBounds = new List<Type>();
@@ -1133,10 +1133,10 @@ TypeParameterCharacteristics<ref TypeParameterCharacteristics characteristics>
 TPCharOption<ref TypeParameterCharacteristics characteristics>
 = ( "=="       (. characteristics.EqualitySupport = TypeParameter.EqualitySupportValue.Required; .)
   | digits     (. if (t.val == "0") {
-                    characteristics.AutoInit = Microsoft.Dafny.Type.AutoInitInfo.CompilableValue;
+                    characteristics.AutoInit = global::Dafny.Type.AutoInitInfo.CompilableValue;
                   } else if (t.val == "00") {
-                    if (characteristics.AutoInit != Microsoft.Dafny.Type.AutoInitInfo.CompilableValue) {
-                      characteristics.AutoInit = Microsoft.Dafny.Type.AutoInitInfo.Nonempty;
+                    if (characteristics.AutoInit != global::Dafny.Type.AutoInitInfo.CompilableValue) {
+                      characteristics.AutoInit = global::Dafny.Type.AutoInitInfo.Nonempty;
                     }
                   } else {
                     SemErr(ErrorId.p_unexpected_type_characteristic, t, $"unexpected type characteristic: '{t.val}' should be one of == or 0 or 00 or !new");
@@ -2185,17 +2185,22 @@ OpaqueBlock<out Statement s>
     List<FrameExpression/*!*/> modifies = new List<FrameExpression/*!*/>();
     Attributes modifiesAttributes = null;
     Token start;
+    var hasBody = false;
   .)
   "opaque" (. start = t; .)
   { ModifiesClause<ref modifies, ref modifiesAttributes, false, false>
   | EnsuresClause<ensures, false>
   }
-  "{"
-  { Stmt<body> }
-  "}"
-  (. 
-    s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures, 
-      new Specification<FrameExpression>(modifies, modifiesAttributes), []);
+  [ IF(la.kind == _lbrace)  /* if the input continues like a block statement, take it to be the body of the opaque block */
+    "{"
+    { Stmt<body> }
+    "}"                      (. hasBody = true; .)
+  ]
+  (. if (!hasBody && modifies.Count == 0 && ensures.Count == 0) {
+       SemErr(ErrorId.p_bodyless_opaque_block_without_specification, start, "an opaque block without a body must have a modifies or ensures clause");
+     }
+     s = new OpaqueBlock(new SourceOrigin(start, t), body, ensures,
+       new Specification<FrameExpression>(modifies, modifiesAttributes), [], null, hasBody);
   .)
   .
 
@@ -3194,16 +3199,12 @@ ModifyStmt<out Statement s>
 = (. Token tok;  Token endTok = Token.NoToken;
      Attributes attrs = null;
      FrameExpression fe;  var mod = new List<FrameExpression>();
-     BlockStmt body = null;  Token bodyStart;
+     Token bodyStart;
      Token ellipsisToken = null;
      Token startToken = null;
   .)
   "modify"           (. tok = t; startToken = t; .)
   { Attribute<ref attrs> }
-  /* Note, there is an ambiguity here, because a curly brace may look like a FrameExpression and
-   * may also look like a BlockStmt.  We're happy to parse the former, because if the user intended
-   * the latter, then an explicit FrameExpression of {} could be given.
-   */
   ( FrameExpression<out fe, false, true>       (. mod.Add(fe); .)
     { "," FrameExpression<out fe, false, true> (. mod.Add(fe); .)
     }
@@ -3211,12 +3212,18 @@ ModifyStmt<out Statement s>
                                            errors.Deprecated(ErrorId.p_deprecated_statement_refinement, t, "the ... refinement feature in statements is deprecated");
                                          .)
   )
-  ( BlockStmt<out body, out bodyStart, out endTok>
-                                        (. errors.Deprecated(ErrorId.p_deprecated_modify_statement_with_block, bodyStart, "the modify statement with a block statement is deprecated");
+  ( BlockStmt<out _, out bodyStart, out endTok>
+                                        (. SemErr(ErrorId.p_modify_statement_with_block, new SourceOrigin(startToken, bodyStart.Prev),
+                                             "a modify statement cannot have a block statement");
                                          .)
-  | SYNC ";"         (. endTok = t; .)
+  | SYNC ";"         (. endTok = t;
+                        if (ellipsisToken == null) {
+                          errors.Deprecated(ErrorId.p_deprecated_modify_statement, new SourceOrigin(startToken, t),
+                            $"the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F{EmptyBodyIfNeeded(t)}'");
+                        }
+                     .)
   )
-  (. s = new ModifyStmt(new SourceOrigin(startToken, t), mod, attrs, body);
+  (. s = new ModifyStmt(new SourceOrigin(startToken, t), mod, attrs);
      if (ellipsisToken != null) {
        s = new SkeletonStatement(s, ellipsisToken, null);
      }
@@ -3228,7 +3235,7 @@ CalcStmt<out Statement s>
 = (. Contract.Ensures(Contract.ValueAtReturn(out s) != null);
      Token x;
      Attributes attrs = null;
-     CalcStmt.CalcOp op, userSuppliedOp = null, resOp = Microsoft.Dafny.CalcStmt.DefaultOp;
+     CalcStmt.CalcOp op, userSuppliedOp = null, resOp = global::Dafny.CalcStmt.DefaultOp;
      var lines = new List<Expression>();
      var hints = new List<BlockStmt>();
      CalcStmt.CalcOp stepOp;
@@ -3312,9 +3319,9 @@ CalcOp<out Token x, out CalcStmt.CalcOp/*!*/ op>
   )
   (.
     if (k == null) {
-      op = new Microsoft.Dafny.CalcStmt.BinaryCalcOp(binOp);
+      op = new global::Dafny.CalcStmt.BinaryCalcOp(binOp);
     } else {
-      op = new Microsoft.Dafny.CalcStmt.TernaryCalcOp(k);
+      op = new global::Dafny.CalcStmt.TernaryCalcOp(k);
     }
   .)
   .
@@ -3791,15 +3798,12 @@ ConstAtomExpression<out Expression e>
 
 /*------------------------------------------------------------------------*/
 LiteralExpression<out Expression e>
-= (. BigInteger n; BaseTypes.BigDec d;
-     e = dummyExpr;
+= (. e = dummyExpr;
   .)
   ( "false"                                    (. e = new LiteralExpr(t, false); .)
   | "true"                                     (. e = new LiteralExpr(t, true); .)
   | "null"                                     (. e = new LiteralExpr(t); .)
-  | IF(la.kind == _digits && scanner.Peek().kind == _dot) Dec<out d> (. e = new DecimalLiteralExpr(t, d); .)
-  | Nat<out n>                                 (. e = new LiteralExpr(t, n); .)
-  | Dec<out d>                                 (. e = new DecimalLiteralExpr(t, d); .)
+  | NumericLiteral<out e>
   | charToken                                  (. string s = t.val.Substring(1, t.val.Length - 2);
                                                   Util.ValidateEscaping(theOptions, t, s, false, errors);
                                                   if (Util.UnescapedCharacters(theOptions, s, false).Count() > 1) {
@@ -3816,14 +3820,22 @@ LiteralExpression<out Expression e>
 
 /*------------------------------------------------------------------------*/
 PossiblyNegatedLiteralExpr<out Expression e>
-= (. BigInteger n; BaseTypes.BigDec d;
-     e = dummyExpr;
+= (. e = dummyExpr;
   .)
   ( "-"                                        (. var x = t; .)
-    ( Nat<out n>                               (. e = new NegationExpression(x, new LiteralExpr(t, n)); .)
-    | Dec<out d>                               (. e = new NegationExpression(x, new DecimalLiteralExpr(t, d)); .)
-    )
+    NumericLiteral<out e>                      (. e = new NegationExpression(x, e); .)
   | LiteralExpression<out e>
+  )
+  .
+
+/*------------------------------------------------------------------------*/
+NumericLiteral<out Expression e>
+= (. BigInteger n; Microsoft.BaseTypes.BigDec d;
+     e = dummyExpr;
+  .)
+  ( IF(IsDecimalLiteral()) Dec<out d>          (. e = new DecimalLiteralExpr(t, d); .)
+  | Nat<out n>                                 (. e = new LiteralExpr(t, n); .)
+  | Dec<out d>                                 (. e = new DecimalLiteralExpr(t, d); .)
   )
   .
 
@@ -4926,8 +4938,8 @@ Nat<out BigInteger n>
   .
 
 /*------------------------------------------------------------------------*/
-Dec<out BaseTypes.BigDec d>
-= (. d = BaseTypes.BigDec.ZERO; string S = ""; .)
+Dec<out Microsoft.BaseTypes.BigDec d>
+= (. d = Microsoft.BaseTypes.BigDec.ZERO; string S = ""; .)
   ( realnumber                              (. S = Util.RemoveUnderscores(t.val); .)
   | digits                                  (. var digitToken = t; .)
     "."                                     (. if (t.pos != digitToken.pos + digitToken.val.Length) {
@@ -4941,10 +4953,10 @@ Dec<out BaseTypes.BigDec d>
                                                S = "0." + Util.RemoveUnderscores(t.val); .)
   )
   (. try {
-       d = BaseTypes.BigDec.FromString(S);
+       d = Microsoft.BaseTypes.BigDec.FromString(S);
      } catch (System.FormatException) {
        SemErr(ErrorId.p_bad_decimal_number_format, t, "incorrectly formatted number");
-       d = BaseTypes.BigDec.ZERO;
+       d = Microsoft.BaseTypes.BigDec.ZERO;
      }
   .)
   .

@@ -7,7 +7,7 @@ using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace;
+namespace Dafny.LanguageServer.Workspace;
 
 public class LanguageServerFilesystem : IFileSystem {
   private readonly ILogger<LanguageServerFilesystem> logger;

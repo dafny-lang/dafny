@@ -489,7 +489,7 @@ non-abstemious ghost functions.
 See the [reference manual](../DafnyRef/DafnyRef#sec-abstemious) for more information on using abstemious functions.
 
 
-<!-- FILE ./DafnyCore/Resolver/GhostInterestVisitor.cs -->
+<!-- FILE ./DafnyCore/AST/Statements -->
 
 ## **Error: expect statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)** {#r_expect_statement_is_not_ghost}
 
@@ -797,6 +797,7 @@ In particular that disallows assignments to array elements using a `forall` aggr
 
 ## **Error: a modify statement is not allowed in _proof_** {#r_modify_forbidden_in_proof}
 
+<!-- %check-resolve %options --allow-deprecation -->
 ```dafny
 class A {  }
 lemma m(a: A)

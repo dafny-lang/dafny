@@ -1,13 +1,15 @@
 #nullable disable
+extern alias DafnyRuntime;
+
 using System;
 using System.CommandLine;
 using System.Configuration;
 using System.IO;
 using System.Linq;
-using Dafny;
+using DafnyRuntime::Dafny;
 using DCOMP;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
 
   class RustCodeGenerator : DafnyWrittenCodeGenerator {
     public DafnyOptions Options { get; set; }

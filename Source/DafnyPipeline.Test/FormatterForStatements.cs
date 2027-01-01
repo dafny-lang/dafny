@@ -222,13 +222,7 @@ module ModifyStmtBreak1 refines ModifyStmtBreak0 {
     {
       k := k + 1;
     }
-    modify ... {
-      if * {
-        break;
-      } else {
-        break L;
-      }
-    }
+    modify ...;
   }
 }
 ");

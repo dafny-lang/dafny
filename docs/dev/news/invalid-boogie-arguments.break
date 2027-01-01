@@ -1,0 +1,1 @@
+Dafny exits with code 1 after reporting errors in the arguments of `--boogie`, given on the command line or in a project file, instead of ignoring them.

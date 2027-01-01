@@ -1,10 +1,9 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Threading;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// A scope consists of a set of identifiers.
   /// Two scopes overlap if the intersections of their identifiers is not empty
@@ -30,7 +29,7 @@ namespace Microsoft.Dafny {
     private Dictionary<VisibilityScope, Tuple<int, bool>> cached = new();
 
     // By convention, the "null" scope sees all
-    public bool VisibleInScope(VisibilityScope other) {
+    public bool VisibleInScope(VisibilityScope? other) {
       if (other != null) {
         if (cached.TryGetValue(other, out var result)) {
           if (result.Item1 == other.scopeTokens.Count) {
@@ -58,7 +57,7 @@ namespace Microsoft.Dafny {
     }
 
     //However augmenting with a null scope does nothing
-    public void Augment(VisibilityScope other) {
+    public void Augment(VisibilityScope? other) {
       if (other != null) {
         scopeTokens.UnionWith(other.scopeTokens);
         scopeIds.UnionWith(other.scopeIds);

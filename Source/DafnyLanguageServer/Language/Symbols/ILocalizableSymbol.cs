@@ -1,7 +1,7 @@
 ﻿using System.Threading;
-using AstNode = Microsoft.Dafny.INode;
+using AstNode = Dafny.INode;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols {
+namespace Dafny.LanguageServer.Language.Symbols {
   /// <summary>
   /// Represents a symbol that can be localized within the document.
   /// </summary>

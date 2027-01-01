@@ -1,7 +1,7 @@
 #nullable disable
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class RefinementOrigin : NestedOrigin {
   public readonly ModuleDefinition InheritingModule;

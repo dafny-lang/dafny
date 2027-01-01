@@ -15,9 +15,9 @@ using System.Diagnostics.Contracts;
 using DafnyCore;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using static Microsoft.Dafny.GeneratorErrors;
+using static Dafny.GeneratorErrors;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
   public abstract partial class SinglePassCodeGenerator {
 
     public virtual Type GetRuntimeType(Type tpe) {

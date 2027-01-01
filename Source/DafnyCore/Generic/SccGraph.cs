@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   public class Graph<Node> where Node : class {
     public enum VisitedStatus { Unvisited, OnStack, Visited }

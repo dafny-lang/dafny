@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -12,10 +11,9 @@ using System.Linq;
 using System.Diagnostics.Contracts;
 using System.IO;
 using System.Text;
-using JetBrains.Annotations;
 using Microsoft.Extensions.Primitives;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// This class holds the state of the pre-type inference. The state consists of a set of constraints; more precisely,
   /// it consists of lists of constraints, advice, and conditions to be confirmed.
@@ -47,8 +45,7 @@ namespace Microsoft.Dafny {
     ///
     /// The "memberName" is allowed to be passed in as "null", in which case the supertype search does not consider any trait.
     /// </summary>
-    [CanBeNull]
-    public DPreType ApproximateReceiverType(PreType preType, [CanBeNull] string memberName) {
+    public DPreType? ApproximateReceiverType(PreType preType, string? memberName) {
       PartiallySolveTypeConstraints();
 
       preType = preType.Normalize();
@@ -78,8 +75,7 @@ namespace Microsoft.Dafny {
       return ApproximateReceiverTypeViaBounds(proxy, memberName, out _);
     }
 
-    [CanBeNull]
-    private DPreType ApproximateReceiverTypeViaBounds(PreTypeProxy proxy, [CanBeNull] string memberName, out HashSet<PreTypeProxy> subProxies) {
+    private DPreType? ApproximateReceiverTypeViaBounds(PreTypeProxy proxy, string? memberName, out HashSet<PreTypeProxy> subProxies) {
       // If there is a subtype constraint "proxy :> sub<X>", then (if the program is legal at all, then) "sub" must have the member "memberName".
       subProxies = [];
       foreach (var sub in AllSubBounds(proxy, subProxies)) {
@@ -112,10 +108,7 @@ namespace Microsoft.Dafny {
     /// <summary>
     /// Expecting that "preType" is a type that does not involve traits, return that type, if possible.
     /// </summary>
-    [CanBeNull]
-    public DPreType FindDefinedPreType(PreType preType, bool applyAdvice) {
-      Contract.Requires(preType != null);
-
+    public DPreType? FindDefinedPreType(PreType preType, bool applyAdvice) {
       PartiallySolveTypeConstraints();
 
       preType = preType.Normalize();
@@ -144,7 +137,7 @@ namespace Microsoft.Dafny {
     /// Returns "true" if anything changed (that is, if any of the constraints in the type-inference state
     /// caused a change to some pre-type proxy).
     /// </summary>
-    public void PartiallySolveTypeConstraints(string printableContext = null, bool makeDecisions = false) {
+    public void PartiallySolveTypeConstraints(string? printableContext = null, bool makeDecisions = false) {
       if (printableContext != null) {
         PrintTypeInferenceState("(partial) " + printableContext);
       }
@@ -226,7 +219,7 @@ namespace Microsoft.Dafny {
       // Note, PreTypeResolver.allPreTypeProxies may still be nonempty, since it's not part of the PreTypeConstraint state proper
     }
 
-    public void PrintTypeInferenceState(string/*?*/ header = null) {
+    public void PrintTypeInferenceState(string? header = null) {
       if (!options.Get(CommonOptionBag.NewTypeInferenceDebug)) {
         return;
       }
@@ -268,7 +261,7 @@ namespace Microsoft.Dafny {
       }
     }
 
-    public void AddEqualityConstraint(PreType a, PreType b, IOrigin tok, string msgFormat, PreTypeConstraint baseError = null, bool reportErrors = true) {
+    public void AddEqualityConstraint(PreType a, PreType b, IOrigin tok, string msgFormat, PreTypeConstraint? baseError = null, bool reportErrors = true) {
       equalityConstraints.Enqueue(new EqualityConstraint(a, b, tok, msgFormat, baseError, reportErrors));
     }
 
@@ -286,7 +279,7 @@ namespace Microsoft.Dafny {
       return true;
     }
 
-    public void AddSubtypeConstraint(PreType super, PreType sub, IOrigin tok, string errorFormatString, PreTypeConstraint baseError = null, bool reportErrors = true) {
+    public void AddSubtypeConstraint(PreType super, PreType sub, IOrigin tok, string errorFormatString, PreTypeConstraint? baseError = null, bool reportErrors = true) {
       unnormalizedSubtypeConstraints.Add(new SubtypeConstraint(super, sub, tok, errorFormatString, baseError, reportErrors));
     }
 
@@ -325,7 +318,7 @@ namespace Microsoft.Dafny {
     /// </summary>
     bool TryResolveTypeProxiesUsingKnownBounds(bool fromSubBounds, bool ignoreUnknowns) {
       // First, compute the join/meet of the sub/super-bound heads of each proxy
-      Dictionary<PreTypeProxy, TopLevelDecl> candidateHeads = new(); // if !ignoreUnknowns, map to null to indicate the proxy has unknowns
+      Dictionary<PreTypeProxy, TopLevelDecl?> candidateHeads = new(); // if !ignoreUnknowns, map to null to indicate the proxy has unknowns
       Dictionary<PreTypeProxy, SubtypeConstraint> constraintOrigins = new();
       foreach (var constraint in unnormalizedSubtypeConstraints) {
         var proxy = (fromSubBounds ? constraint.Super : constraint.Sub).Normalize() as PreTypeProxy;
@@ -393,7 +386,7 @@ namespace Microsoft.Dafny {
       return anythingChanged;
     }
 
-    public static TopLevelDecl/*?*/ JoinHeads(TopLevelDecl a, TopLevelDecl b, SystemModuleManager systemModuleManager) {
+    public static TopLevelDecl? JoinHeads(TopLevelDecl a, TopLevelDecl b, SystemModuleManager systemModuleManager) {
       var aAncestors = new HashSet<TopLevelDecl>();
       var bAncestors = new HashSet<TopLevelDecl>();
       PreTypeResolver.ComputeAncestors(a, aAncestors, systemModuleManager);
@@ -413,7 +406,7 @@ namespace Microsoft.Dafny {
       return null;
     }
 
-    TopLevelDecl/*?*/ MeetHeads(TopLevelDecl a, TopLevelDecl b, SystemModuleManager systemModuleManager) {
+    TopLevelDecl? MeetHeads(TopLevelDecl a, TopLevelDecl b, SystemModuleManager systemModuleManager) {
       var aAncestors = new HashSet<TopLevelDecl>();
       PreTypeResolver.ComputeAncestors(a, aAncestors, systemModuleManager);
       if (aAncestors.Contains(b)) {
@@ -594,12 +587,12 @@ namespace Microsoft.Dafny {
       return anythingChanged;
     }
 
-    public void AddConfirmation(CommonConfirmationBag check, PreType preType, IOrigin tok, Func<object[]> messageParts, Action onProxyAction = null) {
+    public void AddConfirmation(CommonConfirmationBag check, PreType preType, IOrigin tok, Func<object[]> messageParts, Action? onProxyAction = null) {
       if (check == CommonConfirmationBag.InFloatFamily) {
         floatProxiesNeedingDefault.Add(preType);
       }
       confirmations.Add(new Confirmation(
-        () => ConfirmConstraint(check, preType, null),
+        () => ConfirmConstraint(check, preType),
         () => DafnyDiagnostic.MessageFromParts(null, messageParts()),
         (ResolverPass reporter) => {
           if (preType.Normalize() is PreTypeProxy && onProxyAction != null) {
@@ -657,7 +650,6 @@ namespace Microsoft.Dafny {
       IsBitvector,
       IntLikeOrBitvector,
       NumericOrBitvector,
-      NumericOrBitvectorOrCharOrORDINALOrSuchTrait,
       BooleanBits,
       IntOrORDINAL,
       IntOrBitvectorOrORDINAL,
@@ -676,7 +668,7 @@ namespace Microsoft.Dafny {
       IsNewtypeBaseTypeGeneral,
     };
 
-    private bool ConfirmConstraint(CommonConfirmationBag check, PreType preType, DPreType auxPreType) {
+    private bool ConfirmConstraint(CommonConfirmationBag check, PreType preType) {
       preType = preType.Normalize();
       if (preType is PreTypeProxy) {
         return false;
@@ -717,12 +709,6 @@ namespace Microsoft.Dafny {
           return familyDeclName == PreType.TypeNameInt || PreTypeResolver.IsBitvectorName(familyDeclName);
         case CommonConfirmationBag.NumericOrBitvector:
           return familyDeclName is PreType.TypeNameInt or PreType.TypeNameReal or PreType.TypeNameFp32 or PreType.TypeNameFp64 || PreTypeResolver.IsBitvectorName(familyDeclName);
-        case CommonConfirmationBag.NumericOrBitvectorOrCharOrORDINALOrSuchTrait:
-          if (familyDeclName is PreType.TypeNameInt or PreType.TypeNameReal or PreType.TypeNameFp32 or PreType.TypeNameFp64 or PreType.TypeNameChar or PreType.TypeNameORDINAL ||
-              PreTypeResolver.IsBitvectorName(familyDeclName)) {
-            return true;
-          }
-          return PreTypeResolver.IsSuperPreTypeOf(pt, auxPreType);
         case CommonConfirmationBag.BooleanBits:
           return familyDeclName == PreType.TypeNameBool || PreTypeResolver.IsBitvectorName(familyDeclName);
         case CommonConfirmationBag.IntOrORDINAL:
@@ -840,7 +826,11 @@ namespace Microsoft.Dafny {
       }
     }
 
-    public static DPreType FreshableElement(DPreType pt) {
+    public bool CanBeNewtypeBase(PreType preType) {
+      return ConfirmConstraint(CommonConfirmationBag.IsNewtypeBaseTypeGeneral, preType);
+    }
+
+    public static DPreType? FreshableElement(DPreType pt) {
       var ancestor = PreTypeResolver.NewTypeAncestor(pt);
       return ancestor.Decl.Name is PreType.TypeNameSet or PreType.TypeNameIset or PreType.TypeNameSeq
         ? ancestor.Arguments[0].Normalize() as DPreType
@@ -853,8 +843,7 @@ namespace Microsoft.Dafny {
     /// Otherwise, return "null".
     /// If "allowBaseTypeCast" is "true", then allow "sub" to be replaced by an ancestor type of "sub" if "sub" is a newtype.
     /// </summary>
-    [CanBeNull]
-    public List<PreType> GetTypeArgumentsForSuperType(TopLevelDecl super, DPreType sub, bool allowBaseTypeCast) {
+    public List<PreType>? GetTypeArgumentsForSuperType(TopLevelDecl super, DPreType sub, bool allowBaseTypeCast) {
       if (super == sub.Decl) {
         return sub.Arguments;
       }
@@ -877,7 +866,7 @@ namespace Microsoft.Dafny {
 
       if (allowBaseTypeCast && sub.Decl is NewtypeDecl newtypeDecl) {
         var subst = PreType.PreTypeSubstMap(newtypeDecl.TypeArgs, sub.Arguments);
-        if (newtypeDecl.BasePreType.Substitute(subst) is DPreType basePreType) {
+        if (PreTypeResolver.BasePreTypeInScope(newtypeDecl).Substitute(subst) is DPreType basePreType) {
           var arguments = GetTypeArgumentsForSuperType(super, basePreType, true);
           if (arguments != null) {
             return arguments;

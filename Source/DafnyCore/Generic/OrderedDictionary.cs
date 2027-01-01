@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class OrderedDictionary<TKey, TValue> where TKey : notnull {
   private readonly Dictionary<TKey, TValue> keyToValue = new();

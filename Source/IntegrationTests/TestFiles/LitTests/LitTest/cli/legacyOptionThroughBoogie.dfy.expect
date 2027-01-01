@@ -1,0 +1,13 @@
+dafny: Error: /compile is an option of Dafny's legacy command line, not of Boogie; its replacement is 0: verify; 1: build; 2: verify then build --no-verify; 3: run; 4: verify then run --no-verify
+Use --boogie-help to see Boogie's options
+dafny: Error: -arith is an option of Dafny's legacy command line, not of Boogie; it was removed: the command-based CLI has no equivalent
+dafny: Error: /optimize is an option of Dafny's legacy command line, not of Boogie; leave it out: it has no effect
+Use --boogie-help to see Boogie's options
+dafny: Error: unknown switch: /noSuchOption
+Use --boogie-help to see Boogie's options
+dafny: Error: "/noVerify" cannot take a colon argument
+dafny: Error: unknown switch: /noVerify
+Use --boogie-help to see Boogie's options
+dafny: Error: unknown switch: /recursionBound
+Use --boogie-help to see Boogie's options
+CLI: Error: cannot load dfyconfig.toml: --boogie is set locally to [], but the library was built with [/noNLarith]

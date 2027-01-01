@@ -1,0 +1,1 @@
+`dafny resolve --print-includes Immediate|Transitive` replaces `/printIncludes`: it parses the program without resolving it and lists the files that the input files include, with `Transitive` also the files that included files include, as `/printIncludes:Transitive` did before Dafny 4.2.

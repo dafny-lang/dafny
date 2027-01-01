@@ -523,7 +523,7 @@ public static class AutoProgram {
     rootCommand.Add(nameRewritesOption);
 
     var skipInterfaceOption = new Option<List<string>>("--skip-interface") {
-      Description = "An interface to omit from `extends` lists, e.g. `--skip-interface Microsoft.Dafny.ICloneable`.",
+      Description = "An interface to omit from `extends` lists, e.g. `--skip-interface Dafny.ICloneable`.",
       HelpName = "interfaceName",
       Arity = ArgumentArity.ZeroOrMore,
       AllowMultipleArgumentsPerToken = false

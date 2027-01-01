@@ -24,11 +24,6 @@ abstract module M0 {
       modifies Repr
       ensures N == old(N) + 1
       ensures Valid() && fresh(Repr - old(Repr))
-    {
-      N := N + 1;
-      modify Repr - {this};
-      assume Valid();  // to be verified in refinement module
-    }
 
     method Get() returns (n: int)
       requires Valid()
@@ -71,11 +66,8 @@ module M1 refines M0 {
 
     method Inc...
     {
-      ...;
-      modify ... {
-        c.data := c.data + 1;
-      }
-      assert ...;
+      N := N + 1;
+      c.data := c.data + 1;
     }
 
     method Get...
