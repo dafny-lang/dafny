@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Dafny;
 using Xunit;
@@ -22,10 +23,12 @@ public class DafnyBatchProcessesTest : IDisposable {
     return path;
   }
 
-  private static async Task<(int ExitCode, string Output, string Error)> Run(ILitCommand command, string? input = null) {
+  private static async Task<(int ExitCode, string Output, string Error)> Run(ILitCommand command, string? input = null,
+    CancellationToken cancellationToken = default) {
     var output = new StringWriter();
     var error = new StringWriter();
-    var exitCode = await command.Execute(input == null ? TextReader.Null : new StringReader(input), output, error);
+    var exitCode = await command.Execute(input == null ? TextReader.Null : new StringReader(input), output, error,
+      cancellationToken);
     return (exitCode, output.ToString(), error.ToString());
   }
 
@@ -55,6 +58,9 @@ public class DafnyBatchProcessesTest : IDisposable {
 
   [Fact]
   public async Task WritesASolverLogUnderTheNameItIsGiven() {
+    // The uniformity check runs these tests without a solver
+    var solver = Path.Join(Path.GetDirectoryName(DafnyDll), "z3", "bin", $"z3-{DafnyOptions.DefaultZ3Version}");
+    Assert.SkipUnless(File.Exists(solver), $"No solver at {solver}");
     var program = Program("program.dfy", "method M() ensures 1 + 1 == 2 {}");
     var log = Path.Combine(directory, "log.smt2");
     // In one process, Boogie would write the second log to log.smt2.1
@@ -76,14 +82,12 @@ public class DafnyBatchProcessesTest : IDisposable {
   }
 
   [Fact]
-  public async Task KillsACommandThatRunsTooLongAndReplacesTheProcess() {
+  public async Task StopsACommandThatIsCancelledAndReplacesTheProcess() {
     var program = Program("program.dfy", "method M() {}");
-    // Waits for a debugger to attach
-    var hanging = new BatchedDafnyCommand(DafnyDll, ["resolve", "--wait-for-debugger", program],
-      DafnyCliTests.ReferencedEnvironmentVariables) { Timeout = TimeSpan.FromSeconds(3) };
-    var (exitCode, _, error) = await Run(hanging);
-    Assert.NotEqual(0, exitCode);
-    Assert.Contains("did not end within", error);
+    using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+    // Waits for a debugger to attach, until its process is killed
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+      Run(Batched("resolve", "--wait-for-debugger", program), cancellationToken: cancellation.Token));
     Assert.Equal(0, (await Run(Batched("resolve", program))).ExitCode);
   }
 }

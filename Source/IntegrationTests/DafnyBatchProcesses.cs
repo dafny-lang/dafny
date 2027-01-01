@@ -28,11 +28,6 @@ public class BatchedDafnyCommand : ShellLitCommand {
   private readonly string[] dafnyArguments;
   private readonly string[] passthroughEnvironmentVariables;
 
-  /// <summary>
-  /// How long the command may run before its batch process is killed
-  /// </summary>
-  public TimeSpan Timeout { get; init; } = DafnyBatchProcesses.DefaultTimeout;
-
   public BatchedDafnyCommand(string dafnyDll, IEnumerable<string> arguments,
     IEnumerable<string> passthroughEnvironmentVariables)
     : base("dotnet", new[] { dafnyDll }.Concat(arguments), passthroughEnvironmentVariables) {
@@ -41,24 +36,27 @@ public class BatchedDafnyCommand : ShellLitCommand {
     this.passthroughEnvironmentVariables = passthroughEnvironmentVariables.ToArray();
   }
 
-  public override async Task<int> Execute(TextReader inputReader, TextWriter outputWriter, TextWriter errorWriter) {
+  public override async Task<int> Execute(TextReader inputReader, TextWriter outputWriter, TextWriter errorWriter,
+    CancellationToken cancellationToken) {
     // `dafny batch` reads a command from one line, with a NUL character after each field
     if (inputReader != TextReader.Null ||
         dafnyArguments.Any(argument => argument.Length == 0 || argument.IndexOfAny(['\0', '\n', '\r']) >= 0) ||
         dafnyArguments.Any(argument => argument.StartsWith("--solver-log", StringComparison.Ordinal) ||
                                        argument.Contains("proverLog", StringComparison.OrdinalIgnoreCase))) {
       DafnyBatchProcesses.Log($"own-process {string.Join(' ', dafnyArguments)}");
-      return await base.Execute(inputReader, outputWriter, errorWriter);
+      return await base.Execute(inputReader, outputWriter, errorWriter, cancellationToken);
     }
 
     // As in ShellLitCommand, which the output of the batch processes is decoded with
     Console.OutputEncoding = Encoding.UTF8;
     var (exitCode, output, error) = await DafnyBatchProcesses.Run(dafnyDll, passthroughEnvironmentVariables,
-      Environment.CurrentDirectory, dafnyArguments, Timeout);
+      Environment.CurrentDirectory, dafnyArguments, cancellationToken);
     await outputWriter.WriteAsync(output);
     outputWriter.Close();
     await errorWriter.WriteAsync(error);
     errorWriter.Close();
+    // As ShellLitCommand, once the output of a command that was stopped is written
+    cancellationToken.ThrowIfCancellationRequested();
     return exitCode;
   }
 }
@@ -69,11 +67,6 @@ public class BatchedDafnyCommand : ShellLitCommand {
 /// all tests have run, as an assembly fixture.
 /// </summary>
 public sealed class DafnyBatchProcesses : IAsyncDisposable {
-  /// <summary>
-  /// As long as a lit test may run
-  /// </summary>
-  public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(15);
-
   private static readonly ConcurrentDictionary<string, ConcurrentStack<DafnyBatchProcess>> IdleProcesses = new();
   private static readonly ConcurrentBag<DafnyBatchProcess> AllProcesses = [];
 
@@ -94,7 +87,7 @@ public sealed class DafnyBatchProcesses : IAsyncDisposable {
 
   internal static async Task<(int ExitCode, string Output, string Error)> Run(string dafnyDll,
     IEnumerable<string> passthroughEnvironmentVariables, string workingDirectory, string[] arguments,
-    TimeSpan timeout) {
+    CancellationToken cancellationToken) {
     var environment = passthroughEnvironmentVariables
       .Select(name => (Name: name, Value: Environment.GetEnvironmentVariable(name))).ToArray();
     // Commands only share processes that they would have started alike
@@ -110,7 +103,7 @@ public sealed class DafnyBatchProcesses : IAsyncDisposable {
       AllProcesses.Add(process);
     }
 
-    var result = await process.Run(workingDirectory, arguments, timeout);
+    var result = await process.Run(workingDirectory, arguments, cancellationToken);
     if (process.Alive) {
       idle.Push(process);
     } else {
@@ -228,7 +221,7 @@ sealed class DafnyBatchProcess : IAsyncDisposable {
   }
 
   public async Task<(int ExitCode, string Output, string Error)> Run(string workingDirectory, string[] arguments,
-    TimeSpan timeout) {
+    CancellationToken cancellationToken) {
     var number = commandCount++;
     var outputPath = Path.Combine(directory, $"{number}.out");
     var errorPath = Path.Combine(directory, $"{number}.err");
@@ -248,28 +241,36 @@ sealed class DafnyBatchProcess : IAsyncDisposable {
 
     var exitCodeLine = exitCodes.Reader.ReadAsync().AsTask();
     var exited = process.WaitForExitAsync();
-    using var timer = new CancellationTokenSource();
-    var timedOut = Task.Delay(timeout, timer.Token);
-    var first = await Task.WhenAny(exitCodeLine, exited, timedOut);
-    timer.Cancel();
-    string? failure = null;
-    if (first == timedOut && !exitCodeLine.IsCompleted) {
+    var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    Task first;
+    await using (cancellationToken.Register(() => cancelled.TrySetResult())) {
+      first = await Task.WhenAny(exitCodeLine, exited, cancelled.Task);
+    }
+    var stopped = false;
+    if (first == cancelled.Task && !exitCodeLine.IsCompleted) {
+      // As ShellLitCommand stops the process of a command, which also ends the solvers and programs it started
+      stopped = true;
       try {
-        // Also ends the solvers and programs that the command started
-        process.Kill(true);
-      } catch (InvalidOperationException) {
-        // It has just ended
+        process.Kill(entireProcessTree: true);
+      } catch (Exception e) when (e is InvalidOperationException or AggregateException) {
+        // It has just ended, or not every process in its tree could be stopped
       }
       await process.WaitForExitAsync();
-      failure = $"The command did not end within {timeout}, so its dafny batch process {process.Id} was killed.";
     } else if (!exitCodeLine.IsCompletedSuccessfully) {
       // The exit code, if the process wrote one before it ended, or the end of the exit codes. Unless it ended before it
       // opened their pipe.
       await Task.WhenAny(exitCodeLine, Task.Delay(TimeSpan.FromSeconds(1)));
     }
     int exitCode;
-    if (failure == null && exitCodeLine.IsCompletedSuccessfully) {
+    string? failure = null;
+    if (!stopped && exitCodeLine.IsCompletedSuccessfully) {
       exitCode = int.Parse(exitCodeLine.Result);
+    } else if (stopped) {
+      // The next command gets a new process
+      ended = true;
+      exitCode = process.ExitCode;
+      // Observes the end of the exit codes
+      _ = exitCodeLine.Exception;
     } else {
       // The command fails, as it would if its own process ended that way
       ended = true;
@@ -282,7 +283,7 @@ sealed class DafnyBatchProcess : IAsyncDisposable {
         await process.WaitForExitAsync();
       }
       exitCode = process.ExitCode == 0 ? 1 : process.ExitCode;
-      failure ??= $"The dafny batch process {process.Id} ended during the command, with exit code {process.ExitCode}.";
+      failure = $"The dafny batch process {process.Id} ended during the command, with exit code {process.ExitCode}.";
       // Observes the end of the exit codes
       _ = exitCodeLine.Exception;
     }
@@ -305,7 +306,7 @@ sealed class DafnyBatchProcess : IAsyncDisposable {
       DafnyBatchProcesses.Log($"stray {process.Id} {number} out={Quote(stray.Output)} err={Quote(stray.Error)}");
     }
     DafnyBatchProcesses.Log($"command {process.Id} {number} {stopwatch.ElapsedMilliseconds}ms exit={exitCode}" +
-                            $"{(ended ? " ended" : "")} {string.Join(' ', arguments)}");
+                            $"{(stopped ? " stopped" : ended ? " ended" : "")} {string.Join(' ', arguments)}");
     // Anything the process itself wrote to its standard output or error, such as a process that a command starts
     // without redirecting its output, would have been part of the command's own output
     error += stray.Error + (failure == null ? "" : failure + Environment.NewLine);
