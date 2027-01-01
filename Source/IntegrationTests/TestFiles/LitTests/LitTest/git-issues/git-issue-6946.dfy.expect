@@ -1,0 +1,5 @@
+git-issue-6946.dfy(37,4): Error: refinement method cannot assign to variable defined in parent module ('x')
+git-issue-6946.dfy(54,6): Error: refinement method cannot assign to a field defined in parent module ('v')
+git-issue-6946.dfy(46,6): Error: refinement method cannot assign to a field defined in parent module ('k')
+git-issue-6946.dfy(49,6): Error: refinement method cannot assign to a field defined in parent module ('f')
+4 resolution/type errors detected in git-issue-6946.dfy

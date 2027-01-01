@@ -24,6 +24,14 @@ module Tests {
     P(mi);
     P(mc);
     Q(c, d, co, mi, mc);
+    var p: Parent, q: Parent := Blue, Red;
+    print p is BlueDt, " ", q is BlueDt, "\n"; // true false
+    print GDt(1) is ParentS, "\n"; // true
+    var gc := new GenC<int>();
+    var gd := new GenD<int>();
+    var b0 := FromTypeParameter(gc);
+    var b1 := FromTypeParameter(gd);
+    print b0, " ", b1, "\n"; // true false
   }
 
   trait Parent { }
@@ -33,6 +41,20 @@ module Tests {
   codatatype CoDt extends Parent = InfiniteBlue | InfiniteRed
   newtype MyInt extends Parent = int
   newtype MyConstrainedInt extends Parent = x | 0 <= x < 10
+
+  type BlueDt = d: Dt | d.Blue? witness Blue
+  datatype GDt<X> extends Parent = GDt(x: X)
+  type ParentS = p: Parent | true witness Blue
+
+  // a type test from a type parameter, which the legacy resolver rejects, so it can't go into comp/AsIs-Compile.dfy
+  trait Gen<Y> extends object { }
+  class GenC<Y> extends Gen<Y> { constructor () { } }
+  class GenD<Y> extends Gen<Y> { constructor () { } }
+  type GenS<Y> = g: Gen<Y> | g is GenC<Y> witness *
+
+  method FromTypeParameter<X extends Gen<int>>(x: X) returns (b: bool) {
+    b := x is GenS<int>;
+  }
 
   method M(c: Class, d: Dt, co: CoDt, mi: MyInt, mc: MyConstrainedInt) {
     var p: Parent;

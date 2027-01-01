@@ -1,14 +1,9 @@
-#nullable disable
-using System.Diagnostics.Contracts;
-
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class ExtremeLemmaChecksVisitor : ResolverBottomUpVisitor {
   ExtremeLemma context;
   public ExtremeLemmaChecksVisitor(ModuleResolver resolver, ExtremeLemma context)
     : base(resolver) {
-    Contract.Requires(resolver != null);
-    Contract.Requires(context != null);
     this.context = context;
   }
   protected override void VisitOneStmt(Statement stmt) {

@@ -3,7 +3,7 @@ using System.CommandLine;
 using System.IO;
 using System.Linq;
 using DafnyCore.Generic;
-using Microsoft.Dafny;
+using Dafny;
 using Tomlyn;
 using Tomlyn.Serialization;
 
@@ -77,7 +77,7 @@ public class TranslationRecord {
       using TextReader reader = new StreamReader(filePath);
       var record = Read(reader);
       if (record.Validate(program, pathForErrors, origin)) {
-        program.Compilation.AlreadyTranslatedRecord.Merge(program.Reporter, record, pathForErrors, origin);
+        program.Compilation.AlreadyTranslatedRecord!.Merge(program.Reporter, record, pathForErrors, origin);
       }
     } catch (FileNotFoundException) {
       program.Reporter.Error(MessageSource.Project, origin, $"file {pathForErrors} not found");

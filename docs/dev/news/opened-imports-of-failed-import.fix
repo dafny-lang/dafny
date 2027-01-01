@@ -1,0 +1,1 @@
+A module that opens two imports exporting the same name, one of them an import that failed to resolve, no longer crashes Dafny.

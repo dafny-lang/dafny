@@ -5,9 +5,9 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record PruneResult<T>(T Result, int Pruned, int Hits, int Total);
 

@@ -133,6 +133,13 @@ method M5()
     forall x,y | 0 <= x < 100 && y == x+1 {
       PowerLemma(x, y);
     }
+    assert Pred(34, 35);  // error (Z3 5.5.0 needs the trigger below)
+
+  case true =>
+    // Z3 5.5.0 proves the assertion only with the trigger (Z3Prover/z3#11698)
+    forall x,y {:trigger Pred(x, y)} | 0 <= x < 100 && y == x+1 {
+      PowerLemma(x, y);
+    }
     assert Pred(34, 35);
 
   case true =>

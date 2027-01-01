@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 [SyntaxBaseType(null)]
 public class AttributedExpression : NodeWithOrigin, IAttributeBearingDeclaration {

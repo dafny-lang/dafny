@@ -1,10 +1,9 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 interface IAmbiguousThing<Thing> {
   /// <summary>
@@ -14,13 +13,7 @@ interface IAmbiguousThing<Thing> {
 }
 
 class AmbiguousThingHelper<Thing> where Thing : class {
-  public static Thing Create(ModuleDefinition m, Thing a, Thing b, IEqualityComparer<Thing> eq, out ISet<Thing> s) {
-    Contract.Requires(a != null);
-    Contract.Requires(b != null);
-    Contract.Requires(eq != null);
-    Contract.Ensures(Contract.Result<Thing>() != null ||
-                     Contract.ValueAtReturn(out s) != null || 2 <= Contract.ValueAtReturn(out s).Count);
-    s = null;
+  public static Thing Create(Thing a, Thing b, IEqualityComparer<Thing> eq, Func<ISet<Thing>, Thing> ambiguous) {
     if (eq.Equals(a, b)) {
       return a;
     }
@@ -41,40 +34,17 @@ class AmbiguousThingHelper<Thing> where Thing : class {
       // sa is a subset of sb
       return b;
     } else {
-      s = union;
-      Contract.Assert(2 <= s.Count);
-      return null;
+      Contract.Assert(2 <= union.Count);
+      return ambiguous(union);
     }
   }
 
   public static string Name(ISet<Thing> s, Func<Thing, string> name) {
-    Contract.Requires(s != null);
     Contract.Requires(s.Count != 0);
-    string nm = null;
-    foreach (var thing in s) {
-      string n = name(thing);
-      if (nm == null) {
-        nm = n;
-      } else {
-        nm += "/" + n;
-      }
-    }
-
-    return nm;
+    return string.Join("/", s.Select(name));
   }
 
   public static string ModuleNames(IAmbiguousThing<Thing> amb, Func<Thing, string> moduleName) {
-    Contract.Requires(amb != null);
-    Contract.Ensures(Contract.Result<string>() != null);
-    string nm = null;
-    foreach (var d in amb.Pool) {
-      if (nm == null) {
-        nm = moduleName(d);
-      } else {
-        nm += ", " + moduleName(d);
-      }
-    }
-
-    return nm;
+    return string.Join(", ", amb.Pool.Select(moduleName));
   }
 }

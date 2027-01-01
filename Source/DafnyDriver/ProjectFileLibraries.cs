@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using DafnyCore;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// Lets Dafny read a project file given as a library. Calling Ensure runs the static constructor, which registers the

@@ -1,3 +1,4 @@
+AttributeChecks.dfy(251,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 // AttributeChecks.dfy
 
 

@@ -1,11 +1,11 @@
-﻿using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
-using Microsoft.Dafny.LanguageServer.Workspace.ChangeProcessors;
+﻿using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Workspace.ChangeProcessors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Server;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace {
+namespace Dafny.LanguageServer.Workspace {
   /// <summary>
   /// Extension methods to register the dafny workspace services to the language server implementation.
   /// </summary>

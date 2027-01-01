@@ -6,13 +6,13 @@ using System.Linq;
 using System.Threading;
 using DafnyCore.Test;
 using IntervalTree;
-using Microsoft.Dafny.LanguageServer.Language;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Language;
+using Dafny.LanguageServer.Language.Symbols;
 using Microsoft.Extensions.Logging.Abstractions;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Unit;
+namespace Dafny.LanguageServer.IntegrationTest.Unit;
 
 public class GhostStateDiagnosticCollectorTest {
   private GhostStateDiagnosticCollector ghostStateDiagnosticCollector;
@@ -52,7 +52,7 @@ public class GhostStateDiagnosticCollectorTest {
     var reporter = new CollectingErrorReporter(options);
     var compilation = new CompilationData(reporter, [], new List<Uri>(), Sets.Empty<Uri>(),
       Sets.Empty<Uri>());
-    var program = new Dafny.Program("dummy", dummyModuleDecl, null, reporter, compilation);
+    var program = new Dafny.Program("dummy", dummyModuleDecl, null!, reporter, compilation);
     var source = new CancellationTokenSource();
     source.CancelAfter(TimeSpan.FromSeconds(50));
     var ghostDiagnostics = ghostStateDiagnosticCollector.GetGhostStateDiagnostics(

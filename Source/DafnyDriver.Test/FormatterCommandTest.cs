@@ -3,7 +3,7 @@ using System.IO.Pipelines;
 using System.Reactive.Concurrency;
 using System.Reflection;
 using System.Text;
-using Microsoft.Dafny;
+using Dafny;
 using Microsoft.Extensions.Logging.Abstractions;
 using OmniSharp.Extensions.JsonRpc;
 using OmniSharp.Extensions.JsonRpc.Client;

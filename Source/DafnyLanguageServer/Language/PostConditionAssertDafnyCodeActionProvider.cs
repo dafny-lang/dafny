@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Dafny.LanguageServer.Handlers;
-using Microsoft.Dafny.LanguageServer.Plugins;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Handlers;
+using Dafny.LanguageServer.Plugins;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.Language;
+namespace Dafny.LanguageServer.Language;
 
 /// <summary>
 /// A verification quick fixers provides quick "fixes" for verification errors.

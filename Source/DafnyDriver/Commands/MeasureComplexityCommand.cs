@@ -11,7 +11,7 @@ using DafnyDriver.Commands;
 using Microsoft.Boogie;
 using VC;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class MeasureComplexityCommand {
   public static IEnumerable<Option> Options => new Option[] {
@@ -69,6 +69,7 @@ static class MeasureComplexityCommand {
   }
 
   private static async Task<int> Execute(DafnyOptions options) {
+    options.ResolveOnlyUsedLibraryModules = true;
     if (options.Get(CommonOptionBag.VerificationCoverageReport) != null) {
       options.TrackVerificationCoverage = true;
     }

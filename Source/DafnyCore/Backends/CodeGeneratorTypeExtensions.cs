@@ -6,7 +6,7 @@
 //-----------------------------------------------------------------------------
 #nullable disable
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 public static class CompilerTypeExtensions {
   /// <summary>

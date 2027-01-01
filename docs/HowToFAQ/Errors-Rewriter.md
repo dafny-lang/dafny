@@ -51,6 +51,41 @@ In Rust `assert! e` indicates checking that expression `e` holds. But in Dafny t
 That is `assert! e` is `assert !e` in Dafny. The syntactic solution to avoid the warning is to either put space 
 between the `assert` and `!` (if the negation is intended) or to omit the `!` (if the negation is not intended).
 
+<!-- FILE ./DafnyCore/Rewriters/RedundantRevealWarning.cs-->
+
+## **Warning: _what_ '_name_' is neither opaque nor hidden here, so revealing it has no effect** {#rw_redundant_reveal}
+
+<!-- %check-resolve-warn %options --warn-redundant-reveals -->
+```dafny
+function F(x: int): int { x + 1 }
+
+lemma L()
+  ensures F(1) == 2
+{
+  reveal F;
+}
+```
+
+Under the option `--warn-redundant-reveals`, Dafny warns about a reveal statement that names a function or constant
+that is not opaque, in a declaration without a hide statement. Nothing hides the body of the function
+or the value of the constant there, so revealing it has no effect. This often happens when a function stops
+being opaque and the reveal statements that it needed remain.
+
+## **Warning: 'reveal *' has no effect in a declaration without a hide statement** {#rw_redundant_reveal_wildcard}
+
+<!-- %check-resolve-warn %options --warn-redundant-reveals -->
+```dafny
+opaque function F(): int { 1 }
+
+method M() {
+  reveal *;
+}
+```
+
+Under the option `--warn-redundant-reveals`, Dafny warns about `reveal *` in a declaration without a hide statement.
+`reveal *` undoes hide statements and reveals no opaque function or constant, so there it has no effect. To reveal an
+opaque function or constant `F`, write `reveal F;`.
+
 <!-- FILE ./DafnyCore/Rewriters/InductionRewriter.cs-->
 
 ## **Warning: _item_s given as :induction arguments must be given in the same order as in the quantifier; ignoring attribute** {#rw_induction_arguments_quantifier_mismatch}
@@ -209,9 +244,8 @@ triggered the message to [the Github issues site](https://www.github.com/dafny-l
 
 This warning indicates that some method marked with {:extern} is not called
 by any method marked with {:test}. The intention is to check coverage of
-the programmed unit tests. The warning only appears when using
-`/testContracts:TestedExterns` with the legacy CLI.
-It is likely to be removed in a future version of `dafny`.
+the programmed unit tests. Only `/testContracts:TestedExterns`, an option of the removed legacy CLI,
+enables it.
 
 <!-- FILE ./DafnyCore/Rewriters/PrintEffectEnforcement.cs-->
 
@@ -354,3 +388,22 @@ So the calling method must be marked with `{:print}` as well.
 This tracking of print statements (and thus the possibility of this error message)
 only happens when the `--track-print-effects` option is enabled;
 the option is disabled by default.
+
+<!-- FILE ./DafnyCore/Rewriters/RevealLemmaCallDeprecation.cs-->
+
+## **Warning: calling '_lemma_' is deprecated; use the reveal statement 'reveal _name_;' instead** {#rw_reveal_lemma_call_deprecated}
+
+<!-- %check-resolve-warn -->
+```dafny
+opaque function F(x: int): int { x + 1 }
+
+lemma L()
+  ensures F(1) == 2
+{
+  reveal_F();
+}
+```
+
+For each opaque function or constant `F`, Dafny generates a lemma `reveal_F` that a reveal statement calls.
+Calling that lemma directly is deprecated in favor of `reveal F;`, which also works inside an expression (`reveal F; E`).
+A qualified call keeps its qualifier: `reveal C.F;` replaces `C.reveal_F();`.

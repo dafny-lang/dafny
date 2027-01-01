@@ -5,7 +5,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record DafnyPosition(int Line, int Column) : IComparable<DafnyPosition> {
   public int CompareTo(DafnyPosition? other) {

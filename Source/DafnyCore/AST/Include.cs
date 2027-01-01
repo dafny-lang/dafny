@@ -1,9 +1,8 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class Include : NodeWithOrigin, IComparable {
   public DafnyOptions ParseOptions { get; }
@@ -20,7 +19,7 @@ public class Include : NodeWithOrigin, IComparable {
 
   public IOrigin PathOrigin => new SourceOrigin(ReportingRange.StartToken, EndToken);
 
-  public int CompareTo(object obj) {
+  public int CompareTo(object? obj) {
     if (obj is Include include) {
       return CanonicalPath.CompareTo(include.CanonicalPath);
     } else {

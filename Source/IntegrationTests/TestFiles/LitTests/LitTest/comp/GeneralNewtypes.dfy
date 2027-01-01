@@ -604,6 +604,12 @@ module TypeParameters {
     var w: int32 := 299;
     b := Unwrap3(j) < w;
     print b, "\n"; // true
+    print FirstIs<object?>(null), "\n"; // true
+  }
+
+  predicate FirstIs<X(==)>(x: X) {
+    var w := x as Wrapper<X>;
+    [w][0] == w
   }
 
   function Wrap3(x: int32): Wrapper<Wrapper<Wrapper<int32>>> {

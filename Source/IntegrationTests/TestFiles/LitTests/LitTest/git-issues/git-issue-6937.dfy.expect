@@ -1,0 +1,8 @@
+git-issue-6937.dfy(11,7): Error: value of expression (of type 'object') is not known to be an instance of type 'S'
+ Asserted expression: o is S
+git-issue-6937.dfy(16,9): Error: value of expression (of type 'C<int>') is not known to be an instance of type 'S'
+ Asserted expression: c is S
+git-issue-6937.dfy(31,4): Error: modified field could not be proved to be in the current modifies clause
+ Asserted expression: c == s || c == t || c == q
+
+Dafny program verifier finished with 2 verified, 3 errors

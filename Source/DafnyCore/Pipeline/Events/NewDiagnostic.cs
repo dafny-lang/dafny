@@ -1,6 +1,6 @@
 using System;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public record NewDiagnostic(Uri Uri, DafnyDiagnostic Diagnostic) : ICompilationEvent {
 }
