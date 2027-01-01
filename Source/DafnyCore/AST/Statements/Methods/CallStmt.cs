@@ -89,6 +89,14 @@ public class CallStmt : Statement, ICloneable<CallStmt> {
         reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_only_ghost_calls, this,
           "only ghost methods can be called from this context");
       }
+      // The call is erased, so its results can't go to compiled state
+      foreach (var lhs in this.Lhs) {
+        if (!SingleAssignStmt.ReportHeapUpdateInProof(reporter, lhs, proofContext) &&
+            SingleAssignStmt.IsCompiledStateInGhostContext(lhs, codeContext, inConstructorInitializationPhase)) {
+          reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_assignment_forbidden_in_context, lhs.Origin,
+            SingleAssignStmt.AssignmentForbiddenInGhostContext(lhs, codeContext));
+        }
+      }
     } else {
       int j;
       if (!callee.IsGhost) {

@@ -1,0 +1,17 @@
+git-issue-7104.dfy(22,9): Error: assignment to non-ghost variable is not allowed in this context, because the statement is in a ghost context; e.g., it may be guarded by a specification-only expression
+git-issue-7104.dfy(31,6): Error: assignment to non-ghost field is not allowed in this context, because the statement is in a ghost context; e.g., it may be guarded by a specification-only expression
+git-issue-7104.dfy(32,5): Error: assignment to array element is not allowed in this context, because the statement is in a ghost context; e.g., it may be guarded by a specification-only expression
+git-issue-7104.dfy(34,7): Error: assignment to non-ghost variable is not allowed in this context, because the statement is in a ghost context; e.g., it may be guarded by a specification-only expression
+git-issue-7104.dfy(44,4): Error: assignment to non-ghost field is not allowed in this context, because this is a ghost method
+git-issue-7104.dfy(45,4): Error: cannot assign to non-ghost field in a ghost context
+git-issue-7104.dfy(46,16): Error: only ghost methods can be called from this context
+git-issue-7104.dfy(57,25): Error: a by block is not allowed to make heap updates
+git-issue-7104.dfy(58,25): Error: a by block is not allowed to make heap updates
+git-issue-7104.dfy(59,25): Error: a by block is not allowed to make heap updates
+git-issue-7104.dfy(60,25): Error: a by block is not allowed to make heap updates
+git-issue-7104.dfy(61,23): Error: a by block is not allowed to make heap updates
+git-issue-7104.dfy(62,37): Error: a forall statement is not allowed to make heap updates
+git-issue-7104.dfy(63,18): Error: a hint is not allowed to make heap updates
+git-issue-7104.dfy(71,21): Error: a by block is not allowed to make heap updates
+git-issue-7104.dfy(9,38): Error: assignment to non-ghost field is not allowed in this context, because this is a ghost constructor
+16 resolution/type errors detected in git-issue-7104.dfy

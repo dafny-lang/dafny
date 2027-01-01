@@ -7,5 +7,5 @@ git-issue-6890.dfy(4,25): Error: expect statement is not allowed in this context
 git-issue-6890.dfy(7,34): Error: expect statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
 git-issue-6890.dfy(5,62): Error: expect statement is not allowed in this context (because this is a ghost method or because the statement is guarded by a specification-only expression)
 git-issue-6890.dfy(17,67): Error: a possibly infinite loop is allowed only if the enclosing method is declared (with 'decreases *') to be possibly non-terminating
-git-issue-6890.dfy(21,63): Error: cannot assign to non-ghost field in a ghost context
+git-issue-6890.dfy(21,63): Error: a by block is not allowed to make heap updates
 10 resolution/type errors detected in git-issue-6890.dfy

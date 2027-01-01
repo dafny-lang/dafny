@@ -113,6 +113,40 @@ public class SingleAssignStmt : Statement, ICloneable<SingleAssignStmt> {
     return NonGhostKind.IsGhost;
   }
 
+  /// <summary>
+  /// Whether "lhs" denotes compiled state, which a statement in a ghost context must not assign, since it is erased.
+  /// The variables of a ghost member are never compiled, even if they aren't marked as ghost.
+  /// </summary>
+  public static bool IsCompiledStateInGhostContext(Expression lhs, ICodeContext codeContext, bool inConstructorInitializationPhase) {
+    var gk = LhsIsToGhost_Which(lhs);
+    if (gk == NonGhostKind.IsGhost || (gk == NonGhostKind.Variable && codeContext.IsGhost)) {
+      return false;
+    }
+    // In the first division (before "new;") of a ghost constructor, allow assignment to non-ghost field of the object being constructed
+    return !(inConstructorInitializationPhase && codeContext is Constructor && codeContext.IsGhost &&
+             lhs.Resolved is MemberSelectExpr mse && mse.Obj.Resolved is ThisExpr);
+  }
+
+  public static string AssignmentForbiddenInGhostContext(Expression lhs, ICodeContext codeContext) {
+    var reason = codeContext.IsGhost
+      ? $"this is a ghost {(codeContext is MemberDecl member ? member.WhatKind : "context")}"
+      : "the statement is in a ghost context; e.g., it may be guarded by a specification-only expression";
+    return $"assignment to {NonGhostKind_To_String(LhsIsToGhost_Which(lhs))} is not allowed in this context, because {reason}";
+  }
+
+  /// <summary>
+  /// Reports "lhs" and returns "true" if an assignment to it updates the heap in a proof. The goal of a proof is checked
+  /// in the state in which the proof ends, but is then assumed in the state before the proof.
+  /// </summary>
+  public static bool ReportHeapUpdateInProof(ErrorReporter reporter, Expression lhs, string? proofContext) {
+    if (proofContext == null || lhs.Resolved is IdentifierExpr) {
+      return false;
+    }
+    reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_no_heap_update_in_proof, lhs.Resolved.Origin,
+      $"{proofContext} is not allowed to make heap updates");
+    return true;
+  }
+
   public override void ResolveGhostness(ModuleResolver resolver, ErrorReporter reporter, bool mustBeErasable,
     ICodeContext codeContext,
     string? proofContext,
@@ -145,26 +179,19 @@ public class SingleAssignStmt : Statement, ICloneable<SingleAssignStmt> {
     var gk = LhsIsToGhost_Which(lhs);
     if (gk == NonGhostKind.IsGhost) {
       IsGhost = true;
-      if (proofContext != null && !(lhs is IdentifierExpr)) {
-        reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_no_heap_update_in_proof, lhs.Origin, $"{proofContext} is not allowed to make heap updates");
-      }
+      ReportHeapUpdateInProof(reporter, lhs, proofContext);
       if (Rhs is AllocateClass { InitCall: not null } tRhs) {
         tRhs.InitCall.ResolveGhostness(resolver, reporter, true, codeContext, proofContext, allowAssumptionVariables, inConstructorInitializationPhase);
       }
     } else if (gk == NonGhostKind.Variable && codeContext.IsGhost) {
-      // cool
+      // cool, but the constructor must be ghost here, too
+      if (mustBeErasable && Rhs is AllocateClass { InitCall: not null } tRhs) {
+        tRhs.InitCall.ResolveGhostness(resolver, reporter, true, codeContext, proofContext, allowAssumptionVariables, inConstructorInitializationPhase);
+      }
     } else if (mustBeErasable) {
-      if (inConstructorInitializationPhase && codeContext is Constructor && codeContext.IsGhost && lhs is MemberSelectExpr mse &&
-          mse.Obj.Resolved is ThisExpr) {
-        // in this first division (before "new;") of a ghost constructor, allow assignment to non-ghost field of the object being constructed
-      } else {
-        string reason;
-        if (codeContext.IsGhost) {
-          reason = string.Format("this is a ghost {0}", codeContext is MemberDecl member ? member.WhatKind : "context");
-        } else {
-          reason = "the statement is in a ghost context; e.g., it may be guarded by a specification-only expression";
-        }
-        reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_assignment_forbidden_in_context, this, $"assignment to {NonGhostKind_To_String(gk)} is not allowed in this context, because {reason}");
+      if (IsCompiledStateInGhostContext(lhs, codeContext, inConstructorInitializationPhase)) {
+        reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_assignment_forbidden_in_context, this,
+          AssignmentForbiddenInGhostContext(lhs, codeContext));
       }
     } else {
       if (gk == NonGhostKind.Field) {
