@@ -54,6 +54,18 @@ public class DafnyBatchProcessesTest : IDisposable {
   }
 
   [Fact]
+  public async Task WritesASolverLogUnderTheNameItIsGiven() {
+    var program = Program("program.dfy", "method M() ensures 1 + 1 == 2 {}");
+    var log = Path.Combine(directory, "log.smt2");
+    // In one process, Boogie would write the second log to log.smt2.1
+    for (var i = 0; i < 2; i++) {
+      Assert.Equal(0, (await Run(Batched("verify", "--cores=1", $"--solver-log={log}", program))).ExitCode);
+    }
+    Assert.True(File.Exists(log));
+    Assert.False(File.Exists(log + ".1"));
+  }
+
+  [Fact]
   public async Task FailsACommandWhoseProcessEndsAndReplacesTheProcess() {
     var program = Program("program.dfy", "method M() {}");
     // Without a Rust target, --raw-pointers makes dafny end its process

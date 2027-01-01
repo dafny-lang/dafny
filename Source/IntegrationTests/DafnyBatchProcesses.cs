@@ -20,7 +20,8 @@ namespace IntegrationTests;
 /// rather than in a `dotnet Dafny.dll` process of its own, so that it does not pay for starting dafny. It writes the
 /// standard output and standard error and returns the exit code that its own process would. A command that
 /// `dafny batch` cannot carry, because it is given standard input or has an argument that is empty or holds a line
-/// break, still runs in a process of its own.
+/// break, still runs in a process of its own, and so does one that writes a solver log: Boogie gives a log name that
+/// its process has used before the suffix ".1", ".2" and so on.
 /// </summary>
 public class BatchedDafnyCommand : ShellLitCommand {
   private readonly string dafnyDll;
@@ -43,7 +44,9 @@ public class BatchedDafnyCommand : ShellLitCommand {
   public override async Task<int> Execute(TextReader inputReader, TextWriter outputWriter, TextWriter errorWriter) {
     // `dafny batch` reads a command from one line, with a NUL character after each field
     if (inputReader != TextReader.Null ||
-        dafnyArguments.Any(argument => argument.Length == 0 || argument.IndexOfAny(['\0', '\n', '\r']) >= 0)) {
+        dafnyArguments.Any(argument => argument.Length == 0 || argument.IndexOfAny(['\0', '\n', '\r']) >= 0) ||
+        dafnyArguments.Any(argument => argument.StartsWith("--solver-log", StringComparison.Ordinal) ||
+                                       argument.Contains("proverLog", StringComparison.OrdinalIgnoreCase))) {
       DafnyBatchProcesses.Log($"own-process {string.Join(' ', dafnyArguments)}");
       return await base.Execute(inputReader, outputWriter, errorWriter);
     }
