@@ -1,1 +1,1 @@
-The induction hypothesis generated for automatic induction no longer assumes facts about the function calls in a lemma's precondition for values that are not of the lemma's parameter types. Before, such facts let the verifier prove false postconditions.
+The induction hypothesis generated for automatic induction no longer assumes facts about the function calls in a lemma's precondition for values that are not of the types of the lemma's in-parameters. Before, such facts let the verifier prove false postconditions.

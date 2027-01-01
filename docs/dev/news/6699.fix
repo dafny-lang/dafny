@@ -1,1 +1,1 @@
-In the Rust backend, the results of `+`, `-`, `*`, unary `-`, `!` and `<<` on bit-vector types whose width is not a native width (e.g. bv7, bv33, bv53) are now truncated to the logical width. Bit-vector newtypes are left to #6617.
+In the Rust backend, the results of `+`, `-`, `*`, unary `-`, `!` and `<<` on bit-vector types whose width is not a native width (such as `bv7`, `bv33` and `bv53`) are now truncated to the logical width. On a bit-vector type named by a type synonym, subset type or newtype, they can still panic with "attempt to add with overflow" (#6617).
