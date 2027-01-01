@@ -1,0 +1,1 @@
+Calls in a function with a reads clause are no longer co-recursive. Such calls were compiled lazily, so the heap reads around them could happen later than the verifier assumed.

@@ -206,3 +206,25 @@ module AutomaticPrefixingOfCoClusterDecreasesClauses {
       B(n - 1)  // termination proved on account of decreasing 0,n
   }
 }
+
+// --------------------------------------------------
+
+module CoCallInFunctionWithReads {
+  codatatype Stream = Cons(head: int, tail: Stream)
+
+  class C {
+    var x: int
+  }
+
+  // The co-constructor around a co-call is evaluated lazily, so c.x would be read later than
+  // the verifier assumes. Therefore, a function with a reads clause cannot host co-calls.
+  function G(c: C, b: bool): Stream
+    reads if b then {c} else {}
+  {
+    if b then Cons(c.x, H(c)) else Cons(0, H(c))  // error (x2): cannot prove termination
+  }
+
+  function H(c: C): Stream {
+    G(c, false)  // error: cannot prove termination
+  }
+}

@@ -6,5 +6,8 @@ Corecursion.dfy(93,15): Error: cannot prove termination; try supplying a decreas
 Corecursion.dfy(103,15): Error: cannot prove termination; try supplying a decreases clause (note that a call can be co-recursive only if all intra-cluster calls are in non-destructive contexts)
 Corecursion.dfy(148,13): Error: decreases clause could not be proved to decrease (note that a call can be co-recursive only if all intra-cluster calls are in non-destructive contexts)
 Corecursion.dfy(161,13): Error: decreases clause could not be proved to decrease (note that a call can be co-recursive only if all intra-cluster calls are in non-destructive contexts)
+Corecursion.dfy(224,25): Error: cannot prove termination; try supplying a decreases clause (note that only functions without side effects can be called co-recursively)
+Corecursion.dfy(224,44): Error: cannot prove termination; try supplying a decreases clause (note that only functions without side effects can be called co-recursively)
+Corecursion.dfy(228,5): Error: cannot prove termination; try supplying a decreases clause (note that the call is not sufficiently guarded to be used co-recursively)
 
-Dafny program verifier finished with 14 verified, 8 errors
+Dafny program verifier finished with 14 verified, 11 errors
