@@ -1,0 +1,1 @@
+A set comprehension over a map type is no longer accepted as finite if only the domain of the map type is finite. For example, `set m: map<bool, int> | true in m` is now rejected.
