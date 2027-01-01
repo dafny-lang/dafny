@@ -7,9 +7,6 @@
 ##  -- it is intended to be run within a development or CI environment. That is, it finds 
 ##     an executable dafny presuming such an environment. (The variable $dafny in the
 ##     script says what executable to use.)
-##  -- There is only one command-line option, '-c', which
-##     if present must be first. It sets the coverage mode
-##     described below.
 ##
 ## What is checked?
 ## In each input file in turn, each code block delineated by
@@ -23,10 +20,9 @@
 ## -- Markdown itself does not allow any other text on this delimiter line.
 ## -- The script is not robust against mismatched ``` pairs.
 ##
-## Operational modes -- there are three modes of operation.
+## Operational modes -- there are two modes of operation.
 ##    -- checking the code against an expected output file (the default behavior)
 ##    -- checking the code for a given error message (if %useHeadings has been set)
-##    -- producing lit files for coverage checking (if the -c command-line option is present)
 ##
 ## What command is used to check?
 ## Instructions for checking each code block are given in a single-line HTML
@@ -99,37 +95,16 @@
 ##   The error message as given in the header has italicized words (markdown: _word_) for variable text in the error 
 ##   message. The script turns these headings into regular expressions, taking into account the presence of 
 ##   characters special to regex processing.
-##
-## Mode: Generate lit
-##   The -c option to the script causes lit files to be generated and written to Test/docexamples (see $outdir in the script below)
-##   If these files are generated during CI prior to running integration tests, then they are both executed
-##   as part of the integration tests and included in the coverage metrics. Importantly, all the error
-##   catalog tests are then part of the coverage metrics.
-##
-##   In this mode, the code is not checked, just the lit files generated.
-##
-##   Also, currently, the generated lit commands just run dafny against the given dafny code and check the exit code.
-##   They do not check the results other than the exit code.
-##   Perhaps someday the full test will be made into a lit test and we won't need this script to do the testing.
 
 
 dir=$(dirname "${BASH_SOURCE[0]}")
 dir=`cd "$dir" && pwd`
 dafnydir=$dir/../Scripts
 dafny="$dafnydir/dafny"
-outdir="$dir/../Test/docexamples"
 
-coverage=0
 permOptions="--show-snippets:false "
 defOptions="--function-syntax:4 --use-basename-for-filename --type-system-refresh=true --general-traits=datatype --general-newtypes=true"
 legacyOptions="-functionSyntax:4 -useBaseNameForFileName -showSnippets:0 /typeSystemRefresh /generalTraits:datatype /generalNewtypes"
-
-while getopts 'c' opt; do
-  case "$opt" in
-    "c") coverage=1; rm -rf $outdir; mkdir -p $outdir ;;
-  esac
-done
-shift $(($OPTIND - 1))
 
 ## Tracks if there have been any failures
 ANYFAIL=0
@@ -286,11 +261,7 @@ do
       fi
       if [ "$lang" == "dafny" -o "$lang" == "cli" -o "$lang" == "bash" ]; then
         ## This script can take some time, so this reports progress
-        if [ "$coverage" == "1" ]; then
-          echo "GENERATING $n $file $command $expect $expid"
-        else
-          echo "TESTING $n $file $command $expect $expid"
-        fi
+        echo "TESTING $n $file $command $expect $expid"
       fi
       ischeck=0
       echo $command | grep '%check-' >> /dev/null
@@ -307,11 +278,6 @@ do
         if [ "$lang" != "bash" ]; then
           echo EXPECTED A bash BLOCK, NOT $lang
           FAIL=1
-        elif [ "$coverage" == "1" ]; then
-          ## The lit tests currently expect the text of the test to start with 'dafny' and become '%baredafny'
-          
-	  f="$outdir/$(basename $file)_${n}.dfy"
-          echo "// RUN: %exits-with" $expectedExit "%bare`cat $text`" " > /dev/null 2> /dev/null" > "$f"
         else
           isverbose=
           if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
@@ -370,108 +336,93 @@ do
           verb= 
         fi
         if [ -z "$expectedExit" ]; then expectedExit=$defaultExit ; fi
-        if [ "$coverage" == "1" ] ; then
-          f=$outdir/$(basename $file)_${n}.dfy
-          if  [ "$command" == "%check-legacy" ]; then
-            echo "// RUN: %exits-with" $expectedExit "%baredafny" "/showSnippets:0" $verb $dOptions ${options[@]} '"%s" > "%t"' > "$f"
-            echo " " >> $f
-            cat $text >> $f
-          elif [ "$command" == "%check-cli" ]; then
-            echo "// RUN: %exits-with $expectedExit %bare`cat $text` > /dev/null 2> /dev/null" > $f
-          else
-            echo "// RUN: %exits-with $expectedExit %baredafny $verb $dOptions ${options[@]}" '"%s" > "%t"' > "$f"
-            echo " " >> "$f"
-            cat "$text" >> "$f"
-          fi
+        if [ "$command" == "%check-legacy" ]; then
+          isverbose=-compileVerbose:$checkIds
+          (cd "$dir"; "$dafny" /showSnippets:0 $dOptions $isverbose ${options[@]} $text   ) > "$actualOut" 2> "$actualError"
         else
-          if [ "$command" == "%check-legacy" ]; then
-            isverbose=-compileVerbose:$checkIds
-            (cd "$dir"; "$dafny" /showSnippets:0 $dOptions $isverbose ${options[@]} $text   ) > "$actualOut" 2> "$actualError"
+          isverbose=
+          if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
+          ( cd "$dir" ; "$dafny" $verb $isverbose $permOptions $dOptions ${options[@]} $text ) > "$actualOut" 2> "$actualError"
+        fi
+        actualExit=$?
+        if [ "$useHeadings" == "1" ]; then
+          if [ "$first" == "1" ]; then
+            cat "$actualOut" | grep -E '(Error|Warning):' | head -1 > "$actualMsgs"
           else
-            isverbose=
-            if [ "$checkIds" == "1" ]; then isverbose="--verbose" ; fi
-            ( cd "$dir" ; "$dafny" $verb $isverbose $permOptions $dOptions ${options[@]} $text ) > "$actualOut" 2> "$actualError"
+            cat "$actualOut" | grep -E '(Error|Warning):' > "$actualMsgs"
           fi
-          actualExit=$?
-          if [ "$useHeadings" == "1" ]; then
-            if [ "$first" == "1" ]; then
-              cat "$actualOut" | grep -E '(Error|Warning):' | head -1 > "$actualMsgs"
-            else
-              cat "$actualOut" | grep -E '(Error|Warning):' > "$actualMsgs"
+          actualid=
+          grep 'ID:' "$actualMsgs" > /dev/null
+          if [ "$?" == "0" -a "$checkIds" == "1" ]; then
+            num=`cat "$actualMsgs" | sed -e 's/^.*[\(]ID: //' -e 's/[\)]$//' | sort -u | wc -l | sed -e 's/[ \t]*//'`
+            if [ "$num" != "1" ]; then
+               echo "UNEXPECTED NUMBER OF DIFFERENT IDS: $num"
+               FAIL=1
             fi
-            actualid=
-            grep 'ID:' "$actualMsgs" > /dev/null
-            if [ "$?" == "0" -a "$checkIds" == "1" ]; then
-              num=`cat "$actualMsgs" | sed -e 's/^.*[\(]ID: //' -e 's/[\)]$//' | sort -u | wc -l | sed -e 's/[ \t]*//'`
-              if [ "$num" != "1" ]; then
-                 echo "UNEXPECTED NUMBER OF DIFFERENT IDS: $num"
-                 FAIL=1
-              fi
-              actualid=`cat "$actualMsgs" | sed -e 's/^.*[\(]ID: //' -e 's/[\)]$//' | sort -u`
+            actualid=`cat "$actualMsgs" | sed -e 's/^.*[\(]ID: //' -e 's/[\)]$//' | sort -u`
+          fi
+          act=`cat "$actualMsgs" | sed -e 's/^[^:]*: //' -e 's/ [ ]*[\(]ID: .*$//' `
+          if [ "$checkIds" == "1" -a "$actualid" != "$expid" -a -n "$msg" ] ; then
+            echo ERROR ID MISMATCH "$actualid : $expid"
+            cat "$actualMsgs"
+          fi
+          if [ -n "$msg" ]; then
+            dif=`echo "$act" | sed -e "s@$msg@@g" | sed -e 's/[ ]*//'`
+            if [ -z "$act" -a "$expectedExit" != "0" ] ; then
+               echo NO ERROR MESSAGE FOUND
+               FAIL=1
             fi
-            act=`cat "$actualMsgs" | sed -e 's/^[^:]*: //' -e 's/ [ ]*[\(]ID: .*$//' `
-            if [ "$checkIds" == "1" -a "$actualid" != "$expid" -a -n "$msg" ] ; then
-              echo ERROR ID MISMATCH "$actualid : $expid"
-              cat "$actualMsgs"
+            if [ -n "$dif" ] ; then
+               echo NO MATCH 
+               echo PAT "$msg"
+               echo ACT "$act"
+               echo DIF "$dif"
+               FAIL=1
             fi
-            if [ -n "$msg" ]; then
-              dif=`echo "$act" | sed -e "s@$msg@@g" | sed -e 's/[ ]*//'`
-              if [ -z "$act" -a "$expectedExit" != "0" ] ; then
-                 echo NO ERROR MESSAGE FOUND
-                 FAIL=1
-              fi
-              if [ -n "$dif" ] ; then
-                 echo NO MATCH 
-                 echo PAT "$msg"
-                 echo ACT "$act"
-                 echo DIF "$dif"
-                 FAIL=1
-              fi
-              if [ "$actualExit" != "$expectedExit" ]; then
-                echo EXPECTED EXIT CODE $expectedExit, got $actualExit
-                FAIL=1
-              fi
-            else 
-              if [ -n "$act" ]; then
-                echo "EXPECTED NO ERROR, got " $act
-                FAIL=1
-              fi
-              if [ "$actualExit" != "0" ]; then
-                echo EXPECTED EXIT CODE 0, got $actualec
-                FAIL=1
-              fi
-            fi
-          elif [ -z "$expect" ]; then
-            # No output file -- so no error expected
-            if [ "$actualExit" != "0" ]; then
-              echo "TEST FAILED" $file line $n  $command $expect
-              cat "$text"
-              cat "$actualOut"
-              FAIL=1
-            fi
-            if [ `cat "$actualOut" | wc -l ` != "2" ]; then
-              echo ACTUAL ERROR OUTPUT BUT NONE EXPECTED
-              cat "$actualOut"
-              FAIL=1
-            fi
-          else
             if [ "$actualExit" != "$expectedExit" ]; then
               echo EXPECTED EXIT CODE $expectedExit, got $actualExit
               FAIL=1
             fi
-            if [ -e "$dir/$expect" ]; then
-              diff -b -B "$actualOut" "$dir/$expect"
-              if [ "$?" != "0" ]; then
-                FAIL=1
-                echo Actual output differs from expected
-                echo "TEST FAILED" $file line $n  $command $expect
-                cat "$text"
-                cat "$actualOut"
-              fi
-            else
-              cat "$actualOut"
+          else 
+            if [ -n "$act" ]; then
+              echo "EXPECTED NO ERROR, got " $act
               FAIL=1
             fi
+            if [ "$actualExit" != "0" ]; then
+              echo EXPECTED EXIT CODE 0, got $actualExit
+              FAIL=1
+            fi
+          fi
+        elif [ -z "$expect" ]; then
+          # No output file -- so no error expected
+          if [ "$actualExit" != "0" ]; then
+            echo "TEST FAILED" $file line $n  $command $expect
+            cat "$text"
+            cat "$actualOut"
+            FAIL=1
+          fi
+          if [ `cat "$actualOut" | wc -l ` != "2" ]; then
+            echo ACTUAL ERROR OUTPUT BUT NONE EXPECTED
+            cat "$actualOut"
+            FAIL=1
+          fi
+        else
+          if [ "$actualExit" != "$expectedExit" ]; then
+            echo EXPECTED EXIT CODE $expectedExit, got $actualExit
+            FAIL=1
+          fi
+          if [ -e "$dir/$expect" ]; then
+            diff -b -B "$actualOut" "$dir/$expect"
+            if [ "$?" != "0" ]; then
+              FAIL=1
+              echo Actual output differs from expected
+              echo "TEST FAILED" $file line $n  $command $expect
+              cat "$text"
+              cat "$actualOut"
+            fi
+          else
+            cat "$actualOut"
+            FAIL=1
           fi
         fi
       elif [ "$lang" == "dafny" ]; then
