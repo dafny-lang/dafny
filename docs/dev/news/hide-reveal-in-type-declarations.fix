@@ -1,0 +1,1 @@
+A `hide` or `reveal` statement in the constraint or witness of a newtype, in a default value of a datatype constructor, or in an attribute of a declaration no longer crashes the resolver.

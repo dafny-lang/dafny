@@ -134,10 +134,7 @@ public class NoContext : ICodeContext {
     this.Module = module;
   }
 
-  public bool ContainsHide {
-    get => throw new NotSupportedException();
-    set => throw new NotSupportedException();
-  }
+  public bool ContainsHide { get; set; }
   bool ICodeContext.IsGhost { get { return true; } }
   List<TypeParameter> ICodeContext.TypeArgs { get { return []; } }
   List<Formal> ICodeContext.Ins { get { return []; } }

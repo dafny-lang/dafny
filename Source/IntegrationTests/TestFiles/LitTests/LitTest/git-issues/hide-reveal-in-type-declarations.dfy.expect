@@ -1,0 +1,4 @@
+hide-reveal-in-type-declarations.dfy(6,64): Error: the given witness expression could not be proved to satisfy constraint
+hide-reveal-in-type-declarations.dfy(10,58): Error: value does not satisfy the subset constraints of 'S'
+
+Dafny program verifier finished with 2 verified, 2 errors
