@@ -268,7 +268,7 @@ namespace Dafny {
             ResolveExpression(e.Index, resolutionContext);
             ResolveExpression(e.Value, resolutionContext);
             Constraints.AddGuardedConstraint(() => {
-              if (PreType.Of(e.Seq).NormalizeWrtScope() is not DPreType sourcePreType || AncestorPreType(sourcePreType) is not { } ancestorPreType) {
+              if (PreType.Of(e.Seq).NormalizeWrtScope() is not DPreType sourcePreType || AncestorPreType(sourcePreType, this) is not { } ancestorPreType) {
                 return false;
               }
               var familyDeclName = ancestorPreType.Decl.Name;
@@ -403,8 +403,11 @@ namespace Dafny {
             var targetElementPreType = CreatePreTypeProxy("multiset conversion element type");
             Constraints.AddGuardedConstraint(() => {
               if (PreType.Of(e.E).NormalizeWrtScope() is DPreType dp) {
-                var familyDeclName = AncestorName(dp);
-                if (familyDeclName is PreType.TypeNameSet or PreType.TypeNameSeq && AncestorPreType(dp) is { } ancestorPreType) {
+                // a newtype's base can be a set or sequence only in the current scope, or only where the newtype is declared
+                var ancestorPreType = AncestorPreType(dp, this) is { Decl.Name: PreType.TypeNameSet or PreType.TypeNameSeq } inScope
+                  ? inScope
+                  : AncestorPreType(dp);
+                if (ancestorPreType?.Decl.Name is PreType.TypeNameSet or PreType.TypeNameSeq) {
                   Contract.Assert(ancestorPreType.Arguments.Count == 1);
                   var sourceElementPreType = ancestorPreType.Arguments[0];
                   AddSubtypeConstraint(targetElementPreType, sourceElementPreType, e.E.Origin, "expecting element type {0} (got {1})");
@@ -2058,7 +2061,7 @@ namespace Dafny {
           ReportError(tok, "a field ({0}) does not take any type arguments (got {1})", field.Name, optTypeArguments.Count);
         }
         subst = BuildPreTypeArgumentSubstitute(subst, receiverPreTypeBound);
-        rr.PreType = PreType.Of(field).Substitute(subst);
+        rr.PreType = PreTypeInScope(PreType.Of(field), field.Type).Substitute(subst);
       } else if (member is Function function) {
         if (function is TwoStateFunction && !resolutionContext.IsTwoState) {
           ReportError(tok, "two-state function ('{0}') can only be called in a two-state context", member.Name);
@@ -2080,7 +2083,7 @@ namespace Dafny {
         }
         subst = BuildPreTypeArgumentSubstitute(subst, receiverPreTypeBound);
         AddTypeBoundConstraints(tok, function.TypeArgs, subst);
-        var inParamTypes = function.Ins.ConvertAll(f => PreType.Of(f).Substitute(subst));
+        var inParamTypes = function.Ins.ConvertAll(f => DeclaredPreType(f).Substitute(subst));
         var resultType = Type2PreType(function.ResultType).Substitute(subst);
         rr.PreType = BuiltInArrowType(inParamTypes, resultType, function.Reads.Expressions!.Count != 0, function.Req.Count != 0);
       } else {
@@ -2515,7 +2518,7 @@ namespace Dafny {
           foreach (var arg in pat.Arguments) {
             if (j < ctor.Formals.Count) {
               var formal = ctor.Formals[j];
-              var st = PreType.Of(formal).Substitute(subst);
+              var st = DeclaredPreType(formal).Substitute(subst);
               ResolveCasePattern(arg, st, resolutionContext.WithGhost(resolutionContext.IsGhost || formal.IsGhost));
             }
             j++;
@@ -2570,7 +2573,7 @@ namespace Dafny {
       var resultPreType = CreatePreTypeProxy("selection []");
       Constraints.AddGuardedConstraint(() => {
         var sourcePreType = Constraints.ApproximateReceiverType(collectionPreType, null);
-        if (sourcePreType != null && AncestorPreType(sourcePreType) is { } ancestorPreType) {
+        if (sourcePreType != null && AncestorPreType(sourcePreType, this) is { } ancestorPreType) {
           var familyDeclName = ancestorPreType.Decl.Name;
           switch (familyDeclName) {
             case PreType.TypeNameArray:

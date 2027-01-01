@@ -1,0 +1,5 @@
+git-issue-6950.dfy(72,36): Error: element type of multiset conversion expected to be int (got bool)
+git-issue-6950.dfy(70,17): Error: type cast to type 'seq<int>' must be from an expression of a compatible type (got 'N')
+git-issue-6950.dfy(71,15): Error: type conversion to an ORDINAL type is allowed only from numeric and bitvector types, char, and ORDINAL (got NO)
+git-issue-6950.dfy(81,6): Error: RHS (of type T<int>) not assignable to LHS (of type int)
+4 resolution/type errors detected in git-issue-6950.dfy

@@ -155,7 +155,7 @@ namespace Dafny {
       ResolvePreTypeSignature(dtd);
       var subst = PreType.PreTypeSubstMap(dtd.TypeArgs, dpreType.Arguments);
       for (var i = 0; i < idPattern.Arguments.Count; i++) {
-        var argumentPreType = PreType.Of(ctor.Formals[i]).Substitute(subst);
+        var argumentPreType = DeclaredPreType(ctor.Formals[i]).Substitute(subst);
         ResolveExtendedPattern(sourceExprToken, idPattern.Arguments[i], argumentPreType, true, inDisjunctivePattern, resolutionContext);
       }
     }
@@ -165,17 +165,18 @@ namespace Dafny {
     /// returns "true" upon success.
     ///
     /// If there is such a RHS and that RHS is a LiteralExpr, then
-    ///   * record the RHS literal as "idPattern.ResolvedLit", and
+    ///   * record the name as "idPattern.ConstantName" and the RHS literal as "idPattern.ResolvedLit", and
     ///   * constrain the const's pre-type to be assignable to "preType".
     /// If there is such a RHS, but that RHS is not a LiteralExpr, then
     ///   * report an error, if "reportErrors".
     /// </summary>
     private bool TryResolvingAsConst(IdPattern idPattern, PreType preType, bool reportErrors, ResolutionContext resolutionContext) {
-      var e = new NameSegment(idPattern.Origin, idPattern.Id, null);
+      var e = idPattern.ConstantName ?? new NameSegment(idPattern.Origin, idPattern.Id, null);
       ResolveNameSegment(e, true, null, resolutionContext, false, false);
       if (e.ResolvedExpression is MemberSelectExpr { Member: ConstantField { IsStatic: true, Rhs: { } rhs } }) {
         if (rhs is LiteralExpr lit) {
           // the ID refers to a const whose RHS is a literal
+          idPattern.ConstantName = e;
           idPattern.ResolvedLit = lit;
           // the literal gets a pre-type only when the const is resolved, which can come later
           AddSubtypeConstraint(preType, PreType.Of(e), idPattern.Origin, "literal pattern (of type {1}) cannot be used with source type {0}");

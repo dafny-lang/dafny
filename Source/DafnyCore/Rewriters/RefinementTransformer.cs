@@ -405,6 +405,7 @@ namespace Dafny {
 
     internal override void PostResolveIntermediate(ModuleDefinition m) {
       if (m == moduleUnderConstruction) {
+        CheckCapturedNames();
         while (this.postTasks.Count != 0) {
           var a = postTasks.Dequeue();
           a();
@@ -413,6 +414,22 @@ namespace Dafny {
         postTasks.Clear();
       }
       moduleUnderConstruction = null;
+    }
+
+    /// <summary>
+    /// Inherited code is resolved again, in the scope of the merged body, but not verified again. Complain if one of its names
+    /// now refers to a variable that the refining module adds.
+    /// </summary>
+    private void CheckCapturedNames() {
+      var reported = new HashSet<IVariable>();
+      foreach (var name in refinementCloner.InheritedNames) {
+        if (name.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable } &&
+            !variable.Origin.IsInherited(moduleUnderConstruction) && reported.Add(variable)) {
+          Error(ErrorId.ref_captured_name, new NestedOrigin(variable.Origin, name.StartToken, "inherited use of the name"),
+            "variable '{0}' captures a name that is used in code inherited from module '{1}'; rename the variable",
+            variable.Name, moduleUnderConstruction.Implements.Target.Def.Name);
+        }
+      }
     }
 
     Function CloneFunction(Function newFunction, Function previousFunction, Expression moreBody, Expression replacementBody, bool checkPrevPostconditions, Attributes moreAttributes) {
@@ -1174,7 +1191,10 @@ namespace Dafny {
             }
             if (doMerge) {
               // Go ahead with the merge:
+              // These variables take the place of the inherited ones
+              cNew.Locals.ForEach(local => local.SetOrigin(new RefinementOrigin(local.Origin, moduleUnderConstruction)));
               body.Add(cNew);
+              refinedLocals.UnionWith(cNew.Locals);
               i++; j++;
               if (addedAssert != null) {
                 var tok = new BoogieGenerator.ForceCheckOrigin(addedAssert.Origin);
@@ -1529,6 +1549,9 @@ namespace Dafny {
       }
     }
 
+    // The local variables of the parent module that the refining module redeclares, to give them a value.
+    private readonly HashSet<IVariable> refinedLocals = [];
+
     // Checks that statement stmt, defined in the constructed module m, is a refinement of skip in the parent module
     void CheckIsOkayUpdateStmt(ConcreteAssignStatement stmt, ModuleDefinition m) {
       foreach (var lhs in stmt.Lhss) {
@@ -1536,13 +1559,16 @@ namespace Dafny {
         if (l is IdentifierExpr) {
           var ident = (IdentifierExpr)l;
           Contract.Assert(ident.Var is LocalVariable || ident.Var is Formal); // LHS identifier expressions must be locals or out parameters (ie. formals)
-          if ((ident.Var is LocalVariable && ((LocalVariable)ident.Var).Origin.IsInherited(m)) || ident.Var is Formal) {
+          if ((ident.Var is LocalVariable && ((LocalVariable)ident.Var).Origin.IsInherited(m)) || ident.Var is Formal ||
+              refinedLocals.Contains(ident.Var)) {
             // for some reason, formals are not considered to be inherited.
             Error(ErrorId.ref_invalid_variable_assignment, l.Origin, "refinement method cannot assign to variable defined in parent module ('{0}')", ident.Var.Name);
           }
         } else if (l is MemberSelectExpr) {
           var member = ((MemberSelectExpr)l).Member;
-          if (member.Origin.IsInherited(m)) {
+          // The refining module may redeclare an inherited field or constant field, to make it ghost.
+          if (member.Origin.IsInherited(m) ||
+              (member.RefinementBase != null && member.EnclosingClass.EnclosingModuleDefinition == m)) {
             Error(ErrorId.ref_invalid_field_assignment, l.Origin, "refinement method cannot assign to a field defined in parent module ('{0}')", member.Name);
           }
         } else {
@@ -1657,8 +1683,22 @@ namespace Dafny {
     readonly ModuleDefinition moduleUnderConstruction;
     private bool wrapWithRefinementToken = true;
 
+    /// <summary>
+    /// The clones of the names in inherited code, except in the postconditions that are reverified.
+    /// </summary>
+    public readonly List<NameSegment> InheritedNames = [];
+
     public RefinementCloner(ModuleDefinition m) : base(false, false) {
       moduleUnderConstruction = m;
+    }
+
+    public override Expression CloneExpr(Expression expr) {
+      var clone = base.CloneExpr(expr);
+      // Expressions of the refining module, which MergeAttributes clones, too, are not resolved yet
+      if (wrapWithRefinementToken && expr is NameSegment { ResolvedExpression: not null } && clone is NameSegment name) {
+        InheritedNames.Add(name);
+      }
+      return clone;
     }
 
     public override BlockLikeStmt CloneMethodBody(MethodOrConstructor m) {
