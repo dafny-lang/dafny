@@ -982,7 +982,26 @@ _Refining statements are no longer supported in Dafny._
 
 ## **Error: refinement method cannot assign to variable defined in parent module ('_name_')** {#ref_invalid_variable_assignment}
 
-_Refining statements are no longer supported in Dafny._
+```dafny
+abstract module A {
+  method M() returns (r: int)
+    ensures r == 1
+  {
+    var x :| x == 1;
+    r := x;
+  }
+}
+module B refines A {
+  method M... {
+    var x := 1;
+    x := 0;
+  }
+}
+```
+
+The statements that a refining method adds must not change a variable of the inherited code, since what the refinement parent
+proved about that code is not reverified. That includes a variable whose value the refining method determines in its
+declaration, like `x` here.
 
 ## **Error: refinement method cannot assign to a field defined in parent module ('{0}')** {#ref_invalid_field_assignment}
 
@@ -1010,8 +1029,8 @@ module B refines A {
 ```
 
 The body of a refining method is merged with the body that it inherits. A variable that the refining method declares
-must not have the name of something else that the inherited code uses, such as a parameter, a field, or a constant.
-The inherited code would then refer to the new variable, and what was proved about it in the refined module might no longer hold.
+must not have the name of something else that inherited code in its scope uses, such as a parameter, a field, or a constant.
+The inherited code would then refer to the new variable, and what was proved about it in the refinement parent might no longer hold.
 
 ## **Error: assignment RHS in refinement method is not allowed to affect previously defined state** {#ref_invalid_assignment_rhs}
 

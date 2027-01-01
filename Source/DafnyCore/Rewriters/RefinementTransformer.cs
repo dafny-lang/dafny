@@ -421,11 +421,10 @@ namespace Microsoft.Dafny {
     /// </summary>
     private void CheckCapturedNames() {
       var reported = new HashSet<IVariable>();
-      foreach (var (clone, original) in refinementCloner.InheritedNames) {
-        if (clone.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable } &&
-            !variable.Origin.IsInherited(moduleUnderConstruction) && !refinementCloner.RefinedLocals.Contains(variable) &&
-            reported.Add(variable)) {
-          Error(ErrorId.ref_captured_name, new NestedOrigin(variable.Origin, original.Origin, "inherited use of the name"),
+      foreach (var name in refinementCloner.InheritedNames) {
+        if (name.ResolvedExpression?.Resolved is IdentifierExpr { Var: { } variable } &&
+            !variable.Origin.IsInherited(moduleUnderConstruction) && reported.Add(variable)) {
+          Error(ErrorId.ref_captured_name, new NestedOrigin(variable.Origin, name.StartToken, "inherited use of the name"),
             "variable '{0}' captures a name that is used in code inherited from module '{1}'; rename the variable",
             variable.Name, moduleUnderConstruction.Implements.Target.Def.Name);
         }
@@ -1202,7 +1201,8 @@ namespace Microsoft.Dafny {
             }
             if (doMerge) {
               // Go ahead with the merge:
-              refinementCloner.RefinedLocals.UnionWith(cNew.Locals);
+              // These variables take the place of the inherited ones
+              cNew.Locals.ForEach(local => local.SetOrigin(new RefinementOrigin(local.Origin, moduleUnderConstruction)));
               body.Add(cNew);
               i++; j++;
               if (addedAssert != null) {
@@ -1609,14 +1609,9 @@ namespace Microsoft.Dafny {
     private bool wrapWithRefinementToken = true;
 
     /// <summary>
-    /// The names in the inherited code: each copy in the refining module, and its original in the refined module.
+    /// The clones of the names in inherited code, except in the postconditions that are reverified.
     /// </summary>
-    public readonly List<(NameSegment Clone, NameSegment Original)> InheritedNames = [];
-
-    /// <summary>
-    /// The local variables of the refining module that refine an inherited one, as "var x := 5;" does with "var x := *;".
-    /// </summary>
-    public readonly HashSet<IVariable> RefinedLocals = [];
+    public readonly List<NameSegment> InheritedNames = [];
 
     public RefinementCloner(ModuleDefinition m) : base(false, false) {
       moduleUnderConstruction = m;
@@ -1624,8 +1619,9 @@ namespace Microsoft.Dafny {
 
     public override Expression CloneExpr(Expression expr) {
       var clone = base.CloneExpr(expr);
-      if (wrapWithRefinementToken && expr is NameSegment original && clone is NameSegment copy) {
-        InheritedNames.Add((copy, original));
+      // Expressions of the refining module, which MergeAttributes clones, too, are not resolved yet
+      if (wrapWithRefinementToken && expr is NameSegment { ResolvedExpression: not null } && clone is NameSegment name) {
+        InheritedNames.Add(name);
       }
       return clone;
     }
