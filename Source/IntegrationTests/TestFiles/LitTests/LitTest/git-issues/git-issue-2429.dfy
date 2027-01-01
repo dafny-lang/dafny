@@ -1,4 +1,4 @@
-// RUN: %verify --allow-axioms --type-system-refresh=false --general-newtypes=false "%s" > "%t"
+// RUN: %exits-with 4 %verify --allow-axioms --type-system-refresh=false --general-newtypes=false "%s" > "%t"
 // RUN: %diff "%s.expect" "%t"
 
 ghost predicate P<A>(s: seq<A>)

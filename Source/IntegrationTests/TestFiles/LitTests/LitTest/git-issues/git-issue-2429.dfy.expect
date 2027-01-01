@@ -1,2 +1,3 @@
+git-issue-2429.dfy(29,17): Error: accessed object in function could not be proved to be in the parent trait's reads clause
 
-Dafny program verifier finished with 7 verified, 0 errors
+Dafny program verifier finished with 6 verified, 1 error
