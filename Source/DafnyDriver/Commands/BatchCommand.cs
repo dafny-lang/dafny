@@ -11,6 +11,8 @@ namespace Dafny;
 /// The commands file holds each command on a line of its own: its working directory, the file for its standard
 /// output, the file for its standard error and its arguments, each followed by a NUL character. For each command,
 /// its exit code is written to the exit codes file, on a line of its own. Both are usually named pipes.
+/// The commands share this process, so what one leaves behind can change the result of a later one; check-examples -p
+/// runs each in a process of its own to tell.
 /// </summary>
 static class BatchCommand {
 
