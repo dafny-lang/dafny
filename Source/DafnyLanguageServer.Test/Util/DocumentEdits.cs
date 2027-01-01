@@ -18,7 +18,7 @@ public class DocumentEdits {
       modifiedText = ApplyEditLinewise(modifiedText, textEdit.Range, textEdit.NewText);
     }
 
-    return string.Join("\n", modifiedText);
+    return FromLines(modifiedText);
   }
 
 
@@ -38,7 +38,7 @@ public class DocumentEdits {
     var lineStart = lines[range.Start.Line];
     var lineEnd = lines[range.End.Line];
     lines[range.Start.Line] = lineStart[..range.Start.Character] + newText + lineEnd[range.End.Character..];
-    lines = lines.Take(range.Start.Line).Concat(lines.Skip(range.End.Line)).ToList();
+    lines = lines.Take(range.Start.Line + 1).Concat(lines.Skip(range.End.Line + 1)).ToList();
     return lines;
   }
 }

@@ -91,6 +91,5 @@ RefinementErrors.dfy(198,21): Error: label shadows a dominating label
 RefinementErrors.dfy(201,7): Related location: refining module
 RefinementErrors.dfy(199,21): Error: label shadows a dominating label
 RefinementErrors.dfy(201,7): Related location: refining module
-RefinementErrors.dfy(230,4): Error: modify template does not match inherited statement
-RefinementErrors.dfy(234,4): Error: modify template does not match inherited statement
-90 resolution/type errors detected in RefinementErrors.dfy
+RefinementErrors.dfy(224,4): Error: modify template does not match inherited statement
+89 resolution/type errors detected in RefinementErrors.dfy

@@ -6,8 +6,9 @@ ForallStmt.dfy(46,6): Error: assertion could not be proved
 ForallStmt.dfy(91,4): Error: assertion could not be proved
 ForallStmt.dfy(97,19): Error: possible violation of postcondition of forall statement
 ForallStmt.dfy(119,11): Error: value does not satisfy the subset constraints of 'nat'
+ForallStmt.dfy(136,4): Error: assertion could not be proved
 ForallStmt.dfy(189,11): Error: left-hand sides for different forall-statement bound variables could not be proved to refer to different locations (and right-hand sides could not be proved to be equivalent)
 ForallStmt.dfy(310,14): Error: assertion could not be proved
 ForallStmt.dfy(297,32): Related location: this proposition could not be proved
 
-Dafny program verifier finished with 19 verified, 9 errors
+Dafny program verifier finished with 18 verified, 10 errors

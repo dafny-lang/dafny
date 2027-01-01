@@ -551,14 +551,8 @@ namespace Dafny.Compilers {
 
             break;
           }
-        case ModifyStmt modifyStmt: {
-            var s = modifyStmt;
-            if (s.Body != null) {
-              TrStmt(s.Body, wr);
-            }
-
-            break;
-          }
+        case ModifyStmt:
+          break;
         case TryRecoverStatement h:
           EmitHaltRecoveryStmt(h.TryBody, IdName(h.HaltMessageVar), h.RecoverBody, wr);
           break;

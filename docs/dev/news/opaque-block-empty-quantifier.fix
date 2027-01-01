@@ -1,0 +1,1 @@
+After an opaque block with an `ensures` clause that quantifies over an empty type, such as `ensures forall e: Empty :: P(e)`, the verifier no longer assumes that the type has a value, which let it prove `false`.

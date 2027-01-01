@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -20,11 +19,6 @@ public partial class BoogieGenerator {
 
     stmt.ScopeDepth = builder.Context.ScopeDepth;
 
-    Contract.Requires(stmt != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(codeContext != null && Predef != null);
     Contract.Ensures(fuelContext == Contract.OldValue(fuelContext));
 
     stmtContext = StmtType.NONE;
@@ -94,7 +88,7 @@ public partial class BoogieGenerator {
 
           // this.ys := this.ys + [this.y];
           var th = new ThisExpr(iter);
-          var dafnyOutExprs = new List<Expression>();
+          var dafnyOutExprs = new List<Expression?>();
           Contract.Assert(iter.OutsFields.Count == iter.OutsHistoryFields.Count);
           for (int i = 0; i < iter.OutsFields.Count; i++) {
             var y = iter.OutsFields[i];
@@ -280,9 +274,8 @@ public partial class BoogieGenerator {
           var tok = s.SeparatorTok ?? s.Origin;
           // a DividedBlockStmt occurs only inside a Constructor body of a class
           var cl = (ClassDecl)((Constructor)codeContext).EnclosingClass;
-          var fields = Concat(cl.InheritedMembers, cl.Members).ConvertAll(member =>
-            member is Field && !member.IsStatic && !member.IsInstanceIndependentConstant ? (Field)member : null);
-          fields.RemoveAll(f => f == null);
+          var fields = Concat(cl.InheritedMembers, cl.Members).OfType<Field>()
+            .Where(field => !field.IsStatic && !field.IsInstanceIndependentConstant).ToList();
           fields.ForEach(f =>
             AddDefiniteAssignmentTrackerSurrogate(f, cl, locals, codeContext is Constructor && codeContext.IsGhost));
           var localSurrogates = fields.ConvertAll(f => {
@@ -370,28 +363,20 @@ public partial class BoogieGenerator {
           var preModifyHeapVar = locals.GetOrAdd(new Bpl.LocalVariable(s.Origin,
             new Bpl.TypedIdent(s.Origin, "$PreModifyHeap$" + suffix, Predef.HeapType)));
           DefineFrame(s.Origin, etran.ModifiesFrame(s.Origin), s.Mod.Expressions, builder, locals, modifyFrameName);
-          if (s.Body == null) {
-            var preModifyHeap = new Bpl.IdentifierExpr(s.Origin, preModifyHeapVar);
-            // preModifyHeap := $Heap;
-            builder.Add(Bpl.Cmd.SimpleAssign(s.Origin, preModifyHeap, etran.HeapExpr));
-            // havoc $Heap;
-            builder.Add(new Bpl.HavocCmd(s.Origin, [etran.HeapCastToIdentifierExpr]));
-            // assume $HeapSucc(preModifyHeap, $Heap);   OR $HeapSuccGhost
-            builder.Add(TrAssumeCmd(s.Origin, HeapSucc(preModifyHeap, etran.HeapExpr, s.IsGhost)));
-            // assume nothing outside the frame was changed
-            var etranPreLoop = new ExpressionTranslator(this, Predef, preModifyHeap,
-              this.CurrentDeclaration is IFrameScope fs ? fs : null);
-            var updatedFrameEtran = etran.WithModifiesFrame(modifyFrameName);
-            builder.Add(TrAssumeCmd(s.Origin,
-              FrameConditionUsingDefinedFrame(s.Origin, etranPreLoop, etran, updatedFrameEtran,
-                updatedFrameEtran.ModifiesFrame(s.Origin))));
-          } else {
-            // do the body, but with preModifyHeapVar as the governing frame
-            var updatedFrameEtran = etran.WithModifiesFrame(modifyFrameName);
-            CurrentIdGenerator.Push();
-            TrStmt(s.Body, builder, locals, updatedFrameEtran);
-            CurrentIdGenerator.Pop();
-          }
+          var preModifyHeap = new Bpl.IdentifierExpr(s.Origin, preModifyHeapVar);
+          // preModifyHeap := $Heap;
+          builder.Add(Bpl.Cmd.SimpleAssign(s.Origin, preModifyHeap, etran.HeapExpr));
+          // havoc $Heap;
+          builder.Add(new Bpl.HavocCmd(s.Origin, [etran.HeapCastToIdentifierExpr]));
+          // assume $HeapSucc(preModifyHeap, $Heap);   OR $HeapSuccGhost
+          builder.Add(TrAssumeCmd(s.Origin, HeapSucc(preModifyHeap, etran.HeapExpr, s.IsGhost)));
+          // assume nothing outside the frame was changed
+          var etranPreLoop = new ExpressionTranslator(this, Predef, preModifyHeap,
+            this.CurrentDeclaration is IFrameScope fs ? fs : null);
+          var updatedFrameEtran = etran.WithModifiesFrame(modifyFrameName);
+          builder.Add(TrAssumeCmd(s.Origin,
+            FrameConditionUsingDefinedFrame(s.Origin, etranPreLoop, etran, updatedFrameEtran,
+              updatedFrameEtran.ModifiesFrame(s.Origin))));
 
           builder.AddCaptureState(modifyStmt);
           break;
@@ -481,7 +466,7 @@ public partial class BoogieGenerator {
   private void TrUpdateStmt(BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran, AssignStatement statement) {
     // This UpdateStmt can be single-target assignment, a multi-assignment, a call statement, or
     // an array-range update.  Handle the multi-assignment here and handle the others as for .ResolvedStatements.
-    var resolved = statement.ResolvedStatements;
+    var resolved = statement.ResolvedStatements!;
     if (resolved.Count == 1) {
       TrStmt(resolved[0], builder, locals, etran);
     } else {
@@ -517,7 +502,7 @@ public partial class BoogieGenerator {
     int i = 0;
     foreach (var local in varDeclStmt.Locals) {
       Bpl.Type varType = TrType(local.Type);
-      Bpl.Expr wh = GetWhereClause(local.Origin,
+      Bpl.Expr? wh = GetWhereClause(local.Origin,
         new Bpl.IdentifierExpr(local.Origin, local.AssignUniqueName(CurrentDeclaration.IdGenerator), varType),
         local.Type, etran, IsAllocContext.Var(varDeclStmt.IsGhost, local));
       // if needed, register definite-assignment tracking for this local
@@ -565,11 +550,6 @@ public partial class BoogieGenerator {
   }
 
   private void TrCalcStmt(CalcStmt stmt, BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran) {
-    Contract.Requires(stmt != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
     /* Translate into:
       if (*) {
           assert wf(line0);
@@ -602,7 +582,7 @@ public partial class BoogieGenerator {
     DefineFuelConstant(stmt.Origin, stmt.Attributes, builder, etran);
     CurrentIdGenerator.Push(); // put the entire calc statement within its own sub-branch
     if (stmt.Lines.Count > 0) {
-      Bpl.IfCmd ifCmd = null;
+      Bpl.IfCmd? ifCmd = null;
       BoogieStmtListBuilder b;
       // if the dangling hint is empty, do not generate anything for the dummy step
       var stepCount = stmt.Hints.Last().Body.Count == 0 ? stmt.Steps.Count - 1 : stmt.Steps.Count;
@@ -645,7 +625,7 @@ public partial class BoogieGenerator {
           TrStmt_CheckWellformed(checkedLine, b, locals, etran, false);
           var ss = TrSplitExpr(builder.Context, stmt.Steps[i], etran, true, out var splitHappened);
           // assert step:
-          AddComment(b, stmt, "assert line" + i.ToString() + " " + (stmt.StepOps[i] ?? stmt.Op).ToString() + " line" + (i + 1).ToString());
+          AddComment(b, stmt, "assert line" + i.ToString() + " " + (stmt.StepOps[i] ?? stmt.Op!).ToString() + " line" + (i + 1).ToString());
           if (!splitHappened) {
             b.Add(AssertAndForget(b.Context, stmt.Lines[i + 1].Origin, etran.TrExpr(stmt.Steps[i]), new CalculationStep(stmt.Steps[i], stmt.Hints[i])));
           } else {
@@ -678,7 +658,7 @@ public partial class BoogieGenerator {
     this.fuelContext = FuelSetting.PopFuelContext();
   }
 
-  private static SubrangeCheckContext MakeNumericBoundsSubrangeCheckContext(BoundVar bvar, Expression lo, Expression hi) {
+  private static SubrangeCheckContext MakeNumericBoundsSubrangeCheckContext(BoundVar bvar, Expression? lo, Expression? hi) {
     var source = new IdentifierExpr(Token.NoToken, bvar);
     var loBound = lo == null ? null : new BinaryExpr(Token.NoToken, BinaryExpr.Opcode.Le, lo, source);
     var hiBound = hi == null ? null : new BinaryExpr(Token.NoToken, BinaryExpr.Opcode.Lt, source, hi);
@@ -686,6 +666,7 @@ public partial class BoogieGenerator {
       (not null, not null) => new BinaryExpr(Token.NoToken, BinaryExpr.Opcode.And, loBound, hiBound),
       (not null, null) => loBound,
       (null, not null) => hiBound,
+      (null, null) => throw new Cce.UnreachableException()
     };
     Expression CheckContext(Expression check) => new ForallExpr(
       Token.NoToken,
@@ -700,11 +681,6 @@ public partial class BoogieGenerator {
 
   void TrAlternatives(List<GuardedAlternative> alternatives, IOrigin elseToken, Action<BoogieStmtListBuilder> buildElseCase,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran, bool isGhost) {
-    Contract.Requires(alternatives != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
     if (alternatives.Count == 0) {
       buildElseCase(builder);
       return;
@@ -723,9 +699,9 @@ public partial class BoogieGenerator {
 
     b.Add(TrAssumeCmd(elseToken, noGuard));
     buildElseCase(b);
-    Bpl.StmtList els = b.Collect(elseToken);
+    Bpl.StmtList? els = b.Collect(elseToken);
 
-    Bpl.IfCmd elsIf = null;
+    Bpl.IfCmd? elsIf = null;
     for (int i = alternatives.Count; 0 <= --i;) {
       Contract.Assert(elsIf == null || els == null);  // loop invariant
       CurrentIdGenerator.Push();
@@ -753,13 +729,6 @@ public partial class BoogieGenerator {
 
   void RecordNewObjectsIn_New(IOrigin tok, IteratorDecl iter, Bpl.Expr initHeap, Bpl.IdentifierExpr currentHeap,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran) {
-    Contract.Requires(tok != null);
-    Contract.Requires(iter != null);
-    Contract.Requires(initHeap != null);
-    Contract.Requires(currentHeap != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
     // Add all newly allocated objects to the set this._new
     var updatedSet = locals.GetOrAdd(new Bpl.LocalVariable(iter.Origin, new Bpl.TypedIdent(iter.Origin, CurrentIdGenerator.FreshId("$iter_newUpdate"), Predef.SetType)));
     var updatedSetIE = new Bpl.IdentifierExpr(iter.Origin, updatedSet);
@@ -788,7 +757,7 @@ public partial class BoogieGenerator {
       var sel = (SeqSelectExpr)lhs;
       obj = etran.TrExpr(sel.Seq);
       var idx = etran.TrExpr(sel.E0);
-      idx = ConvertExpression(sel.E0.Origin, idx, sel.E0.Type, Type.Int);
+      idx = ConvertExpression(sel.E0!.Origin, idx, sel.E0.Type, Type.Int);
       F = FunctionCall(sel.Origin, BuiltinFunction.IndexField, null, idx);
       description = "array location";
     } else {
@@ -801,11 +770,6 @@ public partial class BoogieGenerator {
   }
 
   private void SelectAllocateObject(IOrigin tok, Bpl.IdentifierExpr nw, Type type, bool includeHavoc, BoogieStmtListBuilder builder, ExpressionTranslator etran) {
-    Contract.Requires(tok != null);
-    Contract.Requires(nw != null);
-    Contract.Requires(type != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(etran != null);
     if (type is UserDefinedType { ResolvedClass: NonNullTypeDecl nnt }) {
       type = nnt.RhsWithArgument(type.TypeArgs);
     }
@@ -826,12 +790,7 @@ public partial class BoogieGenerator {
     builder.Add(TrAssumeCmd(tok, notAlloc));
   }
 
-  private void CommitAllocatedObject(IOrigin tok, Bpl.IdentifierExpr nw, Bpl.Cmd extraCmd, BoogieStmtListBuilder builder, ExpressionTranslator etran) {
-    Contract.Requires(tok != null);
-    Contract.Requires(nw != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(etran != null);
-
+  private void CommitAllocatedObject(IOrigin tok, Bpl.IdentifierExpr nw, Bpl.Cmd? extraCmd, BoogieStmtListBuilder builder, ExpressionTranslator etran) {
     // $Heap[$nw, alloc] := true;
     Bpl.Expr alloc = Predef.Alloc(tok);
     Bpl.IdentifierExpr heap = etran.HeapCastToIdentifierExpr;
@@ -848,17 +807,12 @@ public partial class BoogieGenerator {
 
   public void IntroduceAndAssignExistentialVars(ExistsExpr exists, BoogieStmtListBuilder builder,
     BoogieStmtListBuilder builderOutsideIfConstruct, Variables locals, ExpressionTranslator etran, bool isGhost) {
-    Contract.Requires(exists != null);
     Contract.Requires(exists.Range == null);
-    Contract.Requires(builder != null);
-    Contract.Requires(builderOutsideIfConstruct != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
     // declare and havoc the bound variables of 'exists' as local variables
     var iesForHavoc = new List<Bpl.IdentifierExpr>();
     foreach (var bv in exists.BoundVars) {
       Bpl.Type varType = TrType(bv.Type);
-      Bpl.Expr wh = GetWhereClause(bv.Origin,
+      Bpl.Expr? wh = GetWhereClause(bv.Origin,
         new Bpl.IdentifierExpr(bv.Origin, bv.AssignUniqueName(CurrentDeclaration.IdGenerator), varType),
         bv.Type, etran, IsAllocContext.Var(isGhost, bv));
       Bpl.Variable local = locals.GetOrAdd(new Bpl.LocalVariable(bv.Origin, new Bpl.TypedIdent(bv.Origin, bv.AssignUniqueName(CurrentDeclaration.IdGenerator), varType, wh)));
@@ -869,12 +823,7 @@ public partial class BoogieGenerator {
   }
 
   public void TrStmtList(List<Statement> stmts, BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran,
-    TokenRange scopeRange = null, bool processLabels = true) {
-    Contract.Requires(stmts != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
+    TokenRange? scopeRange = null, bool processLabels = true) {
     BoogieStmtListBuilder innerBuilder = builder;
     if (scopeRange != null && !builder.Context.ReturnPosition) {
       /*
@@ -931,18 +880,12 @@ public partial class BoogieGenerator {
   /// so that existing code pays nothing for the checks. Functions (unless they read **), constants and subset-type
   /// constraints have one regardless of the flag, so the statements in their proofs are reads-checked too.
   /// </summary>
-  public WFOptions StatementWFOptions(ExpressionTranslator etran, Bpl.QKeyValue kv = null) =>
+  public WFOptions StatementWFOptions(ExpressionTranslator etran, Bpl.QKeyValue? kv = null) =>
     new WFOptions(kv).WithReadsChecks(etran.readsFrame != null);
 
   public void TrStmt_CheckWellformed(Expression expr, BoogieStmtListBuilder builder, Variables locals,
-    ExpressionTranslator etran, bool subsumption, bool lValueContext = false, AddResultCommands addResultCommands = null) {
-    Contract.Requires(expr != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(Predef != null);
-
-    Bpl.QKeyValue kv;
+    ExpressionTranslator etran, bool subsumption, bool lValueContext = false, AddResultCommands? addResultCommands = null) {
+    Bpl.QKeyValue? kv;
     if (subsumption) {
       kv = null;  // this is the default behavior of Boogie's assert
     } else {
@@ -961,10 +904,10 @@ public partial class BoogieGenerator {
   }
 
   List<FrameExpression> GetContextReadsFrames() {
-    return (codeContext as MethodOrFunction)?.Reads?.Expressions ?? [];
+    return (codeContext as MethodOrFunction)?.Reads.Expressions ?? [];
   }
 
   List<FrameExpression> GetContextModifiesFrames() {
-    return (codeContext as IMethodCodeContext)?.Modifies?.Expressions ?? [];
+    return (codeContext as IMethodCodeContext)?.Modifies.Expressions ?? [];
   }
 }

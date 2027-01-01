@@ -1406,9 +1406,9 @@ One default way of operating is to combine all assertions into one batch, leadin
  However, even when this is more efficient than the combination of proving each
 assertion by itself (with prover start-up costs and the like for each one), it can also take quite a while to give a final result, possibly even timing-out.
 
-So sometimes it is preferable to prove each assertion by itself, using the `-vcsSplitOnEveryAssert` command-line option.
+So sometimes it is preferable to prove each assertion by itself, using the `--isolate-assertions` command-line option.
 
-But there are also intermediate options. Look at the various command-line options under "Verification-condition splitting".
+But there are also intermediate options, such as the attributes `{:vcs_max_splits}` and `{:vcs_max_cost}`.
 
 Another way to split up the way in which assertions are grouped for proof is to use the two attributes `{:focus}` and `{:split_here}`,
 both of which are applied to assert statements.
@@ -2480,11 +2480,10 @@ Does Dafny verify methods in parallel?
 
 ## Answer
 
-When used on the command-line, Dafny verifies each method in each module sequentially
-and attempts to prove all the assertions in a method in one go.
-However, you can use the option `/vcsCores` to parallelize some of the activity
-and various options related to _verification condition splitting_ can break up the work
-within a method.
+When used on the command-line, Dafny verifies several methods at once, by default on half of the available
+cores, a number that the option `--cores` sets. It attempts to prove all the assertions in a method in one go,
+but attributes related to _verification condition splitting_, such as `{:split_here}` and `{:vcs_max_splits}`,
+can break up the work within a method.
 
 When used in the IDE, the default is concurrent execution of proof attempts.
 
@@ -2511,7 +2510,7 @@ How can I improve automation and performance for programs with non-linear arithm
 
 ## Answer
 
-There are some switches (/arith and the somewhat deprecated /noNLarith) that reduce the automation you get with nonlinear arithmetic; they improve the overall proof success by using manually introduced lemmas instead. There are now also many lemmas about nonlinear arithmetic in the Dafny standard library.
+The option `--disable-nonlinear-arithmetic` reduces the automation you get with nonlinear arithmetic; it improves the overall proof success by using manually introduced lemmas instead. There are now also many lemmas about nonlinear arithmetic in the Dafny standard library.
 
 # It looks like, when compiling to C#, my print statements don't show up if I don't have \n at the end of the string.
 
@@ -2551,20 +2550,6 @@ Is there a standard library for Dafny?
 ## Answer
 
 No, but one is planned. Some sample code is at [https://github.com/dafny-lang/libraries](https://github.com/dafny-lang/libraries). Contributions and ideas are welcome.
-
-# Why do I need to use an old version of Z3?
-
-
-## Question
-
-Why do I need to keep using an old version of Z3?
-
-## Answer
-
-It is correct that the version of Z3 used by Dafny (through Boogie) is an old version.
-Although the Dafny team would like to upgrade to newer versions of Z3 (to take advantage
-of bug fixes, at a minimum), so far the newer versions of Z3 perform more poorly on
-Dafny-generated SMT for many test cases.
 
 # How do I ask a question or file a problem report or make a suggestion about Dafny?
 
@@ -2946,8 +2931,7 @@ The correct way to include a lemma with the postcondition is to use parentheses:
 
 
 This error is caused by a bug in the Z3 backend tool used by Dafny. 
-As of v3.9.0 there is work underway to update Z3 to a more recent version.
-Until then, the best you can do is to try to change the verification condition sent to Z3 by splitting it up, using various Dafny options and attributes like `{:split_here}`, `{:focus}`, `/vcsSplitOnEveryAssert`, `/vcsMaxSplits`, and `/randomSeed`.
+The best you can do is to try to change the verification condition sent to Z3 by splitting it up, using various Dafny options and attributes like `{:split_here}`, `{:focus}`, `{:vcs_max_splits}`, `--isolate-assertions`, and `--boogie /randomSeed:<n>`.
 
 
 # "Duplicate name of import: ..."

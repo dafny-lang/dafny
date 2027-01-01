@@ -20,8 +20,6 @@ namespace Dafny;
 ///   ConditionOmitted == true && BodyOmitted == false
 /// * modify ...;
 ///   ConditionOmitted == true && BodyOmitted == false
-/// * modify ... { Stmt }
-///   ConditionOmitted == true && BodyOmitted == false
 /// </summary>
 public class SkeletonStatement : Statement, ICloneable<SkeletonStatement>, ICanFormat {
   public Statement? S;

@@ -1662,6 +1662,25 @@ namespace Dafny {
       builder.Add(TrAssumeCmd(expr.Origin, MkIs(selfCall, resultType)));
     }
 
+    /// <summary>
+    /// The locals that "node" mentions, except as the argument of assigned(x), whatever the conditions it evaluates
+    /// them under.
+    /// </summary>
+    private static IEnumerable<IdentifierExpr> LocalsMentionedIn(INode node) {
+      if (node is UnaryOpExpr { Op: UnaryOpExpr.Opcode.Assigned }) {
+        yield break;
+      }
+      if (node is IdentifierExpr identifierExpr) {
+        yield return identifierExpr;
+        yield break;
+      }
+      foreach (var child in node.Children) {
+        foreach (var local in LocalsMentionedIn(child)) {
+          yield return local;
+        }
+      }
+    }
+
     private void CheckWellformedStmtExpr(StmtExpr stmtExpr, WFOptions wfOptions, Variables locals,
       BoogieStmtListBuilder builder, ExpressionTranslator etran, AddResultCommands addResultCommands) {
 
@@ -1672,6 +1691,23 @@ namespace Dafny {
         expression = nestedStmtExpr.E;
       }
 
+      var statementBuilder = builder;
+      if (builder.Context.OpaqueBlockEnsures is { } check) {
+        // The statements are translated only after the block, so the definite-assignment checks of their reads of the
+        // locals that the block may change are made here, whatever the conditions inside the statements. A statement
+        // cannot assign the locals around it, so it reads the ones it mentions.
+        foreach (var read in statements.SelectMany(LocalsMentionedIn).Where(read => check.ChangedLocals.Contains(read.Var))) {
+          CheckDefiniteAssignment(read, builder);
+        }
+        if (check.AtEndOfBody) {
+          CheckWellformedWithResult(expression, wfOptions, locals, builder, etran, addResultCommands);
+          return;
+        }
+        // The statements' own definite-assignment checks are asserted as usual: the assumptions above make them hold,
+        // and a read that the loop above misses is still checked.
+        statementBuilder = builder.WithContext(builder.Context with { OpaqueBlockEnsures = null });
+      }
+
       // If we're inside an "old" expression, then "etran" will know how to translate
       // expressions. However, here, we're also having to translate e.S, which is a
       // Statement. Since statement translation (in particular, translation of CallStmt's)
@@ -1680,12 +1716,12 @@ namespace Dafny {
         BuildWithHeapAs(stmtExpr.S.Origin, etran.HeapExpr, "StmtExpr#", locals, builder,
           () => {
             foreach (var statement in statements) {
-              TrStmt(statement, builder, locals, etran);
+              TrStmt(statement, statementBuilder, locals, etran);
             }
           });
       } else {
         foreach (var statement in statements) {
-          TrStmt(statement, builder, locals, etran);
+          TrStmt(statement, statementBuilder, locals, etran);
         }
       }
 
