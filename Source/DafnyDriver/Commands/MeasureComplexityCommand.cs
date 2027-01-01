@@ -74,7 +74,7 @@ static class MeasureComplexityCommand {
       options.TrackVerificationCoverage = true;
     }
 
-    var compilation = CliCompilation.Create(options);
+    using var compilation = CliCompilation.Create(options);
     compilation.Start();
 
     if (options.Get(MaxResourceDeviation) != null && options.Get(Mutations) < 2) {
