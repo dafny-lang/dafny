@@ -5,6 +5,8 @@
 // RUN: %exits-with 1 %verify --boogie /noVerify:1 "%s" 2>> "%t"
 // /recursionBound, which Boogie documents but does not recognize, gets Boogie's error, not the legacy CLI's.
 // RUN: %exits-with 1 %verify --boogie /recursionBound:3 "%s" 2>> "%t"
+// A library's legacy option only fails the check that the library's --boogie matches.
+// RUN: %exits-with 1 %verify --library "%S/Inputs/legacyBoogieLibrary/dfyconfig.toml" "%s" &>> "%t"
 // RUN: %diff "%s.expect" "%t"
 
 method M() {}
