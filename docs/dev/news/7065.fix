@@ -1,0 +1,1 @@
+The Python backend now correctly applies a generic function used as a value, such as `(C.G<int>)(0)`.
