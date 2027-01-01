@@ -46,12 +46,17 @@ public class OptionsAttributeTest {
   [InlineData("@zzz", "Option @zzz unrecognized or unsupported in ':options' attributes.")]
   [InlineData("--quantifier-syntax:5", "Argument '5' not recognized.")]
   [InlineData("--help", "Option --help unrecognized or unsupported in ':options' attributes.")]
-  // A root command's suggest directive would hide the error of the value.
-  [InlineData("[suggest] --quantifier-syntax:5", "Argument '5' not recognized.")]
+  [InlineData("[--quantifier-syntax:3]", "Option [--quantifier-syntax:3] unrecognized or unsupported in ':options' attributes.")]
+  // A directive before an option that the attribute would otherwise set.
+  [InlineData("[suggest] --quantifier-syntax:3", "Option [suggest] unrecognized or unsupported in ':options' attributes.")]
+  [InlineData("options --quantifier-syntax:3", "Option options unrecognized or unsupported in ':options' attributes.")]
   public async Task AnOptionsAttributeReportsAnArgumentThatItDoesNotAccept(string argument, string message) {
     var reporter = new BatchErrorReporter(DafnyOptions.Default);
-    await ProgramParser.Parse($$"""module {:options "{{argument}}"} M { }""", new Uri("untitled:error"), reporter);
+    var parse = await ProgramParser.Parse($$"""module {:options "{{argument}}"} M { }""", new Uri("untitled:error"), reporter);
     Assert.StartsWith(message, Assert.Single(reporter.AllMessages).Message);
+    // The attribute sets no option.
+    var module = parse.Program.DefaultModuleDef.TopLevelDecls.OfType<LiteralModuleDecl>().Single();
+    Assert.Equal(QuantifierSyntaxOptions.Version4, module.Options.QuantifierSyntax);
   }
 
   private static async Task<LiteralModuleDecl> ParseModule(string program, DafnyOptions? options = null) {

@@ -858,17 +858,21 @@ public partial class Parser {
       Registrations.Ensure();
       var options = new DafnyOptions(theOptions);
       foreach (var (token, opts) in overrides) {
-        var arguments = CommandLineParser.SplitCommandLine(string.Join(' ', opts)).Select(WithCurrentName).ToList();
-        var result = AttributeOptionsCommand.Parse(arguments, AttributeOptionsConfiguration);
-        foreach (var unmatched in result.UnmatchedTokens) {
+        var arguments = CommandLineParser.SplitCommandLine(string.Join(' ', opts)).Select(WithCurrentName);
+        // With the command's name first, as on a command line, no argument is taken for the name.
+        var result = AttributeOptionsCommand.Parse([AttributeOptionsCommand.Name, .. arguments], AttributeOptionsConfiguration);
+        // System.CommandLine takes a leading argument such as [x] for a directive: neither an error nor unmatched.
+        var unsupported = result.Tokens.TakeWhile(parsed => parsed.Type == TokenType.Directive)
+          .Select(directive => directive.Value).Concat(result.UnmatchedTokens).ToList();
+        foreach (var argument in unsupported) {
           errors.SemErr(GenericErrors.ErrorId.g_option_error, token,
-            $"Option {unmatched} unrecognized or unsupported in ':options' attributes.");
+            $"Option {argument} unrecognized or unsupported in ':options' attributes.");
         }
         // The command's errors are its unmatched tokens, which are reported above.
         foreach (var error in result.Errors.Where(error => error.SymbolResult is not CommandResult)) {
           errors.SemErr(GenericErrors.ErrorId.g_option_error, token, error.Message);
         }
-        if (result.Errors.Any()) {
+        if (unsupported.Any() || result.Errors.Any()) {
           continue;
         }
 
