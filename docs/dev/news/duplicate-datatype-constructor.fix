@@ -1,1 +1,0 @@
-No longer crash on a datatype with two constructors of the same name, such as `datatype D = A | B(x: int) | B(y: int)`, or with a constructor whose name ends with `?`; a datatype update such as `d.(y := 3)` no longer reports spurious errors about such a constructor

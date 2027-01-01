@@ -1,1 +1,0 @@
-No longer crash on a cycle through a parameter of a function other than its last, such as `a` in `function F(a: S, b: int): int` with `type S = x | F(x, 0) == 0`; the cyclic dependency is now reported

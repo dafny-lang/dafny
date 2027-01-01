@@ -1,1 +1,0 @@
-No longer crash when the base type of a newtype without a constraint is not fully determined, as for `newtype T = S` with `type S = x | true`; this is now reported as an error
