@@ -94,6 +94,7 @@ public static class OpaqueBlockVerifier {
       generator.CheckWellformed(ensure.E, new WFOptions(null, false), locals, afterBlock, etran);
       builder.Add(generator.TrAssumeCmdWithDependenciesAndExtend(etran, ensure.E.Origin, ensure.E, e => e));
     }
+    generator.ForgetYieldState(block, builder, locals);
   }
 
   private static BoogieGenerator.ExpressionTranslator GetBodyTranslator(BoogieGenerator generator, OpaqueBlock block, Variables locals,

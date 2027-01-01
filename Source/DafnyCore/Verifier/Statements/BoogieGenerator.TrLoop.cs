@@ -264,12 +264,14 @@ public partial class BoogieGenerator {
         ];
         modifiesClause.AddRange(explicitModifies);
       }
+      var iteratorChanges = UncheckedIteratorChanges(loop, etranPreLoop, etran,
+        (o, f) => Bpl.Expr.SelectTok(loop.Origin, updatedFrameEtran.ModifiesFrame(loop.Origin), o, f));
       // An opaque block in compiled code may modify the non-ghost fields in its frame, even if its statements, and so
       // the loop, are ghost
       var isGhost = loop.IsGhost && loop.DescendantsAndSelf.OfType<OpaqueBlock>()
         .All(block => block.InGhostContext || !block.MayModifyNonGhostFields);
       // include boilerplate invariants
-      foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(loop.Origin, modifiesClause, isGhost, codeContext.AllowsAllocation, etranPreLoop, etran, etran.Old)) {
+      foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(loop.Origin, modifiesClause, isGhost, codeContext.AllowsAllocation, etranPreLoop, etran, etran.Old, iteratorChanges?.MayChange)) {
         if (tri.IsFree) {
           invariants.Add(TrAssumeCmd(loop.Origin, tri.Expr));
         } else {
@@ -278,7 +280,10 @@ public partial class BoogieGenerator {
         }
       }
       // add a free invariant which says that the heap hasn't changed outside of the modifies clause.
-      invariants.Add(TrAssumeCmd(loop.Origin, FrameConditionUsingDefinedFrame(loop.Origin, etranPreLoop, etran, updatedFrameEtran, updatedFrameEtran.ModifiesFrame(loop.Origin))));
+      invariants.Add(TrAssumeCmd(loop.Origin, FrameConditionUsingDefinedFrame(loop.Origin, etranPreLoop, etran, updatedFrameEtran, updatedFrameEtran.ModifiesFrame(loop.Origin), iteratorChanges?.MayChange)));
+      if (iteratorChanges is { StillKnown: var stillKnown }) {
+        invariants.Add(TrAssumeCmd(loop.Origin, stillKnown));
+      }
       // for iterators, add "fresh(_new)" as an invariant
       if (codeContext is IteratorDecl iter) {
         var th = new ThisExpr(iter);
