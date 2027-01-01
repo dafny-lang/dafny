@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class IdPattern : ExtendedPattern, IHasReferences {
   public bool HasParenthesis { get; }
@@ -31,6 +32,7 @@ public class IdPattern : ExtendedPattern, IHasReferences {
 
   public const string WildcardString = "_";
 
+  [MemberNotNull(nameof(Arguments))]
   public void MakeAConstructor() {
     this.Arguments = [];
   }

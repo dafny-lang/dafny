@@ -16,9 +16,9 @@ using DafnyCore;
 using DafnyCore.Options;
 using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using static Microsoft.Dafny.GeneratorErrors;
+using static Dafny.GeneratorErrors;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
 
   static class SinglePassCompilerExtensions {
     public static bool CanCompile(this ModuleDefinition module) {
@@ -1944,7 +1944,7 @@ namespace Microsoft.Dafny.Compilers {
           }
         }
         if (name != RunAllTestsMainMethod.SyntheticTestMainName) {
-          ReportError(ErrorId.c_could_not_find_stipulated_main_method, program.Reporter, program.DefaultModule.Origin, null, "Could not find the method named by the -Main option: {0}", name);
+          ReportError(ErrorId.c_could_not_find_stipulated_main_method, program.Reporter, program.DefaultModule.Origin, null, "Could not find the method named by the --main-method option: {0}", name);
         }
       }
       foreach (var module in program.CompileModules) {
@@ -3332,6 +3332,8 @@ namespace Microsoft.Dafny.Compilers {
           if (s.Body == null) {
             codeGenerator.Error(ErrorId.c_loop_has_no_body, stmt.Origin, wr, "a loop without a body cannot be compiled");
           }
+        } else if (stmt is OpaqueBlock { IsAssumption: true }) {
+          codeGenerator.Error(ErrorId.c_opaque_block_has_no_body, stmt.Origin, wr, "an opaque block without a body cannot be compiled");
         }
       }
     }

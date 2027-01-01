@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ModuleBindings {
   private ModuleBindings? parent;

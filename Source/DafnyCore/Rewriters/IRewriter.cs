@@ -3,9 +3,9 @@
 #nullable disable
 
 using System.Diagnostics.Contracts;
-using static Microsoft.Dafny.RewriterErrors;
+using static Dafny.RewriterErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   /// <summary>
   /// Internal rewriters used in the resolution pipeline
   /// </summary>

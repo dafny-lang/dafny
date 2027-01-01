@@ -11,7 +11,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
   public class DatatypeWrapperEraser {
 
     public static bool CanBeLeftUninitialized(DafnyOptions options, Type type) {

@@ -7,10 +7,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
 using Microsoft.Boogie;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 using Microsoft.Extensions.Logging;
 
-namespace Microsoft.Dafny.LanguageServer.Language;
+namespace Dafny.LanguageServer.Language;
 
 public class ResolutionCache {
   public PruneIfNotUsedSinceLastPruneCache<byte[], ModuleResolutionResult> Modules { get; } = new(new HashEquality());

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// The following class stores the relative name of any declaration that is reachable from this module

@@ -15,9 +15,9 @@ public class StdInCommand : ILitCommand {
   }
 
   public Task<int> Execute(TextReader inputReader,
-    TextWriter outputWriter, TextWriter errorWriter) {
+    TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
     inputReader = new StringReader(stdin);
-    return operand.Execute(inputReader, outputWriter, errorWriter);
+    return operand.Execute(inputReader, outputWriter, errorWriter, cancellationToken);
   }
 
   public override string ToString() {

@@ -3,13 +3,13 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.IntegrationTest.Util;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol.Workspace;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Lookup {
+namespace Dafny.LanguageServer.IntegrationTest.Lookup {
 
   public class WorkspaceSymbolTest : ClientBasedLanguageServerTest {
 

@@ -1,10 +1,10 @@
 ﻿using System;
-using Microsoft.Dafny.LanguageServer.Language.Symbols;
+using Dafny.LanguageServer.Language.Symbols;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
-namespace Microsoft.Dafny.LanguageServer.Workspace {
+namespace Dafny.LanguageServer.Workspace {
   /// <summary>
   /// Implementations of this interface are responsible to guess the symbol at a given location.
   /// </summary>

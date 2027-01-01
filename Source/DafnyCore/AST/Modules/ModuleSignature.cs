@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ModuleSignature {
   // Null for the empty signature of a failed import or of a module whose export sets lack a default one. Left oblivious

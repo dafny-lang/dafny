@@ -1,0 +1,1 @@
+A `for` loop, a case-based `if` or `while` statement, or a label that a refining module adds to an inherited body no longer takes the place of the next inherited statement. Refining a statement such as `label L: x := *;` now requires repeating all of its labels.

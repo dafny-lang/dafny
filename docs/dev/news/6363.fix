@@ -1,0 +1,1 @@
+An opaque block no longer lets the verifier conclude that a variable, or a field before `new;` in a constructor, that the block may change was already definitely assigned before it (also #7027).

@@ -1,4 +1,8 @@
 dafny: Error: Invalid argument "0" to option /randomSeedIterations
-Use /help for available options
+Use --boogie-help to see Boogie's options
 dafny: Error: Invalid argument "0" to option /randomSeedIterations
-Use /help for available options
+Use --boogie-help to see Boogie's options
+dafny: Error: Invalid argument "0 1" to option /randomSeedIterations
+Use --boogie-help to see Boogie's options
+dafny: Error: Invalid argument "0'" to option /randomSeedIterations
+Use --boogie-help to see Boogie's options

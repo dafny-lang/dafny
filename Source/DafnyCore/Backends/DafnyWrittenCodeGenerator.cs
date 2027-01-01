@@ -1,8 +1,10 @@
 #nullable disable
 
-using Dafny;
+extern alias DafnyRuntime;
 
-namespace Microsoft.Dafny.Compilers {
+using DafnyRuntime::Dafny;
+
+namespace Dafny.Compilers {
 
   public abstract class DafnyWrittenCodeGenerator {
 

@@ -1,8 +1,8 @@
 #nullable disable
 using System.Collections.Generic;
-using static Microsoft.Dafny.ErrorRegistry;
+using static Dafny.ErrorRegistry;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class RefinementErrors {
 
@@ -87,7 +87,6 @@ public class RefinementErrors {
     ref_mismatched_while_statement,
     ref_mismatched_while_statement_guard,
     ref_mismatched_modify_statement,
-    ref_mismatched_statement_body,
     ref_mismatched_loop_decreases,
     ref_mismatched_while_body,
     ref_misplaced_skeleton,

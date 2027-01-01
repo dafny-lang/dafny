@@ -4,26 +4,23 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using DafnyCore;
-using JetBrains.Annotations;
 using Microsoft.BaseTypes;
-using ResolutionContext = Microsoft.Dafny.ResolutionContext;
+using ResolutionContext = Dafny.ResolutionContext;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using BaseTypes = Microsoft.BaseTypes;
   public partial class PreTypeResolver {
     // ---------------------------------------- Expressions ----------------------------------------
 
     public void ResolveExpression(Expression expr, ResolutionContext resolutionContext) {
-      Contract.Requires(expr != null);
-      Contract.Requires(resolutionContext != null);
-
       if (expr.PreType != null) {
         // expression has already been pre-resolved
         return;
@@ -61,9 +58,9 @@ namespace Microsoft.Dafny {
 
             ResolveExpression(e.E, resolutionContext);
             e.PreType = CreatePreTypeProxy("result of unary -");
-            AddSubtypeConstraint(e.PreType, e.E.PreType, e.E.Origin,
+            AddSubtypeConstraint(e.PreType, PreType.Of(e.E), e.E.Origin,
               $"type of argument to unary - ({{1}}) must agree with the result type ({{0}})");
-            AddConfirmation(PreTypeConstraints.CommonConfirmationBag.NumericOrBitvector, e.E.PreType, e.E.Origin, "type of unary - must be of a numeric or bitvector type (instead got {0})");
+            AddConfirmation(PreTypeConstraints.CommonConfirmationBag.NumericOrBitvector, PreType.Of(e.E), e.E.Origin, "type of unary - must be of a numeric or bitvector type (instead got {0})");
             // Note, e.ResolvedExpression will be filled in during CheckTypeInference, at which time e.PreType has been determined
             break;
           }
@@ -135,7 +132,7 @@ namespace Microsoft.Dafny {
           }
         case DatatypeValue value: {
             var dtv = value;
-            TopLevelDecl decl = value.Ctor?.EnclosingDatatype;
+            TopLevelDecl? decl = value.Ctor?.EnclosingDatatype;
             if (decl == null && !resolver.moduleInfo.TopLevels.TryGetValue(dtv.DatatypeName, out decl)) {
               ReportError(value.Origin, "Undeclared datatype: {0}", dtv.DatatypeName);
             } else if (decl is AmbiguousTopLevelDecl ad) {
@@ -155,7 +152,7 @@ namespace Microsoft.Dafny {
             var elementPreType = CreatePreTypeProxy("display expression element type");
             foreach (var ee in e.Elements) {
               ResolveExpression(ee, resolutionContext);
-              AddSubtypeConstraint(elementPreType, ee.PreType, ee.Origin,
+              AddSubtypeConstraint(elementPreType, PreType.Of(ee), ee.Origin,
                 "All elements of display must have some common supertype (got {1}, but needed type or type of previous elements is {0})");
             }
             if (expression is SetDisplayExpr setDisplayExpr) {
@@ -178,10 +175,10 @@ namespace Microsoft.Dafny {
             var rangePreType = CreatePreTypeProxy("map display expression range type");
             foreach (MapDisplayEntry p in e.Elements) {
               ResolveExpression(p.A, resolutionContext);
-              AddSubtypeConstraint(domainPreType, p.A.PreType, p.A.Origin,
+              AddSubtypeConstraint(domainPreType, PreType.Of(p.A), p.A.Origin,
                 "All elements of display must have some common supertype (got {1}, but needed type or type of previous elements is {0})");
               ResolveExpression(p.B, resolutionContext);
-              AddSubtypeConstraint(rangePreType, p.B.PreType, p.B.Origin,
+              AddSubtypeConstraint(rangePreType, PreType.Of(p.B), p.B.Origin,
                 "All elements of display must have some common supertype (got {1}, but needed type or type of previous elements is {0})");
             }
 
@@ -241,9 +238,9 @@ namespace Microsoft.Dafny {
             if (e.SelectOne) {
               Contract.Assert(e.E0 != null);
               Contract.Assert(e.E1 == null);
-              e.PreType = ResolveSingleSelectionExpr(e.Origin, e.Seq.PreType, e.E0);
+              e.PreType = ResolveSingleSelectionExpr(e.Origin, PreType.Of(e.Seq), e.E0);
             } else {
-              ResolveRangeSelectionExpr(e.Origin, e.Seq.PreType, e, e.E0, e.E1);
+              ResolveRangeSelectionExpr(e.Origin, PreType.Of(e.Seq), e, e.E0, e.E1);
             }
 
             break;
@@ -254,11 +251,11 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.Array, resolutionContext);
             var elementPreType = CreatePreTypeProxy("multi-dim array select");
             var arrayPreType = BuiltInArrayType(e.Indices.Count, elementPreType);
-            AddSubtypeConstraint(arrayPreType, e.Array.PreType, e.Array.Origin, "array selection requires an {0} (got {1})");
+            AddSubtypeConstraint(arrayPreType, PreType.Of(e.Array), e.Array.Origin, "array selection requires an {0} (got {1})");
             int i = 0;
             foreach (var indexExpression in e.Indices) {
               ResolveExpression(indexExpression, resolutionContext);
-              ConstrainToIntFamilyOrBitvector(indexExpression.PreType, indexExpression.Origin,
+              ConstrainToIntFamilyOrBitvector(PreType.Of(indexExpression), indexExpression.Origin,
                 "array selection requires integer- or bitvector-based numeric indices (got {0} for index " + i + ")");
               i++;
             }
@@ -271,37 +268,38 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.Index, resolutionContext);
             ResolveExpression(e.Value, resolutionContext);
             Constraints.AddGuardedConstraint(() => {
-              var ancestorPreType = e.Seq.PreType.NormalizeWrtScope() is not DPreType sourcePreType ? null : AncestorPreType(sourcePreType, this);
-              var familyDeclName = ancestorPreType?.Decl.Name;
+              if (PreType.Of(e.Seq).NormalizeWrtScope() is not DPreType sourcePreType || AncestorPreType(sourcePreType, this) is not { } ancestorPreType) {
+                return false;
+              }
+              var familyDeclName = ancestorPreType.Decl.Name;
               if (familyDeclName == PreType.TypeNameSeq) {
                 var elementPreType = ancestorPreType.Arguments[0];
-                ConstrainToIntFamilyOrBitvector(e.Index.PreType, e.Index.Origin, "sequence update requires integer- or bitvector-based index (got {1})");
-                AddSubtypeConstraint(elementPreType, e.Value.PreType, e.Value.Origin,
+                ConstrainToIntFamilyOrBitvector(PreType.Of(e.Index), e.Index.Origin, "sequence update requires integer- or bitvector-based index (got {1})");
+                AddSubtypeConstraint(elementPreType, PreType.Of(e.Value), e.Value.Origin,
                   "sequence update requires the value to have the element type of the sequence (got {1})");
                 return true;
               } else if (familyDeclName is PreType.TypeNameMap or PreType.TypeNameImap) {
                 var domainPreType = ancestorPreType.Arguments[0];
                 var rangePreType = ancestorPreType.Arguments[1];
-                AddSubtypeConstraint(domainPreType, e.Index.PreType, e.Index.Origin,
+                AddSubtypeConstraint(domainPreType, PreType.Of(e.Index), e.Index.Origin,
                   familyDeclName + " update requires domain element to be of type {0} (got {1})");
-                AddSubtypeConstraint(rangePreType, e.Value.PreType, e.Value.Origin,
+                AddSubtypeConstraint(rangePreType, PreType.Of(e.Value), e.Value.Origin,
                   familyDeclName + " update requires the value to have the range type {0} (got {1})");
                 return true;
               } else if (familyDeclName == PreType.TypeNameMultiset) {
                 var elementPreType = ancestorPreType.Arguments[0];
-                AddSubtypeConstraint(elementPreType, e.Index.PreType, e.Index.Origin,
+                AddSubtypeConstraint(elementPreType, PreType.Of(e.Index), e.Index.Origin,
                   "multiset update requires domain element to be of type {0} (got {1})");
-                ConstrainToIntFamily(e.Value.PreType, e.Value.Origin, "multiset update requires integer-based numeric value (got {0})");
+                ConstrainToIntFamily(PreType.Of(e.Value), e.Value.Origin, "multiset update requires integer-based numeric value (got {0})");
                 return true;
-              } else if (familyDeclName != null) {
-                ReportError(expr.Origin, "update requires a sequence, map, or multiset (got {0})", e.Seq.PreType);
+              } else {
+                ReportError(expr.Origin, "update requires a sequence, map, or multiset (got {0})", PreType.Of(e.Seq));
                 return true;
               }
-              return false;
             });
 
             updateExpr.PreType = CreatePreTypeProxy("result of _[_:=_]");
-            AddSubtypeConstraint(updateExpr.PreType, e.Seq.PreType, e.Origin,
+            AddSubtypeConstraint(updateExpr.PreType, PreType.Of(e.Seq), e.Origin,
               $"result of update expression must agree with the source type ({{0}})");
             break;
           }
@@ -317,20 +315,19 @@ namespace Microsoft.Dafny {
             // Next, at a leisurely pace (that is, waiting until enough of the pre-type of .Root is known), resolve the update expression
             // and desugar it into some kind of nested let expression.
             Constraints.AddGuardedConstraint(() => {
-              if (e.Root.PreType.NormalizeWrtScope() is DPreType tentativeRootPreType) {
+              if (PreType.Of(e.Root).NormalizeWrtScope() is DPreType tentativeRootPreType) {
                 if (tentativeRootPreType.Decl is DatatypeDecl datatypeDecl) {
-                  var (ghostLet, compiledLet) = ResolveDatatypeUpdate(expr.Origin, tentativeRootPreType, e.Root, datatypeDecl, e.Updates,
-                    resolutionContext, out var members, out var legalSourceConstructors);
-                  // if 'let' returns as 'null', an error has already been reported
-                  if (ghostLet != null) {
+                  if (ResolveDatatypeUpdate(expr.Origin, tentativeRootPreType, e.Root, datatypeDecl, e.Updates,
+                    resolutionContext, out var members, out var legalSourceConstructors) is { } lets) {
+                    var (ghostLet, compiledLet) = lets;
                     e.ResolvedExpression = ghostLet;
                     e.ResolvedCompiledExpression = compiledLet;
                     e.Members = members;
                     e.LegalSourceConstructors = legalSourceConstructors;
-                    Constraints.AddEqualityConstraint(expr.PreType, ghostLet.PreType, expr.Origin,
+                    Constraints.AddEqualityConstraint(PreType.Of(expr), PreType.Of(ghostLet), expr.Origin,
                       "result of datatype update expression of type '{1}' is used as if it were of type '{0}'");
                     if (ghostLet != compiledLet) {
-                      Constraints.AddEqualityConstraint(expr.PreType, compiledLet.PreType, expr.Origin,
+                      Constraints.AddEqualityConstraint(PreType.Of(expr), PreType.Of(compiledLet), expr.Origin,
                         "result of datatype update expression of type '{1}' is used as if it were of type '{0}'");
                     }
                   }
@@ -355,21 +352,21 @@ namespace Microsoft.Dafny {
             applyExpr.PreType = CreatePreTypeProxy("apply expression result");
 
             Constraints.AddGuardedConstraint(() => {
-              if (e.Function.PreType.NormalizeWrtScope() is DPreType dp) {
+              if (PreType.Of(e.Function).NormalizeWrtScope() is DPreType dp) {
                 if (!DPreType.IsArrowType(dp.Decl)) {
-                  ReportError(e.Origin, "non-function expression (of type {0}) is called with parameters", e.Function.PreType);
+                  ReportError(e.Origin, "non-function expression (of type {0}) is called with parameters", PreType.Of(e.Function));
                 } else {
                   var arity = dp.Decl.TypeArgs.Count - 1;
                   if (arity != e.Args.Count) {
                     ReportError(e.Origin,
-                      "wrong number of arguments to function application (function type '{0}' expects {1}, got {2})", e.Function.PreType,
+                      "wrong number of arguments to function application (function type '{0}' expects {1}, got {2})", PreType.Of(e.Function),
                       arity, e.Args.Count);
                   } else {
                     for (var i = 0; i < arity; i++) {
-                      AddSubtypeConstraint(dp.Arguments[i], e.Args[i].PreType, e.Args[i].Origin,
+                      AddSubtypeConstraint(dp.Arguments[i], PreType.Of(e.Args[i]), e.Args[i].Origin,
                         "type mismatch for argument" + (arity == 1 ? "" : " " + i) + " (function expects {0}, got {1})");
                     }
-                    AddSubtypeConstraint(expr.PreType, dp.Arguments[arity], expr.Origin, "function result '{1}' used as if it had type '{0}'");
+                    AddSubtypeConstraint(PreType.Of(expr), dp.Arguments[arity], expr.Origin, "function result '{1}' used as if it had type '{0}'");
                   }
                 }
                 return true;
@@ -384,14 +381,14 @@ namespace Microsoft.Dafny {
             resolver.ResolveType(e.Origin, elementType, resolutionContext, ResolveTypeOptionEnum.InferTypeProxies, null);
             var elementPreType = Type2PreType(elementType);
             ResolveExpression(e.N, resolutionContext);
-            ConstrainToIntFamily(e.N.PreType, e.N.Origin, "sequence construction must use an integer-based expression for the sequence size (got {0})");
+            ConstrainToIntFamily(PreType.Of(e.N), e.N.Origin, "sequence construction must use an integer-based expression for the sequence size (got {0})");
             ResolveExpression(e.Initializer, resolutionContext);
             var intPreType = Type2PreType(resolver.SystemModuleManager.Nat());
             var arrowPreType = new DPreType(BuiltInArrowTypeDecl(1), [intPreType, elementPreType]);
-            Constraints.AddSubtypeConstraint(arrowPreType, e.Initializer.PreType, e.Initializer.Origin,
+            Constraints.AddSubtypeConstraint(arrowPreType, PreType.Of(e.Initializer), e.Initializer.Origin,
               () => {
                 var strFormat = "sequence-construction initializer expression expected to have type '{0}' (instead got '{1}')";
-                if (PreType.Same(elementPreType, e.Initializer.PreType)) {
+                if (PreType.Same(elementPreType, PreType.Of(e.Initializer))) {
                   var hintString = " (perhaps write '_ =>' in front of the expression you gave in order to make it an arrow type)";
                   strFormat += hintString;
                 }
@@ -405,14 +402,17 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.E, resolutionContext);
             var targetElementPreType = CreatePreTypeProxy("multiset conversion element type");
             Constraints.AddGuardedConstraint(() => {
-              if (e.E.PreType.NormalizeWrtScope() is DPreType dp) {
-                var familyDeclName = AncestorName(dp);
-                if (familyDeclName is PreType.TypeNameSet or PreType.TypeNameSeq && AncestorPreType(dp, this) is { } ancestorPreType) {
+              if (PreType.Of(e.E).NormalizeWrtScope() is DPreType dp) {
+                // a newtype's base can be a set or sequence only in the current scope, or only where the newtype is declared
+                var ancestorPreType = AncestorPreType(dp, this) is { Decl.Name: PreType.TypeNameSet or PreType.TypeNameSeq } inScope
+                  ? inScope
+                  : AncestorPreType(dp);
+                if (ancestorPreType?.Decl.Name is PreType.TypeNameSet or PreType.TypeNameSeq) {
                   Contract.Assert(ancestorPreType.Arguments.Count == 1);
                   var sourceElementPreType = ancestorPreType.Arguments[0];
                   AddSubtypeConstraint(targetElementPreType, sourceElementPreType, e.E.Origin, "expecting element type {0} (got {1})");
                 } else {
-                  ReportError(e.E.Origin, "can only form a multiset from a seq or set (got {0})", e.E.PreType);
+                  ReportError(e.E.Origin, "can only form a multiset from a seq or set (got {0})", PreType.Of(e.E));
                 }
                 return true;
               }
@@ -443,10 +443,10 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.E, resolutionContext);
             e.AtLabel = ResolveDominatingLabelInExpr(freshExpr.Origin, e.At, "fresh", resolutionContext);
             // the type of e.E must be either an object or a set/seq of objects
-            Constraints.AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, e.E.PreType, e.E.Origin, () => {
-              var element = e.E.PreType.Normalize() is DPreType dp ? PreTypeConstraints.FreshableElement(dp) : null;
+            Constraints.AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Freshable, PreType.Of(e.E), e.E.Origin, () => {
+              var element = PreType.Of(e.E).Normalize() is DPreType dp ? PreTypeConstraints.FreshableElement(dp) : null;
               return NonReferenceTraitError("a fresh expression", element?.Decl) ??
-                     ["the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})", e.E.PreType];
+                     ["the argument of a fresh expression must denote an object or a set or sequence of objects (instead got {0})", PreType.Of(e.E)];
             });
             ConstrainTypeExprBool(e, "result of 'fresh' is boolean, but is used as if it had type {0}");
             break;
@@ -456,12 +456,12 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.E, resolutionContext);
             switch (e.Op) {
               case UnaryOpExpr.Opcode.Not:
-                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.BooleanBits, e.E.PreType, opExpr.Origin, "logical/bitwise negation expects a boolean or bitvector argument (instead got {0})");
+                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.BooleanBits, PreType.Of(e.E), opExpr.Origin, "logical/bitwise negation expects a boolean or bitvector argument (instead got {0})");
                 opExpr.PreType = e.E.PreType;
-                Constraints.AddDefaultAdvice(e.PreType, CommonAdvice.Target.Bool);
+                Constraints.AddDefaultAdvice(PreType.Of(e), CommonAdvice.Target.Bool);
                 break;
               case UnaryOpExpr.Opcode.Cardinality:
-                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Sizeable, e.E.PreType, opExpr.Origin, "size operator expects a collection argument (instead got {0})");
+                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Sizeable, PreType.Of(e.E), opExpr.Origin, "size operator expects a collection argument (instead got {0})");
                 opExpr.PreType = CreatePreTypeProxy("cardinality");
                 ConstrainToIntFamily(opExpr.PreType, opExpr.Origin, "integer literal used as if it had type {0}");
                 break;
@@ -494,10 +494,10 @@ namespace Microsoft.Dafny {
             var e = approximateExpr;
             ResolveExpression(e.Expr, resolutionContext);
 
-            // Check that there's no space between ~ and the literal
-            var tildePos = e.Origin.EntireRange.StartToken;
-            var literalPos = e.Expr.Origin.EntireRange.StartToken;
-            if (tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
+            // Check that there's no space between ~ and the literal. An origin that is a token, as that of a field
+            // location such as t`x, has no range; a field location is not a literal, which is reported below.
+            if (e.Origin.EntireRange is { StartToken: var tildePos } && e.Expr.Origin.EntireRange is { StartToken: var literalPos } &&
+                tildePos.line == literalPos.line && literalPos.col - tildePos.col > 1) {
               ReportError(e, "~ prefix must immediately precede the literal with no intervening space");
             }
 
@@ -601,10 +601,10 @@ namespace Microsoft.Dafny {
               if (toPreType.Normalize() is DPreType dtoPreType2 &&
                   (dtoPreType2.Decl.Name == PreType.TypeNameFp32 || dtoPreType2.Decl.Name == PreType.TypeNameFp64) &&
                   e.E is ConcreteSyntaxExpression { ResolvedExpression: DecimalLiteralExpr { IsApproximate: true } }) {
-                Constraints.AddEqualityConstraint(toPreType, e.E.PreType, expr.Origin, errorMessage());
-                Constraints.AddDefaultAdvice(e.E.PreType, dtoPreType2.Decl.Name == PreType.TypeNameFp32 ? CommonAdvice.Target.Fp32 : CommonAdvice.Target.Fp64);
+                Constraints.AddEqualityConstraint(toPreType, PreType.Of(e.E), expr.Origin, errorMessage());
+                Constraints.AddDefaultAdvice(PreType.Of(e.E), dtoPreType2.Decl.Name == PreType.TypeNameFp32 ? CommonAdvice.Target.Fp32 : CommonAdvice.Target.Fp64);
               } else {
-                AddComparableConstraint(toPreType, e.E.PreType, expr.Origin, true, errorMessage);
+                AddComparableConstraint(toPreType, PreType.Of(e.E), expr.Origin, true, errorMessage);
               }
               e.PreType = toPreType;
             } else {
@@ -619,7 +619,7 @@ namespace Microsoft.Dafny {
             testExpr.PreType = ConstrainResultToBoolFamilyOperator(testExpr.Origin, "is");
             resolver.ResolveType(e.Origin, e.ToType, resolutionContext, new ModuleResolver.ResolveTypeOption(ResolveTypeOptionEnum.InferTypeProxies), null);
             var toPreType = Type2PreType(e.ToType);
-            AddComparableConstraint(toPreType, e.E.PreType, testExpr.Origin, true,
+            AddComparableConstraint(toPreType, PreType.Of(e.E), testExpr.Origin, true,
               "type test for type '{0}' must be from an expression assignable to it (got '{1}')");
             break;
           }
@@ -639,10 +639,10 @@ namespace Microsoft.Dafny {
               case TernaryExpr.Opcode.PrefixEqOp:
               case TernaryExpr.Opcode.PrefixNeqOp:
                 ternaryExpr.PreType = ConstrainResultToBoolFamily(ternaryExpr.Origin, "ternary op", "boolean literal used as if it had type {0}");
-                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IntOrORDINAL, e.E0.PreType, ternaryExpr.Origin, "prefix-equality limit argument must be an ORDINAL or integer expression (got {0})");
-                AddComparableConstraint(e.E1.PreType, e.E2.PreType, ternaryExpr.Origin, false,
+                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IntOrORDINAL, PreType.Of(e.E0), ternaryExpr.Origin, "prefix-equality limit argument must be an ORDINAL or integer expression (got {0})");
+                AddComparableConstraint(PreType.Of(e.E1), PreType.Of(e.E2), ternaryExpr.Origin, false,
                   "arguments must have the same type (got {0} and {1})");
-                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IsCoDatatype, e.E1.PreType, ternaryExpr.Origin, "arguments to prefix equality must be codatatypes (instead of {0})");
+                AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IsCoDatatype, PreType.Of(e.E1), ternaryExpr.Origin, "arguments to prefix equality must be codatatypes (instead of {0})");
                 break;
               default:
                 Contract.Assert(false);  // unexpected ternary operator
@@ -668,7 +668,7 @@ namespace Microsoft.Dafny {
               }
               var i = 0;
               foreach (var lhs in e.LHSs) {
-                var rhsPreType = i < e.RHSs.Count ? e.RHSs[i].PreType : CreatePreTypeProxy("let RHS");
+                var rhsPreType = i < e.RHSs.Count ? PreType.Of(e.RHSs[i]) : CreatePreTypeProxy("let RHS");
                 ResolveCasePattern(lhs, rhsPreType, resolutionContext);
                 // Check for duplicate names now, because not until after resolving the case pattern do we know if identifiers inside it refer to bound variables or nullary constructors
                 var c = 0;
@@ -714,7 +714,7 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.ResolvedExpression, resolutionContext);
             e.PreType = e.ResolvedExpression.PreType;
             Constraints.AddGuardedConstraint(() => {
-              if (e.Rhs.PreType.NormalizeWrtScope() is DPreType receiverPreType) {
+              if (PreType.Of(e.Rhs).NormalizeWrtScope() is DPreType receiverPreType) {
                 bool expectExtract = e.Lhs != null;
                 EnsureSupportsErrorHandling(e.Origin, receiverPreType, expectExtract, resolutionContext, null);
                 return true;
@@ -754,14 +754,14 @@ namespace Microsoft.Dafny {
               resolver.ResolveType(v.Origin, v.Type, resolutionContext, ResolveTypeOptionEnum.InferTypeProxies, null);
               ScopePushAndReport(v, "bound-variable", true);
             }
-            ResolveExpression(e.Range, resolutionContext);
-            ConstrainTypeExprBool(e.Range, "range of comprehension must be of type bool (instead got {0})");
+            ResolveExpression(e.Range!, resolutionContext);
+            ConstrainTypeExprBool(e.Range!, "range of comprehension must be of type bool (instead got {0})");
             ResolveExpression(e.Term, resolutionContext);
 
             ResolveAttributes(e, resolutionContext, false);
             scope.PopMarker();
 
-            ResolveCollectionProducingExpr(PreType.SetTypeName(e.Finite), "comprehension", comprehension, e.Term.PreType,
+            ResolveCollectionProducingExpr(PreType.SetTypeName(e.Finite), "comprehension", comprehension, PreType.Of(e.Term),
               e.Finite ? PreTypeConstraints.CommonConfirmationBag.InSetFamily : PreTypeConstraints.CommonConfirmationBag.InIsetFamily);
             break;
           }
@@ -773,8 +773,8 @@ namespace Microsoft.Dafny {
               resolver.ResolveType(v.Origin, v.Type, resolutionContext, ResolveTypeOptionEnum.InferTypeProxies, null);
               ScopePushAndReport(v, "bound-variable", true);
             }
-            ResolveExpression(e.Range, resolutionContext);
-            ConstrainTypeExprBool(e.Range, "range of comprehension must be of type bool (instead got {0})");
+            ResolveExpression(e.Range!, resolutionContext);
+            ConstrainTypeExprBool(e.Range!, "range of comprehension must be of type bool (instead got {0})");
             if (e.TermLeft != null) {
               ResolveExpression(e.TermLeft, resolutionContext);
             }
@@ -783,7 +783,7 @@ namespace Microsoft.Dafny {
             ResolveAttributes(e, resolutionContext, false);
             scope.PopMarker();
 
-            ResolveMapProducingExpr(e.Finite, "comprehension", comprehension, e.TermLeft?.PreType ?? e.BoundVars[0].PreType, e.Term.PreType);
+            ResolveMapProducingExpr(e.Finite, "comprehension", comprehension, e.TermLeft is { } termLeft ? PreType.Of(termLeft) : PreType.Of(e.BoundVars[0]), PreType.Of(e.Term));
             break;
           }
         case LambdaExpr lambdaExpr: {
@@ -798,12 +798,12 @@ namespace Microsoft.Dafny {
               ResolveExpression(e.Range, resolutionContext);
               ConstrainTypeExprBool(e.Range, "precondition must be boolean (got {0})");
             }
-            foreach (var read in e.Reads.Expressions) {
+            foreach (var read in e.Reads.Expressions!) {
               ResolveFrameExpression(read, FrameExpressionUse.Reads, resolutionContext.CodeContext);
             }
             ResolveExpression(e.Term, resolutionContext);
             scope.PopMarker();
-            lambdaExpr.PreType = BuiltInArrowType(e.BoundVars.ConvertAll(v => v.PreType), e.Body.PreType, e.Reads.Expressions.Count != 0, e.Range != null);
+            lambdaExpr.PreType = BuiltInArrowType(e.BoundVars.ConvertAll(v => PreType.Of(v)), PreType.Of(e.Body), e.Reads.Expressions.Count != 0, e.Range != null);
             break;
           }
         case WildcardExpr or DoubleWildcardExpr: {
@@ -818,7 +818,7 @@ namespace Microsoft.Dafny {
             ResolveStatement(e.S, resolutionContext);
             AssertStmt.PushLabel(this, e.S);
             if (ErrorCount == prevErrorCount) {
-              if (e.S is AssignStatement updateStmt && updateStmt.ResolvedStatements.Count == 1) {
+              if (e.S is AssignStatement updateStmt && updateStmt.ResolvedStatements!.Count == 1) {
                 var call = (CallStmt)updateStmt.ResolvedStatements[0];
                 if (call.Method is TwoStateLemma && !resolutionContext.IsTwoState) {
                   ReportError(call, "two-state lemmas can only be used in two-state contexts");
@@ -837,8 +837,8 @@ namespace Microsoft.Dafny {
             ResolveExpression(e.Els, resolutionContext);
             ConstrainExpressionToBoolFamily(e.Test, "guard condition in if-then-else expression must be a boolean (instead got {0})");
             iteExpr.PreType = CreatePreTypeProxy("if-then-else branches");
-            AddSubtypeConstraint(iteExpr.PreType, e.Thn.PreType, iteExpr.Origin, "the two branches of an if-then-else expression must have the same type (got {0} and {1})");
-            AddSubtypeConstraint(iteExpr.PreType, e.Els.PreType, iteExpr.Origin, "the two branches of an if-then-else expression must have the same type (got {0} and {1})");
+            AddSubtypeConstraint(iteExpr.PreType, PreType.Of(e.Thn), iteExpr.Origin, "the two branches of an if-then-else expression must have the same type (got {0} and {1})");
+            AddSubtypeConstraint(iteExpr.PreType, PreType.Of(e.Els), iteExpr.Origin, "the two branches of an if-then-else expression must have the same type (got {0} and {1})");
             break;
           }
         case DecreasesToExpr decreasesToExpr: {
@@ -858,7 +858,7 @@ namespace Microsoft.Dafny {
               fieldLocation.PreType = resolved1.PreType;
             }
             var name = fieldLocation.Name;
-            MethodOrConstructor innerCallEnclosingMethod = null;
+            MethodOrConstructor? innerCallEnclosingMethod = null;
             if (fieldLocation.Lhs is NameSegment nameSegment && currentClass != null &&
                 resolver.GetClassMembers(currentClass) is { } members &&
                 members.TryGetValue(nameSegment.Name, out var member)) {
@@ -949,7 +949,7 @@ namespace Microsoft.Dafny {
               fieldLocation.PreType = CreatePreTypeProxy("field-location");
               break;
             }
-            var lhsObjType = fieldLocation.Lhs.PreType;
+            var lhsObjType = PreType.Of(fieldLocation.Lhs);
             lhsObjType = Constraints.FindDefinedPreType(lhsObjType, true) ?? lhsObjType;
             var innerLhsObjType = InnerTypeForBacktickLhs(lhsObjType);
             var receiver = new IdentifierExpr(expr.Origin, "tmp") {
@@ -996,7 +996,7 @@ namespace Microsoft.Dafny {
           }
         case IndexFieldLocationExpression indexFieldLocation: {
             ResolveExpression(indexFieldLocation.Lhs, resolutionContext);
-            var lhsObjType = indexFieldLocation.Lhs.PreType;
+            var lhsObjType = PreType.Of(indexFieldLocation.Lhs);
             lhsObjType = Constraints.FindDefinedPreType(lhsObjType, true) ?? lhsObjType;
             var innerLhsObjType = InnerTypeForBacktickLhs(lhsObjType);
             innerLhsObjType = Constraints.FindDefinedPreType(innerLhsObjType, true) ?? innerLhsObjType;
@@ -1023,7 +1023,7 @@ namespace Microsoft.Dafny {
 
             foreach (var subexpr in indexFieldLocation.Indices) {
               ResolveExpression(subexpr, resolutionContext);
-              ConstrainToIntFamily(subexpr.PreType, subexpr.Origin, "Expected int, but got {0}");
+              ConstrainToIntFamily(PreType.Of(subexpr), subexpr.Origin, "Expected int, but got {0}");
             }
 
 
@@ -1069,7 +1069,7 @@ namespace Microsoft.Dafny {
           }
         case LocalsObjectExpression locals:
           locals.PreType = new DPreType(BuiltInTypeDecl(PreType.TypeNameObjectQ), []);
-          var objectQDecl = resolver.ProgramResolver.Program.SystemModuleManager.ObjectDecl.NonNullTypeDecl;
+          var objectQDecl = resolver.ProgramResolver.Program.SystemModuleManager.ObjectDecl.NonNullTypeDecl!;
           var localsType = new UserDefinedType(locals.Origin, objectQDecl.Name, objectQDecl, []);
           locals.Type = localsType;
           break;
@@ -1143,7 +1143,7 @@ namespace Microsoft.Dafny {
       PreTypeConstraints.CommonConfirmationBag confirmationFamily, bool isStringType = false) {
       var exprKind = isStringType ? exprKindSuffix : $"{typeName} {exprKindSuffix}";
       SetupCollectionProducingExpr(typeName, isStringType, exprKind, expr, elementPreType);
-      AddConfirmation(confirmationFamily, expr.PreType, expr.Origin, $"{exprKind} used as if it had type {{0}}");
+      AddConfirmation(confirmationFamily, PreType.Of(expr), expr.Origin, $"{exprKind} used as if it had type {{0}}");
     }
 
     private void ResolveMapProducingExpr(bool finite, string exprKindSuffix, Expression expr, PreType keyPreType, PreType valuePreType) {
@@ -1153,10 +1153,10 @@ namespace Microsoft.Dafny {
       var exprKind = $"{typeName} {exprKindSuffix}";
 
       SetupCollectionProducingExpr(typeName, false, exprKind, expr, keyPreType, valuePreType);
-      AddConfirmation(confirmationFamily, expr.PreType, expr.Origin, $"{exprKind} used as if it had type {{0}}");
+      AddConfirmation(confirmationFamily, PreType.Of(expr), expr.Origin, $"{exprKind} used as if it had type {{0}}");
     }
 
-    private void SetupCollectionProducingExpr(string typeName, bool isStringType, string exprKind, Expression expr, PreType elementPreType, PreType valuePreType = null) {
+    private void SetupCollectionProducingExpr(string typeName, bool isStringType, string exprKind, Expression expr, PreType elementPreType, PreType? valuePreType = null) {
       expr.PreType = CreatePreTypeProxy(exprKind);
 
       var arguments = valuePreType == null ? [elementPreType] : new List<PreType>() { elementPreType, valuePreType };
@@ -1183,7 +1183,7 @@ namespace Microsoft.Dafny {
 
     private PreType ResolveBinaryExpr(IOrigin tok, BinaryExpr.Opcode opcode, Expression e0, Expression e1, ResolutionContext resolutionContext) {
       var opString = BinaryExpr.OpcodeString(opcode);
-      PreType resultPreType = null;
+      PreType? resultPreType = null;
       switch (opcode) {
         case BinaryExpr.Opcode.Iff:
         case BinaryExpr.Opcode.Imp:
@@ -1198,32 +1198,32 @@ namespace Microsoft.Dafny {
         case BinaryExpr.Opcode.Eq:
         case BinaryExpr.Opcode.Neq:
           resultPreType = ConstrainResultToBoolFamilyOperator(tok, opString);
-          AddComparableConstraint(e0.PreType, e1.PreType, tok, false, "arguments must have comparable types (got {0} and {1})");
+          AddComparableConstraint(PreType.Of(e0), PreType.Of(e1), tok, false, "arguments must have comparable types (got {0} and {1})");
           break;
 
         case BinaryExpr.Opcode.Disjoint:
           resultPreType = ConstrainResultToBoolFamilyOperator(tok, opString);
-          ConstrainToCommonSupertype(tok, opString, e0.PreType, e1.PreType, null);
-          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Disjointable, e0.PreType, tok, "arguments must be of a set or multiset type (got {0})");
+          ConstrainToCommonSupertype(tok, opString, PreType.Of(e0), PreType.Of(e1), null);
+          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.Disjointable, PreType.Of(e0), tok, "arguments must be of a set or multiset type (got {0})");
           break;
 
         case BinaryExpr.Opcode.Lt:
           resultPreType = ConstrainResultToBoolFamilyOperator(tok, opString);
           Constraints.AddGuardedConstraint(() => {
-            var left = e0.PreType.NormalizeWrtScope() as DPreType;
-            var right = e1.PreType.NormalizeWrtScope() as DPreType;
+            var left = PreType.Of(e0).NormalizeWrtScope() as DPreType;
+            var right = PreType.Of(e1).NormalizeWrtScope() as DPreType;
             if (left is { Decl: IndDatatypeDecl or TypeParameter }) {
-              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderable, e1.PreType, tok,
+              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderable, PreType.Of(e1), tok,
                 $"arguments to rank comparison must be datatypes (got {e0.PreType} and {{0}})");
               return true;
             } else if (right is { Decl: IndDatatypeDecl }) {
-              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderableOrTypeParameter, e0.PreType, tok,
+              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderableOrTypeParameter, PreType.Of(e0), tok,
                 $"arguments to rank comparison must be datatypes (got {{0}} and {e1.PreType})");
               return true;
             } else if (left != null || right != null) {
               var commonSupertype = CreatePreTypeProxy("common supertype of < operands");
-              ConstrainToCommonSupertype(tok, opString, e0.PreType, e1.PreType, commonSupertype);
-              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableLess, e0.PreType, tok,
+              ConstrainToCommonSupertype(tok, opString, PreType.Of(e0), PreType.Of(e1), commonSupertype);
+              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableLess, PreType.Of(e0), tok,
                 "arguments to " + opString +
                 " must be of a numeric type, bitvector type, ORDINAL, char, a sequence type, or a set-like type (instead got {0})");
               return true;
@@ -1234,8 +1234,8 @@ namespace Microsoft.Dafny {
 
         case BinaryExpr.Opcode.Le:
           resultPreType = ConstrainResultToBoolFamilyOperator(tok, opString);
-          ConstrainToCommonSupertype(tok, opString, e0.PreType, e1.PreType, null);
-          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableLess, e0.PreType, tok,
+          ConstrainToCommonSupertype(tok, opString, PreType.Of(e0), PreType.Of(e1), null);
+          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableLess, PreType.Of(e0), tok,
             "arguments to " + opString +
             " must be of a numeric type, bitvector type, ORDINAL, char, a sequence type, or a set-like type (instead got {0})");
           break;
@@ -1243,20 +1243,20 @@ namespace Microsoft.Dafny {
         case BinaryExpr.Opcode.Gt:
           resultPreType = ConstrainResultToBoolFamilyOperator(tok, opString);
           Constraints.AddGuardedConstraint(() => {
-            var left = e0.PreType.NormalizeWrtScope() as DPreType;
-            var right = e1.PreType.NormalizeWrtScope() as DPreType;
+            var left = PreType.Of(e0).NormalizeWrtScope() as DPreType;
+            var right = PreType.Of(e1).NormalizeWrtScope() as DPreType;
             if (left is { Decl: IndDatatypeDecl }) {
-              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderableOrTypeParameter, e1.PreType, tok,
+              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderableOrTypeParameter, PreType.Of(e1), tok,
                 $"arguments to rank comparison must be datatypes (got {e0.PreType} and {{0}})");
               return true;
             } else if (right != null && (right.Decl is IndDatatypeDecl || right.Decl is TypeParameter)) {
-              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderable, e0.PreType, tok,
+              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.RankOrderable, PreType.Of(e0), tok,
                 $"arguments to rank comparison must be datatypes (got {{0}} and {e1.PreType})");
               return true;
             } else if (left != null || right != null) {
               var commonSupertype = CreatePreTypeProxy("common supertype of < operands");
-              ConstrainToCommonSupertype(tok, opString, e0.PreType, e1.PreType, commonSupertype);
-              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableGreater, e0.PreType, tok,
+              ConstrainToCommonSupertype(tok, opString, PreType.Of(e0), PreType.Of(e1), commonSupertype);
+              AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableGreater, PreType.Of(e0), tok,
                 "arguments to " + opString + " must be of a numeric type, bitvector type, ORDINAL, char, or a set-like type (instead got {0})");
               return true;
             }
@@ -1266,8 +1266,8 @@ namespace Microsoft.Dafny {
 
         case BinaryExpr.Opcode.Ge:
           resultPreType = ConstrainResultToBoolFamilyOperator(tok, opString);
-          ConstrainToCommonSupertype(tok, opString, e0.PreType, e1.PreType, null);
-          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableGreater, e0.PreType, tok,
+          ConstrainToCommonSupertype(tok, opString, PreType.Of(e0), PreType.Of(e1), null);
+          AddConfirmation(PreTypeConstraints.CommonConfirmationBag.OrderableGreater, PreType.Of(e0), tok,
             "arguments to " + opString + " must be of a numeric type, bitvector type, ORDINAL, char, or a set-like type (instead got {0})");
           break;
 
@@ -1301,8 +1301,8 @@ namespace Microsoft.Dafny {
               // The tests below distinguish between the uniform and non-uniform cases, but otherwise may allow some cases
               // that are not included above. The after the enclosing call to AddGuardedConstraint will arrange to confirm
               // that only the expected types are allowed.
-              var a0 = e0.PreType;
-              var a1 = e1.PreType;
+              var a0 = PreType.Of(e0);
+              var a1 = PreType.Of(e1);
               var familyDeclNameLeft = AncestorName(a0);
               var familyDeclNameRight = AncestorName(a1);
 
@@ -1356,8 +1356,8 @@ namespace Microsoft.Dafny {
           Constraints.AddGuardedConstraint(() => {
             // For "Innable x s", if s is known, then:
             // if s == c<a> or s == c<a, b> where c is a collection type, then a ~~ x, else error.
-            var a0 = e0.PreType.NormalizeWrtScope();
-            var a1 = e1.PreType.NormalizeWrtScope();
+            var a0 = PreType.Of(e0).NormalizeWrtScope();
+            var a1 = PreType.Of(e1).NormalizeWrtScope();
             var coll = a1.UrAncestor(this).AsCollectionPreType();
             if (coll != null) {
               Constraints.DebugPrint($"    guard applies: Innable {a0} {a1}");
@@ -1401,7 +1401,7 @@ namespace Microsoft.Dafny {
             resultPreType = CreatePreTypeProxy("result of " + opString + " operation");
             AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IsBitvector, resultPreType, tok, "type of " + opString + " must be of a bitvector type (instead got {0})");
             ConstrainOperandTypes(tok, opString, e0, null, resultPreType);
-            AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IntLikeOrBitvector, e1.PreType, tok,
+            AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IntLikeOrBitvector, PreType.Of(e1), tok,
               "type of right argument to " + opString + " ({0}) must be an integer-numeric or bitvector type");
             break;
           }
@@ -1416,8 +1416,6 @@ namespace Microsoft.Dafny {
     }
 
     public void ConstrainTypeExprBool(Expression e, string msgFormat) {
-      Contract.Requires(e != null);
-      Contract.Requires(msgFormat != null);  // may have a {0} part
       if (e.PreType != null) {
         ConstrainExpressionToBoolFamily(e, msgFormat);
       } else {
@@ -1453,7 +1451,7 @@ namespace Microsoft.Dafny {
       AddConfirmation(PreTypeConstraints.CommonConfirmationBag.IntLikeOrBitvector, preType, tok, errorFormat);
     }
 
-    private void ConstrainToCommonSupertype(IOrigin tok, string opString, PreType a, PreType b, PreType commonSupertype) {
+    private void ConstrainToCommonSupertype(IOrigin tok, string opString, PreType a, PreType b, PreType? commonSupertype) {
       if (commonSupertype == null) {
         commonSupertype = CreatePreTypeProxy($"element type of common {opString} supertype");
       }
@@ -1462,13 +1460,11 @@ namespace Microsoft.Dafny {
       AddSubtypeConstraint(commonSupertype, b, tok, errorFormat);
     }
 
-    private void ConstrainOperandTypes(IOrigin tok, string opString, Expression e0, Expression e1, PreType resultPreType) {
-      if (e0 != null) {
-        AddSubtypeConstraint(resultPreType, e0.PreType, tok,
-          $"type of left argument to {opString} ({{1}}) must agree with the result type ({{0}})");
-      }
+    private void ConstrainOperandTypes(IOrigin tok, string opString, Expression e0, Expression? e1, PreType resultPreType) {
+      AddSubtypeConstraint(resultPreType, PreType.Of(e0), tok,
+        $"type of left argument to {opString} ({{1}}) must agree with the result type ({{0}})");
       if (e1 != null) {
-        AddSubtypeConstraint(resultPreType, e1.PreType, tok,
+        AddSubtypeConstraint(resultPreType, PreType.Of(e1), tok,
           $"type of right argument to {opString} ({{1}}) must agree with the result type ({{0}})");
       }
     }
@@ -1476,26 +1472,22 @@ namespace Microsoft.Dafny {
     /// <summary>
     /// Resolve "memberName" in what currently is known as "receiverPreType". If "receiverPreType" is an unresolved
     /// proxy type, try to solve enough type constraints and use heuristics to figure out which type contains
-    /// "memberName" and return that enclosing type as "tentativeReceiverType". However, try not to make
+    /// "memberName" and return that enclosing type as "TentativeReceiverPreType". However, try not to make
     /// type-inference decisions about "receiverPreType"; instead, lay down the further constraints that need to
-    /// be satisfied in order for "tentativeReceiverType" to be where "memberName" is found.
+    /// be satisfied in order for "TentativeReceiverPreType" to be where "memberName" is found.
     /// Consequently, if "memberName" is found and returned as a "MemberDecl", it may still be the case that
     /// "receiverPreType" is an unresolved proxy type and that, after solving more type constraints, "receiverPreType"
-    /// eventually gets set to a type more specific than "tentativeReceiverType".
+    /// eventually gets set to a type more specific than "TentativeReceiverPreType".
     /// </summary>
-    (MemberDecl /*?*/, DPreType /*?*/) FindMember(IOrigin tok, PreType receiverPreType, string memberName, ResolutionContext resolutionContext,
+    (MemberDecl Member, DPreType TentativeReceiverPreType)? FindMember(IOrigin tok, PreType receiverPreType, string memberName, ResolutionContext resolutionContext,
       bool reportErrorOnMissingMember = true) {
-      Contract.Requires(tok != null);
-      Contract.Requires(receiverPreType != null);
-      Contract.Requires(memberName != null);
-
       var dReceiver = Constraints.ApproximateReceiverType(receiverPreType, memberName);
       if (dReceiver == null) {
         if (reportErrorOnMissingMember) {
           ReportError(tok, "type of the receiver is not fully determined at this program point");
         }
 
-        return (null, null);
+        return null;
       }
 
       var receiverDecl = dReceiver.DeclWithMembersBypassInternalSynonym();
@@ -1510,23 +1502,23 @@ namespace Microsoft.Dafny {
           } else {
             ReportMemberNotFoundError(tok, memberName, members, receiverDecl, resolutionContext);
           }
-          return (null, null);
+          return null;
         } else if (resolver.VisibleInScope(member)) {
           // TODO: We should return the original "member", not an overridden member. Alternatively, we can just return "member" so that the
           // caller can figure out the types, and then a later pass can figure out which particular "member" is intended.
           return (member, dReceiver);
         } else if (reportErrorOnMissingMember) {
           ReportError(tok, $"member '{memberName}' has not been imported in this scope and cannot be accessed here");
-          return (null, null);
+          return null;
         }
       }
       if (reportErrorOnMissingMember) {
         ReportMemberNotFoundError(tok, memberName, null, receiverDecl, resolutionContext);
       }
-      return (null, null);
+      return null;
     }
 
-    private void ReportMemberNotFoundError(IOrigin tok, string memberName, [CanBeNull] Dictionary<string, MemberDecl> members,
+    private void ReportMemberNotFoundError(IOrigin tok, string memberName, Dictionary<string, MemberDecl>? members,
       TopLevelDecl receiverDecl, ResolutionContext resolutionContext) {
       if (memberName.StartsWith(HideRevealStmt.RevealLemmaPrefix)) {
         var nameToBeRevealed = memberName[HideRevealStmt.RevealLemmaPrefix.Length..];
@@ -1557,7 +1549,7 @@ namespace Microsoft.Dafny {
       }
     }
 
-    public Expression ResolveNameSegment(NameSegment expr, bool isLastNameSegment, List<ActualBinding> args,
+    public Expression? ResolveNameSegment(NameSegment expr, bool isLastNameSegment, List<ActualBinding>? args,
       ResolutionContext resolutionContext, bool allowMethodCall, bool complain = true) {
       return ResolveNameSegment(expr, isLastNameSegment, args, resolutionContext, allowMethodCall, out _, complain, false);
     }
@@ -1590,11 +1582,9 @@ namespace Microsoft.Dafny {
     /// <param name="specialOpaqueHackAllowance">If "true", treats an expression "f" where "f" is an instance function, as "this.f", even though
     /// there is no "this" in scope. This seems like a terrible hack, because it breaks scope invariants about the AST. But, for now, it's here
     /// to mimic what the legacy resolver does.</param>
-    public Expression ResolveNameSegment(NameSegment expr, bool isLastNameSegment, List<ActualBinding> args,
-      ResolutionContext resolutionContext, bool allowMethodCall, out ModuleDecl shadowedModule, bool complain, bool specialOpaqueHackAllowance) {
-      Contract.Requires(expr != null);
+    public Expression? ResolveNameSegment(NameSegment expr, bool isLastNameSegment, List<ActualBinding>? args,
+      ResolutionContext resolutionContext, bool allowMethodCall, out ModuleDecl? shadowedModule, bool complain, bool specialOpaqueHackAllowance) {
       Contract.Requires(!expr.WasResolved());
-      Contract.Requires(resolutionContext != null);
       Contract.Ensures(Contract.Result<Expression>() == null || args != null);
 
       shadowedModule = null;
@@ -1605,13 +1595,13 @@ namespace Microsoft.Dafny {
         }
       }
 
-      Expression r = null;  // the resolved expression, if successful
-      Expression rWithArgs = null;  // the resolved expression after incorporating "args"
+      Expression? r = null;  // the resolved expression, if successful
+      Expression? rWithArgs = null;  // the resolved expression after incorporating "args"
 
       // For 1 and 4:
-      MemberDecl member = null;
+      MemberDecl? member = null;
       // For 2 and 5:
-      Tuple<DatatypeCtor, bool> pair;
+      Tuple<DatatypeCtor, bool>? pair;
 
       var name = resolutionContext.InReveal ? HideRevealStmt.RevealLemmaPrefix + expr.Name : expr.Name;
       var v = scope.Find(name);
@@ -1771,37 +1761,28 @@ namespace Microsoft.Dafny {
       }
     }
 
-    private ResolverIdentifierExpr CreateResolver_IdentifierExpr(IOrigin tok, string name, List<Type> optTypeArguments, TopLevelDecl decl) {
-      Contract.Requires(tok != null);
-      Contract.Requires(name != null);
-      Contract.Requires(decl != null);
-      Contract.Ensures(Contract.Result<ResolverIdentifierExpr>() != null);
-
+    private ResolverIdentifierExpr CreateResolver_IdentifierExpr(IOrigin tok, string name, List<Type>? optTypeArguments, TopLevelDecl decl) {
       if (!resolver.moduleInfo.IsAbstract) {
         if (decl is ModuleDecl md && md.Signature.IsAbstract) {
           ReportError(tok, $"a compiled module is not allowed to use an abstract module ({decl.Name})");
         }
       }
-      var n = optTypeArguments == null ? 0 : optTypeArguments.Count;
       if (optTypeArguments != null) {
         // type arguments were supplied; they must be equal in number to those expected
-        if (n != decl.TypeArgs.Count) {
-          ReportError(tok, $"Wrong number of type arguments ({n} instead of {decl.TypeArgs.Count}) passed to {decl.WhatKind}: {name}");
+        if (optTypeArguments.Count != decl.TypeArgs.Count) {
+          ReportError(tok, $"Wrong number of type arguments ({optTypeArguments.Count} instead of {decl.TypeArgs.Count}) passed to {decl.WhatKind}: {name}");
         }
       }
       var typeArguments = new List<Type>();
       for (var i = 0; i < decl.TypeArgs.Count; i++) {
-        typeArguments.Add(i < n ? optTypeArguments[i] : new InferredTypeProxy());
+        typeArguments.Add(optTypeArguments != null && i < optTypeArguments.Count ? optTypeArguments[i] : new InferredTypeProxy());
       }
       return new ResolverIdentifierExpr(tok, decl, typeArguments);
     }
 
-    private bool ResolveDatatypeConstructor(NameSegment expr, List<ActualBinding>/*?*/ args, ResolutionContext resolutionContext, bool complain,
-      Tuple<DatatypeCtor, bool> pair, string name, ref Expression r, ref Expression rWithArgs) {
-      Contract.Requires(expr != null);
-      Contract.Requires(resolutionContext != null);
-
-      var datatypeDecl = pair.Item1.EnclosingDatatype;
+    private bool ResolveDatatypeConstructor(NameSegment expr, List<ActualBinding>? args, ResolutionContext resolutionContext, bool complain,
+      Tuple<DatatypeCtor, bool> pair, string name, ref Expression? r, ref Expression? rWithArgs) {
+      var datatypeDecl = pair.Item1.EnclosingDatatype!;
       if (pair.Item2) {
         // there is more than one constructor with this name
         if (complain) {
@@ -1870,15 +1851,13 @@ namespace Microsoft.Dafny {
     /// <param name="resolutionContext"></param>
     /// <param name="allowMethodCall">If false, generates an error if the name denotes a method. If true and the name denotes a method, returns
     /// a Resolver_MethodCall.</param>
-    public Expression ResolveDotSuffix(ExprDotName expr, bool allowStaticReferenceToInstance, bool isLastNameSegment, List<ActualBinding> args, ResolutionContext resolutionContext, bool allowMethodCall) {
-      Contract.Requires(expr != null);
+    public Expression? ResolveDotSuffix(ExprDotName expr, bool allowStaticReferenceToInstance, bool isLastNameSegment, List<ActualBinding>? args, ResolutionContext resolutionContext, bool allowMethodCall) {
       Contract.Requires(!expr.WasResolved());
-      Contract.Requires(resolutionContext != null);
       Contract.Ensures(Contract.Result<Expression>() == null || args != null);
 
       // resolve the LHS expression
       // LHS should not be reveal lemma
-      ModuleDecl shadowedImport = null;
+      ModuleDecl? shadowedImport = null;
       ResolutionContext nonRevealOpts = resolutionContext with { InReveal = false };
       if (expr.Lhs is NameSegment) {
         ResolveNameSegment((NameSegment)expr.Lhs, false, null, nonRevealOpts, allowMethodCall: false, out shadowedImport, complain: true, specialOpaqueHackAllowance: false);
@@ -1894,8 +1873,8 @@ namespace Microsoft.Dafny {
         }
       }
 
-      Expression r = null;  // the resolved expression, if successful
-      Expression rWithArgs = null;  // the resolved expression after incorporating "args"
+      Expression? r = null;  // the resolved expression, if successful
+      Expression? rWithArgs = null;  // the resolved expression after incorporating "args"
 
       var name = resolutionContext.InReveal ? HideRevealStmt.RevealLemmaPrefix + expr.SuffixName : expr.SuffixName;
       var lhs = expr.Lhs.Resolved ?? expr.Lhs; // Sometimes resolution comes later, but pre-types have already been set
@@ -1908,12 +1887,12 @@ namespace Microsoft.Dafny {
           // ----- 0. datatype constructor
           if (pair.Item2) {
             // there is more than one constructor with this name
-            ReportError(expr.Origin, "the name '{0}' denotes a datatype constructor in module {2}, but does not do so uniquely; add an explicit qualification (for example, '{1}.{0}')", name, pair.Item1.EnclosingDatatype.Name, ((ModuleDecl)ri.Decl).Name);
+            ReportError(expr.Origin, "the name '{0}' denotes a datatype constructor in module {2}, but does not do so uniquely; add an explicit qualification (for example, '{1}.{0}')", name, pair.Item1.EnclosingDatatype!.Name, ((ModuleDecl)ri.Decl).Name);
           } else {
             if (expr.OptTypeArguments != null) {
               ReportError(expr.Origin, $"datatype constructor does not take any type parameters ('{name}')");
             }
-            var rr = new DatatypeValue(expr.Origin, pair.Item1.EnclosingDatatype.Name, name, args ?? []);
+            var rr = new DatatypeValue(expr.Origin, pair.Item1.EnclosingDatatype!.Name, name, args ?? []);
             ResolveDatatypeValue(resolutionContext, rr, pair.Item1.EnclosingDatatype, null);
 
             if (args == null) {
@@ -1972,7 +1951,7 @@ namespace Microsoft.Dafny {
               ReportError(expr.Origin, $"datatype constructor does not take any type parameters ('{name}')");
             }
 
-            var rr = new DatatypeValue(expr.Origin, ctor.EnclosingDatatype.Name, name, args ?? []);
+            var rr = new DatatypeValue(expr.Origin, ctor.EnclosingDatatype!.Name, name, args ?? []);
             if (ri.TypeArgs.Count != 0) {
               rr.InferredTypeArgs = ri.TypeArgs;
             }
@@ -2022,14 +2001,14 @@ namespace Microsoft.Dafny {
           ReportMemberNotFoundError(expr.Origin, name, null, ri.Decl, resolutionContext);
         }
 
-      } else if (lhs != null) {
+      } else {
         // ----- 4. Look up name in the type of the Lhs
-        var (member, tentativeReceiverPreType) = FindMember(expr.Origin, expr.Lhs.PreType, name, resolutionContext,
-          expr.Lhs.Resolved != null);
-        if (member != null) {
+        if (FindMember(expr.Origin, PreType.Of(expr.Lhs), name, resolutionContext,
+          expr.Lhs.Resolved != null) is { } found) {
+          var (member, tentativeReceiverPreType) = found;
           if (!member.IsStatic) {
             var receiver = expr.Lhs;
-            AddSubtypeConstraint(tentativeReceiverPreType, receiver.PreType, expr.Origin,
+            AddSubtypeConstraint(tentativeReceiverPreType, PreType.Of(receiver), expr.Origin,
               $"receiver type ({{1}}) does not have a member named '{name}'");
             r = ResolveExprDotCall(expr.Origin, expr.SuffixNameNode, receiver, tentativeReceiverPreType, member, args, expr.OptTypeArguments,
               resolutionContext, allowMethodCall);
@@ -2056,17 +2035,13 @@ namespace Microsoft.Dafny {
       return rWithArgs;
     }
 
-    Expression ResolveExprDotCall(IOrigin tok, Name name, Expression receiver, DPreType receiverPreTypeBound/*?*/,
-      MemberDecl member, List<ActualBinding> args, List<Type> optTypeArguments, ResolutionContext resolutionContext, bool allowMethodCall) {
-      Contract.Requires(tok != null);
-      Contract.Requires(receiver != null);
-      Contract.Requires(receiver.PreType.Normalize() is DPreType);
-      Contract.Requires(member != null);
-      Contract.Requires(resolutionContext != null && resolutionContext != null);
+    Expression? ResolveExprDotCall(IOrigin tok, Name name, Expression receiver, DPreType? receiverPreTypeBound,
+      MemberDecl member, List<ActualBinding>? args, List<Type>? optTypeArguments, ResolutionContext resolutionContext, bool allowMethodCall) {
+      Contract.Requires(PreType.Of(receiver).Normalize() is DPreType);
 
       ResolvePreTypeSignature(member);
 
-      receiverPreTypeBound ??= (DPreType)receiver.PreType.Normalize();
+      receiverPreTypeBound ??= (DPreType)PreType.Of(receiver).Normalize();
 
       var rr = new MemberSelectExpr(tok, receiver, name) {
         Member = member
@@ -2079,7 +2054,6 @@ namespace Microsoft.Dafny {
       rr.PreTypeApplicationJustMember = [];
       var rType = receiverPreTypeBound;
       var subst = PreType.PreTypeSubstMap(rType.Decl.TypeArgs, rType.Arguments);
-      Contract.Assert(member.EnclosingClass != null);
       rr.PreTypeApplicationAtEnclosingClass.AddRange(rType.AsParentType(member.EnclosingClass, this).Arguments);
 
       if (member is Field field) {
@@ -2087,23 +2061,22 @@ namespace Microsoft.Dafny {
           ReportError(tok, "a field ({0}) does not take any type arguments (got {1})", field.Name, optTypeArguments.Count);
         }
         subst = BuildPreTypeArgumentSubstitute(subst, receiverPreTypeBound);
-        rr.PreType = PreTypeInScope(field.PreType, field.Type).Substitute(subst);
+        rr.PreType = PreTypeInScope(PreType.Of(field), field.Type).Substitute(subst);
       } else if (member is Function function) {
         if (function is TwoStateFunction && !resolutionContext.IsTwoState) {
           ReportError(tok, "two-state function ('{0}') can only be called in a two-state context", member.Name);
         }
-        int suppliedTypeArguments = optTypeArguments == null ? 0 : optTypeArguments.Count;
         if (optTypeArguments != null) {
-          if (suppliedTypeArguments == function.TypeArgs.Count) {
+          if (optTypeArguments.Count == function.TypeArgs.Count) {
             // preserve the given types in the resolved MemberSelectExpr
             rr.TypeApplicationJustMember = optTypeArguments;
           } else {
             ReportError(tok, "function '{0}' expects {1} type argument{2} (got {3})",
-              member.Name, function.TypeArgs.Count, Util.Plural(function.TypeArgs.Count), suppliedTypeArguments);
+              member.Name, function.TypeArgs.Count, Util.Plural(function.TypeArgs.Count), optTypeArguments.Count);
           }
         }
         for (int i = 0; i < function.TypeArgs.Count; i++) {
-          var ta = i < suppliedTypeArguments ? Type2PreType(optTypeArguments[i]) :
+          var ta = optTypeArguments != null && i < optTypeArguments.Count ? Type2PreType(optTypeArguments[i]) :
             CreatePreTypeProxy($"function call to {function.Name}, type argument {i}");
           rr.PreTypeApplicationJustMember.Add(ta);
           subst.Add(function.TypeArgs[i], ta);
@@ -2112,7 +2085,7 @@ namespace Microsoft.Dafny {
         AddTypeBoundConstraints(tok, function.TypeArgs, subst);
         var inParamTypes = function.Ins.ConvertAll(f => DeclaredPreType(f).Substitute(subst));
         var resultType = Type2PreType(function.ResultType).Substitute(subst);
-        rr.PreType = BuiltInArrowType(inParamTypes, resultType, function.Reads.Expressions.Count != 0, function.Req.Count != 0);
+        rr.PreType = BuiltInArrowType(inParamTypes, resultType, function.Reads.Expressions!.Count != 0, function.Req.Count != 0);
       } else {
         // the member is a method
         var method = (MethodOrConstructor)member;
@@ -2121,18 +2094,17 @@ namespace Microsoft.Dafny {
           ReportError(tok, "expression is not allowed to invoke a {0} ({1})", member.WhatKind, member.Name);
           return null;
         }
-        int suppliedTypeArguments = optTypeArguments == null ? 0 : optTypeArguments.Count;
         if (optTypeArguments != null) {
-          if (suppliedTypeArguments == method.TypeArgs.Count) {
+          if (optTypeArguments.Count == method.TypeArgs.Count) {
             // preserve the given types in the resolved MemberSelectExpr
             rr.TypeApplicationJustMember = optTypeArguments;
           } else {
             ReportError(tok, "method '{0}' expects {1} type argument{2} (got {3})",
-              member.Name, method.TypeArgs.Count, Util.Plural(method.TypeArgs.Count), suppliedTypeArguments);
+              member.Name, method.TypeArgs.Count, Util.Plural(method.TypeArgs.Count), optTypeArguments.Count);
           }
         }
         for (int i = 0; i < method.TypeArgs.Count; i++) {
-          var ta = i < suppliedTypeArguments ? Type2PreType(optTypeArguments[i]) :
+          var ta = optTypeArguments != null && i < optTypeArguments.Count ? Type2PreType(optTypeArguments[i]) :
             CreatePreTypeProxy($"method call to {method.Name}, type argument {i}");
           rr.PreTypeApplicationJustMember.Add(ta);
           subst.Add(method.TypeArgs[i], ta);
@@ -2155,16 +2127,14 @@ namespace Microsoft.Dafny {
       }
     }
 
-    public MethodCallInformation ResolveApplySuffix(ApplySuffix e, ResolutionContext resolutionContext, bool allowMethodCall) {
-      Contract.Requires(e != null);
-      Contract.Requires(resolutionContext != null);
+    public MethodCallInformation? ResolveApplySuffix(ApplySuffix e, ResolutionContext resolutionContext, bool allowMethodCall) {
       Contract.Ensures(Contract.Result<MethodCallInformation>() == null || allowMethodCall);
 
       if (e.MethodCallInfo != null) {
         return e.MethodCallInfo;
       }
 
-      Expression r = null;  // upon success, the expression to which the ApplySuffix resolves
+      Expression? r = null;  // upon success, the expression to which the ApplySuffix resolves
       var errorCount = ErrorCount;
       if (e.Lhs is NameSegment) {
         r = ResolveNameSegment((NameSegment)e.Lhs, true, e.Bindings.ArgumentBindings, resolutionContext, allowMethodCall);
@@ -2179,7 +2149,7 @@ namespace Microsoft.Dafny {
         // some error had been detected during the attempted resolution of e.Lhs
         e.Lhs.PreType = CreatePreTypeProxy("unresolved ApplySuffix LHS");
       }
-      Label atLabel = null;
+      Label? atLabel = null;
       if (e.AtTok != null) {
         atLabel = DominatingStatementLabels.Find(e.AtTok.val);
         if (atLabel == null) {
@@ -2194,12 +2164,11 @@ namespace Microsoft.Dafny {
           // In the general case, we'll resolve this as an ApplyExpr, but in the more common case of the Lhs
           // naming a function directly, we resolve this as a FunctionCallExpr.
           var mse = e.Lhs is NameSegment or ExprDotName ? e.Lhs.Resolved as MemberSelectExpr : null;
-          var callee = mse?.Member as Function;
-          if (atLabel != null && !(callee is TwoStateFunction)) {
-            ReportError(e.AtTok, "an @-label can only be applied to a two-state function");
+          if (atLabel != null && !(mse?.Member is TwoStateFunction)) {
+            ReportError(e.AtTok!, "an @-label can only be applied to a two-state function");
             atLabel = null;
           }
-          if (callee != null) {
+          if (mse is { Member: Function callee }) {
             // resolve as a FunctionCallExpr instead of as an ApplyExpr(MemberSelectExpr)
             var rr = new FunctionCallExpr(e.Origin, mse.MemberNameNode, mse.Obj, e.Origin, e.CloseParen, e.Bindings, atLabel) {
               Function = callee,
@@ -2233,7 +2202,7 @@ namespace Microsoft.Dafny {
               formals.Add(formal);
             }
             ResolveActualParameters(e.Bindings, formals, e.Origin, dp, resolutionContext, new Dictionary<TypeParameter, PreType>(), null);
-            r = new ApplyExpr(e.Lhs.Origin, e.Lhs, e.Args, e.CloseParen);
+            r = new ApplyExpr(e.Lhs.Origin, e.Lhs, e.Args!, e.CloseParen);
             ResolveExpression(r, resolutionContext);
             r.PreType = dp.Arguments.Last();
           }
@@ -2248,11 +2217,10 @@ namespace Microsoft.Dafny {
           } else {
             if (lhs is MemberSelectExpr { Member: MethodOrConstructor } mse) {
               if (atLabel != null) {
-                Contract.Assert(mse != null); // assured by the parser
                 if (mse.Member is TwoStateLemma) {
                   mse.AtLabel = atLabel;
                 } else {
-                  ReportError(e.AtTok, "an @-label can only be applied to a two-state lemma");
+                  ReportError(e.AtTok!, "an @-label can only be applied to a two-state lemma");
                 }
               }
               if (allowMethodCall) {
@@ -2297,7 +2265,7 @@ namespace Microsoft.Dafny {
     /// Upon some resolution error, report an error and return null (caller should not use "legalSourceConstructors").
     /// Note, "root.PreType" is allowed to be different from "rootPreType"; in particular, "root.PreType" may still be a proxy.
     ///
-    /// Actually, the method returns two expressions (or returns "(null, null)"). The first expression is the desugaring to be
+    /// Actually, the method returns two expressions (or returns null). The first expression is the desugaring to be
     /// used when the DatatypeUpdateExpr is used in a ghost context. The second is to be used for a compiled context. In either
     /// case, "legalSourceConstructors" contains both ghost and compiled constructors.
     ///
@@ -2306,16 +2274,9 @@ namespace Microsoft.Dafny {
     /// desugaring during resolution, because then the desugaring can be constructed as a non-resolved expression on which ResolveExpression
     /// is called--this is easier than constructing an already-resolved expression.
     /// </summary>
-    (Expression, Expression) ResolveDatatypeUpdate(IOrigin tok, DPreType rootPreType, Expression root, DatatypeDecl dt,
+    (Expression, Expression)? ResolveDatatypeUpdate(IOrigin tok, DPreType rootPreType, Expression root, DatatypeDecl dt,
       List<Tuple<Token, string, Expression>> memberUpdates,
-      ResolutionContext resolutionContext, out List<MemberDecl> members, out List<DatatypeCtor> legalSourceConstructors) {
-      Contract.Requires(tok != null);
-      Contract.Requires(root != null);
-      Contract.Requires(rootPreType != null);
-      Contract.Requires(dt != null);
-      Contract.Requires(memberUpdates != null);
-      Contract.Requires(resolutionContext != null);
-
+      ResolutionContext resolutionContext, out List<MemberDecl> members, out List<DatatypeCtor>? legalSourceConstructors) {
       legalSourceConstructors = null;
       members = [];
       Contract.Assert(rootPreType.Decl == dt);
@@ -2326,7 +2287,7 @@ namespace Microsoft.Dafny {
       // names that are not destructors in the datatype.
       var candidateResultCtors = dt.Ctors;  // list of constructors that have all the so-far-mentioned destructors
       var memberNames = new HashSet<string>();
-      var rhsBindings = new Dictionary<string, Tuple<BoundVar/*let variable*/, IdentifierExpr/*id expr for let variable*/, Expression /*RHS in given syntax*/>>();
+      var rhsBindings = new Dictionary<string, Tuple<BoundVar?/*let variable*/, IdentifierExpr?/*id expr for let variable*/, Expression /*RHS in given syntax*/>>();
       foreach (var (updateToken, updateName, updateValue) in memberUpdates) {
         if (memberNames.Contains(updateName)) {
           ReportError(updateToken, $"duplicate update member '{updateName}'");
@@ -2347,19 +2308,19 @@ namespace Microsoft.Dafny {
             } else {
               candidateResultCtors = intersection;
               if (destructor.IsGhost) {
-                rhsBindings.Add(updateName, new Tuple<BoundVar, IdentifierExpr, Expression>(null, null, updateValue));
+                rhsBindings.Add(updateName, new Tuple<BoundVar?, IdentifierExpr?, Expression>(null, null, updateValue));
               } else {
                 var xName = resolver.FreshTempVarName($"dt_update#{updateName}#", resolutionContext.CodeContext);
                 var xVar = new BoundVar(new AutoGeneratedOrigin(tok), xName, new InferredTypeProxy());
                 var x = new IdentifierExpr(new AutoGeneratedOrigin(tok), xVar);
-                rhsBindings.Add(updateName, new Tuple<BoundVar, IdentifierExpr, Expression>(xVar, x, updateValue));
+                rhsBindings.Add(updateName, new Tuple<BoundVar?, IdentifierExpr?, Expression>(xVar, x, updateValue));
               }
             }
           }
         }
       }
       if (candidateResultCtors.Count == 0) {
-        return (null, null);
+        return null;
       }
 
       // Check that every candidate result constructor has given a name to all of its parameters.
@@ -2372,7 +2333,7 @@ namespace Microsoft.Dafny {
         }
       }
       if (hasError) {
-        return (null, null);
+        return null;
       }
 
       // The legal source constructors are the candidate result constructors. (Yep, two names for the same thing.)
@@ -2404,7 +2365,7 @@ namespace Microsoft.Dafny {
     ///
     /// </summary>
     private Expression DesugarDatatypeUpdate(IOrigin tok, Expression root, DPreType rootPreType,
-      List<DatatypeCtor> candidateResultCtors, Dictionary<string, Tuple<BoundVar, IdentifierExpr, Expression>> rhsBindings,
+      List<DatatypeCtor> candidateResultCtors, Dictionary<string, Tuple<BoundVar?, IdentifierExpr?, Expression>> rhsBindings,
       ResolutionContext resolutionContext) {
 
       if (candidateResultCtors.Count == 0) {
@@ -2417,9 +2378,14 @@ namespace Microsoft.Dafny {
         PreType = rootPreType
       };
       var d = new IdentifierExpr(new AutoGeneratedOrigin(tok), dVar);
-      Expression body = null;
+      Expression? body = null;
       candidateResultCtors.Reverse();
       foreach (var crc in candidateResultCtors) {
+        if (crc.QueryField == null) {
+          // a constructor whose name is a duplicate or ends with '?' has no query field, and its name does not denote it;
+          // registration reported the error
+          continue;
+        }
         // Build the arguments to the datatype constructor, using the updated value in the appropriate slot
         var actualBindings = new List<ActualBinding>();
         foreach (var f in crc.Formals) {
@@ -2435,7 +2401,7 @@ namespace Microsoft.Dafny {
           };
           actualBindings.Add(new ActualBinding(bindingName, ctorArg));
         }
-        var ctorCall = new DatatypeValue(tok, crc.EnclosingDatatype.Name, crc.Name, actualBindings) {
+        var ctorCall = new DatatypeValue(tok, crc.EnclosingDatatype!.Name, crc.Name, actualBindings) {
           Ctor = crc
         };
         if (body == null) {
@@ -2446,7 +2412,9 @@ namespace Microsoft.Dafny {
           body = new ITEExpr(tok, false, guard, ctorCall, body);
         }
       }
-      Contract.Assert(body != null); // because there was at least one element in candidateResultCtors
+      if (body == null) {
+        return root;
+      }
 
       // Wrap the let bindings around body
       var rewrite = body;
@@ -2458,7 +2426,6 @@ namespace Microsoft.Dafny {
       }
       var dVarPat = new CasePattern<BoundVar>(tok, dVar);
       rewrite = new LetExpr(tok, [dVarPat], [root], rewrite, true);
-      Contract.Assert(rewrite != null);
       ResolveExpression(rewrite, resolutionContext);
       return rewrite;
     }
@@ -2468,19 +2435,15 @@ namespace Microsoft.Dafny {
     /// The caller is expected to have filled in the .type and .PreType fields of any variable occurring in "pat".
     /// </summary>
     void ResolveCasePattern<VT>(CasePattern<VT> pat, PreType sourcePreType, ResolutionContext resolutionContext) where VT : class, IVariable {
-      Contract.Requires(pat != null);
-      Contract.Requires(sourcePreType != null);
-      Contract.Requires(resolutionContext != null);
-
       var dtd = (sourcePreType.Normalize() as DPreType)?.Decl as DatatypeDecl;
-      List<PreType> sourceTypeArguments = null;
+      List<PreType>? sourceTypeArguments = null;
       // Find the constructor in the given datatype
       // If what was parsed was just an identifier, we will interpret it as a datatype constructor, if possible
-      DatatypeCtor ctor = null;
+      DatatypeCtor? ctor = null;
       if (dtd != null) {
         sourceTypeArguments = ((DPreType)sourcePreType.Normalize()).Arguments;
         if (pat.Var == null || (pat.Var != null && pat.Var.Type is TypeProxy)) {
-          if (dtd.ConstructorsByName.TryGetValue(pat.Id, out ctor)) {
+          if (dtd.ConstructorsByName!.TryGetValue(pat.Id, out ctor)) {
             if (pat.Arguments == null) {
               if (ctor.Formals.Count != 0) {
                 // Leave this as a variable
@@ -2521,7 +2484,7 @@ namespace Microsoft.Dafny {
         if (resolver.moduleInfo.Ctors.TryGetValue(pat.Id, out var pair) && !pair.Item2) {
           ctor = pair.Item1;
           pat.Ctor = ctor;
-          dtd = ctor.EnclosingDatatype;
+          dtd = ctor.EnclosingDatatype!;
           sourceTypeArguments = dtd.TypeArgs.ConvertAll(tp => (PreType)CreatePreTypeProxy($"type parameter '{tp.Name}'"));
           var lhsPreType = new DPreType(dtd, sourceTypeArguments);
           AddSubtypeConstraint(lhsPreType, sourcePreType, pat.Origin, $"type of RHS ({{0}}) does not match type of bound variable '{pat.Id}' ({{1}})");
@@ -2546,7 +2509,7 @@ namespace Microsoft.Dafny {
         }
         ResolvePreTypeSignature(dtd);
         // build the type-parameter substitution map for this use of the datatype
-        Contract.Assert(dtd.TypeArgs.Count == sourceTypeArguments.Count);  // follows from the type previously having been successfully resolved
+        Contract.Assert(dtd.TypeArgs.Count == sourceTypeArguments!.Count);  // follows from the type previously having been successfully resolved
         var subst = PreType.PreTypeSubstMap(dtd.TypeArgs, sourceTypeArguments);
         // recursively call ResolveCasePattern on each of the arguments
         var prevErrorCount = ErrorCount;
@@ -2571,14 +2534,10 @@ namespace Microsoft.Dafny {
     /// The return value is false iff there is an error in resolving the datatype value.
     /// If there is an error, then an error message is emitted iff complain is true.
     /// </summary>
-    private bool ResolveDatatypeValue(ResolutionContext resolutionContext, DatatypeValue dtv, DatatypeDecl datatypeDecl, DPreType ty, bool complain = true) {
-      Contract.Requires(resolutionContext != null);
-      Contract.Requires(dtv != null);
-      Contract.Requires(datatypeDecl != null);
+    private bool ResolveDatatypeValue(ResolutionContext resolutionContext, DatatypeValue dtv, DatatypeDecl datatypeDecl, DPreType? ty, bool complain = true) {
       Contract.Requires(ty == null || (ty.Decl == datatypeDecl && ty.Arguments.Count == datatypeDecl.TypeArgs.Count));
 
       ResolvePreTypeSignature(datatypeDecl);
-      var ok = true;
       List<PreType> gt;
       if (ty == null) {
         gt = datatypeDecl.TypeArgs.ConvertAll(tp => CreatePreTypeProxy($"datatype type parameter '{tp.Name}'"));
@@ -2589,13 +2548,11 @@ namespace Microsoft.Dafny {
       // Construct a resolved type directly, since we know the declaration is datatypeDecl.
       dtv.PreType = new DPreType(datatypeDecl, gt);
 
-      if (!datatypeDecl.ConstructorsByName.TryGetValue(dtv.MemberName, out var ctor)) {
-        ok = false;
+      if (!datatypeDecl.ConstructorsByName!.TryGetValue(dtv.MemberName, out var ctor)) {
         if (complain) {
           ReportError(dtv.Origin, "undeclared constructor {0} in datatype {1}", dtv.MemberName, dtv.DatatypeName);
         }
       } else {
-        Contract.Assert(ctor != null); // follows from postcondition of TryGetValue
         dtv.Ctor = ctor;
       }
       if (complain && ctor != null) {
@@ -2609,7 +2566,7 @@ namespace Microsoft.Dafny {
         dtv.Bindings.AcceptArgumentExpressionsAsExactParameterList();
       }
 
-      return ok && ctor.Formals.Count == dtv.Arguments.Count;
+      return ctor != null && ctor.Formals.Count == dtv.Arguments.Count;
     }
 
     PreType ResolveSingleSelectionExpr(IOrigin tok, PreType collectionPreType, Expression index) {
@@ -2621,16 +2578,16 @@ namespace Microsoft.Dafny {
           switch (familyDeclName) {
             case PreType.TypeNameArray:
             case PreType.TypeNameSeq:
-              ConstrainToIntFamilyOrBitvector(index.PreType, index.Origin, "index expression must have an integer or bitvector type (got {0})");
+              ConstrainToIntFamilyOrBitvector(PreType.Of(index), index.Origin, "index expression must have an integer or bitvector type (got {0})");
               AddSubtypeConstraint(resultPreType, ancestorPreType.Arguments[0], tok, "type does not agree with element type {1} (got {0})");
               break;
             case PreType.TypeNameMultiset:
-              AddSubtypeConstraint(ancestorPreType.Arguments[0], index.PreType, index.Origin, "type does not agree with element type {0} (got {1})");
+              AddSubtypeConstraint(ancestorPreType.Arguments[0], PreType.Of(index), index.Origin, "type does not agree with element type {0} (got {1})");
               ConstrainToIntFamily(resultPreType, tok, "multiset multiplicity must have an integer type (got {0})");
               break;
             case PreType.TypeNameMap:
             case PreType.TypeNameImap:
-              AddSubtypeConstraint(ancestorPreType.Arguments[0], index.PreType, index.Origin, "type does not agree with domain type {0} (got {1})");
+              AddSubtypeConstraint(ancestorPreType.Arguments[0], PreType.Of(index), index.Origin, "type does not agree with domain type {0} (got {1})");
               AddSubtypeConstraint(resultPreType, ancestorPreType.Arguments[1], tok, "type does not agree with value type of {1} (got {0})");
               break;
             default:
@@ -2644,16 +2601,16 @@ namespace Microsoft.Dafny {
       return resultPreType;
     }
 
-    void ResolveRangeSelectionExpr(IOrigin tok, PreType sourceCollectionPreType, Expression expr, Expression e0, Expression e1) {
+    void ResolveRangeSelectionExpr(IOrigin tok, PreType sourceCollectionPreType, Expression expr, Expression? e0, Expression? e1) {
       var resultElementPreType = CreatePreTypeProxy("index-range selection elements");
       SetupCollectionProducingExpr(PreType.TypeNameSeq, false, "index-range selection", expr, resultElementPreType);
 
       if (e0 != null) {
-        ConstrainToIntFamilyOrBitvector(e0.PreType, e0.Origin,
+        ConstrainToIntFamilyOrBitvector(PreType.Of(e0), e0.Origin,
           "multi-element selection expression must have an integer or bitvector type (got {0})");
       }
       if (e1 != null) {
-        ConstrainToIntFamilyOrBitvector(e1.PreType, e1.Origin,
+        ConstrainToIntFamilyOrBitvector(PreType.Of(e1), e1.Origin,
           "multi-element selection expression must have an integer or bitvector type (got {0})");
       }
 
@@ -2665,7 +2622,7 @@ namespace Microsoft.Dafny {
           var familyDeclName = AncestorName(sourcePreType);
           switch (familyDeclName) {
             case PreType.TypeNameSeq:
-              AddSubtypeConstraint(expr.PreType, sourceCollectionPreType, tok,
+              AddSubtypeConstraint(PreType.Of(expr), sourceCollectionPreType, tok,
                 "resulting sequence ({0}) type does not agree with source sequence type ({1})");
               break;
             case PreType.TypeNameArray:
@@ -2719,13 +2676,10 @@ namespace Microsoft.Dafny {
             : resolver.LetPatIn(expr.Origin, expr.Lhs, resolver.VarDotFunction(expr.Origin, burrito, "Extract"), expr.Body)));
     }
 
-    private void EnsureSupportsErrorHandling(IOrigin tok, DPreType burritoPreType, bool expectExtract, ResolutionContext resolutionContext, [CanBeNull] string keyword) {
-      Contract.Requires(tok != null);
-      Contract.Requires(burritoPreType != null);
-
-      var (memberIsFailure, _) = FindMember(tok, burritoPreType, "IsFailure", resolutionContext);
-      var (memberPropagate, _) = FindMember(tok, burritoPreType, "PropagateFailure", resolutionContext);
-      var (memberExtract, _) = FindMember(tok, burritoPreType, "Extract", resolutionContext, reportErrorOnMissingMember: expectExtract);
+    private void EnsureSupportsErrorHandling(IOrigin tok, DPreType burritoPreType, bool expectExtract, ResolutionContext resolutionContext, string? keyword) {
+      var memberIsFailure = FindMember(tok, burritoPreType, "IsFailure", resolutionContext)?.Member;
+      var memberPropagate = FindMember(tok, burritoPreType, "PropagateFailure", resolutionContext)?.Member;
+      var memberExtract = FindMember(tok, burritoPreType, "Extract", resolutionContext, reportErrorOnMissingMember: expectExtract)?.Member;
 
       if (keyword != null) {
         if (memberIsFailure == null || (memberExtract != null) != expectExtract) {
@@ -2753,9 +2707,9 @@ namespace Microsoft.Dafny {
       }
     }
 
-    private bool TryApplyFp64ArithmeticConstraints(Expression e0, Expression e1, IOrigin tok, ref PreType resultPreType) {
-      var e0Normalized = e0.PreType.Normalize();
-      var e1Normalized = e1.PreType.Normalize();
+    private bool TryApplyFp64ArithmeticConstraints(Expression e0, Expression e1, IOrigin tok, [NotNullWhen(true)] ref PreType? resultPreType) {
+      var e0Normalized = PreType.Of(e0).Normalize();
+      var e1Normalized = PreType.Of(e1).Normalize();
 
       var e0IsFp64 = e0Normalized is DPreType { Decl.Name: PreType.TypeNameFp64 };
       var e1IsFp64 = e1Normalized is DPreType { Decl.Name: PreType.TypeNameFp64 };
@@ -2766,8 +2720,8 @@ namespace Microsoft.Dafny {
 
       var fp64Type = new DPreType(BuiltInTypeDecl(PreType.TypeNameFp64), []);
       resultPreType = fp64Type;
-      Constraints.AddEqualityConstraint(e0.PreType, fp64Type, tok, "fp64 arithmetic requires both operands to be fp64");
-      Constraints.AddEqualityConstraint(e1.PreType, fp64Type, tok, "fp64 arithmetic requires both operands to be fp64");
+      Constraints.AddEqualityConstraint(PreType.Of(e0), fp64Type, tok, "fp64 arithmetic requires both operands to be fp64");
+      Constraints.AddEqualityConstraint(PreType.Of(e1), fp64Type, tok, "fp64 arithmetic requires both operands to be fp64");
       return true;
     }
 

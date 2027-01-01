@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny.LanguageServer.Plugins;
+namespace Dafny.LanguageServer.Plugins;
 
 // This class enables returning code actions instantly.
 public class InstantDafnyCodeAction : DafnyCodeAction {

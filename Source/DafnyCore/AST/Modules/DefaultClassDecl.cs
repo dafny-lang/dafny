@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class DefaultClassDecl : TopLevelDeclWithMembers, RevealableTypeDecl {
   public override string WhatKind => "top-level module declaration";

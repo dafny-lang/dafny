@@ -10,23 +10,15 @@ public class FormatterForSpecifications : FormatterBaseTest {
   public async Task FormatterWorksForModifyStatements() {
     await FormatterWorksFor(@"
 method Test() {
-  modify x {
-    x := 2;
-  }
+  modify x;
   modify y,
          x
-       , z
-  {
-    z := 2;
-  }
+       , z;
 
   modify
     y,
     x
-    , z
-  {
-    z := 2;
-  }
+    , z;
 }
 ");
   }

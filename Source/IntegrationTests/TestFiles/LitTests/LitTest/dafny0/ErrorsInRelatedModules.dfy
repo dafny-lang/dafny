@@ -210,3 +210,10 @@ module ImportOfFailedImport {
     var u: int := true; // no error is reported here
   }
 }
+
+module OpenedImportsOfAFailedImport {
+  module Lib {}
+  module M1 { import N = Lib.Nope }  // error (reported twice): module Nope does not exist
+  module M2 { import N = Lib }
+  module P { import opened M1 import opened M2 }  // this once caused crash
+}

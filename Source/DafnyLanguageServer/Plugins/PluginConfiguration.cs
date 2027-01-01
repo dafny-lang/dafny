@@ -2,7 +2,7 @@
 using System;
 using OmniSharp.Extensions.LanguageServer.Server;
 
-namespace Microsoft.Dafny.LanguageServer.Plugins;
+namespace Dafny.LanguageServer.Plugins;
 
 /// <summary>
 /// Plugins should define a class that extends PluginConfiguration,

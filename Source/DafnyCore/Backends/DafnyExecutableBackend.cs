@@ -1,11 +1,13 @@
 #nullable disable
+extern alias DafnyRuntime;
+
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using Dafny;
+using DafnyRuntime::Dafny;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 public abstract class DafnyExecutableBackend : ExecutableBackend {
 
