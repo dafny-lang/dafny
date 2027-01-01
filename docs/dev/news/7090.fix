@@ -1,0 +1,1 @@
+A `for` loop with `decreases *` whose body is ghost is no longer left out of the compiled program.
