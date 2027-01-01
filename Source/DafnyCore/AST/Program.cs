@@ -88,8 +88,14 @@ public class Program : NodeWithoutOrigin {
 
     foreach (var msig in ModuleSigs!) {
       Type.PushScope(msig.Value.VisibilityScope);
-      yield return msig.Key;
-      Type.PopScope(msig.Value.VisibilityScope);
+      try {
+        yield return msig.Key;
+      }
+      finally {
+        // Also when the caller stops early, as HasMain does once it finds the main method, since the scopes belong to
+        // the thread, whose later work can be on another program
+        Type.PopScope(msig.Value.VisibilityScope);
+      }
     }
 
   }

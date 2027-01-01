@@ -42,6 +42,7 @@ public static class DafnyNewCli {
     AddCommand(AuditCommand.Create());
     AddCommand(CoverageReportCommand.Create());
     AddCommand(DocumentationCommand.Create());
+    AddCommand(BatchCommand.Create());
     AddCommand(ExtractCommand.Create());
 
     OptionRegistry.CheckOptionsAreKnown(AllOptions);

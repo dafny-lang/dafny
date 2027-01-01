@@ -126,6 +126,7 @@ jobs:
         XUNIT_SHARD: ${{ matrix.shard }}
         XUNIT_SHARD_COUNT: ${{ inputs.num_shards }}
         DAFNY_INTEGRATION_TESTS_ONLY_COMPILERS: ${{ inputs.compilers }}
+        DAFNY_INTEGRATION_TESTS_BATCH: true
       run: |
         ${{ inputs.all_platforms }} && export DAFNY_RELEASE="${{ github.workspace }}/unzippedRelease/dafny"
         dotnet test --project Source/IntegrationTests --results-directory Source/IntegrationTests/TestResults --report-trx --report-trx-filename "IntegrationTests_{time}.trx" --coverage --coverage-output-format cobertura --coverage-settings Source/coverage-settings.xml
