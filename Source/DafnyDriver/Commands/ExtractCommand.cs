@@ -42,7 +42,7 @@ public static class ExtractCommand {
       options.TrackVerificationCoverage = true;
     }
 
-    var compilation = CliCompilation.Create(options);
+    using var compilation = CliCompilation.Create(options);
     compilation.Start();
 
     var resolution = await compilation.Resolution;
