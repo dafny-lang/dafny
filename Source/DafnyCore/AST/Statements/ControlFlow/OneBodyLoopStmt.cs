@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public abstract class OneBodyLoopStmt : LoopStmt {
   public BlockStmt? Body;

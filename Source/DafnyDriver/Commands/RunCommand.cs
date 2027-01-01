@@ -9,7 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DafnyCore;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class RunCommand {
   private static readonly Argument<IEnumerable<string>> UserProgramArguments;
@@ -68,6 +68,7 @@ public static class RunCommand {
       options.Compile = true;
       options.RunAfterCompile = true;
       options.ForceCompile = options.Get(BoogieOptionBag.NoVerify);
+      options.ResolveOnlyUsedLibraryModules = true;
 
       return await SynchronousCliCompilation.Run(options);
     });

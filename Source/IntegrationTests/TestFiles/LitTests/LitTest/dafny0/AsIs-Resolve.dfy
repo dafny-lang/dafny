@@ -310,3 +310,63 @@ module IsRuntimeTestable {
 
   // TODO: also look at any type constraints, to make sure they are testable at run time
 }
+
+module TypeArgumentsAtRunTime {
+  trait T<X> extends object { }
+  class C<X> extends T<X> { }
+  class K extends T<int> { }
+  type CI = c: C<int> | true witness *
+
+  // the legacy resolver reports the errors below, and one for t is K, as type errors
+  method M(c: C<nat>, t: T<nat>) returns (b: bool) {
+    b := c is T<int>; // error: cannot be tested at run time (other type arguments), so this is a ghost expression
+    b := t is T<int>; // error: cannot be tested at run time (other type arguments), so this is a ghost expression
+    b := c is C<int>; // error: cannot be tested at run time (other type arguments), so this is a ghost expression
+    b := t is C<int>; // error: cannot be tested at run time (other type arguments), so this is a ghost expression
+    b := t is C<nat>;
+    b := t is K; // K has no type parameters
+    b := c is CI; // error: cannot be tested at run time (other type arguments), so this is a ghost expression
+  }
+}
+
+module TypeArgumentsOfNonReferenceTraits {
+  trait U<X> { }
+  trait V<X> extends U<X> { }
+
+  // the legacy resolver reports the errors below as type errors
+  method M(u: U<nat>) returns (b: bool) {
+    b := u is U<int>; // error: cannot be tested at run time (other type arguments), so this is a ghost expression
+    b := u is V<int>; // error: cannot be tested at run time (other type arguments), so this is a ghost expression
+    b := u is V<nat>;
+  }
+}
+
+module SubsetTypeOfInstantiation {
+  class C<X> { }
+  type CI = c: C<int> | true witness *
+
+  method M(o: object) returns (b: bool) {
+    b := o is CI; // error: cannot be tested at run time (C<int> cannot be), so this is a ghost expression
+  }
+}
+
+module TypeArgumentsInComprehensions {
+  trait T<X> extends object { }
+  class C<X> extends T<X> { }
+  type CI = c: C<int> | true witness *
+
+  method M(ts: set<T<nat>>, os: set<object>) returns (s: set<C<int>>, r: set<CI>) {
+    s := set x: C<int> | x in ts; // error: cannot be compiled (other type arguments)
+    r := set x: CI | x in os; // error: cannot be compiled (C<int> cannot be tested at run time)
+  }
+}
+
+module ObjectSubsetTypes {
+  class D { }
+  ghost predicate P(o: object) { o is D }
+  type GS = o: object | P(o) witness *
+
+  method Test(o: object) returns (b: bool) {
+    b := o is GS; // error: cannot be tested at run time (ghost constraint), so this is a ghost expression
+  }
+}

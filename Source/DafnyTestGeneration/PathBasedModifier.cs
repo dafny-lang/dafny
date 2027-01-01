@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Boogie;
-using Microsoft.Dafny;
+using Dafny;
 using IdentifierExpr = Microsoft.Boogie.IdentifierExpr;
 using LiteralExpr = Microsoft.Boogie.LiteralExpr;
 using Program = Microsoft.Boogie.Program;

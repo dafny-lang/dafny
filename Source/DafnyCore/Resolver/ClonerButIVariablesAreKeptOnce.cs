@@ -1,8 +1,7 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class ClonerButIVariablesAreKeptOnce : ClonerKeepParensExpressions {
   private readonly HashSet<IVariable> alreadyCloned = [];

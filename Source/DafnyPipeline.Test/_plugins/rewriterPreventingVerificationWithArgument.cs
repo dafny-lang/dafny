@@ -1,5 +1,5 @@
-using Microsoft.Dafny;
-using Microsoft.Dafny.Plugins;
+using Dafny;
+using Dafny.Plugins;
 
 public class TestConfiguration : PluginConfiguration {
   public string Argument = "";

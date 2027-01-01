@@ -16,10 +16,12 @@ using DafnyCore.Verifier.Statements;
 using Bpl = Microsoft.Boogie;
 using Microsoft.Boogie;
 using Std.Wrappers;
-using static Microsoft.Dafny.Util;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using static Dafny.Util;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
+  using BaseTypes = Microsoft.BaseTypes;
 
   /// <summary>
   /// Instances of WFOptions are used as an argument to CheckWellformed, supplying options for the
@@ -424,22 +426,19 @@ namespace Microsoft.Dafny {
               }
             }
             Bpl.Expr e0 = null;
-            if (eSeqType is MapType) {
-              bool finite = ((MapType)eSeqType).Finite;
+            if (e.E0 != null) {
               e0 = etran.TrExpr(e.E0);
               CheckWellformed(e.E0, wfOptions, locals, builder, etran);
+            }
+            if (eSeqType is MapType) {
+              bool finite = ((MapType)eSeqType).Finite;
               var f = finite ? BuiltinFunction.MapDomain : BuiltinFunction.IMapDomain;
               Bpl.Expr inDomain = FunctionCall(selectExpr.Origin, f, finite ? Predef.MapType : Predef.IMapType, seq);
               inDomain = IsSetMember(GetToken(expr), inDomain, BoxIfNecessary(e.Origin, e0, e.E0.Type), finite);
               builder.Add(Assert(GetToken(expr), inDomain,
                 new ElementInDomain(e.Seq, e.E0), builder.Context, wfOptions.AssertKv));
-            } else if (eSeqType is MultiSetType) {
-              // cool
-
-            } else {
+            } else if (eSeqType is not MultiSetType) {
               if (e.E0 != null) {
-                e0 = etran.TrExpr(e.E0);
-                CheckWellformed(e.E0, wfOptions, locals, builder, etran);
                 var desc = new InRange(e.Seq, e.E0, e.SelectOne, e.SelectOne ? "index" : "lower bound");
                 builder.Add(Assert(GetToken(expr),
                   InSeqRange(selectExpr.Origin, e0, e.E0.Type, seq, isSequence, null, !e.SelectOne),
@@ -487,7 +486,8 @@ namespace Microsoft.Dafny {
               }
             }
 
-            checkResultType = !e.SelectOne;
+            // Unlike an element, a multiplicity can get an integer-based newtype from the context if the multiset's type is a newtype
+            checkResultType = !e.SelectOne || (eSeqType is MultiSetType && e.Type.AsNewtype != null);
             break;
           }
         case MultiSelectExpr selectExpr: {
@@ -1660,6 +1660,25 @@ namespace Microsoft.Dafny {
       builder.Add(TrAssumeCmd(expr.Origin, MkIs(selfCall, resultType)));
     }
 
+    /// <summary>
+    /// The locals that "node" mentions, except as the argument of assigned(x), whatever the conditions it evaluates
+    /// them under.
+    /// </summary>
+    private static IEnumerable<IdentifierExpr> LocalsMentionedIn(INode node) {
+      if (node is UnaryOpExpr { Op: UnaryOpExpr.Opcode.Assigned }) {
+        yield break;
+      }
+      if (node is IdentifierExpr identifierExpr) {
+        yield return identifierExpr;
+        yield break;
+      }
+      foreach (var child in node.Children) {
+        foreach (var local in LocalsMentionedIn(child)) {
+          yield return local;
+        }
+      }
+    }
+
     private void CheckWellformedStmtExpr(StmtExpr stmtExpr, WFOptions wfOptions, Variables locals,
       BoogieStmtListBuilder builder, ExpressionTranslator etran, AddResultCommands addResultCommands) {
 
@@ -1670,6 +1689,23 @@ namespace Microsoft.Dafny {
         expression = nestedStmtExpr.E;
       }
 
+      var statementBuilder = builder;
+      if (builder.Context.OpaqueBlockEnsures is { } check) {
+        // The statements are translated only after the block, so the definite-assignment checks of their reads of the
+        // locals that the block may change are made here, whatever the conditions inside the statements. A statement
+        // cannot assign the locals around it, so it reads the ones it mentions.
+        foreach (var read in statements.SelectMany(LocalsMentionedIn).Where(read => check.ChangedLocals.Contains(read.Var))) {
+          CheckDefiniteAssignment(read, builder);
+        }
+        if (check.AtEndOfBody) {
+          CheckWellformedWithResult(expression, wfOptions, locals, builder, etran, addResultCommands);
+          return;
+        }
+        // The statements' own definite-assignment checks are asserted as usual: the assumptions above make them hold,
+        // and a read that the loop above misses is still checked.
+        statementBuilder = builder.WithContext(builder.Context with { OpaqueBlockEnsures = null });
+      }
+
       // If we're inside an "old" expression, then "etran" will know how to translate
       // expressions. However, here, we're also having to translate e.S, which is a
       // Statement. Since statement translation (in particular, translation of CallStmt's)
@@ -1678,12 +1714,12 @@ namespace Microsoft.Dafny {
         BuildWithHeapAs(stmtExpr.S.Origin, etran.HeapExpr, "StmtExpr#", locals, builder,
           () => {
             foreach (var statement in statements) {
-              TrStmt(statement, builder, locals, etran);
+              TrStmt(statement, statementBuilder, locals, etran);
             }
           });
       } else {
         foreach (var statement in statements) {
-          TrStmt(statement, builder, locals, etran);
+          TrStmt(statement, statementBuilder, locals, etran);
         }
       }
 

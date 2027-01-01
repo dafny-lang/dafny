@@ -1,0 +1,14 @@
+opaqueBlockWithoutBodyEnsuresCompile.dfy(15,2): Warning: this opaque block has no body (frame: m)
+opaqueBlockWithoutBodyEnsuresCompile.dfy(22,2): Warning: this opaque block has no body (frame: y)
+opaqueBlockWithoutBodyEnsuresCompile.dfy(15,2): Warning: Max: Definition contains `opaque` block with an `ensures` clause and no body. Possible mitigation: Provide a body.
+opaqueBlockWithoutBodyEnsuresCompile.dfy(22,2): Warning: Above: Definition contains `opaque` block with an `ensures` clause and no body. Possible mitigation: Provide a body.
+Dafny auditor completed with 2 findings
+
+Dafny program verifier did not attempt verification
+opaqueBlockWithoutBodyEnsuresCompile.dfy(15,2): Warning: this opaque block has no body (frame: m)
+opaqueBlockWithoutBodyEnsuresCompile.dfy(22,2): Warning: this opaque block has no body (frame: y)
+
+Dafny program verifier did not attempt verification
+opaqueBlockWithoutBodyEnsuresCompile.dfy(15,2): Error: an opaque block without a body cannot be compiled
+opaqueBlockWithoutBodyEnsuresCompile.dfy(22,2): Error: an opaque block without a body cannot be compiled
+Translation was aborted because errors were found

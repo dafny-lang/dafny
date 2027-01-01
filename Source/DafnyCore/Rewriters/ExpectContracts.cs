@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using static Microsoft.Dafny.RewriterErrors;
+using static Dafny.RewriterErrors;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This class implements a rewriter that will insert dynamic checks of
@@ -237,6 +237,10 @@ public class ExpectContracts : IRewriter {
           if (decl is ICallable callable) {
             moduleDefinition.CallRedirector?.Visit(callable, decl);
           }
+        }
+        if (topLevelDecl is IteratorDecl { Body: { } body } iterator) {
+          // The body runs in MoveNext, whose own body is null
+          moduleDefinition.CallRedirector?.Visit(body, iterator.Member_MoveNext);
         }
       }
     }

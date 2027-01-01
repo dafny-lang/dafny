@@ -1,0 +1,8 @@
+
+Dafny program verifier finished with 0 verified, 0 errors
+
+Dafny program verifier finished with 0 verified, 0 errors
+missingModules.doo(7,9): Error: module Imported does not exist
+missingModules.doo(10,24): Error: module Refined named as refinement base does not exist
+missingModules.doo(13,26): Error: module Replaced named as replacement base does not exist
+3 resolution/type errors detected in libraryMissingModules.dfy

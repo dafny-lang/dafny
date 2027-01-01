@@ -3,7 +3,7 @@ using System.CommandLine;
 using System.Runtime.Caching;
 using System.Threading.Tasks;
 using DafnyCore;
-using Microsoft.Dafny;
+using Dafny;
 
 public class CachingProjectFileOpener : ProjectFileOpener {
   public const int DefaultProjectFileCacheExpiryTime = 100;

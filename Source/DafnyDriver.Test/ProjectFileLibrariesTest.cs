@@ -1,5 +1,5 @@
 using DafnyDriver.Commands;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyDriver.Test;
 

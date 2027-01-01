@@ -5,7 +5,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Numerics;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 static class AttributeBearingDeclaration {
 

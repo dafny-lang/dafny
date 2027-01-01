@@ -6,7 +6,7 @@ using System;
 using System.Linq.Expressions;
 using System.Numerics;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This rewriter performs two tasks:

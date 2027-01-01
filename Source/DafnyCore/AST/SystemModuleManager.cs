@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -8,7 +7,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Policy;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class SystemModuleManager {
   public DafnyOptions Options { get; }
@@ -28,12 +27,16 @@ public class SystemModuleManager {
   /// </summary>
   public readonly Dictionary<string, TopLevelDecl> PreTypeBuiltins = new();
 
+  // Null until ProgramResolver resolves the system module, before any other module. Left oblivious because its
+  // many readers all run after that.
+#nullable disable
   public ModuleSignature systemNameInfo;
+#nullable restore
 
   public int MaxNonGhostTupleSizeUsed { get; private set; }
-  public IOrigin MaxNonGhostTupleSizeToken { get; private set; }
+  public IOrigin MaxNonGhostTupleSizeToken { get; private set; } = Token.NoToken;
 
-  private byte[] hash;
+  private byte[]? hash;
 
   public byte[] MyHash {
     get {
@@ -79,7 +82,6 @@ public class SystemModuleManager {
   public UserDefinedType Nat() { return new UserDefinedType(Token.NoToken, "nat", NatDecl, []); }
   public readonly TraitDecl ObjectDecl;
   public UserDefinedType ObjectQ() {
-    Contract.Assume(ObjectDecl != null);
     return new UserDefinedType(Token.NoToken, "object?", null) { ResolvedClass = ObjectDecl };
   }
   /// <summary>
@@ -302,7 +304,7 @@ public class SystemModuleManager {
     return new Attributes("compile", [flse], null);
   }
 
-  public static Attributes AxiomAttribute(Attributes prev = null) {
+  public static Attributes AxiomAttribute(Attributes? prev = null) {
     return new Attributes("axiom", [], prev);
   }
 
@@ -311,7 +313,6 @@ public class SystemModuleManager {
   /// </summary>
   public UserDefinedType ArrayType(int dims, Type arg, bool allowCreationOfNewClass) {
     Contract.Requires(1 <= dims);
-    Contract.Requires(arg != null);
     var (result, mod) = ArrayType(Token.NoToken, dims, [arg], allowCreationOfNewClass);
     mod(this);
     return result;
@@ -472,11 +473,9 @@ public class SystemModuleManager {
     enclosingType.Members.Add(constant);
   }
 
-  public static (UserDefinedType type, Action<SystemModuleManager> ModifyBuiltins) ArrayType(IOrigin tok, int dims, List<Type> optTypeArgs, bool allowCreationOfNewClass, bool useClassNameType = false) {
-    Contract.Requires(tok != null);
+  public static (UserDefinedType type, Action<SystemModuleManager> ModifyBuiltins) ArrayType(IOrigin tok, int dims, List<Type>? optTypeArgs, bool allowCreationOfNewClass, bool useClassNameType = false) {
     Contract.Requires(1 <= dims);
     Contract.Requires(optTypeArgs == null || optTypeArgs.Count > 0);  // ideally, it is 1, but more will generate an error later, and null means it will be filled in automatically
-    Contract.Ensures(Contract.Result<UserDefinedType>() != null);
 
     var arrayName = ArrayClassName(dims);
     if (useClassNameType) {
@@ -532,7 +531,7 @@ public class SystemModuleManager {
         : new TypeParameter(SourceOrigin.NoToken, new Name("R"), TPVarianceSyntax.Covariant_Strict));
     var tys = tps.ConvertAll(tp => (Type)(new UserDefinedType(tp)));
 
-    Function CreateMember(string name, Type resultType, Function readsFunction = null) {
+    Function CreateMember(string name, Type resultType, Function? readsFunction = null) {
       var args = Util.Map(Enumerable.Range(0, arity), i => new Formal(tok, "x" + i, tys[i], true, false, null));
       var argExprs = args.ConvertAll(a =>
         (Expression)new IdentifierExpr(tok, a.Name) { Var = a, Type = a.Type });
@@ -595,10 +594,7 @@ public class SystemModuleManager {
   /// The given "id" is expected to be already resolved.
   /// </summary>
   private Expression ArrowSubtypeConstraint(IOrigin tok, BoundVar id, Function member, List<TypeParameter> tps, bool total) {
-    Contract.Requires(tok != null);
-    Contract.Requires(id != null);
-    Contract.Requires(member != null);
-    Contract.Requires(tps != null && 1 <= tps.Count);
+    Contract.Requires(1 <= tps.Count);
     var f = new IdentifierExpr(tok, id);
     f.Type = id.Type;
     // forall x0,x1,x2 :: f.reads(x0,x1,x2) == {}
@@ -606,7 +602,7 @@ public class SystemModuleManager {
     // forall x0,x1,x2 :: f.requires(x0,x1,x2)
     var bvs = new List<BoundVar>();
     var args = new List<Expression>();
-    var bounds = new List<BoundedPool>();
+    var bounds = new List<BoundedPool?>();
     for (int i = 0; i < tps.Count - 1; i++) {
       var bv = new BoundVar(tok, "x" + i, new UserDefinedType(tps[i]));
       bvs.Add(bv);
@@ -627,10 +623,6 @@ public class SystemModuleManager {
   }
 
   Type GetTypeOfFunction(Function f, List<Type> typeArgumentsClass, List<Type> typeArgumentsMember) {
-    Contract.Requires(f != null);
-    Contract.Requires(f.EnclosingClass != null);
-    Contract.Requires(typeArgumentsClass != null);
-    Contract.Requires(typeArgumentsMember != null);
     Contract.Requires(typeArgumentsClass.Count == f.EnclosingClass.TypeArgs.Count);
     Contract.Requires(typeArgumentsMember.Count == f.TypeArgs.Count);
 
@@ -642,11 +634,9 @@ public class SystemModuleManager {
     return new ArrowType(f.Origin, atd, f.Ins.ConvertAll(arg => arg.Type.Subst(typeMap)), f.ResultType.Subst(typeMap));
   }
 
-  public TupleTypeDecl TupleType(IOrigin tok, int dims, bool allowCreationOfNewType, List<bool> argumentGhostness = null) {
-    Contract.Requires(tok != null);
+  public TupleTypeDecl TupleType(IOrigin tok, int dims, bool allowCreationOfNewType, List<bool>? argumentGhostness = null) {
     Contract.Requires(0 <= dims);
     Contract.Requires(argumentGhostness == null || argumentGhostness.Count == dims);
-    Contract.Ensures(Contract.Result<TupleTypeDecl>() != null);
 
     argumentGhostness ??= new bool[dims].Select(_ => false).ToList();
     if (!tupleTypeDecls.TryGetValue(argumentGhostness, out var tt)) {
@@ -657,7 +647,7 @@ public class SystemModuleManager {
       // there's no reason to create it here; but if either the compiler doesn't support datatype wrapper erasure or if
       // the user has disabled this optimization, then we still create the 1-tuple here.
       var nonGhostDims = argumentGhostness.Count(x => !x);
-      TupleTypeDecl nonGhostTupleTypeDecl = null;
+      TupleTypeDecl? nonGhostTupleTypeDecl = null;
       if (nonGhostDims != dims &&
           (nonGhostDims != 1 || !Options.Backend.SupportsDatatypeWrapperErasure || !Options.Get(CommonOptionBag.OptimizeErasableDatatypeWrapper))) {
         // make sure the corresponding non-ghost tuple type also exists
@@ -704,7 +694,6 @@ public class SystemModuleManager {
   }
 
   public static bool IsTupleTypeName(string s) {
-    Contract.Requires(s != null);
     return s.StartsWith("_tuple#");
   }
   public const string TupleTypeCtorNamePrefix = "_#Make";  // the printer wants this name prefix to be uniquely recognizable
@@ -714,8 +703,10 @@ public class SystemModuleManager {
     return TupleTypeCtorNamePrefix + dims;
   }
 
-  public ValuetypeDecl AsValuetypeDecl(Type t) {
-    Contract.Requires(t != null);
+  /// <summary>
+  /// Returns the declaration of the value type that "t" is, or null if "t" is not a value type.
+  /// </summary>
+  public ValuetypeDecl? AsValuetypeDecl(Type t) {
     if (t.IsFp32Type) {
       EnsureFloatTypesInitialized();
     }
@@ -784,8 +775,8 @@ declared: {allDeclaredArities.Comma()}");
 public class StaticSpecialField : SpecialField {
   public override bool HasStaticKeyword => true;
 
-  public StaticSpecialField(IOrigin origin, string name, ID specialId, object idParam,
-    bool isGhost, bool isMutable, bool isUserMutable, Type explicitType, Attributes attributes)
+  public StaticSpecialField(IOrigin origin, string name, ID specialId, object? idParam,
+    bool isGhost, bool isMutable, bool isUserMutable, Type explicitType, Attributes? attributes)
     : base(origin, name, specialId, idParam, isGhost, isMutable, isUserMutable, explicitType, attributes) {
   }
 }

@@ -1,0 +1,10 @@
+git-issue-6064.dfy(37,12): Error: variable 'x', which is subject to definite-assignment rules, could not be proved to be initialized here
+git-issue-6064.dfy(37,14): Error: ensures could not be proved
+git-issue-6064.dfy(52,7): Error: variable 'x', which is subject to definite-assignment rules, could not be proved to be initialized here
+git-issue-6064.dfy(74,7): Error: variable 'x', which is subject to definite-assignment rules, could not be proved to be initialized here
+git-issue-6064.dfy(84,0): Error: out-parameter 'r', which is subject to definite-assignment rules, could not be proved to be initialized at this return point
+git-issue-6064.dfy(95,2): Error: assertion could not be proved
+git-issue-6064.dfy(112,23): Error: variable 'x', which is subject to definite-assignment rules, could not be proved to be initialized here
+git-issue-6064.dfy(124,20): Error: variable 'x', which is subject to definite-assignment rules, could not be proved to be initialized here
+
+Dafny program verifier finished with 9 verified, 8 errors
