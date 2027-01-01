@@ -835,7 +835,7 @@ namespace Dafny.Compilers {
       } else if (xType is UserDefinedType) {
         var udt = (UserDefinedType)xType;
         if (udt.ResolvedClass is TypeParameter tp) {
-          var receiver = thisContext != null && tp.Parent is TopLevelDeclWithMembers and not TraitDecl ? "this." : "";
+          var receiver = thisContext != null && tp.Parent is TopLevelDeclWithMembers and not TraitDecl && !IsTypeDescriptorParameterOfDatatypeMember(tp) ? "this." : "";
           return string.Format($"{receiver}rtd$_{tp.GetCompileName(Options)}");
         }
         var cl = udt.ResolvedClass;
