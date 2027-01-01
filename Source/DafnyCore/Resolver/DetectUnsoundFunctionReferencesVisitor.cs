@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Dafny;
 
 /// <summary>
@@ -35,6 +37,22 @@ class DetectUnsoundFunctionReferencesVisitor : ResolverBottomUpVisitor {
       // for the non-function, just performs checks 0 and 1
       visitor.whichChecks = Checks.Check0And1;
       visitor.Visit(callable);
+    }
+  }
+
+  /// <summary>
+  /// Performs check 0 on the expressions of "decl" that are not part of a function or method.
+  /// </summary>
+  public static void CheckOutsideCallables(TopLevelDecl decl, ModuleResolver resolver) {
+    var visitor = new DetectUnsoundFunctionReferencesVisitor(resolver, null!) { whichChecks = Checks.Check0 };
+    if (decl is RedirectingTypeDecl typeDecl) {
+      visitor.Visit(Util.IgnoreNulls(typeDecl.Constraint, typeDecl.Witness));
+    }
+    if (decl is IteratorDecl { Body: { } body }) {
+      visitor.Visit(body);
+    }
+    if (decl is TopLevelDeclWithMembers declWithMembers) {
+      visitor.Visit(Util.IgnoreNulls(declWithMembers.Members.OfType<ConstantField>().Select(field => field.Rhs).ToArray()));
     }
   }
 
