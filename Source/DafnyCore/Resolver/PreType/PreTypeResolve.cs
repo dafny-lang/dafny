@@ -4,33 +4,27 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics.Contracts;
-using JetBrains.Annotations;
 
 namespace Dafny {
   public abstract class ResolverPass {
     public readonly ModuleResolver resolver;
 
     protected ResolverPass(ModuleResolver resolver) {
-      Contract.Requires(resolver != null);
       this.resolver = resolver;
     }
 
     protected int ErrorCount => resolver.Reporter.Count(ErrorLevel.Error);
 
     protected void ReportError(INode node, params object[] messageParts) {
-      Contract.Requires(node != null);
       ReportError(node.Origin, messageParts);
     }
 
     public void ReportError(IOrigin tok, params object[] messageParts) {
-      Contract.Requires(tok != null);
-      Contract.Requires(messageParts != null);
       resolver.Reporter.Error(MessageSource.Resolver, tok, messageParts);
     }
 
@@ -39,12 +33,10 @@ namespace Dafny {
     }
 
     public void ReportWarning(IOrigin tok, params object[] messageParts) {
-      Contract.Requires(tok != null);
       resolver.Reporter.Warning(MessageSource.Resolver, ParseErrors.ErrorId.none, tok, messageParts);
     }
 
     protected void ReportInfo(IOrigin tok, params object[] messageParts) {
-      Contract.Requires(tok != null);
       resolver.Reporter.Info(MessageSource.Resolver, tok, messageParts);
     }
   }
@@ -55,14 +47,13 @@ namespace Dafny {
     public DafnyOptions Options => resolver.Options;
     public Scope<IVariable> Scope => scope;
 
-    TopLevelDeclWithMembers currentClass;
-    MethodOrConstructor currentMethod;
+    TopLevelDeclWithMembers? currentClass;
+    MethodOrConstructor? currentMethod;
 
     private readonly Dictionary<string, TopLevelDecl> preTypeBuiltins = new();
     public readonly PreTypeConstraints Constraints;
 
     TopLevelDecl BuiltInTypeDecl(string name) {
-      Contract.Requires(name != null);
       if (preTypeInferenceModuleState.PreTypeBuiltins.TryGetValue(name, out var decl)) {
         return decl;
       }
@@ -72,7 +63,7 @@ namespace Dafny {
           [new InferredTypeProxy()], true).ModifyBuiltins(resolver.SystemModuleManager);
         decl = resolver.SystemModuleManager.arrayTypeDecls[dims];
       } else if (IsBitvectorName(name, out var width)) {
-        var bvDecl = (ValuetypeDecl)resolver.SystemModuleManager.SystemModule.SourceDecls.Find(topLevelDecl => topLevelDecl.Name == name);
+        var bvDecl = (ValuetypeDecl?)resolver.SystemModuleManager.SystemModule.SourceDecls.Find(topLevelDecl => topLevelDecl.Name == name);
         if (bvDecl == null) {
           bvDecl = resolver.AddBitvectorTypeDecl(name, width);
         }
@@ -101,7 +92,7 @@ namespace Dafny {
               FillInPreTypesInSignature(member);
             }
           }
-          return preTypeInferenceModuleState.PreTypeBuiltins.GetValueOrDefault(name);
+          return preTypeInferenceModuleState.PreTypeBuiltins[name];
         }
         decl = null;
         foreach (var valueTypeDecl in resolver.ProgramResolver.SystemModuleManager.valuetypeDecls) {
@@ -127,7 +118,7 @@ namespace Dafny {
           }
         }
       }
-      if (decl != null && !preTypeInferenceModuleState.PreTypeBuiltins.ContainsKey(name)) {
+      if (!preTypeInferenceModuleState.PreTypeBuiltins.ContainsKey(name)) {
         preTypeInferenceModuleState.PreTypeBuiltins.Add(name, decl);
       }
       return decl;
@@ -169,9 +160,9 @@ namespace Dafny {
 
     private int typeProxyCount = 0; // used to give each PreTypeProxy a unique ID
 
-    public readonly List<(PreTypeProxy, string)> allPreTypeProxies = [];
+    public readonly List<(PreTypeProxy, string?)> allPreTypeProxies = [];
 
-    public PreType CreatePreTypeProxy(string description = null) {
+    public PreType CreatePreTypeProxy(string? description = null) {
       var proxy = new PreTypeProxy(typeProxyCount++);
       allPreTypeProxies.Add((proxy, description));
       return proxy;
@@ -188,9 +179,7 @@ namespace Dafny {
 
     public enum Type2PreTypeOption { GoodForInference, GoodForPrinting, GoodForBoth }
 
-    public PreType Type2PreType(Type type, string description = null, Type2PreTypeOption option = Type2PreTypeOption.GoodForBoth) {
-      Contract.Requires(type != null);
-
+    public PreType Type2PreType(Type type, string? description = null, Type2PreTypeOption option = Type2PreTypeOption.GoodForBoth) {
       type = type.Normalize(); // keep type synonyms
       if (type.AsTypeSynonym is { } typeSynonymDecl && option != Type2PreTypeOption.GoodForInference &&
           typeSynonymDecl.IsRevealedInScope(Type.GetScope())) {
@@ -240,7 +229,6 @@ namespace Dafny {
     }
 
     public TopLevelDecl Type2Decl(Type type) {
-      Contract.Requires(type != null);
       Contract.Requires(type is NonProxyType and not SelfType);
       TopLevelDecl decl;
       if (type is BoolType) {
@@ -292,11 +280,10 @@ namespace Dafny {
     /// have been done.
     /// If the base type is a type parameter (of the newtype's) and that type parameter is not determined, then this method returns null.
     /// </summary>
-    [CanBeNull]
-    public static DPreType AncestorPreType(DPreType preType) {
+    public static DPreType? AncestorPreType(DPreType preType) {
       while (preType.Decl is NewtypeDecl newtypeDecl) {
         var subst = PreType.PreTypeSubstMap(newtypeDecl.TypeArgs, preType.Arguments);
-        if (newtypeDecl.BasePreType.Substitute(subst).Normalize() is DPreType baseWithSubstitution) {
+        if (PreType.BaseOf(newtypeDecl).Substitute(subst).Normalize() is DPreType baseWithSubstitution) {
           preType = baseWithSubstitution;
         } else {
           return null;
@@ -305,8 +292,7 @@ namespace Dafny {
       return preType;
     }
 
-    [CanBeNull]
-    public static string AncestorName(PreType preType) {
+    public static string? AncestorName(PreType preType) {
       return preType.Normalize() is not DPreType dp ? null : AncestorPreType(dp)?.Decl.Name;
     }
 
@@ -316,8 +302,7 @@ namespace Dafny {
     /// early (and returns the last ancestor traversed). This method does not return any error; that's assumed to be done elsewhere.
     /// </summary>
     public static DPreType NewTypeAncestor(DPreType preType) {
-      Contract.Requires(preType != null);
-      ISet<NewtypeDecl> visited = null;
+      ISet<NewtypeDecl>? visited = null;
       while (preType.Decl is NewtypeDecl newtypeDecl) {
         visited ??= new HashSet<NewtypeDecl>();
         if (visited.Contains(newtypeDecl)) {
@@ -325,7 +310,7 @@ namespace Dafny {
           break;
         }
         visited.Add(newtypeDecl);
-        if (newtypeDecl.BasePreType.Normalize() is not DPreType parent) {
+        if (PreType.BaseOf(newtypeDecl).Normalize() is not DPreType parent) {
           // The parent type of this newtype apparently hasn't been inferred yet, so stop traversal here
           break;
         }
@@ -428,7 +413,7 @@ namespace Dafny {
       return true;
     }
 
-    public static bool IsBitvectorName(string name, out int width) {
+    public static bool IsBitvectorName(string? name, out int width) {
       // the name is null if it comes from AncestorName for a pre-type whose ancestor is not determined
       if (name != null && name.StartsWith(PreType.TypeNameBvPrefix)) {
         var bits = name.Substring(2);
@@ -439,12 +424,11 @@ namespace Dafny {
       return false;
     }
 
-    public static bool IsBitvectorName(string name) {
+    public static bool IsBitvectorName(string? name) {
       return IsBitvectorName(name, out _);
     }
 
     public static bool IsArrayName(string name, out int dimensions) {
-      Contract.Requires(name != null);
       if (name.StartsWith(PreType.TypeNameArray)) {
         var dims = name[PreType.TypeNameArray.Length..];
         if (dims.Length == 0) {
@@ -484,13 +468,9 @@ namespace Dafny {
     }
 
     void ScopePushAndReport(IVariable v, string kind, bool assignPreType = true) {
-      Contract.Requires(scope != null);
-      Contract.Requires(v != null);
-      Contract.Requires(kind != null);
       if (assignPreType) {
         Contract.Assert(v.PreType == null);
         v.PreType = Type2PreType(v.Type, $"type of identifier '{v.Name}'");
-        Contract.Assert(v.PreType is not DPreType { Decl: null }); // sanity check that the .Decl field was set
       } else {
         Contract.Assert(v.PreType != null);
       }
@@ -498,9 +478,6 @@ namespace Dafny {
     }
 
     void ScopePushExpectSuccess(IVariable v, string kind, bool assignPreType = true) {
-      Contract.Requires(scope != null);
-      Contract.Requires(v != null);
-      Contract.Requires(kind != null);
       if (assignPreType) {
         Contract.Assert(v.PreType == null);
         v.PreType = Type2PreType(v.Type, $"type of identifier '{v.Name}'");
@@ -512,11 +489,6 @@ namespace Dafny {
     }
 
     public Scope<Thing>.PushResult ScopePushAndReport<Thing>(Scope<Thing> scope, string name, Thing thing, IOrigin tok, string kind) where Thing : class {
-      Contract.Requires(scope != null);
-      Contract.Requires(name != null);
-      Contract.Requires(thing != null);
-      Contract.Requires(tok != null);
-      Contract.Requires(kind != null);
       var r = scope.Push(name, thing);
       switch (r) {
         case Scope<Thing>.PushResult.Success:
@@ -535,7 +507,7 @@ namespace Dafny {
       Constraints.AddSubtypeConstraint(super, sub, tok, errorFormatString);
     }
 
-    void AddConfirmation(PreTypeConstraints.CommonConfirmationBag check, PreType preType, IOrigin tok, string errorFormatString, Action onProxyAction = null) {
+    void AddConfirmation(PreTypeConstraints.CommonConfirmationBag check, PreType preType, IOrigin tok, string errorFormatString, Action? onProxyAction = null) {
       Constraints.AddConfirmation(check, preType, tok, () => [errorFormatString, preType], onProxyAction);
     }
 
@@ -836,9 +808,9 @@ namespace Dafny {
       resolver.allTypeParameters = oldAllTypeParameters;
 
       if (d is TopLevelDeclWithMembers topLevelDeclWithMembers) {
-        DPreType basePreType = null;
+        DPreType? basePreType = null;
         if (preTypeResolver.ErrorCount == previousErrorCount && topLevelDeclWithMembers is NewtypeDecl newtypeDecl) {
-          basePreType = newtypeDecl.BasePreType.Normalize() as DPreType;
+          basePreType = PreType.BaseOf(newtypeDecl).Normalize() as DPreType;
         }
         resolver.RegisterInheritedMembers(topLevelDeclWithMembers, basePreType);
       }
@@ -943,7 +915,7 @@ namespace Dafny {
         if (nd.Var != null) {
           nd.Var.PreType = nd.BasePreType;
         }
-        nd.BasePreType = Type2PreType(nd.BaseType);
+        nd.BasePreType = Type2PreType(nd.BaseType!);
         if (nd.Var != null) {
           Contract.Assert(object.ReferenceEquals(nd.BaseType, nd.Var.Type));
           nd.Var.PreType = nd.BasePreType;
@@ -1069,8 +1041,6 @@ namespace Dafny {
     }
 
     void ResolveTypeParameters(List<TypeParameter> tparams, bool emitErrors, TypeParameter.ParentType parent) {
-      Contract.Requires(tparams != null);
-      Contract.Requires(parent != null);
       // push non-duplicated type parameter names
       int index = 0;
       foreach (TypeParameter tp in tparams) {
@@ -1091,34 +1061,26 @@ namespace Dafny {
     }
 
     public void ResolveAttributes(IAttributeBearingDeclaration attributeHost, ResolutionContext opts, bool solveConstraints) {
-      Contract.Requires(attributeHost != null);
-      Contract.Requires(opts != null);
-
       // order does not matter much for resolution, so resolve them in reverse order
       foreach (var attr in attributeHost.Attributes.AsEnumerable()) {
         if (attr is UserSuppliedAtAttribute { Builtin: true } usaa) {
           Contract.Assert(usaa.Arg.Type != null); // Already resolved
           continue;
         }
-        if (attr.Args != null) {
-          foreach (var arg in attr.Args) {
-            if (Attributes.Contains(attributeHost.Attributes, "opaque_reveal") && attr.Name is "revealedFunction" && arg is NameSegment nameSegment) {
-              ResolveNameSegment(nameSegment, true, null, opts, false, out _, complain: true, specialOpaqueHackAllowance: true);
-            } else {
-              ResolveExpression(arg, opts);
-            }
+        foreach (var arg in attr.Args) {
+          if (Attributes.Contains(attributeHost.Attributes, "opaque_reveal") && attr.Name is "revealedFunction" && arg is NameSegment nameSegment) {
+            ResolveNameSegment(nameSegment, true, null, opts, false, out _, complain: true, specialOpaqueHackAllowance: true);
+          } else {
+            ResolveExpression(arg, opts);
           }
-          if (solveConstraints) {
-            Constraints.SolveAllTypeConstraints($"attribute of {attributeHost.ToString()}");
-          }
+        }
+        if (solveConstraints) {
+          Constraints.SolveAllTypeConstraints($"attribute of {attributeHost.ToString()}");
         }
       }
     }
 
     void ResolveConstraintAndWitness(RedirectingTypeDecl dd, bool initialResolutionPass) {
-      Contract.Requires(dd != null);
-      Contract.Requires(dd.Constraint != null);
-
       if (dd.Var == null) {
         if (initialResolutionPass) {
           Constraints.SolveAllTypeConstraints($"{dd.WhatKind} '{dd.Name}' constraint");
@@ -1128,8 +1090,8 @@ namespace Dafny {
           scope.PushMarker();
           scope.AllowInstance = false;
           ScopePushExpectSuccess(dd.Var, dd.WhatKind + " variable", false);
-          ResolveExpression(dd.Constraint, new ResolutionContext(new CodeContextWrapper(dd, true), false));
-          ConstrainTypeExprBool(dd.Constraint, dd.WhatKind + " constraint must be of type bool (instead got {0})");
+          ResolveExpression(dd.Constraint!, new ResolutionContext(new CodeContextWrapper(dd, true), false));
+          ConstrainTypeExprBool(dd.Constraint!, dd.WhatKind + " constraint must be of type bool (instead got {0})");
           scope.PopMarker();
           Constraints.SolveAllTypeConstraints($"{dd.WhatKind} '{dd.Name}' constraint");
         } else {
@@ -1144,7 +1106,7 @@ namespace Dafny {
         ResolveExpression(dd.Witness, new ResolutionContext(codeContext, false));
         scope.PopMarker();
         Contract.Assert(dd.BasePreType != null);
-        AddSubtypeConstraint(dd.BasePreType, dd.Witness.PreType, dd.Witness.Origin, "witness expression must have type '{0}' (got '{1}')");
+        AddSubtypeConstraint(dd.BasePreType, PreType.Of(dd.Witness), dd.Witness.Origin, "witness expression must have type '{0}' (got '{1}')");
         Constraints.SolveAllTypeConstraints($"{dd.WhatKind} '{dd.Name}' witness");
       }
     }
@@ -1162,15 +1124,12 @@ namespace Dafny {
         }
         ResolveExpression(cfield.Rhs, opts);
         scope.PopMarker();
-        AddSubtypeConstraint(cfield.PreType, cfield.Rhs.PreType, cfield.Origin, "RHS (of type {1}) not assignable to LHS (of type {0})");
+        AddSubtypeConstraint(PreType.Of(cfield), PreType.Of(cfield.Rhs), cfield.Origin, "RHS (of type {1}) not assignable to LHS (of type {0})");
         Constraints.SolveAllTypeConstraints($"{cfield.WhatKind} '{cfield.Name}' constraint");
       }
     }
 
     void ResolveParameterDefaultValues(List<Formal> formals, ICodeContext codeContext) {
-      Contract.Requires(formals != null);
-      Contract.Requires(codeContext != null);
-
       // Formal parameters have three ways to indicate how they are to be passed in:
       //   * nameonly: the only way to give a specific argument value is to name the parameter
       //   * positional only: these are nameless parameters (which are allowed only for datatype constructor parameters)
@@ -1192,25 +1151,25 @@ namespace Dafny {
       // the rule that
       //   * an effectively required parameter must not have a default-value expression
       var dependencies = new Graph<IVariable>();
-      string nameOfMostRecentNameonlyParameter = null;
-      var previousParametersWithDefaultValue = new HashSet<Formal>();
+      string? nameOfMostRecentNameonlyParameter = null;
+      var previousDefaultValues = new HashSet<Expression>();
       foreach (var formal in formals) {
         if (!formal.HasName) {
-          foreach (var previousFormal in previousParametersWithDefaultValue) {
-            ReportError(previousFormal.DefaultValue.Origin,
+          foreach (var previousDefaultValue in previousDefaultValues) {
+            ReportError(previousDefaultValue.Origin,
               "because of a later nameless parameter, which is a required parameter, this default value is never used; remove it or name all subsequent parameters");
           }
-          previousParametersWithDefaultValue.Clear();
+          previousDefaultValues.Clear();
         }
 
         var d = formal.DefaultValue;
         if (d != null) {
           ResolveExpression(d, new ResolutionContext(codeContext, codeContext is TwoStateFunction or TwoStateLemma));
-          AddSubtypeConstraint(Type2PreType(formal.Type), d.PreType, d.Origin, "default-value expression (of type '{1}') is not assignable to formal (of type '{0}')");
+          AddSubtypeConstraint(Type2PreType(formal.Type), PreType.Of(d), d.Origin, "default-value expression (of type '{1}') is not assignable to formal (of type '{0}')");
           foreach (var v in ModuleResolver.FreeVariables(d)) {
             dependencies.AddEdge(formal, v);
           }
-          previousParametersWithDefaultValue.Add(formal);
+          previousDefaultValues.Add(d);
         } else if (nameOfMostRecentNameonlyParameter != null && !formal.IsNameOnly) {
           // "formal" is preceded by a nameonly parameter, but itself is neither nameonly nor has a default value
           ReportError(formal.Origin,
@@ -1238,20 +1197,17 @@ namespace Dafny {
     /// Also assumes that "currentClass" has been set to the parent of "member".
     /// </summary>
     void ResolveMember(MemberDecl member) {
-      Contract.Requires(member != null);
-      Contract.Requires(currentClass != null);
-
       if (member is ConstantField cfield) {
         scope.PushMarker();
         if (cfield.IsStatic) {
           scope.AllowInstance = false;
         }
-        ResolveAttributes(member, new ResolutionContext(new NoContext(currentClass.EnclosingModuleDefinition), false), true);
+        ResolveAttributes(member, new ResolutionContext(new NoContext(currentClass!.EnclosingModuleDefinition), false), true);
         scope.PopMarker();
         ResolveConstRHS(cfield, false);
 
       } else if (member is Field) {
-        ResolveAttributes(member, new ResolutionContext(new NoContext(currentClass.EnclosingModuleDefinition), false), true);
+        ResolveAttributes(member, new ResolutionContext(new NoContext(currentClass!.EnclosingModuleDefinition), false), true);
 
       } else if (member is Function f) {
         var ec = ErrorCount;
@@ -1292,8 +1248,6 @@ namespace Dafny {
     /// Assumes type parameters have already been pushed
     /// </summary>
     void ResolveIterator(IteratorDecl iter) {
-      Contract.Requires(iter != null);
-      Contract.Requires(currentClass != null);
       Contract.Ensures(currentClass == null);
 
       if (Options.ForbidNondeterminism && iter.Outs.Count > 0) {
@@ -1316,7 +1270,7 @@ namespace Dafny {
       // we start with the decreases clause, because the _decreases<n> fields were only given type proxies before; we'll know
       // the types only after resolving the decreases clause (and it may be that some of resolution has already seen uses of
       // these fields; so, with no further ado, here we go
-      Contract.Assert(iter.Decreases.Expressions.Count == iter.DecreasesFields.Count);
+      Contract.Assert(iter.Decreases.Expressions!.Count == iter.DecreasesFields.Count);
       ResolveAttributes(iter.Decreases, new ResolutionContext(iter, false), false);
       for (int i = 0; i < iter.Decreases.Expressions.Count; i++) {
         var e = iter.Decreases.Expressions[i];
@@ -1324,14 +1278,14 @@ namespace Dafny {
         // any type is fine, but associate this type with the corresponding _decreases<n> field
         var d = iter.DecreasesFields[i];
         // If the following type constraint does not hold, then: Bummer, there was a use--and a bad use--of the field before, so this won't be the best of error messages
-        AddSubtypeConstraint(d.PreType, e.PreType, e.Origin, "type of field '" + d.Name + "' is {1}, but has been constrained elsewhere to be of type {0}");
+        AddSubtypeConstraint(PreType.Of(d), PreType.Of(e), e.Origin, "type of field '" + d.Name + "' is {1}, but has been constrained elsewhere to be of type {0}");
       }
       ResolveAttributes(iter.Reads, new ResolutionContext(iter, false), false);
-      foreach (FrameExpression fe in iter.Reads.Expressions) {
+      foreach (FrameExpression fe in iter.Reads.Expressions!) {
         ResolveFrameExpression(fe, FrameExpressionUse.Reads, iter);
       }
       ResolveAttributes(iter.Modifies, new ResolutionContext(iter, false), false);
-      foreach (FrameExpression fe in iter.Modifies.Expressions) {
+      foreach (FrameExpression fe in iter.Modifies.Expressions!) {
         ResolveFrameExpression(fe, FrameExpressionUse.Modifies, iter);
       }
       foreach (AttributedExpression e in iter.Requires) {
@@ -1372,10 +1326,10 @@ namespace Dafny {
         DominatingStatementLabels.PushMarker();
         foreach (var req in iter.Requires) {
           if (req.Label != null) {
-            if (DominatingStatementLabels.Find(req.Label.Name) != null) {
+            if (DominatingStatementLabels.Find(req.Label.Name!) != null) {
               ReportError(req.Label.Tok, "assert label shadows a dominating label");
             } else {
-              var rr = DominatingStatementLabels.Push(req.Label.Name, req.Label);
+              var rr = DominatingStatementLabels.Push(req.Label.Name!, req.Label);
               Contract.Assert(rr == Scope<Label>.PushResult.Success);  // since we just checked for duplicates, we expect the Push to succeed
             }
           }
@@ -1398,8 +1352,6 @@ namespace Dafny {
     /// Also assumes that "currentClass" has been set to the parent of "f".
     /// </summary>
     void ResolveFunction(Function f) {
-      Contract.Requires(f != null);
-
       f.ResolveNewOrOldPart(this);
 
       // make note of the warnShadowing attribute
@@ -1428,7 +1380,7 @@ namespace Dafny {
       }
 
       ResolveAttributes(f.Reads, new ResolutionContext(f, f is TwoStateFunction), false);
-      foreach (FrameExpression fr in f.Reads.Expressions) {
+      foreach (FrameExpression fr in f.Reads.Expressions!) {
         ResolveFrameExpression(fr, FrameExpressionUse.Reads, f);
       }
 
@@ -1447,7 +1399,7 @@ namespace Dafny {
       scope.PopMarker(); // function result name
 
       ResolveAttributes(f.Decreases, new ResolutionContext(f, f is TwoStateFunction), false);
-      foreach (Expression r in f.Decreases.Expressions) {
+      foreach (Expression r in f.Decreases.Expressions!) {
         ResolveExpression(r, new ResolutionContext(f, f is TwoStateFunction));
         // any type is fine
       }
@@ -1462,7 +1414,7 @@ namespace Dafny {
       if (f.Body != null) {
         var prevErrorCount = ErrorCount;
         ResolveExpression(f.Body, new ResolutionContext(f, f is TwoStateFunction));
-        AddSubtypeConstraint(Type2PreType(f.ResultType), f.Body.PreType, f.Origin, "Function body type mismatch (expected {0}, got {1})");
+        AddSubtypeConstraint(Type2PreType(f.ResultType), PreType.Of(f.Body), f.Origin, "Function body type mismatch (expected {0}, got {1})");
         Constraints.SolveAllTypeConstraints($"body of {f.WhatKind} '{f.Name}'");
       }
 
@@ -1489,8 +1441,6 @@ namespace Dafny {
     /// Also assumes that "currentClass" has been set to the parent of "m".
     /// </summary>
     void ResolveMethod(MethodOrConstructor m) {
-      Contract.Requires(m != null);
-
       m.ResolveNewOrOldPart(this);
 
       try {
@@ -1521,17 +1471,17 @@ namespace Dafny {
         }
 
         ResolveAttributes(m.Reads, new ResolutionContext(m, false), false);
-        foreach (FrameExpression fe in m.Reads.Expressions) {
+        foreach (FrameExpression fe in m.Reads.Expressions!) {
           ResolveFrameExpression(fe, FrameExpressionUse.Reads, m);
         }
 
         ResolveAttributes(m.Mod, new ResolutionContext(m, false), false);
-        foreach (FrameExpression fe in m.Mod.Expressions) {
+        foreach (FrameExpression fe in m.Mod.Expressions!) {
           ResolveFrameExpression(fe, FrameExpressionUse.Modifies, m);
         }
 
         ResolveAttributes(m.Decreases, new ResolutionContext(m, false), false);
-        foreach (Expression e in m.Decreases.Expressions) {
+        foreach (Expression e in m.Decreases.Expressions!) {
           ResolveExpression(e, new ResolutionContext(m, m is TwoStateLemma));
           // any type is fine
         }
@@ -1576,10 +1526,10 @@ namespace Dafny {
           DominatingStatementLabels.PushMarker();
           foreach (var req in m.Req) {
             if (req.Label != null) {
-              if (DominatingStatementLabels.Find(req.Label.Name) != null) {
+              if (DominatingStatementLabels.Find(req.Label.Name!) != null) {
                 ReportError(req.Label.Tok, "assert label shadows a dominating label");
               } else {
-                var rr = DominatingStatementLabels.Push(req.Label.Name, req.Label);
+                var rr = DominatingStatementLabels.Push(req.Label.Name!, req.Label);
                 Contract.Assert(rr == Scope<Label>.PushResult.Success);  // since we just checked for duplicates, we expect the Push to succeed
               }
             }
@@ -1607,12 +1557,10 @@ namespace Dafny {
     }
 
     void ResolveFrameExpression(FrameExpression fe, FrameExpressionUse use, ICodeContext codeContext) {
-      Contract.Requires(fe != null);
-      Contract.Requires(codeContext != null);
       var resolutionContext = new ResolutionContext(codeContext, codeContext is TwoStateLemma || use == FrameExpressionUse.Unchanged);
       ResolveExpression(fe.E, resolutionContext);
       Constraints.AddGuardedConstraint(() => {
-        DPreType dp = fe.E.PreType.NormalizeWrtScope() as DPreType;
+        DPreType? dp = PreType.Of(fe.E).NormalizeWrtScope() as DPreType;
         if (dp == null) {
           // no information yet
           return false;
@@ -1682,21 +1630,19 @@ namespace Dafny {
           if (shapeIsAllowed && NonReferenceTraitError(construct, dp.Decl) is { } error) {
             ReportError(fe.E.Origin, error);
           } else {
-            ReportError(fe.E.Origin, errorMsgFormat, fe.E.PreType);
+            ReportError(fe.E.Origin, errorMsgFormat, PreType.Of(fe.E));
           }
         }
 
         if (fe.FieldName != null) {
-          var (member, tentativeReceiverType) = FindMember(fe.E.Origin, dp, fe.FieldName, resolutionContext);
-          Contract.Assert((member == null) == (tentativeReceiverType == null)); // follows from contract of FindMember
-          if (member == null) {
+          if (FindMember(fe.E.Origin, dp, fe.FieldName, resolutionContext) is not { } found) {
             // error has already been reported by FindMember
-          } else if (!(member is Field)) {
-            ReportError(fe.E, "member {0} in type {1} does not refer to a field", fe.FieldName, tentativeReceiverType.Decl.Name);
-          } else if (member is ConstantField) {
+          } else if (!(found.Member is Field)) {
+            ReportError(fe.E, "member {0} in type {1} does not refer to a field", fe.FieldName, found.TentativeReceiverPreType.Decl.Name);
+          } else if (found.Member is ConstantField) {
             ReportError(fe.E, "expression is not allowed to refer to constant field {0}", fe.FieldName);
           } else {
-            fe.Field = (Field)member;
+            fe.Field = (Field)found.Member;
           }
         }
 
@@ -1704,7 +1650,7 @@ namespace Dafny {
       });
     }
 
-    static object[] NonReferenceTraitError(string construct, TopLevelDecl decl) {
+    static object[]? NonReferenceTraitError(string construct, TopLevelDecl? decl) {
       return decl is TraitDecl { IsReferenceTypeDecl: false }
         ? [$"{construct} can only refer to reference types (consider declaring the trait '{{0}}' with 'extends object')", decl.Name]
         : null;
@@ -1712,9 +1658,7 @@ namespace Dafny {
 
     // ---------------------------------------- Utilities ----------------------------------------
 
-    public Dictionary<TypeParameter, PreType> BuildPreTypeArgumentSubstitute(Dictionary<TypeParameter, PreType> typeArgumentSubstitutions, DPreType/*?*/ receiverTypeBound = null) {
-      Contract.Requires(typeArgumentSubstitutions != null);
-
+    public Dictionary<TypeParameter, PreType> BuildPreTypeArgumentSubstitute(Dictionary<TypeParameter, PreType> typeArgumentSubstitutions, DPreType? receiverTypeBound = null) {
       var subst = new Dictionary<TypeParameter, PreType>();
       foreach (var entry in typeArgumentSubstitutions) {
         subst.Add(entry.Key, entry.Value);
