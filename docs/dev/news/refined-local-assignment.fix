@@ -1,0 +1,1 @@
+Statements that a refining method adds to an inherited body can no longer assign to a local variable that the method redeclares with an initial value, or to a field or constant field that the refining module redeclares as ghost. Such an assignment was accepted, although the code that the method inherits is not re-verified.

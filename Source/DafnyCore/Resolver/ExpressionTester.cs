@@ -391,7 +391,7 @@ public class ExpressionTester {
   /// 1. If "toType" is a subset type or newtype that involves constraints, then those constraints have to be compilable.
   /// (Actually, this could be improved in a future version of Dafny, because we're given that any constraints of
   /// "fromType" already hold. Thus, we really just need to check that the constraints _between_ "fromType" and "toType"
-  /// are compilable.)
+  /// are compilable.) If "toType" is a subset type, then a type test for its base type has to be compilable as well.
   ///
   /// 2. The third part is to check that "toType" is injective in its type parameters. That is, we want to check that the
   /// type arguments of "toType" are uniquely determined from the type arguments of "fromType".
@@ -409,6 +409,8 @@ public class ExpressionTester {
   /// the target code. In fact, some of our target languages either don't support type parameters at all (like in Go) or don't give us
   /// a way to check them at run time (like in Java). So, even without the lofty goal of parametric polymorphism, we'd be out of luck
   /// trying to distinguish B<Y> from B<Z> at run time.
+  /// For the same reason, if "toType" has type parameters and is based on a class or trait type, then its type arguments
+  /// have to be the ones that the type arguments of "fromType" determine.
   /// </summary>
   public static bool IsTypeTestCompilable(Type fromType, Type toType) {
     // part 0
@@ -426,6 +428,11 @@ public class ExpressionTester {
       // the constraint can't be evaluated at run time, so the type test cannot be compiled
       return false;
     }
+    if (toType.NormalizeExpandKeepConstraints() is UserDefinedType { ResolvedClass: SubsetTypeDecl and not NonNullTypeDecl } &&
+        !IsTypeTestCompilable(fromType, toType.AsNonNullRefType ?? toType.NormalizeExpand())) {
+      // a compiled test for a subset type also tests for its base type (see CompileTypeTest), which must be possible too
+      return false;
+    }
 
     // part 2
     if (toType.NormalizeExpandKeepConstraints() is UserDefinedType udtTo) {
@@ -439,6 +446,13 @@ public class ExpressionTester {
       var B_T = UserDefinedType.FromTopLevelDecl(B.Origin, B);
 
       var A = fromType.NormalizeExpand(); // important to NOT keep constraints here, since they won't be evident at run time
+      var toBase = toType.NormalizeExpand();
+      if (A.IsSubtypeOf(toBase, false, true)) {
+        A = toBase; // "toType" is based on a supertype of "A", so represent B<T> in that supertype
+      } else if (!Type.SameHead(A, toBase) && A.IsSubtypeOf(toBase, true, true)) {
+        // "toType" is based on a parent type of "A" with other type arguments, so the test would depend on type arguments
+        return false;
+      }
       Type A_U;
       if (A is UserDefinedType udtA) {
         A_U = B_T.AsParentType(udtA.ResolvedClass);
@@ -454,6 +468,15 @@ public class ExpressionTester {
       A_U.AddFreeTypeParameters(tps);
       if (B.TypeArgs.Any(tp => !tps.Contains(tp))) {
         // type test cannot be performed at run time, so this is a ghost operation
+        return false;
+      }
+
+      // A compiled type test doesn't check the Dafny type arguments of a value, so if "toType" has type parameters and is
+      // based on a class or trait type, its type arguments must be the ones that the type arguments of "fromType" determine,
+      // that is, "toType" must be a subtype of "A". Datatypes are left out, since a datatype value can have several such
+      // types: with "datatype Opt<X> = None | Some(x: X)", "Some(5)" is both an "Opt<nat>" and an "Opt<int>".
+      if (B.TypeArgs.Count != 0 && toBase is UserDefinedType { ResolvedClass: ClassLikeDecl } && A is UserDefinedType { ResolvedClass: ClassLikeDecl } &&
+          !toType.IsSubtypeOf(A, false, true)) {
         return false;
       }
     }
