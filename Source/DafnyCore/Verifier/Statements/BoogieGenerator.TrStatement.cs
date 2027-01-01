@@ -133,7 +133,7 @@ public partial class BoogieGenerator {
           foreach (var p in iter.YieldEnsures) {
             var ss = TrSplitExpr(builder.Context, p.E, yeEtran, true, out var splitHappened);
             foreach (var split in ss) {
-              if (split.Tok.IsInherited(currentModule)) {
+              if (split.Tok.IsInherited(currentModule) && !iter.MustReverify) {
                 // this postcondition was inherited into this module, so just ignore it
               } else if (split.IsChecked) {
                 var yieldToken = new NestedOrigin(s.Origin, split.Tok, "this is the yield ensures that could not be proved");

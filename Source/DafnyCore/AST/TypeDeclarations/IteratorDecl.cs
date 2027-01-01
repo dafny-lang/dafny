@@ -157,7 +157,7 @@ public class IteratorDecl : ClassDecl, IMethodCodeContext, ICanVerify, ICodeCont
   }
 
   ModuleDefinition IASTVisitorContext.EnclosingModule { get { return this.EnclosingModuleDefinition; } }
-  public bool MustReverify { get; init; }
+  public bool MustReverify { get; set; }
   public bool AllowsNontermination {
     get {
       return Contract.Exists(Decreases.Expressions!, e => e is WildcardExpr);

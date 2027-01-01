@@ -284,7 +284,7 @@ public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, I
     get { return _inferredDecr; }
   }
   ModuleDefinition IASTVisitorContext.EnclosingModule { get { return EnclosingClass.EnclosingModuleDefinition; } }
-  bool ICodeContext.MustReverify { get { return false; } }
+  public bool MustReverify { get; set; }
 
   [Pure]
   public bool IsFuelAware() { return IsRecursive || IsFueled || (OverriddenFunction != null && OverriddenFunction.IsFuelAware()); }

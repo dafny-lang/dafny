@@ -1877,7 +1877,7 @@ namespace Dafny {
           comment = null;
           foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(m.ContainsHide), p.E, etran, kind)) {
             var post = split.E;
-            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule)) {
+            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule) && !m.MustReverify) {
               // this postcondition was inherited into this module, so make it into the form "$_reverifyPost ==> s.E"
               post = BplImp(new Boogie.IdentifierExpr(split.E.tok, "$_reverifyPost", Boogie.Type.Bool), post);
             }
