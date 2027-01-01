@@ -265,6 +265,11 @@ public class ExpressionTester {
       return isCompilable;
 
     } else if (expr is NestedMatchExpr nestedMatchExpr) {
+      var mc = nestedMatchExpr.Cases.Find(kase => PatternTestsGhostValue(kase.Pat));
+      if (mc != null) {
+        ReportError(ErrorId.none, mc.Pat.Origin, "match expression is not compilable, because a case pattern tests the value of a ghost constructor argument");
+        isCompilable = false;
+      }
       foreach (var kase in nestedMatchExpr.Cases) {
         MakeGhostAsNeeded(kase.Pat, false);
       }
@@ -656,6 +661,7 @@ public class ExpressionTester {
       return UsesSpecFeatures(e.Test) || UsesSpecFeatures(e.Thn) || UsesSpecFeatures(e.Els);
     } else if (expr is NestedMatchExpr nestedMatchExpr) {
       return nestedMatchExpr.Cases.SelectMany(caze => caze.Pat.DescendantsAndSelf.OfType<IdPattern>().Where(id => id.Ctor != null)).Any(id => id.Ctor.IsGhost)
+             || nestedMatchExpr.Cases.Any(caze => PatternTestsGhostValue(caze.Pat))
              || expr.SubExpressions.Any(child => UsesSpecFeatures(child));
     } else if (expr is MatchExpr) {
       MatchExpr me = (MatchExpr)expr;
@@ -734,5 +740,20 @@ public class ExpressionTester {
   /// </summary>
   public static MC FirstCaseThatDependsOnGhostCtor<MC>(List<MC> cases) where MC : MatchCase {
     return cases.FirstOrDefault(kees => kees.Ctor.IsGhost, null);
+  }
+
+  /// <summary>
+  /// Returns whether "pattern" tests (a part of) a ghost constructor argument, which compiled code cannot do.
+  /// </summary>
+  public static bool PatternTestsGhostValue(ExtendedPattern pattern, bool inGhostArgument = false) {
+    return pattern switch {
+      DisjunctivePattern disjunctivePattern => disjunctivePattern.Alternatives.Any(alternative => PatternTestsGhostValue(alternative, inGhostArgument)),
+      LitPattern => inGhostArgument,
+      IdPattern { Ctor: not null, Arguments: not null } idPattern =>
+        (inGhostArgument && idPattern.Ctor.EnclosingDatatype.Ctors.Count != 1) ||
+        idPattern.Arguments.Zip(idPattern.Ctor.Formals).Any(argument => PatternTestsGhostValue(argument.First, inGhostArgument || argument.Second.IsGhost)),
+      IdPattern idPattern => inGhostArgument && idPattern.ResolvedLit != null,
+      _ => false
+    };
   }
 }
