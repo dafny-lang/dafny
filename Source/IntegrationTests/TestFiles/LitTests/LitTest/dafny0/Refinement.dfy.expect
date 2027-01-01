@@ -7,20 +7,17 @@ Refinement.dfy(203,9): Warning: the ... refinement feature in statements is depr
 Refinement.dfy(204,13): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(209,13): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(225,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
-Refinement.dfy(252,11): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(252,15): Warning: the modify statement with a block statement is deprecated
-Refinement.dfy(255,7): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(259,7): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(260,10): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(262,9): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(264,7): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(252,7): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(253,10): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(255,9): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(257,7): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(262,7): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(269,7): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(276,7): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(288,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
-Refinement.dfy(307,11): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(311,7): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(312,11): Warning: the ... refinement feature in statements is deprecated
-Refinement.dfy(316,11): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(281,4): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+Refinement.dfy(300,11): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(304,7): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(305,11): Warning: the ... refinement feature in statements is deprecated
+Refinement.dfy(309,11): Warning: the ... refinement feature in statements is deprecated
 Refinement.dfy(233,4): Warning: this loop has no body (loop frame: i)
 Refinement.dfy(15,4): Error: a postcondition could not be proved on this return path
 Refinement.dfy(14,16): Related location: this is the postcondition that could not be proved
@@ -32,23 +29,20 @@ Refinement.dfy(100,4): Error: a postcondition could not be proved on this return
 Refinement.dfy(78,14): Related location: this is the postcondition that could not be proved
 Refinement.dfy(102,2): Error: a postcondition could not be proved on this return path
 Refinement.dfy(83,14): Related location: this is the postcondition that could not be proved
-Refinement.dfy(122,18): Error: assertion could not be proved
-Refinement.dfy(192,8): Related location: this proposition could not be proved
-Refinement.dfy(131,18): Error: assertion could not be proved
-Refinement.dfy(192,8): Related location: this proposition could not be proved
+Refinement.dfy(198,6): Error: assertion could not be proved
+Refinement.dfy(122,18): Related location: refined proposition
+Refinement.dfy(204,6): Error: assertion could not be proved
+Refinement.dfy(131,18): Related location: refined proposition
 Refinement.dfy(209,6): Error: assertion could not be proved
 Refinement.dfy(137,23): Related location: refined proposition
-Refinement.dfy(253,6): Error: a postcondition could not be proved on this return path
-Refinement.dfy(223,19): Related location: this is the postcondition that could not be proved
-Refinement.dfy(250,7): Related location: refining module
-Refinement.dfy(261,6): Error: a postcondition could not be proved on this return path
+Refinement.dfy(254,6): Error: a postcondition could not be proved on this return path
 Refinement.dfy(230,14): Related location: this is the postcondition that could not be proved
 Refinement.dfy(250,7): Related location: refining module
-Refinement.dfy(268,4): Error: a postcondition could not be proved on this return path
+Refinement.dfy(261,4): Error: a postcondition could not be proved on this return path
 Refinement.dfy(238,14): Related location: this is the postcondition that could not be proved
 Refinement.dfy(250,7): Related location: refining module
-Refinement.dfy(274,6): Error: a postcondition could not be proved on this return path
+Refinement.dfy(267,6): Error: a postcondition could not be proved on this return path
 Refinement.dfy(244,14): Related location: this is the postcondition that could not be proved
 Refinement.dfy(250,7): Related location: refining module
 
-Dafny program verifier finished with 34 verified, 13 errors
+Dafny program verifier finished with 32 verified, 12 errors

@@ -31,7 +31,17 @@ using PODesc = Dafny.ProofObligationDescription;
 using static Dafny.GenericErrors;
 
 namespace Dafny {
-  public record BodyTranslationContext(bool ContainsHide, int ScopeDepth = 0, bool ReturnPosition = true, AssertMode AssertMode = AssertMode.Keep);
+  public record BodyTranslationContext(bool ContainsHide, int ScopeDepth = 0, bool ReturnPosition = true, AssertMode AssertMode = AssertMode.Keep) {
+    /// <summary>Set while the ensures clauses of an opaque block are checked for well-formedness.</summary>
+    public OpaqueBlockEnsuresCheck OpaqueBlockEnsures { get; init; }
+  }
+
+  /// <summary>
+  /// A well-formedness check of the ensures clauses of an opaque block, at the end of its body or after it. The
+  /// definite-assignment checks of the locals that the block may change are made as DefiniteAssignmentMode says, not like
+  /// the other assertions, and the statements of statement expressions in the clauses are translated only after the block.
+  /// </summary>
+  public record OpaqueBlockEnsuresCheck(ISet<IVariable> ChangedLocals, AssertMode DefiniteAssignmentMode, bool AtEndOfBody);
 
   public partial class BoogieGenerator {
     /// <summary>
@@ -493,7 +503,7 @@ namespace Dafny {
       if (functionHeight < heightLimit && f.Body != null && RevealedInScope(f)) {
         if (fexp.Origin.IsInherited(currentModule) &&
             f is Predicate && ((Predicate)f).BodyOrigin == Predicate.BodyOriginKind.DelayedDefinition &&
-            !MustReverifyInheritedCode) {
+            (codeContext == null || !codeContext.MustReverify)) {
           // The function was inherited as body-less but is now given a body. Don't inline the body (since, apparently, everything
           // that needed to be proved about the function was proved already in the previous module, even without the body definition).
         } else if (!FunctionBodyIsAvailable(f, currentModule, currentScope)) {

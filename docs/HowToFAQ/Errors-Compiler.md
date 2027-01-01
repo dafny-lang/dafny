@@ -129,14 +129,14 @@ Most importantly
 
 Most commonly and for clarity, the intended main method is marked with the attribute `{:main}`.
 
-## **Error: Could not find the method named by the -Main option: _name_** {#c_could_not_find_stipulated_main_method}
+## **Error: Could not find the method named by the --main-method option: _name_** {#c_could_not_find_stipulated_main_method}
 
 <!-- %check-run %options --main-method:m -->
 ```dafny
 class A { static method mm() {} }
 ```
 
-In the legacy command-line syntax, the main method may be specified on the command-line.
+The main method may also be specified on the command line of `dafny run`, with `--main-method`.
 When doing so, the name given must be a fully-qualified name.
 For instance. a method `m` in a (top-level) module `M` is named `M.m` 
 or in a class `C` in a module `M` is named `M.C.m`.
@@ -469,7 +469,7 @@ An [opaque block](../DafnyRef/DafnyRef#sec-opaque-block) without a body allows t
 the memory locations in its `modifies` clause in an arbitrary way.
 Hence such a block is not permitted in compiled code with `--enforce-determinism`. An opaque block with an empty body is.
 
-## **Error: modify statement without a body forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
+## **Error: modify statement forbidden by the --enforce-determinism option** {#c_bodyless_modify_statement_forbidden}
 
 <!-- %check-resolve %options --enforce-determinism --allow-deprecation -->
 ```dafny
@@ -490,8 +490,6 @@ The [`modify` statement](../DafnyRef/DafnyRef#sec-modify-statement) allows the p
 the state of the given objects in an arbitrary way
 (though each field still has a legal value of its declared type).
 Hence such a statement is not permitted with `--enforce-determinism`.
-
-Note that a `modify` statement with a body is deprecated.
 
 ## **Error: this let-such-that expression is too advanced for the current compiler; Dafny's heuristics cannot find any bound for variable '_name_'** {#c_let_such_that_is_too_complex}
 

@@ -1,1 +1,0 @@
-No longer crash on `/stats` or `/funcCallGraph` together with `/noResolve` or `/noTypecheck`; they print nothing then

@@ -846,7 +846,19 @@ method M() {
 
 <!-- INSERT-TEXT -->
 
-## **Warning: the modify statement with a block statement is deprecated** {#p_deprecated_modify_statement_with_block}
+## **Error: a modify statement cannot have a block statement** {#p_modify_statement_with_block}
+
+```dafny
+class C { var x: int }
+
+method M(c: C)
+  modifies c
+{
+  modify c {
+    c.x := 1;
+  }
+}
+```
 
 <!-- INSERT-TEXT -->
 

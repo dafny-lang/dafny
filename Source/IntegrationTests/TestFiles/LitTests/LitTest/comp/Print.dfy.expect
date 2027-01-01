@@ -5,7 +5,7 @@ Dafny program verifier did not attempt verification
 Strings in collections:
   [['a', 'b', 'c'], ['d', 'e', 'f']]
   [[['a', 'b', 'c'], ['d', 'e', 'f']]]
-  {['d', 'e', 'f'], ['a', 'b', 'c']}
+  {['a', 'b', 'c'], ['d', 'e', 'f']}
   [['a', 'b', 'c'], ['d', 'e', 'f']]
   [[]]
   [[]]

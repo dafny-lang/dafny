@@ -1,4 +1,4 @@
 dafny: Error: Boogie option 'noDashAtStart' must start with - or /
-Use /help for available options
+Use --boogie-help to see Boogie's options
 dafny: Error: unknown switch: /noSuchBoogieOption
-Use /help for available options
+Use --boogie-help to see Boogie's options

@@ -820,10 +820,8 @@ namespace Dafny {
       // translate the body of the method
       Contract.Assert(m.Body != null);  // follows from method precondition and the if guard
 
-      // $_reverifyPost := false;  or true, if the refining module adds a statement that may change what the inherited
-      // postconditions depend on
-      builder.Add(Boogie.Cmd.SimpleAssign(m.Origin, new Boogie.IdentifierExpr(m.Origin, "$_reverifyPost", Boogie.Type.Bool),
-        RefinementChangesState(m) ? Boogie.Expr.True : Boogie.Expr.False));
+      // $_reverifyPost := false;
+      builder.Add(Boogie.Cmd.SimpleAssign(m.Origin, new Boogie.IdentifierExpr(m.Origin, "$_reverifyPost", Boogie.Type.Bool), Boogie.Expr.False));
       // register output parameters with definite-assignment trackers
 
       var beforeOutTrackers = DefiniteAssignmentTrackers;

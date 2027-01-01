@@ -1947,7 +1947,7 @@ namespace Dafny {
             if (!field.IsGhost) {
               ExpressionTester.CheckIsCompilable(Options, this, rhs, field);
             }
-            // A ghost context would make the let variables ghost, but a `ghost const` can share its initializer with the non-ghost constant it refines
+            // For a `ghost const`, a ghost context would let `f :| assume P` with a non-ghost field `f` in a proof reach the verifier, which crashes on it
             CheckExpression(rhs, this, new CodeContextWrapper(field, isGhostContext: false));
           }
 
@@ -3317,7 +3317,7 @@ namespace Dafny {
       Contract.Requires(localsAllowedInUpdates != null);
       Contract.Requires(where != null);
 
-      if (stmt is AssertStmt or ForallStmt or CalcStmt or ModifyStmt) {
+      if (stmt is AssertStmt or ForallStmt or CalcStmt) {
         // don't recurse, since CheckHintRestrictions will be called on that assert-by separately
         return;
       } else if (stmt is AssignSuchThatStmt) {
@@ -3336,8 +3336,6 @@ namespace Dafny {
       } else if (stmt is VarDeclStmt) {
         var s = (VarDeclStmt)stmt;
         s.Locals.ForEach(local => localsAllowedInUpdates.Add(local));
-      } else if (stmt is ModifyStmt) {
-        // no further complaints (note, ghost interests have already checked for 'modify' statements)
       } else if (stmt is BlockStmt) {
         localsAllowedInUpdates = new HashSet<LocalVariable>(localsAllowedInUpdates);
         // use this new set for the recursive calls

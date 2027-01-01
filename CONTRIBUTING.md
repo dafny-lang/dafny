@@ -44,7 +44,7 @@ is properly working.
 
   Our CI is configured to run all tests when you create a PR.  To run tests locally, use `dotnet test --solution Source/Dafny.slnx` (but note that running the tests for our compiler backends requires installing lots of additional software).
 
-Hand-written DafnyCore files get nullable warnings unless they have `#nullable disable` at the top. That line marks code whose annotations haven't been checked: a new file holding code moved out of such a file starts with the line too, and removing the line means adding `?` wherever null is possible.
+Nullable warnings fail the build. Hand-written DafnyCore files get them unless they have `#nullable disable` at the top. That line marks code whose annotations haven't been checked: a new file holding code moved out of such a file starts with the line too, and removing the line means adding `?` wherever null is possible.
 
 Pull Requests should be merged using 'Squash and merge' unless otherwise noted.
 

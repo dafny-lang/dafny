@@ -116,7 +116,7 @@ namespace Dafny {
           AddEnsures(ens, FreeEnsures(p.E.Origin, canCalls, comment, true));
 
           foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(false), p.E, ensEtran, kind)) {
-            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule) && !MustReverifyInheritedCode) {
+            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule)) {
               // this postcondition was inherited into this module, so just ignore it
             } else {
               AddEnsures(ens, Ensures(split.Tok, split.IsOnlyFree, p.E, split.E, null, null, comment));

@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -17,38 +16,31 @@ using Boogie = Microsoft.Boogie;
 
 public partial class BoogieGenerator {
 
-  void TrCallStmt(CallStmt s, BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran, Bpl.IdentifierExpr actualReceiver) {
-    Contract.Requires(s != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
+  void TrCallStmt(CallStmt s, BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran, Bpl.IdentifierExpr? actualReceiver) {
     Contract.Requires(!(s.Method is Constructor) || (s.Lhs.Count == 0 && actualReceiver != null));
 
     var tySubst = s.MethodSelect.TypeArgumentSubstitutionsWithParents();
-    ProcessLhss(s.Lhs, true, true, builder, locals, etran, s, out var lhsBuilders, out var bLhss,
+    ProcessLhss(s.Lhs, true, true, builder, locals, etran, s, out var lhsBuilders, out _,
       out _, out _, out _, s.OriginalInitialLhs);
     Contract.Assert(s.Lhs.Count == lhsBuilders.Count);
-    Contract.Assert(s.Lhs.Count == bLhss.Count);
     var lhsTypes = new List<Type>();
+    var bLhss = new List<Bpl.IdentifierExpr>();
     if (s.Method is Constructor) {
       lhsTypes.Add(s.Receiver.Type);
-      bLhss.Add(actualReceiver);
+      bLhss.Add(actualReceiver!);
     } else {
       for (int i = 0; i < s.Lhs.Count; i++) {
         var lhs = s.Lhs[i];
         lhsTypes.Add(lhs.Type);
         builder.Add(new CommentCmd("TrCallStmt: Adding lhs with type " + lhs.Type));
-        if (bLhss[i] == null) {  // (in the current implementation, the second parameter "true" to ProcessLhss implies that all bLhss[*] will be null)
-          // create temporary local and assign it to bLhss[i]
-          string nm = CurrentIdGenerator.FreshId("$rhs##");
-          var formalOutType = s.Method.Outs[i].Type.Subst(tySubst);
-          var ty = TrType(formalOutType);
-          var var = locals.GetOrCreate(nm, () => new Bpl.LocalVariable(lhs.Origin, new Bpl.TypedIdent(lhs.Origin, nm, ty)));
-          bLhss[i] = new Bpl.IdentifierExpr(lhs.Origin, var.Name, ty);
-        }
+        string nm = CurrentIdGenerator.FreshId("$rhs##");
+        var formalOutType = s.Method.Outs[i].Type.Subst(tySubst);
+        var ty = TrType(formalOutType);
+        var var = locals.GetOrCreate(nm, () => new Bpl.LocalVariable(lhs.Origin, new Bpl.TypedIdent(lhs.Origin, nm, ty)));
+        bLhss.Add(new Bpl.IdentifierExpr(lhs.Origin, var.Name, ty));
       }
     }
-    Bpl.IdentifierExpr initHeap = null;
+    Bpl.IdentifierExpr? initHeap = null;
     if (codeContext is IteratorDecl) {
       // var initHeap := $Heap;
       var initHeapVar = new Bpl.LocalVariable(s.Origin, new Bpl.TypedIdent(s.Origin, CurrentIdGenerator.FreshId("$initHeapCallStmt#"), Predef.HeapType));
@@ -62,7 +54,8 @@ public partial class BoogieGenerator {
     builder.Add(new CommentCmd("TrCallStmt: After ProcessCallStmt"));
     for (int i = 0; i < lhsBuilders.Count; i++) {
       var lhs = s.Lhs[i];
-      Type lhsType, rhsTypeConstraint;
+      Type? lhsType;
+      Type rhsTypeConstraint;
       if (lhs is IdentifierExpr) {
         var ide = (IdentifierExpr)lhs;
         lhsType = ide.Var.Type;
@@ -98,22 +91,15 @@ public partial class BoogieGenerator {
     builder.AddCaptureState(s);
   }
 
-  void ProcessCallStmt(CallStmt cs, Dictionary<TypeParameter, Type> tySubst, Bpl.Expr bReceiver,
+  void ProcessCallStmt(CallStmt cs, Dictionary<TypeParameter, Type> tySubst, Bpl.Expr? bReceiver,
     List<Bpl.IdentifierExpr> Lhss, List<Type> LhsTypes,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran) {
 
-    Contract.Requires(cs != null);
-    Contract.Requires(Lhss != null);
-    Contract.Requires(LhsTypes != null);
     // Note, a Dafny class constructor is declared to have no output parameters, but it is encoded in Boogie as
     // having an output parameter.
     Contract.Requires(cs.Method is Constructor || cs.Method.Outs.Count == Lhss.Count);
     Contract.Requires(cs.Method is Constructor || cs.Method.Outs.Count == LhsTypes.Count);
     Contract.Requires(!(cs.Method is Constructor) || (cs.Method.Outs.Count == 0 && Lhss.Count == 1 && LhsTypes.Count == 1));
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(tySubst != null);
     var tok = GetToken(cs);
     var tyArgs = GetTypeParams(cs.Method);
     var dafnyReceiver = cs.Receiver;
@@ -244,7 +230,7 @@ public partial class BoogieGenerator {
     // check that its arguments were all available at that time as well.
     if (etran.UsesOldHeap) {
       if (!method.IsStatic && !(method is Constructor)) {
-        Bpl.Expr wh = GetWhereClause(receiver.Origin, etran.TrExpr(receiver), receiver.Type, etran, ISALLOC, true);
+        Bpl.Expr? wh = GetWhereClause(receiver.Origin, etran.TrExpr(receiver), receiver.Type, etran, ISALLOC, true);
         if (wh != null) {
           var desc = new IsAllocated("receiver argument", "in the state in which the method is invoked", receiver);
           builder.Add(Assert(receiver.Origin, wh, desc, builder.Context));
@@ -252,7 +238,7 @@ public partial class BoogieGenerator {
       }
       for (int i = 0; i < Args.Count; i++) {
         Expression ee = Args[i];
-        Bpl.Expr wh = GetWhereClause(ee.Origin, etran.TrExpr(ee), ee.Type, etran, ISALLOC, true);
+        Bpl.Expr? wh = GetWhereClause(ee.Origin, etran.TrExpr(ee), ee.Type, etran, ISALLOC, true);
         if (wh != null) {
           var desc = new IsAllocated("argument", "in the state in which the method is invoked", ee);
           builder.Add(Assert(ee.Origin, wh, desc, builder.Context));
@@ -260,7 +246,7 @@ public partial class BoogieGenerator {
       }
     } else if (method is TwoStateLemma) {
       if (!method.IsStatic) {
-        Bpl.Expr wh = GetWhereClause(receiver.Origin, etran.TrExpr(receiver), receiver.Type, etran.OldAt(atLabel), ISALLOC, true);
+        Bpl.Expr? wh = GetWhereClause(receiver.Origin, etran.TrExpr(receiver), receiver.Type, etran.OldAt(atLabel), ISALLOC, true);
         if (wh != null) {
           var desc = new IsAllocated("receiver argument", "in the two-state lemma's previous state", receiver, atLabel);
           builder.Add(Assert(receiver.Origin, wh, desc, builder.Context));
@@ -271,7 +257,7 @@ public partial class BoogieGenerator {
         var formal = callee.Ins[i];
         if (formal.IsOld) {
           Expression ee = Args[i];
-          Bpl.Expr wh = GetWhereClause(ee.Origin, etran.TrExpr(ee), ee.Type, etran.OldAt(atLabel), ISALLOC, true);
+          Bpl.Expr? wh = GetWhereClause(ee.Origin, etran.TrExpr(ee), ee.Type, etran.OldAt(atLabel), ISALLOC, true);
           if (wh != null) {
             var pIdx = Args.Count == 1 ? "" : " at index " + i;
             var desc = new IsAllocated(
@@ -292,7 +278,7 @@ public partial class BoogieGenerator {
     // but support the optimization that we don't define a reads frame at all if it's `reads *`. 
     if (etran.readsFrame != null) {
       // substitute actual args for parameters in description expression frames...
-      var requiredFrames = callee.Reads.Expressions.ConvertAll(directSub.SubstFrameExpr);
+      var requiredFrames = callee.Reads.Expressions!.ConvertAll(directSub.SubstFrameExpr);
       var desc = new ReadFrameSubset("call", requiredFrames, GetContextReadsFrames());
 
       // ... but that substitution isn't needed for frames passed to CheckFrameSubset
@@ -302,7 +288,7 @@ public partial class BoogieGenerator {
     }
 
     // substitute actual args for parameters in description expression frames...
-    var frameExpressions = callee.Mod.Expressions.ConvertAll(directSub.SubstFrameExpr);
+    var frameExpressions = callee.Mod.Expressions!.ConvertAll(directSub.SubstFrameExpr);
     // Check that the modifies clause of a subcall is a subset of the current modifies frame,
     // but only if we're in a context that defines a modifies frame.
     if (codeContext is IMethodCodeContext methodCodeContext) {
@@ -324,15 +310,15 @@ public partial class BoogieGenerator {
       if (codeContext is DatatypeDecl) {
         builder.Add(Assert(tok, Bpl.Expr.False, new IsNonRecursive(), builder.Context));
       } else {
-        List<Expression> contextDecreases = codeContext.Decreases.Expressions;
-        List<Expression> calleeDecreases = callee.Decreases.Expressions;
+        List<Expression> contextDecreases = codeContext.Decreases.Expressions!;
+        List<Expression> calleeDecreases = callee.Decreases.Expressions!;
         CheckCallTermination(tok, contextDecreases, calleeDecreases, null, receiver, substMap, directSubstMap, tySubst, etran, true, builder, codeContext.InferredDecreases, null);
       }
     }
 
     // Create variables to hold the output parameters of the call, so that appropriate unboxes can be introduced.
     var outs = new List<Bpl.IdentifierExpr>();
-    var tmpOuts = new List<Bpl.IdentifierExpr>();
+    var tmpOuts = new List<Bpl.IdentifierExpr?>();
     if (method is Constructor) {
       tmpOuts.Add(null);
       outs.Add(Lhss[0]);
@@ -359,7 +345,7 @@ public partial class BoogieGenerator {
     proofDependencies?.AddProofDependencyId(call, tok, new CallDependency(cs));
     if (
       (assertionOnlyFilter != null && !assertionOnlyFilter(tok.ReportingRange.StartToken)) ||
-      (module != currentModule && tok.IsInherited(currentModule) && !MustReverifyInheritedCode)) {
+      (module != currentModule && tok.IsInherited(currentModule) && (codeContext == null || !codeContext.MustReverify))) {
       // The call statement is inherited, so the refined module already checked that the precondition holds.  Note,
       // preconditions are not allowed to be strengthened, except if they use a predicate whose body has been strengthened.
       // But if the callee sits in a different module, then any predicate it uses will be treated as opaque (that is,
@@ -372,7 +358,7 @@ public partial class BoogieGenerator {
     // Unbox results as needed
     for (int i = 0; i < Lhss.Count; i++) {
       Bpl.IdentifierExpr bLhs = Lhss[i];
-      Bpl.IdentifierExpr tmpVarIdE = tmpOuts[i];
+      Bpl.IdentifierExpr? tmpVarIdE = tmpOuts[i];
       if (tmpVarIdE != null) {
         // Instead of an assignment:
         //    e := UnBox(tmpVar);

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -12,8 +13,8 @@ public class NotCommand : ILitCommand {
   }
 
   public async Task<int> Execute(TextReader inputReader,
-    TextWriter outputWriter, TextWriter errorWriter) {
-    var exitCode = await operand.Execute(inputReader, outputWriter, errorWriter);
+    TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
+    var exitCode = await operand.Execute(inputReader, outputWriter, errorWriter, cancellationToken);
     return exitCode == 0 ? 1 : 0;
   }
 

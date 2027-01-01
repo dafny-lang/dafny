@@ -3199,16 +3199,12 @@ ModifyStmt<out Statement s>
 = (. Token tok;  Token endTok = Token.NoToken;
      Attributes attrs = null;
      FrameExpression fe;  var mod = new List<FrameExpression>();
-     BlockStmt body = null;  Token bodyStart;
+     Token bodyStart;
      Token ellipsisToken = null;
      Token startToken = null;
   .)
   "modify"           (. tok = t; startToken = t; .)
   { Attribute<ref attrs> }
-  /* Note, there is an ambiguity here, because a curly brace may look like a FrameExpression and
-   * may also look like a BlockStmt.  We're happy to parse the former, because if the user intended
-   * the latter, then an explicit FrameExpression of {} could be given.
-   */
   ( FrameExpression<out fe, false, true>       (. mod.Add(fe); .)
     { "," FrameExpression<out fe, false, true> (. mod.Add(fe); .)
     }
@@ -3216,8 +3212,9 @@ ModifyStmt<out Statement s>
                                            errors.Deprecated(ErrorId.p_deprecated_statement_refinement, t, "the ... refinement feature in statements is deprecated");
                                          .)
   )
-  ( BlockStmt<out body, out bodyStart, out endTok>
-                                        (. errors.Deprecated(ErrorId.p_deprecated_modify_statement_with_block, bodyStart, "the modify statement with a block statement is deprecated");
+  ( BlockStmt<out _, out bodyStart, out endTok>
+                                        (. SemErr(ErrorId.p_modify_statement_with_block, new SourceOrigin(startToken, bodyStart.Prev),
+                                             "a modify statement cannot have a block statement");
                                          .)
   | SYNC ";"         (. endTok = t;
                         if (ellipsisToken == null) {
@@ -3226,7 +3223,7 @@ ModifyStmt<out Statement s>
                         }
                      .)
   )
-  (. s = new ModifyStmt(new SourceOrigin(startToken, t), mod, attrs, body);
+  (. s = new ModifyStmt(new SourceOrigin(startToken, t), mod, attrs);
      if (ellipsisToken != null) {
        s = new SkeletonStatement(s, ellipsisToken, null);
      }

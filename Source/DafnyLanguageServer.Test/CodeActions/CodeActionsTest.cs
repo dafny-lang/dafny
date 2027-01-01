@@ -246,6 +246,52 @@ method M(c: C, d: C)
     }
 
     [Fact]
+    public async Task CodeActionInlinesModifyStatementBody() {
+      await TestCodeAction(@"
+class C { var x: int  var y: int  var s: string }
+method M(c: C)
+  modifies c
+{
+  (>replace with the statements in the block->// set the fields
+  c.x := 1;
+  if c.x == 1 {
+    c.y := 2;
+  }
+  c.s := @""a
+      b
+c"";:::modify c {
+    // set the fields
+    c.x := 1;
+    if c.x == 1 {
+      c.y := 2;
+    }
+    c.s := @""a
+      b
+c"";
+  }<)
+}");
+    }
+
+    [Fact]
+    public async Task NoCodeActionForModifyStatementBodyInRefinement() {
+      await TestNoCodeAction(@"
+module A {
+  class C { var x: int }
+  method M(c: C)
+    modifies c
+  {
+    modify c;
+  }
+}
+module B refines A {
+  method M... {
+    mod><ify ... {
+    }
+  }
+}");
+    }
+
+    [Fact]
     public async Task CodeActionReplacesModifyStatementFollowedByBlock() {
       await TestCodeAction(@"
 class C { var x: int }
