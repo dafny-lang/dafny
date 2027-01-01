@@ -79,7 +79,7 @@ method mmm(i: int) {}
 
 <!-- INSERT-TEXT -->
 
-## **Error: Could not find the method named by the -Main option: _name_** {#c_could_not_find_stipulated_main_method}
+## **Error: Could not find the method named by the --main-method option: _name_** {#c_could_not_find_stipulated_main_method}
 
 <!-- %check-run %options --main-method:m -->
 ```dafny

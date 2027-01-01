@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace XUnitExtensions.Lit;
@@ -15,10 +16,10 @@ public class ExitCommand : ILitCommand {
   }
 
   public async Task<int> Execute(TextReader inputReader,
-    TextWriter outputWriter, TextWriter errorWriter) {
+    TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
     var exitCode = 1;
     try {
-      exitCode = await operand.Execute(inputReader, outputWriter, errorWriter);
+      exitCode = await operand.Execute(inputReader, outputWriter, errorWriter, cancellationToken);
     } catch (Win32Exception) {
       if (expectedExitCode == "-any") {
       } else {

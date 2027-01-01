@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -32,11 +31,6 @@ public partial class BoogieGenerator {
   }
 
   private void TrForLoop(ForLoopStmt stmt, BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran) {
-    Contract.Requires(stmt != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
     AddComment(builder, stmt, "for-loop statement");
 
     var indexVar = stmt.LoopIndex;
@@ -47,10 +41,10 @@ public partial class BoogieGenerator {
 
     var lo = stmt.GoingUp ? stmt.Start : stmt.End;
     var hi = stmt.GoingUp ? stmt.End : stmt.Start;
-    Expression dLo = null;
-    Expression dHi = null;
-    Bpl.IdentifierExpr bLo = null;
-    Bpl.IdentifierExpr bHi = null;
+    Expression? dLo = null;
+    Expression? dHi = null;
+    Bpl.IdentifierExpr? bLo = null;
+    Bpl.IdentifierExpr? bHi = null;
     if (lo != null) {
       var name = indexVarName + "#lo";
       locals.GetOrCreate(name, () => new Bpl.LocalVariable(lo.Origin, new Bpl.TypedIdent(lo.Origin, name, Bpl.Type.Int)));
@@ -116,7 +110,7 @@ public partial class BoogieGenerator {
 
     // build the guard expression
     Expression guard;
-    if (lo == null || hi == null) {
+    if (dLo == null || dHi == null) {
       guard = LiteralExpr.CreateBoolLiteral(stmt.Origin, true);
     } else {
       guard = Expression.CreateNot(stmt.Origin, Expression.CreateEq(dIndex, stmt.GoingUp ? dHi : dLo, indexVar.Type));
@@ -125,7 +119,7 @@ public partial class BoogieGenerator {
     // free invariant lo <= i <= hi
     var freeInvariant = ForLoopBounds(bIndex, bLo, bHi);
 
-    BodyTranslator bodyTr = null;
+    BodyTranslator? bodyTr = null;
     if (stmt.Body != null) {
       bodyTr = delegate (BoogieStmtListBuilder bld, ExpressionTranslator e) {
         CurrentIdGenerator.Push();
@@ -142,19 +136,14 @@ public partial class BoogieGenerator {
     }
 
     TrLoop(stmt, guard, bodyTr, builder, locals, etran, freeInvariant,
-      stmt.Decreases.Expressions.Count != 0 || stmt.End == null && codeContext is IteratorDecl);
+      stmt.Decreases.Expressions!.Count != 0 || stmt.End == null && codeContext is IteratorDecl);
   }
 
   private void TrWhileStmt(WhileStmt stmt, BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran) {
-    Contract.Requires(stmt != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
     AddComment(builder, stmt, "while statement");
     this.fuelContext = FuelSetting.ExpandFuelContext(stmt.Attributes, stmt.Origin, this.fuelContext, this.reporter);
     DefineFuelConstant(stmt.Origin, stmt.Attributes, builder, etran);
-    BodyTranslator bodyTr = null;
+    BodyTranslator? bodyTr = null;
     if (stmt.Body != null) {
       bodyTr = delegate (BoogieStmtListBuilder bld, ExpressionTranslator e) {
         CurrentIdGenerator.Push();
@@ -167,19 +156,14 @@ public partial class BoogieGenerator {
     this.fuelContext = FuelSetting.PopFuelContext();
   }
 
-  void TrLoop(LoopStmt loop, Expression Guard, BodyTranslator/*?*/ bodyTr,
+  void TrLoop(LoopStmt loop, Expression? Guard, BodyTranslator? bodyTr,
     BoogieStmtListBuilder builder, Variables locals, ExpressionTranslator etran,
-    Bpl.Expr freeInvariant = null, bool includeTerminationCheck = true) {
-    Contract.Requires(loop != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
+    Bpl.Expr? freeInvariant = null, bool includeTerminationCheck = true) {
     loop.ScopeDepth = builder.Context.ScopeDepth;
 
     var suffix = CurrentIdGenerator.FreshId("loop#");
 
-    var theDecreases = loop.Decreases.Expressions;
+    var theDecreases = loop.Decreases.Expressions!;
     if (yieldCountVariable != null) {
       // a loop in an iterator may go on forever if it keeps yielding, so _yieldCount comes first
       theDecreases = [new IdentifierExpr(loop.Origin, ((IteratorDecl)codeContext).YieldCountVariable), .. theDecreases];
@@ -205,13 +189,15 @@ public partial class BoogieGenerator {
     }
     builder.Add(Bpl.Cmd.SimpleAssign(loop.Origin, preLoopHeap, etran.HeapExpr));
 
-    var assignedVariables = loop.DescendantsAndSelf.
-      SelectMany(s => s.GetAssignedLocals()).Select(ie => ie.Var)
-      .ToHashSet();
-
+    var trackedNames = ChangedLocals(loop).Select(local => local.UniqueName).ToList();
+    if (inBodyInitContext) {
+      // Before new;, the fields of this have trackers too
+      var enclosingClass = (ClassDecl)((Constructor)codeContext).EnclosingClass;
+      trackedNames.AddRange(enclosingClass.InheritedMembers.Concat(enclosingClass.Members).OfType<Field>().Select(SurrogateName));
+    }
     var daTrackersMonotonicity = new List<Tuple<Bpl.IdentifierExpr, Bpl.IdentifierExpr>>();
-    foreach (var local in assignedVariables) {
-      if (local.UniqueName == null || !DefiniteAssignmentTrackers.TryGetValue(local.UniqueName, out var dat)) {
+    foreach (var trackedName in trackedNames) {
+      if (trackedName == null || !DefiniteAssignmentTrackers.TryGetValue(trackedName, out var dat)) {
         continue;
       }
 
@@ -222,7 +208,7 @@ public partial class BoogieGenerator {
       builder.Add(Cmd.SimpleAssign(loop.Origin, ie, dat));
     }
 
-    List<Bpl.Expr> initDecr = null;
+    List<Bpl.Expr>? initDecr = null;
     if (!Contract.Exists(theDecreases, e => e is WildcardExpr)) {
       initDecr = RecordDecreasesValue(theDecreases, builder, locals, etran, "$decr_init$" + suffix);
     }
@@ -269,7 +255,7 @@ public partial class BoogieGenerator {
       TrStmt_CheckWellformed(e, invDefinednessBuilder, locals, etran, true);
     }
     if (codeContext is IMethodCodeContext) {
-      var modifiesClause = ((IMethodCodeContext)codeContext).Modifies.Expressions;
+      var modifiesClause = ((IMethodCodeContext)codeContext).Modifies.Expressions!;
       if (codeContext is IteratorDecl) {
         // add "this" to the explicit modifies clause
         var explicitModifies = modifiesClause;
@@ -344,7 +330,7 @@ public partial class BoogieGenerator {
     // Test/dafny0/DirtyLoops.dfy.)
     var isBodyLessLoop = loop is OneBodyLoopStmt { BodySurrogate: { } };
     var whereToBuildLoopGuard = isBodyLessLoop ? new BoogieStmtListBuilder(this, options, builder.Context) : loopBodyBuilder;
-    Bpl.Expr guard = null;
+    Bpl.Expr? guard = null;
     if (Guard != null) {
       TrStmt_CheckWellformed(Guard, whereToBuildLoopGuard, locals, etran, true);
       guard = Bpl.Expr.Not(etran.TrExpr(Guard));
@@ -395,8 +381,7 @@ public partial class BoogieGenerator {
           loopBodyBuilder.Add(Assert(loop.Origin, decrCheck, description, builder.Context));
         }
       }
-    } else if (isBodyLessLoop) {
-      var bodySurrogate = ((OneBodyLoopStmt)loop).BodySurrogate;
+    } else if (loop is OneBodyLoopStmt { BodySurrogate: { } bodySurrogate }) {
       // This is a body-less loop. Havoc the targets and then set w to false, to make the loop-invariant
       // maintenance check vacuous.
       var bplTargets = bodySurrogate.LocalLoopTargets.ConvertAll(v => TrVar(loop.Origin, v));
@@ -447,8 +432,6 @@ public partial class BoogieGenerator {
   }
 
   void InsertContinueTarget(LoopStmt loop, BoogieStmtListBuilder builder) {
-    Contract.Requires(loop != null);
-    Contract.Requires(builder != null);
     if (loop.Labels.Any()) {
       builder.AddLabelCmd(loop.Origin, "continue_" + loop.Labels.First().AssignUniqueId(CurrentIdGenerator));
     }

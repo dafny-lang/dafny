@@ -1,4 +1,3 @@
-#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
@@ -13,19 +12,14 @@ namespace DafnyCore.Verifier.Statements;
 
 public class MatchStmtVerifier {
   public static void TrMatchStmt(BoogieGenerator generator, MatchStmt stmt, BoogieStmtListBuilder builder, Variables locals, BoogieGenerator.ExpressionTranslator etran) {
-    Contract.Requires(stmt != null);
-    Contract.Requires(builder != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(etran != null);
-
     FillMissingCases(stmt);
 
     generator.TrStmt_CheckWellformed(stmt.Source, builder, locals, etran, true);
     Expr source = etran.TrExpr(stmt.Source);
     var b = new BoogieStmtListBuilder(generator, generator.Options, builder.Context);
     b.Add(BoogieGenerator.TrAssumeCmd(stmt.Origin, Expr.False));
-    StmtList els = b.Collect(stmt.Origin);
-    IfCmd ifCmd = null;
+    StmtList? els = b.Collect(stmt.Origin);
+    IfCmd? ifCmd = null;
     foreach (var missingCtor in stmt.MissingCases) {
       // havoc all bound variables
       b = new BoogieStmtListBuilder(generator, generator.Options, builder.Context);
@@ -41,7 +35,7 @@ public class MatchStmtVerifier {
         builder.Add(new HavocCmd(stmt.Origin, havocIds));
       }
       String missingStr = stmt.Context.FillHole(new IdCtx(missingCtor)).AbstractAllHoles()
-        .ToString();
+        .ToString()!;
       var desc = new MatchIsComplete("statement", missingStr);
       b.Add(generator.Assert(stmt.Origin, Expr.False, desc, builder.Context));
 
@@ -83,7 +77,6 @@ public class MatchStmtVerifier {
   }
 
   private static void FillMissingCases(IMatch match) {
-    Contract.Requires(match != null);
     if (match.MissingCases.Any()) {
       return;
     }
@@ -128,15 +121,8 @@ public class MatchStmtVerifier {
   private static Expr CtorInvocation(BoogieGenerator generator, MatchCase mc, Type sourceType,
     BoogieGenerator.ExpressionTranslator etran, Variables locals, BoogieStmtListBuilder localTypeAssumptions,
     IsAllocType isAlloc, bool declareLocals = true) {
-    Contract.Requires(mc != null);
-    Contract.Requires(sourceType != null);
-    Contract.Requires(etran != null);
-    Contract.Requires(locals != null);
-    Contract.Requires(localTypeAssumptions != null);
-    Contract.Ensures(Contract.Result<Expr>() != null);
-
     sourceType = sourceType.NormalizeExpand();
-    Contract.Assert(sourceType.TypeArgs.Count == mc.Ctor.EnclosingDatatype.TypeArgs.Count);
+    Contract.Assert(sourceType.TypeArgs.Count == mc.Ctor.EnclosingDatatype!.TypeArgs.Count);
     var subst = new Dictionary<TypeParameter, Type>();
     for (var i = 0; i < mc.Ctor.EnclosingDatatype.TypeArgs.Count; i++) {
       subst.Add(mc.Ctor.EnclosingDatatype.TypeArgs[i], sourceType.TypeArgs[i]);
@@ -146,7 +132,7 @@ public class MatchStmtVerifier {
     for (int i = 0; i < mc.Arguments.Count; i++) {
       BoundVar p = mc.Arguments[i];
       var nm = p.AssignUniqueName(generator.CurrentDeclaration.IdGenerator);
-      Variable local = declareLocals ? null : locals.GetValueOrDefault(nm);  // find previous local
+      Variable? local = declareLocals ? null : locals.GetValueOrDefault(nm);  // find previous local
       if (local == null) {
         local = new Microsoft.Boogie.LocalVariable(p.Origin, new TypedIdent(p.Origin, nm, generator.TrType(p.Type)));
         locals.Add(local);
@@ -155,7 +141,7 @@ public class MatchStmtVerifier {
       }
       var pFormalType = mc.Ctor.Formals[i].Type.Subst(subst);
       var pIsAlloc = (isAlloc == BoogieGenerator.ISALLOC) ? generator.IsAllocContext.Var(p) : BoogieGenerator.NOALLOC;
-      Expr wh = generator.GetWhereClause(p.Origin, new IdentifierExpr(p.Origin, local), pFormalType, etran, pIsAlloc);
+      Expr? wh = generator.GetWhereClause(p.Origin, new IdentifierExpr(p.Origin, local), pFormalType, etran, pIsAlloc);
       if (wh != null) {
         localTypeAssumptions.Add(BoogieGenerator.TrAssumeCmd(p.Origin, wh));
       }
@@ -168,15 +154,15 @@ public class MatchStmtVerifier {
   }
 
   public static void TrMatchExpr(BoogieGenerator boogieGenerator, MatchExpr me, WFOptions wfOptions, Variables locals,
-    BoogieStmtListBuilder builder, BoogieGenerator.ExpressionTranslator etran, BoogieGenerator.AddResultCommands addResultCommands) {
+    BoogieStmtListBuilder builder, BoogieGenerator.ExpressionTranslator etran, BoogieGenerator.AddResultCommands? addResultCommands) {
     FillMissingCases(me);
 
     boogieGenerator.CheckWellformed(me.Source, wfOptions, locals, builder, etran);
     Expr src = etran.TrExpr(me.Source);
-    IfCmd ifCmd = null;
+    IfCmd? ifCmd = null;
     BoogieStmtListBuilder elsBldr = new BoogieStmtListBuilder(boogieGenerator, boogieGenerator.Options, builder.Context);
     elsBldr.Add(BoogieGenerator.TrAssumeCmd(me.Origin, Expr.False));
-    StmtList els = elsBldr.Collect(me.Origin);
+    StmtList? els = elsBldr.Collect(me.Origin);
     foreach (var missingCtor in me.MissingCases) {
       // havoc all bound variables
       var b = new BoogieStmtListBuilder(boogieGenerator, boogieGenerator.Options, builder.Context);
@@ -193,7 +179,7 @@ public class MatchStmtVerifier {
         builder.Add(new HavocCmd(me.Origin, havocIds));
       }
 
-      String missingStr = me.Context.FillHole(new IdCtx(missingCtor)).AbstractAllHoles().ToString();
+      String missingStr = me.Context.FillHole(new IdCtx(missingCtor)).AbstractAllHoles().ToString()!;
       b.Add(boogieGenerator.Assert(boogieGenerator.GetToken(me), Expr.False,
         new MatchIsComplete("expression", missingStr), builder.Context));
 
