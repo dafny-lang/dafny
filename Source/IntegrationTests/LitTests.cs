@@ -22,6 +22,11 @@ namespace IntegrationTests {
 
     private static readonly bool InvokeMainMethodsDirectly;
 
+    /// <summary>
+    /// Whether the dafny commands run in long-lived `dafny batch` processes, rather than in a process each
+    /// </summary>
+    private static readonly bool BatchDafnyCommands;
+
     private static readonly Assembly DafnyDriverAssembly = typeof(Dafny.Dafny).Assembly;
     private static readonly Assembly TestDafnyAssembly = typeof(MultiBackendTest).Assembly;
     private static readonly Assembly DafnyServerAssembly = typeof(Server).Assembly;
@@ -46,6 +51,10 @@ namespace IntegrationTests {
       // This is false by default because the main dafny CLI implementation currently has shared static state, which
       // causes errors when invoking the CLI in the same process on multiple inputs in sequence, much less in parallel.
       InvokeMainMethodsDirectly = Environment.GetEnvironmentVariable("DAFNY_INTEGRATION_TESTS_IN_PROCESS") == "true";
+      // Off by default: one process keeps what a command leaves in its static state for the commands after it.
+      // The batch processes read their commands from named pipes, which this does not create on Windows.
+      BatchDafnyCommands = Environment.GetEnvironmentVariable("DAFNY_INTEGRATION_TESTS_BATCH") == "true" &&
+                           !RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
       // Allow extra arguments to Dafny subprocesses. This can be especially
       // useful for capturing prover logs.
@@ -282,6 +291,9 @@ namespace IntegrationTests {
 
       var dafnyReleaseDir = Environment.GetEnvironmentVariable("DAFNY_RELEASE");
       if (dafnyReleaseDir == null) {
+        if (BatchDafnyCommands) {
+          return new BatchedDafnyCommand(DafnyDriverAssembly.Location, arguments, config.PassthroughEnvironmentVariables);
+        }
         return new ShellLitCommand("dotnet", new[] { DafnyDriverAssembly.Location }.Concat(arguments),
           config.PassthroughEnvironmentVariables);
       }

@@ -19,7 +19,7 @@ namespace XUnitExtensions.Lit {
       this.passthroughEnvironmentVariables = passthroughEnvironmentVariables.ToArray();
     }
 
-    public async Task<int> Execute(TextReader inputReader,
+    public virtual async Task<int> Execute(TextReader inputReader,
       TextWriter outputWriter, TextWriter errorWriter) {
       using var process = new Process();
 
