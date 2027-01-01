@@ -647,7 +647,7 @@ namespace Dafny.Compilers {
         string sourceName = ProtectedFreshId("_source");
         DeclareLocalVar(sourceName, match.Source.Type, match.Source.Origin, match.Source, inLetExprBody, output);
 
-        var label = preventCaseFallThrough ? ProtectedFreshId("match") : null;
+        var label = preventCaseFallThrough ? ProtectedFreshId("_match") : null;
         if (label != null) {
           output = CreateLabeledCode(label, false, output);
         }
@@ -705,7 +705,7 @@ namespace Dafny.Compilers {
           return writer;
         }
 
-        string disjunctiveMatch = ProtectedFreshId("disjunctiveMatch");
+        string disjunctiveMatch = ProtectedFreshId("_disjunctiveMatch");
         DeclareLocalVar(disjunctiveMatch, Type.Bool, disjunctivePattern.Origin, Expression.CreateBoolLiteral(disjunctivePattern.Origin, false), false, writer);
         foreach (var alternative in disjunctivePattern.Alternatives) {
           var alternativeWriter = EmitNestedMatchCaseConditions(sourceName, sourceType, alternative, writer, lastCase);
@@ -759,7 +759,7 @@ namespace Dafny.Compilers {
               valueWriter.Append(destructor);
             }
           } else {
-            newSourceName = ProtectedFreshId(arg.GetOrCreateCompileName(currentIdGenerator));
+            newSourceName = ProtectedFreshId("_" + arg.GetOrCreateCompileName(currentIdGenerator));
             var valueWriter = DeclareLocalVar(newSourceName, type, idPattern.Origin, result);
             valueWriter.Append(destructor);
             result = EmitNestedMatchCaseConditions(newSourceName, type, childPattern, result, lastCase);

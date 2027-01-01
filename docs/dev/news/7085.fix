@@ -1,0 +1,1 @@
+Compiled code for a `match` no longer confuses a parameter named `match0`, for example, with a temporary of the same name.
