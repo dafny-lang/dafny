@@ -213,6 +213,9 @@ public abstract class TopLevelDeclWithMembers : TopLevelDecl, IHasSymbolChildren
               }
 
               var k = new ImplicitFormal(m.Origin, "_k", typeOfK, true, false);
+              if (members.GetValueOrDefault(k.Name) is DatatypeDestructor) {
+                resolver.reporter.Error(MessageSource.Resolver, m.Origin, $"a {m.WhatKind} is not allowed in a datatype with a destructor named '{k.Name}'");
+              }
               resolver.reporter.Info(MessageSource.Resolver, m.Origin, string.Format("_k: {0}", k.Type));
               formals.Add(k);
               if (m is ExtremePredicate extremePredicate) {
