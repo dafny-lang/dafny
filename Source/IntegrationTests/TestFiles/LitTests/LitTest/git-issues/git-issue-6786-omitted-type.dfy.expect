@@ -1,0 +1,3 @@
+git-issue-6786-omitted-type.dfy(14,13): Error: value does not satisfy the subset constraints of 'nat'
+
+Dafny program verifier finished with 1 verified, 1 error
