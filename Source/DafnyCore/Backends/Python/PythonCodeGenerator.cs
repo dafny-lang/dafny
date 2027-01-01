@@ -1623,14 +1623,14 @@ namespace Dafny.Compilers {
     protected override ConcreteSyntaxTree CreateIIFE0(Type resultType, IOrigin resultTok, ConcreteSyntaxTree wr,
         ConcreteSyntaxTree wStmts) {
       var functionName = ProtectedFreshId("_iife");
-      wr.WriteLine($"{functionName}()");
+      wr.Write($"{functionName}()");
       return wStmts.NewBlockPy($"def {functionName}():");
     }
 
     protected override ConcreteSyntaxTree CreateIIFE1(int source, Type resultType, IOrigin resultTok, string bvName,
         ConcreteSyntaxTree wr, ConcreteSyntaxTree wStmts) {
       var functionName = ProtectedFreshId("_iife");
-      wr.WriteLine($"{functionName}({source})");
+      wr.Write($"{functionName}({source})");
       return wStmts.NewBlockPy($"def {functionName}({bvName}):");
     }
 

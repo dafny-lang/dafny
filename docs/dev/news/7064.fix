@@ -1,0 +1,1 @@
+Python backend: applying a let-such-that expression of function type, such as `(var k :| k in {5}; (y: int) => y + k)(1)`, now yields the result of the call instead of the function.
