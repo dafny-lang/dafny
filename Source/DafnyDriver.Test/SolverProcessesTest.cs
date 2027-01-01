@@ -27,10 +27,14 @@ public class SolverProcessesTest {
       Assert.True(exitCode == 0, output.ToString());
       Assert.True(output.SawSolver, $"No process of the copy ran while the command reported its result:\n{output}");
 
-      // The solver processes end asynchronously, soon after the command
-      for (var waited = 0; Process.GetProcessesByName(name).Length > 0; waited++) {
-        Assert.True(waited < 50, "The solver processes outlived the command");
-        await Task.Delay(100);
+      // The solver processes end soon after the command. Wait without blocking: this may run on the thread that has yet
+      // to hand back the last solver.
+      foreach (var process in Process.GetProcessesByName(name)) {
+        try {
+          await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        } catch (TimeoutException) {
+          Assert.Fail($"Solver process {process.Id}, started at {process.StartTime:O}, outlived the command");
+        }
       }
     }
     finally {
