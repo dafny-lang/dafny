@@ -389,7 +389,7 @@ do
               FAIL=1
             fi
             if [ "$actualExit" != "0" ]; then
-              echo EXPECTED EXIT CODE 0, got $actualec
+              echo EXPECTED EXIT CODE 0, got $actualExit
               FAIL=1
             fi
           fi
