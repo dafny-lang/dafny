@@ -1,0 +1,1 @@
+A proof context, such as a `by` block, may no longer update a field or array element through the out-parameter of a lemma call, as in `assert P by { c.g := L(); }`

@@ -1,0 +1,2 @@
+ProofContextLemmaOutHeapUpdate.dfy(11,25): Error: a by block is not allowed to make heap updates
+1 resolution/type errors detected in ProofContextLemmaOutHeapUpdate.dfy

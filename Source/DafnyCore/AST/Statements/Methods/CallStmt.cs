@@ -84,6 +84,9 @@ public class CallStmt : Statement, ICloneable<CallStmt> {
     if (proofContext != null && !callee.IsLemmaLike) {
       reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_no_calls_in_proof, this,
         $"in {proofContext}, calls are allowed only to lemmas");
+    } else if (proofContext != null && Lhs.Find(lhs => lhs.Resolved is not IdentifierExpr) is { } heapLhs) {
+      reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_no_heap_update_in_proof, heapLhs.Origin,
+        $"{proofContext} is not allowed to make heap updates");
     } else if (mustBeErasable) {
       if (!this.IsGhost) {
         reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_only_ghost_calls, this,
