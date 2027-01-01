@@ -1,1 +1,1 @@
-`dafny measure-complexity` with more than one mutation no longer repeats the warnings about redundant and contradictory assumptions, reports spurious ones from the second mutation on, or duplicates proof dependencies in its verification logs and coverage reports.
+`dafny measure-complexity` with more than one mutation no longer repeats the warnings about redundant and contradictory assumptions, emits spurious ones from the second mutation on, or duplicates proof dependencies in its verification logs and coverage reports.
