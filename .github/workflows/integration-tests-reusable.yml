@@ -54,13 +54,6 @@ jobs:
         shard: ${{ fromJson(needs.populate-matrix-dimensions.outputs.shard-list) }}
       fail-fast: false
     steps:
-    - name: Manually sync certs
-      if: runner.os == 'Linux'
-      run: which cert-sync && cert-sync /etc/ssl/certs/ca-certificates.crt || true
-    - name: C++ for ubuntu 24.04
-      if: matrix.os == 'ubuntu-24.04'
-      run: |
-        sudo apt-get install -y build-essential
     - name: Set up oldest supported JDK
       uses: actions/setup-java@v6
       with:
@@ -85,10 +78,6 @@ jobs:
       uses: actions/setup-python@v7
       with:
         python-version: '3.11'
-    - name: Upgrade outdated pip
-      run: python -m pip install --upgrade pip
-    - name: Install lit
-      run: pip install lit OutputCheck pyyaml
     - uses: actions/setup-node@v7
     - run: npm install bignumber.js
     - name: Checkout Dafny
