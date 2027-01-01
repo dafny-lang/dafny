@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class TernaryExpr : Expression, ICloneable<TernaryExpr> {
   public Opcode Op;

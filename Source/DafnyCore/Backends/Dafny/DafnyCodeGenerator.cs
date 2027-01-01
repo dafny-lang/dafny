@@ -1,7 +1,10 @@
 #nullable disable
+extern alias DafnyRuntime;
+
 using System;
 using System.Collections.Generic;
-using Dafny;
+using DafnyRuntime::Dafny;
+using _System = DafnyRuntime::_System;
 using JetBrains.Annotations;
 using DAST;
 using System.Numerics;
@@ -12,7 +15,7 @@ using DAST.Format;
 using Microsoft.Boogie;
 using Std.Wrappers;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
 
   class DafnyCodeGenerator : SinglePassCodeGenerator {
 

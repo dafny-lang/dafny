@@ -4,7 +4,9 @@ using Microsoft.Boogie;
 using Microsoft.Extensions.Logging;
 using VCGeneration;
 
-namespace Microsoft.Dafny.LanguageServer.Language;
+namespace Dafny.LanguageServer.Language;
+
+using Boogie = Microsoft.Boogie;
 
 public class OutputLogger : OutputPrinter {
   private readonly ILogger logger;

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Reactive.Subjects;
 using System.Threading;
 using DafnyCore;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.Workspace;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public class ObservableErrorReporter : ErrorReporter {
     private readonly Subject<NewDiagnostic> updates = new();
     public IObservable<NewDiagnostic> Updates => updates;

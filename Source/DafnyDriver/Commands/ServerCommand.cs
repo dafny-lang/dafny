@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace Microsoft.Dafny.LanguageServer;
+namespace Dafny.LanguageServer;
 
 static class ServerCommand {
   public static Command Create() {

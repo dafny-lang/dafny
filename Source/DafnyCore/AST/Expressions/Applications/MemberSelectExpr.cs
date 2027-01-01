@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class MemberSelectExpr : Expression, IHasReferences, ICloneable<MemberSelectExpr> {
   public Expression Obj;

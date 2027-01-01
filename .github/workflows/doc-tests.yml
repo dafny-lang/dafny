@@ -36,37 +36,17 @@ jobs:
       with:
         global-json-file: dafny/global.json
     - name: Load Z3
-      run: |
-        sudo apt-get update && sudo apt-get install -qq libarchive-tools
-        mkdir -p dafny/Binaries/z3/bin
-        wget -qO- https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-04-03/z3-4.16.0-x64-ubuntu-24.04-bin.zip | bsdtar -xf -
-        mv z3-* dafny/Binaries/z3/bin/
-        chmod +x dafny/Binaries/z3/bin/z3-*
+      working-directory: dafny
+      run: make z3-ubuntu
     - name: Build Dafny
       working-directory: dafny
-      run: dotnet build Source/Dafny.slnx
+      run: dotnet build Source/Dafny/Dafny.csproj
     - name: Check generated error catalog
       run: |
         which java
         chmod +x dafny/docs/HowToFAQ/make-error-catalog
         ./dafny/docs/HowToFAQ/make-error-catalog
-    - name: Check Error Catalog examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples HowToFAQ/Errors-*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
-    - name: Check OnlineTutorial examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples OnlineTutorial/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
-    - name: Check Reference Manual examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples DafnyRef/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
-    - name: Check ProofOptimization examples
-      run: |
-        cd dafny/docs
-        chmod +x ./check-examples
-        PATH=../bin:$PATH ./check-examples ProofOptimization/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded
+    - name: Check documentation examples
+      working-directory: dafny/docs
+      timeout-minutes: 20
+      run: ./check-examples -j "$(nproc)" HowToFAQ/Errors-*.md OnlineTutorial/*.md DafnyRef/*.md VerificationOptimization/*.md || ( echo Tests Failed; exit 1 ) && echo Tests Succeeded

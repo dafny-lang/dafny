@@ -18,7 +18,8 @@ using DafnyCore;
 using JetBrains.Annotations;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using BaseTypes = Microsoft.BaseTypes;
 
   public partial class Printer {
     /// <summary>
@@ -450,7 +451,7 @@ namespace Microsoft.Dafny {
       }
     }
 
-    void PrintFrameExpressionList(List<FrameExpression/*!*/>/*!*/ fexprs) {
+    void PrintFrameExpressionList(List<FrameExpression/*!*/>/*!*/ fexprs, bool isRightmost = true) {
       Contract.Requires(fexprs != null);
       string sep = "";
       for (var i = 0; i < fexprs.Count; i++) {
@@ -461,7 +462,7 @@ namespace Microsoft.Dafny {
         if (fe.E is ImplicitThisExpr) {
           Contract.Assert(fe.FieldName != null);
         } else {
-          PrintExpression(fe.E, i == fexprs.Count - 1, true);
+          PrintExpression(fe.E, isRightmost && i == fexprs.Count - 1, true);
         }
         if (fe.FieldName != null) {
           wr.Write("`{0}", fe.FieldName);

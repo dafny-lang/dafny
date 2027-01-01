@@ -4,15 +4,14 @@
 // SPDX-License-Identifier: MIT
 //
 //-----------------------------------------------------------------------------
-#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
-using ResolutionContext = Microsoft.Dafny.ResolutionContext;
+using ResolutionContext = Dafny.ResolutionContext;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class PreTypeResolver {
 
     void ResolveNestedMatchStmt(NestedMatchStmt stmt, ResolutionContext resolutionContext) {
@@ -22,7 +21,7 @@ namespace Microsoft.Dafny {
         ResolveAttributes(mc, resolutionContext, false);
 
         scope.PushMarker();
-        ResolveExtendedPattern(stmt.Source.Origin, mc.Pat, stmt.Source.PreType, false, false, resolutionContext);
+        ResolveExtendedPattern(stmt.Source.Origin, mc.Pat, PreType.Of(stmt.Source), false, false, resolutionContext);
 
         DominatingStatementLabels.PushMarker();
         mc.Body.ForEach(ss => ResolveStatementWithLabels(ss, resolutionContext));
@@ -40,10 +39,10 @@ namespace Microsoft.Dafny {
         ResolveAttributes(mc, resolutionContext, false);
 
         scope.PushMarker();
-        ResolveExtendedPattern(expr.Source.Origin, mc.Pat, expr.Source.PreType, false, false, resolutionContext);
+        ResolveExtendedPattern(expr.Source.Origin, mc.Pat, PreType.Of(expr.Source), false, false, resolutionContext);
 
         ResolveExpression(mc.Body, resolutionContext);
-        AddSubtypeConstraint(expr.PreType, mc.Body.PreType, mc.Body.Origin,
+        AddSubtypeConstraint(expr.PreType, PreType.Of(mc.Body), mc.Body.Origin,
           "type of case bodies do not agree (found {1}, previous types {0})");
 
         scope.PopMarker();
@@ -87,7 +86,7 @@ namespace Microsoft.Dafny {
       if (pattern is LitPattern litPattern) {
         var lit = litPattern.OptimisticallyDesugaredLit;
         ResolveExpression(lit, resolutionContext);
-        AddSubtypeConstraint(preType, lit.PreType, litPattern.Origin,
+        AddSubtypeConstraint(preType, PreType.Of(lit), litPattern.Origin,
           "literal pattern (of type {1}) cannot be used with source type {0}");
         return;
       }
@@ -120,7 +119,7 @@ namespace Microsoft.Dafny {
       }
       var dpreType = (DPreType)preType.Normalize();
 
-      if (dpreType.Decl is DatatypeDecl dtd && dtd.ConstructorsByName.TryGetValue(idPattern.Id, out var ctor)) {
+      if (dpreType.Decl is DatatypeDecl dtd && dtd.ConstructorsByName!.TryGetValue(idPattern.Id, out var ctor)) {
         // the given ID is a datatype constructor
         idPattern.Ctor = ctor;
       } else if (idPattern.Arguments == null) {
@@ -156,7 +155,7 @@ namespace Microsoft.Dafny {
       ResolvePreTypeSignature(dtd);
       var subst = PreType.PreTypeSubstMap(dtd.TypeArgs, dpreType.Arguments);
       for (var i = 0; i < idPattern.Arguments.Count; i++) {
-        var argumentPreType = ctor.Formals[i].PreType.Substitute(subst);
+        var argumentPreType = PreType.Of(ctor.Formals[i]).Substitute(subst);
         ResolveExtendedPattern(sourceExprToken, idPattern.Arguments[i], argumentPreType, true, inDisjunctivePattern, resolutionContext);
       }
     }
@@ -167,7 +166,7 @@ namespace Microsoft.Dafny {
     ///
     /// If there is such a RHS and that RHS is a LiteralExpr, then
     ///   * record the name as "idPattern.ConstantName" and the RHS literal as "idPattern.ResolvedLit", and
-    ///   * constrain its type to be assignable to "preType".
+    ///   * constrain the const's pre-type to be assignable to "preType".
     /// If there is such a RHS, but that RHS is not a LiteralExpr, then
     ///   * report an error, if "reportErrors".
     /// </summary>
@@ -179,7 +178,8 @@ namespace Microsoft.Dafny {
           // the ID refers to a const whose RHS is a literal
           idPattern.ConstantName = e;
           idPattern.ResolvedLit = lit;
-          AddSubtypeConstraint(preType, lit.PreType, idPattern.Origin, "literal pattern (of type {1}) cannot be used with source type {0}");
+          // the literal gets a pre-type only when the const is resolved, which can come later
+          AddSubtypeConstraint(preType, PreType.Of(e), idPattern.Origin, "literal pattern (of type {1}) cannot be used with source type {0}");
           return true;
         } else if (reportErrors) {
           ReportError(idPattern.Origin, $"{idPattern.Id} is not initialized as a constant literal");
@@ -206,7 +206,7 @@ namespace Microsoft.Dafny {
       idPattern.BoundVar = new BoundVar(idPattern.Origin, idPattern.Id, idPattern.Type) {
         PreType = Type2PreType(idPattern.Type, "case pattern ID")
       };
-      AddSubtypeConstraint(preType, idPattern.BoundVar.PreType, idPattern.Origin,
+      AddSubtypeConstraint(preType, PreType.Of(idPattern.BoundVar), idPattern.Origin,
         "pattern (of type {1}) cannot be used with source type {0}");
       if (!idPattern.IsWildcardPattern) {
         resolver.ScopePushAndReport(scope, idPattern.BoundVar, "parameter");

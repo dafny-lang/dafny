@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using DafnyCore;
 using DafnyCore.Options;
 
-namespace Microsoft.Dafny.Compilers;
+namespace Dafny.Compilers;
 
 public class JavaBackend : ExecutableBackend {
 

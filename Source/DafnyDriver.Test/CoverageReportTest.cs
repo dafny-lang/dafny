@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using Microsoft.Dafny;
-using Microsoft.Dafny.Compilers;
+using Dafny;
+using Dafny.Compilers;
 
 namespace DafnyDriver.Test;
 

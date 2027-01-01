@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.Dafny;
+using Dafny;
 using Scripts;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 using Type = System.Type;
@@ -66,7 +66,7 @@ public class SyntaxSchemaGenerator : SyntaxAstVisitor {
       })
       .Except(ignoredTypes)
       .Select(typeStr => {
-        const string prefix = "Microsoft.Dafny.";
+        const string prefix = "Dafny.";
         return typeStr.StartsWith(prefix) ? typeStr : prefix + typeStr;
       })
       .ToHashSet();

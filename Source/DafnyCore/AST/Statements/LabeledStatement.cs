@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class LabeledStatement : Statement, ICloneable<LabeledStatement> {
   public List<Label> Labels { get; set; }

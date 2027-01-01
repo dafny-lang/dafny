@@ -16,9 +16,10 @@ using System.Collections.ObjectModel;
 using System.CommandLine;
 using System.Text.RegularExpressions;
 using JetBrains.Annotations;
-using static Microsoft.Dafny.ConcreteSyntaxTreeUtils;
+using static Dafny.ConcreteSyntaxTreeUtils;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
+  using BaseTypes = Microsoft.BaseTypes;
   public class JavaCodeGenerator : SinglePassCodeGenerator {
     public JavaCodeGenerator(DafnyOptions options, ErrorReporter reporter) : base(options, reporter) {
       IntSelect = ",java.math.BigInteger";

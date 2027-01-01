@@ -1,17 +1,12 @@
-#nullable disable
 using System.Collections.Generic;
-using System.Diagnostics.Contracts;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 class CollectFriendlyCallsInSpecVisitor : FindFriendlyCallsVisitor {
   readonly ISet<Expression> friendlyCalls;
   readonly ExtremeLemma Context;
   public CollectFriendlyCallsInSpecVisitor(ErrorReporter reporter, ISet<Expression> friendlyCalls, bool co, ExtremeLemma context)
     : base(reporter, co, context.KNat) {
-    Contract.Requires(reporter != null);
-    Contract.Requires(friendlyCalls != null);
-    Contract.Requires(context != null);
     this.friendlyCalls = friendlyCalls;
     this.Context = context;
   }

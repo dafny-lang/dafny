@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class BoundVar : NonglobalVariable {
   public override bool IsMutable => false;

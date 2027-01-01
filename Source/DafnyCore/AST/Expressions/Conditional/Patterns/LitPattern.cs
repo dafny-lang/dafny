@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Numerics;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using BaseTypes = Microsoft.BaseTypes;
 
 public class LitPattern : ExtendedPattern {
   public Expression OrigLit;  // the expression as parsed; typically a LiteralExpr, but could be a NegationExpression

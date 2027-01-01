@@ -948,10 +948,6 @@ _Refining statements are no longer supported in Dafny._
 
 _Refining statements are no longer supported in Dafny._
 
-## **Error: modify template must have a body if the inherited modify statement does** {#ref_mismatched_statement_body}
-
-_Refining statements are no longer supported in Dafny._
-
 ## **Error: a refining loop can provide a decreases clause only if the loop being refined was declared with 'decreases *'** {#ref_mismatched_loop_decreases}
 
 _Refining statements are no longer supported in Dafny._

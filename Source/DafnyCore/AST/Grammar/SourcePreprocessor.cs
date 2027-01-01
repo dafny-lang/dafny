@@ -5,7 +5,7 @@ using System.Diagnostics.Contracts;
 using System.IO;
 using System.Text;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 // Dafny files can use preprocessing directives, e.g.
 /// ```

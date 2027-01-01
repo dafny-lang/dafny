@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using DafnyCore.Options;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyCore;
 
