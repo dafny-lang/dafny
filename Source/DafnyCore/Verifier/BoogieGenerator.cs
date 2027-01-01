@@ -4958,6 +4958,14 @@ namespace Dafny {
       return splits;
     }
 
+    /// <summary>
+    /// A term can become a literal: "x in s" is "false" after the empty set has been substituted for "s". Boogie
+    /// rejects a trigger that does not mention every bound variable, so the whole trigger is left out.
+    /// </summary>
+    private static bool IsUsableTrigger(List<Bpl.Expr> terms) {
+      return terms.Count != 0 && !terms.Exists(term => term is Bpl.LiteralExpr);
+    }
+
     Bpl.Trigger TrTrigger(ExpressionTranslator etran, Attributes attribs, IOrigin tok, Dictionary<IVariable, Expression> substMap = null,
       List<BoundVar> keepOnlyThoseTermsThatMentionTheseVariables = null) {
       Contract.Requires(etran != null);
@@ -4975,7 +4983,7 @@ namespace Dafny {
           }
         }
 
-        if (tt.Count != 0) {
+        if (IsUsableTrigger(tt)) {
           tr = new Bpl.Trigger(tok, true, tt, tr);
         }
       }
@@ -5017,6 +5025,9 @@ namespace Dafny {
             term = argsEtran.TrExpr(Substitute(arg, null, substMap, typeMap));
           }
           tt.Add(StripBoxAdjustments(term));
+        }
+        if (!IsUsableTrigger(tt)) {
+          continue;
         }
         if (useHeapAsQuantifier) {
           tt.Add(FunctionCall(tok, BuiltinFunction.IsGoodHeap, null, argsEtran.HeapExpr));
