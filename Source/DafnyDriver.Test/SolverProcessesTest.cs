@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Dafny;
 
 namespace DafnyDriver.Test;
@@ -19,10 +20,12 @@ public class SolverProcessesTest {
       var program = Path.Combine(directory, "program.dfy");
       await File.WriteAllTextAsync(program, "method M(x: int) returns (y: int) ensures y > x { y := x + 1; }");
 
-      var output = new StringWriter();
-      var exitCode = await DafnyBackwardsCompatibleCli.MainWithWriters(output, output, TextReader.Null,
+      var output = new SolverWatchingWriter(name);
+      var writer = TextWriter.Synchronized(output);
+      var exitCode = await DafnyBackwardsCompatibleCli.MainWithWriters(writer, writer, TextReader.Null,
         [command, "--solver-path", solver, program]);
       Assert.True(exitCode == 0, output.ToString());
+      Assert.True(output.SawSolver, $"No process of the copy ran while the command reported its result:\n{output}");
 
       // The solver processes end asynchronously, soon after the command
       for (var waited = 0; Process.GetProcessesByName(name).Length > 0; waited++) {
@@ -37,5 +40,22 @@ public class SolverProcessesTest {
         // On Windows, a copy that a solver process still runs can't be deleted
       }
     }
+  }
+
+  /// Records whether a process of the solver copy runs when the command ends a line of its output, as when it
+  /// reports its result, which is before it ends its solver processes.
+  private class SolverWatchingWriter(string name) : TextWriter {
+    private readonly StringBuilder text = new();
+    public bool SawSolver { get; private set; }
+    public override Encoding Encoding => Encoding.UTF8;
+
+    public override void Write(char value) {
+      if (value == '\n') {
+        SawSolver |= Process.GetProcessesByName(name).Length > 0;
+      }
+      text.Append(value);
+    }
+
+    public override string ToString() => text.ToString();
   }
 }
