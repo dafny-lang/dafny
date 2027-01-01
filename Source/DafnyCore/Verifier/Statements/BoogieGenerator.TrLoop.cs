@@ -205,13 +205,15 @@ public partial class BoogieGenerator {
     }
     builder.Add(Bpl.Cmd.SimpleAssign(loop.Origin, preLoopHeap, etran.HeapExpr));
 
-    var assignedVariables = loop.DescendantsAndSelf.
-      SelectMany(s => s.GetAssignedLocals()).Select(ie => ie.Var)
-      .ToHashSet();
-
+    var trackedNames = ChangedLocals(loop).Select(local => local.UniqueName).ToList();
+    if (inBodyInitContext) {
+      // Before new;, the fields of this have trackers too
+      var enclosingClass = (ClassDecl)((Constructor)codeContext).EnclosingClass;
+      trackedNames.AddRange(enclosingClass.InheritedMembers.Concat(enclosingClass.Members).OfType<Field>().Select(SurrogateName));
+    }
     var daTrackersMonotonicity = new List<Tuple<Bpl.IdentifierExpr, Bpl.IdentifierExpr>>();
-    foreach (var local in assignedVariables) {
-      if (local.UniqueName == null || !DefiniteAssignmentTrackers.TryGetValue(local.UniqueName, out var dat)) {
+    foreach (var trackedName in trackedNames) {
+      if (trackedName == null || !DefiniteAssignmentTrackers.TryGetValue(trackedName, out var dat)) {
         continue;
       }
 
