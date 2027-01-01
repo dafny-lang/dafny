@@ -3468,9 +3468,65 @@ namespace Dafny.Compilers {
       foreach (var bvConstraints in bvs.Select(bv => ModuleResolver.GetImpliedTypeConstraint(bv, bv.Type))) {
         guardWriter = EmitAnd((wr) => TrParenExpr(bvConstraints, wr, false, wStmts), guardWriter);
       }
-      TrParenExpr(range, guardWriter, false, wStmts);
+      TrParenExpr(RangeNotImpliedByBounds(range, bvs, bounds), guardWriter, false, wStmts);
 
       return wr;
+    }
+
+    /// <summary>
+    /// The conjuncts of "range" that the loops over "bounds" for "boundVars" do not guarantee.
+    /// </summary>
+    protected static List<Expression> ConjunctsNotImpliedByBounds(Expression range, IReadOnlyList<IVariable> boundVars,
+      IReadOnlyList<BoundedPool> bounds) {
+      if (range == null) {
+        return [];
+      }
+      return Expression.Conjuncts(range).SelectMany(conjunct => Expression.Conjuncts(conjunct.Resolved))
+        .Where(conjunct => !Enumerable.Range(0, boundVars.Count).Any(i => IsImpliedByBound(conjunct.Resolved, boundVars[i], bounds[i])))
+        .ToList();
+    }
+
+    protected static Expression RangeNotImpliedByBounds(Expression range, IReadOnlyList<IVariable> boundVars,
+      IReadOnlyList<BoundedPool> bounds) {
+      return ConjunctsNotImpliedByBounds(range, boundVars, bounds)
+        .Aggregate<Expression, Expression>(Expression.CreateBoolLiteral(range?.Origin ?? Token.NoToken, true), (a, b) => Expression.CreateAnd(a, b));
+    }
+
+    /// <summary>
+    /// Whether every value that the loop over "bound" gives "bv" satisfies "conjunct". This relies on each backend's loop
+    /// yielding only values that the pool allows, which Go's loops over multisets (elements of multiplicity 0) and over
+    /// integers without a lower bound (the upper bound first) don't.
+    /// </summary>
+    private static bool IsImpliedByBound(Expression conjunct, IVariable bv, BoundedPool bound) {
+      if (conjunct is not BinaryExpr bin) {
+        return false;
+      }
+      bool IsBv(Expression e) => e.Resolved is IdentifierExpr ide && ide.Var == bv;
+      // ExpressionEq throws on some kinds of expressions, but returns false when the kinds differ
+      bool IsComparable(Expression e) =>
+        e.Resolved is IdentifierExpr or LiteralExpr or ThisExpr or MemberSelectExpr or SeqSelectExpr or FunctionCallExpr
+          or UnaryOpExpr or ConversionExpr or BinaryExpr or DisplayExpression or MapDisplayExpr &&
+        e.Resolved.SubExpressions.All(IsComparable);
+      bool IsBound(Expression e, Expression boundExpr) =>
+        ReferenceEquals(e.Resolved, boundExpr.Resolved) ||
+        (IsComparable(boundExpr) && Triggers.ExprExtensions.ExpressionEq(e, boundExpr));
+      // Bounds discovery makes a bound "E + 1" of "bv <= E" and "E < bv"
+      bool IsIncrement(Expression e, Expression boundExpr) =>
+        boundExpr.Resolved is BinaryExpr { ResolvedOp: BinaryExpr.ResolvedOpcode.Add } add &&
+        Expression.IsIntLiteral(add.E1, out var one) && one == 1 && IsBound(e, add.E0);
+      return bound switch {
+        IntBoundedPool { LowerBound: not null, UpperBound: not null } ib => bin.ResolvedOp switch {
+          BinaryExpr.ResolvedOpcode.Le => (IsBv(bin.E1) && IsBound(bin.E0, ib.LowerBound)) || (IsBv(bin.E0) && IsIncrement(bin.E1, ib.UpperBound)),
+          BinaryExpr.ResolvedOpcode.Lt => (IsBv(bin.E0) && IsBound(bin.E1, ib.UpperBound)) || (IsBv(bin.E1) && IsIncrement(bin.E0, ib.LowerBound)),
+          BinaryExpr.ResolvedOpcode.Ge => (IsBv(bin.E0) && IsBound(bin.E1, ib.LowerBound)) || (IsBv(bin.E1) && IsIncrement(bin.E0, ib.UpperBound)),
+          BinaryExpr.ResolvedOpcode.Gt => (IsBv(bin.E1) && IsBound(bin.E0, ib.UpperBound)) || (IsBv(bin.E0) && IsIncrement(bin.E1, ib.LowerBound)),
+          _ => false
+        },
+        SetBoundedPool sb => bin.ResolvedOp == BinaryExpr.ResolvedOpcode.InSet && IsBv(bin.E0) && IsBound(bin.E1, sb.Set),
+        SeqBoundedPool qb => bin.ResolvedOp == BinaryExpr.ResolvedOpcode.InSeq && IsBv(bin.E0) && IsBound(bin.E1, qb.Seq),
+        MapBoundedPool mb => bin.ResolvedOp == BinaryExpr.ResolvedOpcode.InMap && IsBv(bin.E0) && IsBound(bin.E1, mb.Map),
+        _ => false
+      };
     }
 
     protected virtual ConcreteSyntaxTree EmitAnd(Action<ConcreteSyntaxTree> lhs, ConcreteSyntaxTree wr) {
@@ -3849,7 +3905,7 @@ namespace Dafny.Compilers {
       copyInstrWriters.Push(wr.Fork());
       var wStmtsIf = wr.Fork();
       var wBody = EmitIf(out var guardWriter, false, wr);
-      EmitExpr(constraint, inLetExprBody, guardWriter, wStmtsIf);
+      EmitExpr(RangeNotImpliedByBounds(constraint, lhss, bounds), inLetExprBody, guardWriter, wStmtsIf);
       EmitBreak(doneLabel, wBody);
       copyInstrWriters.Pop();
 
