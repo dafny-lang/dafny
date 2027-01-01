@@ -1,1 +1,1 @@
-`dafny` commands given `--boogie /proverLog:<file>` but not `--solver-log` now write the solver log to `<file>`.
+`dafny` commands given `--boogie /proverLog:<file>` but not `--solver-log` now write the SMT-Lib text sent to the solver to `<file>`.

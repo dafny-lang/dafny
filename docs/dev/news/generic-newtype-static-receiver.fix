@@ -1,1 +1,0 @@
-No longer crash on a static member of a newtype based on its own type parameter, used without a type argument that can be inferred, such as `N.c` for `newtype N<X> = X { static const c := 0 }`, which is now reported as underspecified

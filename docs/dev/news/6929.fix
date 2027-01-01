@@ -1,0 +1,9 @@
+No longer crash on:
+- `new` with an argument list applied to a built-in type, such as `new int()`, which is now reported as an error.
+- `~` applied to a field location, such as ``~t`x`` with `--referrers`, which is now reported as an error.
+- a datatype with two constructors of the same name, such as `datatype D = A | B(x: int) | B(y: int)`, or with a constructor whose name ends with `?`; a datatype update such as `d.(y := 3)` no longer reports spurious errors about such a constructor.
+- a cycle through a parameter of a function other than its last, such as `a` in `function F(a: S, b: int): int` with `type S = x | F(x, 0) == 0`; the cyclic dependency is now reported.
+- a static member of a newtype based on its own type parameter, used without a type argument that can be inferred, such as `N.c` for `newtype N<X> = X { static const c := 0 }`, which is now reported as underspecified.
+- a `match` case that names a constant that has an explicit type and is declared after the `match`, such as `C` in `case C =>` with `const C: int := 5`.
+- a newtype without a constraint whose base type is not fully determined, as for `newtype T = S` with `type S = x | true`, which is now reported as an error.
+- a prefix predicate or lemma, such as `C.P#[3](x)`, used in a `const` declared without a type, or in the constraint of a subset type or newtype declared without a base type; a cycle through such a use, as in `type S = x | P#[3](x)` with `greatest predicate P(a: S)`, is now reported as a cyclic dependency.

@@ -1,1 +1,1 @@
-Fix a crash ("undeclared identifier") on some quantifiers that use a variable bound inside them, such as by a `match` case. Some matching loops through such a variable now get a warning.
+No longer crash ("undeclared identifier") on some quantifiers that use a variable bound inside them, such as by a `match` case. Dafny now emits a warning for some matching loops through such a variable.

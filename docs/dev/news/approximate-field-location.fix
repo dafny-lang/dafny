@@ -1,1 +1,0 @@
-No longer crash on `~` applied to a field location, such as ``~t`x`` with `--referrers`, which is now reported as an error

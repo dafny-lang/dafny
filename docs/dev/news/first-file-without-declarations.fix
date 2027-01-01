@@ -1,1 +1,1 @@
-No longer crash on a message about a whole program, such as that its includes form a cycle, when its first file has no declarations or includes, as when that file is empty or read with `--input-format Binary`
+No longer crash on a message about a whole program, such as that its includes form a cycle, when its first file has no declarations or includes, as when that file is empty or read with `--input-format Binary`.

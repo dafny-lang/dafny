@@ -1,1 +1,0 @@
-The `DafnyServer` binary and NuGet package are deprecated and will be removed in a future release, in favor of the language server, `dafny server`, which editors can run through an LSP client. Each `verify` query that DafnyServer runs now reports a warning that says so. The boogie-friends Emacs mode uses DafnyServer when `dafny-verification-backend` is `server`.

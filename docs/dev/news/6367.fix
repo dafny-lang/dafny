@@ -1,1 +1,1 @@
-Fix the generated induction hypothesis for auto-induction
+The induction hypothesis generated for automatic induction no longer assumes facts about the function calls in a lemma's precondition for values that are not of the types of the lemma's in-parameters. Before, such facts let the verifier prove false postconditions.

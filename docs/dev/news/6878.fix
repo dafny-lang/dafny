@@ -1,1 +1,1 @@
-For an assertion labeled `L` before `new;` in a constructor, `reveal L` now assumes it for the value that `assigned(f)` of a field `f` had at the assertion; it used the current value, which was unsound
+For an assertion labeled `L` before `new;` in a constructor, `reveal L` now assumes it for the value that `assigned(f)` of a field `f` had at the assertion; it used the current value, which was unsound.

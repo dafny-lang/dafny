@@ -1,1 +1,1 @@
-Clearer warning message regarding `assume` statements and `{:axiom}` annotations
+The warning about an `assume` statement without an `{:axiom}` annotation now reads "program contains an assume statement (to suppress this warning, annotate the statement with {:axiom})" instead of "assume statement has no {:axiom} annotation".

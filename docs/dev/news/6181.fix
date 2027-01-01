@@ -1,1 +1,1 @@
-Allow `==`, `!=`, `in`, `!in` and `==#[k]` between types whose type arguments are subtypes in opposite directions, like `(Number, Integer)` and `(Integer, Number)`
+`==`, `!=`, `in`, `!in` and `==#[k]` are now allowed between types whose type arguments are subtypes in opposite directions, like `(Number, Integer)` and `(Integer, Number)`.

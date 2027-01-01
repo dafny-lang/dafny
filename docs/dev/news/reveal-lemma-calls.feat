@@ -1,1 +1,0 @@
-Calling the lemma `reveal_F` that Dafny generates for an opaque function or constant `F` is deprecated: use the reveal statement `reveal F;` instead (`reveal C.F;` for `C.reveal_F()`), which can also be used inside an expression (`reveal F; E`). Dot completion no longer offers these lemmas.
