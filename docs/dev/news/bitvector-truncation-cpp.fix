@@ -1,1 +1,1 @@
-C++ backend: fixed-width bitvector arithmetic is now truncated to the bitvector width, so bv8/bv16 arithmetic such as `(0x81 as bv8) << 1` yields the correct value.
+C++ backend: fixed-width bit-vector arithmetic is now truncated to the bit-vector width, so bv8/bv16 arithmetic such as `(0x81 as bv8) << 1` yields the correct value.

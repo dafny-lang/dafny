@@ -1,1 +1,1 @@
-Using a static member of a newtype based on a bitvector type, such as `T.c` for `newtype T = bv1 { static const c := 0 as T }`, no longer crashes Dafny.
+Using a static member of a newtype based on a bit-vector type, such as `T.c` for `newtype T = bv1 { static const c := 0 as T }`, no longer crashes Dafny.
