@@ -1,11 +1,4 @@
-CastOfThis.dfy(50,13): Error: the function must provide an equal or more detailed postcondition than in its parent trait
-CastOfThis.dfy(68,11): Error: modified object in method could not be proved to be in the parent trait's modifies clause
-CastOfThis.dfy(85,7): Error: a precondition for this call could not be proved
-CastOfThis.dfy(79,25): Related location: this is the precondition that could not be proved
-CastOfThis.dfy(78,54): Related location: this proposition could not be proved
-CastOfThis.dfy(86,7): Error: a precondition for this call could not be proved
-CastOfThis.dfy(79,25): Related location: this is the precondition that could not be proved
-CastOfThis.dfy(78,54): Related location: this proposition could not be proved
-CastOfThis.dfy(104,4): Error: assertion could not be proved
+CastOfThis.dfy(75,10): Error: the method must provide an equal or more permissive precondition than in its parent trait
+CastOfThis.dfy(87,4): Error: assertion could not be proved
 
-Dafny program verifier finished with 14 verified, 5 errors
+Dafny program verifier finished with 13 verified, 2 errors

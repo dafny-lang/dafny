@@ -1167,11 +1167,11 @@ public partial class BoogieGenerator {
     toType = toType.NormalizeToAncestorType();
     fromType = fromType.NormalizeToAncestorType();
 
-    if (!(fromType.IsNumericBased() && toType.IsNumericBased()) && !(IsDiscreteOrReal(fromType) && IsDiscreteOrReal(toType))) {
-      // The value does not change, but its representation may. If neither type is represented as a box, then the types have no
-      // value in common. Such a cast comes from a cast of "this" in a trait, after "this" has been replaced by a receiver
-      // whose type implements the trait.
-      return TrType(fromType).Equals(TrType(toType)) ? r : UnboxUnlessInherentlyBoxed(BoxIfNecessary(tok, r, fromType), toType);
+    if (!IsNumericConversion(fromType, toType)) {
+      // The value does not change, but its representation may. If the representations differ and neither is a box, then the
+      // types have no value in common. Such a conversion comes from a conversion of "this" in a trait, after "this" has been
+      // replaced by a receiver whose type extends the trait.
+      return HaveSameRepresentation(fromType, toType) ? r : UnboxUnlessInherentlyBoxed(BoxIfNecessary(tok, r, fromType), toType);
     } else if (fromType.IsNumericBased(Type.NumericPersuasion.Int)) {
       if (toType.IsNumericBased(Type.NumericPersuasion.Int)) {
         // do nothing
@@ -1363,11 +1363,23 @@ public partial class BoogieGenerator {
       Contract.Assert(false, $"No translation implemented from {fromType} to {toType}");
       return r;
     }
+  }
+
+  /// <summary>
+  /// Whether ConvertExpression translates a conversion from "fromType" to "toType" as one that may change the value: a
+  /// conversion between int, real, and floating-point types, or between int, real, bitvector, char, and ORDINAL types.
+  /// </summary>
+  static bool IsNumericConversion(Type fromType, Type toType) {
+    fromType = fromType.NormalizeToAncestorType();
+    toType = toType.NormalizeToAncestorType();
+    return fromType.IsNumericBased() && toType.IsNumericBased() || IsDiscreteOrReal(fromType) && IsDiscreteOrReal(toType);
 
     static bool IsDiscreteOrReal(Type type) {
       return type.IsNumericBased() && !type.IsFloatingPointType || type.IsBitVectorType || type.IsCharType || type.IsBigOrdinalType;
     }
   }
+
+  bool HaveSameRepresentation(Type a, Type b) => TrType(a).Equals(TrType(b));
 
   private Bpl.Expr IntToBV(IOrigin tok, Bpl.Expr r, Type toType) {
     var toWidth = toType.AsBitVectorType.Width;
@@ -1427,7 +1439,7 @@ public partial class BoogieGenerator {
       return;
     }
 
-    if (fromType.IsNumericBased(Type.NumericPersuasion.Real) && !toType.IsNumericBased(Type.NumericPersuasion.Real) && !toType.IsFp32Type && !toType.IsFp64Type) {
+    if (fromType.IsNumericBased(Type.NumericPersuasion.Real) && !toType.IsNumericBased(Type.NumericPersuasion.Real) && !toType.IsFp32Type && !toType.IsFp64Type && !toType.IsTraitType) {
       // this operation is well-formed only if the real-based number represents an integer
       //   assert Real(Int(o)) == o;
       PutSourceIntoLocal();
