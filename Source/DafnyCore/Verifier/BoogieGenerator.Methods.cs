@@ -518,7 +518,13 @@ namespace Dafny {
       }
       // for a function in a class C that overrides a function in a trait J, add an axiom that connects J.F and C.F
       if (f.OverriddenFunction != null) {
-        sink.AddTopLevelDeclaration(FunctionOverrideAxiom(f.OverriddenFunction, f));
+        // A value of a non-reference type C (like a nullary datatype constructor) can be a value of C<X> for several X,
+        // so then the axiom is sound only if the type arguments passed to J.F determine those of C.
+        var tps = new HashSet<TypeParameter>();
+        GetTypeArguments(f.OverriddenFunction, f).ForEach(ty => ty.AddFreeTypeParameters(tps));
+        if (f.EnclosingClass is ClassLikeDecl { IsReferenceTypeDecl: true } || f.EnclosingClass.TypeArgs.All(tps.Contains)) {
+          sink.AddTopLevelDeclaration(FunctionOverrideAxiom(f.OverriddenFunction, f));
+        }
       }
 
       // supply the connection between least/greatest predicates and prefix predicates
