@@ -784,7 +784,7 @@ namespace Dafny {
       program = p;
       this.forModule = forModule;
       triggersCollector = new TriggersCollector(new Dictionary<Expression, HashSet<OldExpr>>(), options, forModule);
-      Type.EnableScopes();
+      using var scopes = Type.EnableScopes();
 
       EstablishModuleScope(p.SystemModuleManager.SystemModule, forModule);
       Type.PushScope(this.currentScope);

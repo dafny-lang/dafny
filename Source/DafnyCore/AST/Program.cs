@@ -88,8 +88,13 @@ public class Program : NodeWithoutOrigin {
 
     foreach (var msig in ModuleSigs!) {
       Type.PushScope(msig.Value.VisibilityScope);
-      yield return msig.Key;
-      Type.PopScope(msig.Value.VisibilityScope);
+      try {
+        yield return msig.Key;
+      }
+      finally {
+        // Also when the caller stops early
+        Type.PopScope(msig.Value.VisibilityScope);
+      }
     }
 
   }
