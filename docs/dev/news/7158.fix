@@ -1,0 +1,1 @@
+Dafny now checks that type arguments passed to parent traits of datatypes, codatatypes, newtypes, and abstract types satisfy the traits' required type characteristics (`(0)`, `(00)`, `(==)`, `(!new)`), as it already did for classes and traits.

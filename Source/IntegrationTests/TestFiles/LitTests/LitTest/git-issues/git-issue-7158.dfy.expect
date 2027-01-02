@@ -1,0 +1,13 @@
+git-issue-7158.dfy(19,20): Error: type parameter (X) passed to type T0 must support auto-initialization (got Empty)
+git-issue-7158.dfy(20,28): Error: type parameter (X) passed to type T0 must support auto-initialization (got X) (perhaps try declaring type parameter 'X' on line 20 as 'X(0)', which says it can only be instantiated with a type that supports auto-initialization)
+git-issue-7158.dfy(21,21): Error: type parameter (X) passed to type T00 must be nonempty (got Empty)
+git-issue-7158.dfy(22,24): Error: type parameter (X) passed to type TNoRef must contain no references (got object)
+git-issue-7158.dfy(23,21): Error: type parameter (X) passed to type TEq must support equality (got NoEq)
+git-issue-7158.dfy(25,22): Error: type parameter (X) passed to type T0 must support auto-initialization (got Empty)
+git-issue-7158.dfy(27,19): Error: type parameter (X) passed to type T0 must support auto-initialization (got Empty)
+git-issue-7158.dfy(28,27): Error: type parameter (X) passed to type T0 must support auto-initialization (got X) (perhaps try declaring type parameter 'X' on line 28 as 'X(0)', which says it can only be instantiated with a type that supports auto-initialization)
+git-issue-7158.dfy(29,23): Error: type parameter (X) passed to type TEq must support equality (got U) (perhaps try declaring type parameter 'U' on line 29 as 'U(==)', which says it can only be instantiated with a type that supports equality)
+git-issue-7158.dfy(31,16): Error: type parameter (X) passed to type T0 must support auto-initialization (got Empty)
+git-issue-7158.dfy(32,24): Error: type parameter (X) passed to type T0 must support auto-initialization (got X) (perhaps try declaring type parameter 'X' on line 32 as 'X(0)', which says it can only be instantiated with a type that supports auto-initialization)
+git-issue-7158.dfy(33,20): Error: type parameter (X) passed to type TEq must support equality (got U) (perhaps try declaring type parameter 'U' on line 33 as 'U(==)', which says it can only be instantiated with a type that supports equality)
+12 resolution/type errors detected in git-issue-7158.dfy
