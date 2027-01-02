@@ -156,9 +156,9 @@ namespace Dafny {
             var expr = (SubstLetExpr)e;
             var orgExpr = expr.orgExpr;
             Expression d = LetDesugaring(orgExpr);
-            e.SetTranslationDesugaring(BoogieGenerator, Substitute(d, null, expr.substMap, expr.typeMap));
+            e.SetTranslationDesugaring(BoogieGenerator, Substitute(d, null, expr.substMap, expr.typeMap, expr.oldHeapLabel));
             var orgInfo = BoogieGenerator.letSuchThatExprInfo[orgExpr];
-            BoogieGenerator.letSuchThatExprInfo.Add(expr, new LetSuchThatExprInfo(orgInfo, BoogieGenerator, expr.substMap, expr.typeMap));
+            BoogieGenerator.letSuchThatExprInfo.Add(expr, new LetSuchThatExprInfo(orgInfo, BoogieGenerator, expr.substMap, expr.typeMap, expr.oldHeapLabel));
           } else {
             // First, determine "g" as a list of Dafny variables FVs plus possibly this, $Heap, and old($Heap),
             // and determine "tt*" as a list of Dafny type variables
@@ -333,7 +333,7 @@ namespace Dafny {
 
       public LetSuchThatExprInfo(LetSuchThatExprInfo template, BoogieGenerator boogieGenerator,
         Dictionary<IVariable, Expression> substMap,
-        Dictionary<TypeParameter, Type> typeMap) {
+        Dictionary<TypeParameter, Type> typeMap, Label/*?*/ oldHeapLabel) {
         Contract.Requires(template != null);
         Contract.Requires(boogieGenerator != null);
         Contract.Requires(substMap != null);
@@ -342,10 +342,11 @@ namespace Dafny {
         FTVs = template.FTVs;
         FTV_Types = template.FTV_Types.ConvertAll(t => t.Subst(typeMap));
         FVs = template.FVs;
-        FV_Exprs = template.FV_Exprs.ConvertAll(e => BoogieGenerator.Substitute(e, null, substMap, typeMap));
+        FV_Exprs = template.FV_Exprs.ConvertAll(e => BoogieGenerator.Substitute(e, null, substMap, typeMap, oldHeapLabel));
         UsesHeap = template.UsesHeap;
-        UsesOldHeap = template.UsesOldHeap;
-        UsesHeapAt = template.UsesHeapAt;
+        // pass the heap at oldHeapLabel, if any, in the position of the old heap
+        UsesOldHeap = template.UsesOldHeap && oldHeapLabel == null;
+        UsesHeapAt = template.UsesOldHeap && oldHeapLabel != null ? [oldHeapLabel, .. template.UsesHeapAt] : template.UsesHeapAt;
         ThisType = template.ThisType;
       }
 
