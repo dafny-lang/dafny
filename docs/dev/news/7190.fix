@@ -1,0 +1,1 @@
+Type refinement now uses the base type for unrefined variables, compares copied sink types across nested type arguments to avoid premature fixpoint termination, and copies joined types instead of sharing mutable refinement wrappers.

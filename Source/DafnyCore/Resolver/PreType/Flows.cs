@@ -46,6 +46,44 @@ abstract class Flow {
 
   public abstract void DebugPrint(TextWriter output);
 
+  public abstract void CollectSinkWrappers(HashSet<TypeRefinementWrapper> sinkWrappers);
+
+  internal static void CollectWrappers(Type type, HashSet<TypeRefinementWrapper> wrappers) {
+    type = TypeRefinementWrapper.NormalizeSansRefinementWrappers(type);
+    if (type is TypeRefinementWrapper wrapper) {
+      if (wrappers.Add(wrapper)) {
+        CollectWrappers(wrapper.T, wrappers);
+      }
+    } else if (type is BottomTypePlaceholder bottom) {
+      CollectWrappers(bottom.T, wrappers);
+    } else if (type is TypeProxy proxy) {
+      if (proxy.T != null) {
+        CollectWrappers(proxy.T, wrappers);
+      }
+    } else {
+      foreach (var arg in type.TypeArgs) {
+        CollectWrappers(arg, wrappers);
+      }
+    }
+  }
+
+  private static Type DeepCopy(Type type) {
+    type = TypeRefinementWrapper.NormalizeSansRefinementWrappers(type);
+    if (type is TypeRefinementWrapper wrapper) {
+      return new TypeRefinementWrapper(DeepCopy(wrapper.T));
+    }
+    if (type is BottomTypePlaceholder bottom) {
+      return new BottomTypePlaceholder(DeepCopy(bottom.T));
+    }
+    if (type is TypeProxy proxy) {
+      return proxy.T == null ? proxy : DeepCopy(proxy.T);
+    }
+    if (type.TypeArgs.Count == 0) {
+      return type;
+    }
+    return type.ReplaceTypeArguments(type.TypeArgs.ConvertAll(DeepCopy));
+  }
+
   protected bool UpdateTypeHeldByRefinementWrapper(Type sink, Type sourceType, FlowContext context) {
     string? previousLhs = null;
     string? joinArguments = null;
@@ -55,12 +93,14 @@ abstract class Flow {
     }
 
     var previousSink = (TypeRefinementWrapper.NormalizeSansRefinementWrappers(sink) as TypeRefinementWrapper)?.T ?? sink;
+    var previousSinkCopy = DeepCopy(previousSink);
     var join = JoinAndUpdate(sink, sourceType, context);
     if (join == null) {
       HasError = true;
       return false;
     }
-    if (EqualTypes(previousSink, sink)) {
+    var currentSink = (TypeRefinementWrapper.NormalizeSansRefinementWrappers(sink) as TypeRefinementWrapper)?.T ?? sink;
+    if (EqualTypes(previousSinkCopy, currentSink)) {
       return false;
     }
     if (context.DebugPrint) {
@@ -70,10 +110,33 @@ abstract class Flow {
   }
 
   protected static bool EqualTypes(Type a, Type b) {
-    if (TypeRefinementWrapper.NormalizesToBottom(a) != TypeRefinementWrapper.NormalizesToBottom(b)) {
+    a = TypeRefinementWrapper.NormalizeSansRefinementWrappers(a);
+    b = TypeRefinementWrapper.NormalizeSansRefinementWrappers(b);
+    if (a is TypeRefinementWrapper wrapperA) {
+      a = wrapperA.T;
+    }
+    if (b is TypeRefinementWrapper wrapperB) {
+      b = wrapperB.T;
+    }
+    if (a is BottomTypePlaceholder || b is BottomTypePlaceholder) {
+      return a is BottomTypePlaceholder bottomA && b is BottomTypePlaceholder bottomB
+        && EqualTypes(bottomA.T, bottomB.T);
+    }
+    if (a is TypeProxy proxyA) {
+      a = proxyA.T;
+    }
+    if (b is TypeProxy proxyB) {
+      b = proxyB.T;
+    }
+    if (!a.Equals(b, true)) {
       return false;
     }
-    return a.Equals(b, true);
+    for (var i = 0; i < a.TypeArgs.Count; i++) {
+      if (!EqualTypes(a.TypeArgs[i], b.TypeArgs[i])) {
+        return false;
+      }
+    }
+    return true;
   }
 
   public static Type? JoinAndUpdate(Type a, Type b, FlowContext context) {
@@ -96,14 +159,16 @@ abstract class Flow {
 
   public static Type? CopyAndUpdate(Type a, Type b, FlowContext context) {
     var wrapperA = TypeRefinementWrapper.NormalizeSansRefinementWrappers(a) as TypeRefinementWrapper;
-    // compute the "copy" of aa and b:
+    var unwrappedA = wrapperA?.T ?? a;
+    var unwrappedB = TypeRefinementWrapper.NormalizeSansRefinementWrappers(b) is TypeRefinementWrapper wrapperB ? wrapperB.T : b;
+    // compute the "copy" of a and b:
     Type copy;
-    if (TypeRefinementWrapper.NormalizesToBottom(a)) {
-      copy = b;
-    } else if (TypeRefinementWrapper.NormalizesToBottom(b)) {
-      copy = a;
-    } else if (a.Equals(b, true)) {
-      copy = a;
+    if (TypeRefinementWrapper.NormalizesToBottom(unwrappedA)) {
+      copy = DeepCopy(unwrappedB);
+    } else if (TypeRefinementWrapper.NormalizesToBottom(unwrappedB)) {
+      copy = DeepCopy(unwrappedA);
+    } else if (unwrappedA.Equals(unwrappedB, true)) {
+      copy = DeepCopy(unwrappedA);
     } else {
       return null;
     }
@@ -112,10 +177,6 @@ abstract class Flow {
       return copy;
     }
 
-    copy = TypeRefinementWrapper.NormalizeSansRefinementWrappers(copy);
-    if (copy is TypeRefinementWrapper wrapperCopy) {
-      copy = wrapperCopy.T;
-    }
     wrapperA.T = copy;
     return wrapperA;
   }
@@ -140,9 +201,9 @@ abstract class Flow {
     }
 
     if (a is BottomTypePlaceholder) {
-      return b;
+      return DeepCopy(b);
     } else if (b is BottomTypePlaceholder) {
-      return a;
+      return DeepCopy(a);
     }
 
     // Before we do anything else, make a note of whether or not both "a" and "b" are non-null types.
@@ -248,12 +309,12 @@ abstract class Flow {
   public static Type Meet(Type a, Type b, FlowContext context) {
     // a crude implementation for now
     if (Type.IsSupertype(a, b)) {
-      return b;
+      return DeepCopy(b);
     } else if (Type.IsSupertype(b, a)) {
-      return a;
+      return DeepCopy(a);
     } else {
       // TODO: the following may not be correct in the face of traits
-      return new BottomTypePlaceholder(a.NormalizeExpand());
+      return new BottomTypePlaceholder(DeepCopy(a.NormalizeExpand()));
     }
   }
 
@@ -309,6 +370,10 @@ class FlowIntoVariable : Flow {
     return UpdateTypeHeldByRefinementWrapper(sink, TypeRefinementWrapper.NormalizeSansBottom(source), context);
   }
 
+  public override void CollectSinkWrappers(HashSet<TypeRefinementWrapper> sinkWrappers) {
+    CollectWrappers(sink, sinkWrappers);
+  }
+
   public override void DebugPrint(TextWriter output) {
     var lhs = TypeRefinementWrapper.ToStringShowingWrapper(sink);
     var rhs = TypeRefinementWrapper.ToStringShowingWrapper(source.UnnormalizedType!);
@@ -332,6 +397,10 @@ class FlowIntoVariableFromComputedType : Flow {
     return UpdateTypeHeldByRefinementWrapper(sink, getType(), context);
   }
 
+  public override void CollectSinkWrappers(HashSet<TypeRefinementWrapper> sinkWrappers) {
+    CollectWrappers(sink, sinkWrappers);
+  }
+
   public override void DebugPrint(TextWriter output) {
     var sourceType = getType();
     var bound = PreTypeConstraints.Pad($"{TypeRefinementWrapper.ToStringShowingWrapper(sink)} :> {TypeRefinementWrapper.ToStringShowingWrapper(sourceType)}", 27);
@@ -351,6 +420,11 @@ class FlowBetweenComputedTypes : Flow {
   public override bool Update(FlowContext context) {
     var (sink, source) = getTypes();
     return UpdateTypeHeldByRefinementWrapper(sink, source, context);
+  }
+
+  public override void CollectSinkWrappers(HashSet<TypeRefinementWrapper> sinkWrappers) {
+    var (sink, _) = getTypes();
+    CollectWrappers(sink, sinkWrappers);
   }
 
   public override void DebugPrint(TextWriter output) {
@@ -378,6 +452,10 @@ abstract class FlowIntoExpr : Flow {
 
   public override bool Update(FlowContext context) {
     return UpdateTypeHeldByRefinementWrapper(sink, GetSourceType(), context);
+  }
+
+  public override void CollectSinkWrappers(HashSet<TypeRefinementWrapper> sinkWrappers) {
+    CollectWrappers(sink, sinkWrappers);
   }
 
   public override void DebugPrint(TextWriter output) {

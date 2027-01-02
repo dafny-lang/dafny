@@ -1,0 +1,9 @@
+git-issue-7190.dfy(19,14): Error: value does not satisfy the subset constraints of 'nat'
+git-issue-7190.dfy(30,14): Error: value does not satisfy the subset constraints of 'nat'
+git-issue-7190.dfy(35,0): Error: a postcondition could not be proved on this return path
+git-issue-7190.dfy(34,10): Related location: this is the postcondition that could not be proved
+git-issue-7190.dfy(38,17): Error: value of expression (of type 'seq<int>') is not known to be an instance of type 'seq<nat>'
+git-issue-7190.dfy(54,16): Error: value does not satisfy the subset constraints of 'nat'
+git-issue-7190.dfy(65,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 4 verified, 6 errors
