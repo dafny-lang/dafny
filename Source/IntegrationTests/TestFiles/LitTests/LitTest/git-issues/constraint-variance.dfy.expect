@@ -1,0 +1,6 @@
+constraint-variance.dfy(6,39): Error: the constraint could not be proved to respect the declared variance of the type parameters; try declaring them without '+', '*', or '-'
+constraint-variance.dfy(7,47): Error: the constraint could not be proved to respect the declared variance of the type parameters; try declaring them without '+', '*', or '-'
+constraint-variance.dfy(8,43): Error: the constraint could not be proved to respect the declared variance of the type parameters; try declaring them without '+', '*', or '-'
+constraint-variance.dfy(8,47): Related location: this proposition could not be proved
+
+Dafny program verifier finished with 2 verified, 3 errors
