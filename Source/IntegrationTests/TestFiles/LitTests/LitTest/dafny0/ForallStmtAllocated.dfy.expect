@@ -1,0 +1,4 @@
+ForallStmtAllocated.dfy(17,2): Error: assertion could not be proved
+ForallStmtAllocated.dfy(24,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 2 verified, 2 errors

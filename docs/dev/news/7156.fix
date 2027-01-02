@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable): a `forall` statement that calls a lemma, and the induction hypothesis generated for a quantifier, no longer say anything about objects that are not allocated at that point
