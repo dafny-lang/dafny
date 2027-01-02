@@ -131,7 +131,9 @@ public class DooFile {
     var tw = new StringWriter {
       NewLine = "\n"
     };
-    var pr = new Printer(tw, dafnyProgram.Options, PrintModes.Serialization);
+    // The printer adds resolved information, which does not parse, when --rprint is set.
+    var printOptions = new DafnyOptions(dafnyProgram.Options) { DafnyPrintResolvedFile = null };
+    var pr = new Printer(tw, printOptions, PrintModes.Serialization);
     // afterResolver is false because we don't yet have a way to safely skip resolution
     // when reading the program back into memory.
     // It's probably worth serializing a program in a more efficient way first
