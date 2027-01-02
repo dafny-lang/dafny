@@ -411,10 +411,10 @@ namespace Dafny.Compilers {
             // Compilation does not check whether a quantifier was split.
 
             wr = CaptureFreeVariables(quantifierExpr, true, out var su, inLetExprBody, wr, ref wStmts);
-            var logicalBody = su.Substitute(e.LogicalBody(true));
-
             Contract.Assert(e.Bounds !=
                             null); // for non-ghost quantifiers, the resolver would have insisted on finding bounds
+            var range = RangeNotImpliedByBounds(e.Range, e.BoundVars, e.Bounds);
+            var logicalBody = su.Substitute(e is ForallExpr ? Expression.CreateImplies(range, e.Term) : Expression.CreateAnd(range, e.Term));
             var n = e.BoundVars.Count;
             Contract.Assert(e.Bounds.Count == n);
             var wBody = wr;
@@ -476,7 +476,7 @@ namespace Dafny.Compilers {
             var n = e.BoundVars.Count;
             Contract.Assert(e.Bounds.Count == n);
             var processedBounds = new HashSet<IVariable>();
-            List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = Expression.Conjuncts(e.Range)
+            List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = ConjunctsNotImpliedByBounds(e.Range, e.BoundVars, e.Bounds)
               .Select(conj => (conj, ModuleResolver.FreeVariables(conj))).ToList();
             unusedConjuncts.ForEach(entry => entry.frees.IntersectWith(e.BoundVars));
             wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
@@ -530,7 +530,7 @@ namespace Dafny.Compilers {
             var n = e.BoundVars.Count;
             Contract.Assert(e.Bounds.Count == n);
             var processedBounds = new HashSet<IVariable>();
-            List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = Expression.Conjuncts(e.Range)
+            List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = ConjunctsNotImpliedByBounds(e.Range, e.BoundVars, e.Bounds)
               .Select(conj => (conj, ModuleResolver.FreeVariables(conj))).ToList();
             unusedConjuncts.ForEach(entry => entry.frees.IntersectWith(e.BoundVars));
             wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);

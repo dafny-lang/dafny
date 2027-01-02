@@ -2262,6 +2262,7 @@ namespace Dafny.Compilers {
 
       if (introduceBoundVar) {
         wr.WriteLine("var {0} {1}", boundVarName, TypeName(boundVarType, wr, tok));
+        EmitDummyVariableUse(boundVarName, wr);
       }
 
       var wrAssign = wr;

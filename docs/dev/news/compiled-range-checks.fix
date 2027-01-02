@@ -1,0 +1,1 @@
+Compiled comprehensions, quantifiers, assign-such-that statements, let-such-that expressions, binding guards and forall statements no longer re-check bounds that they loop over, such as `0 <= i < |s|` or `x in s`. For a sequence `s`, each check of `x in s` took time linear in its length.
