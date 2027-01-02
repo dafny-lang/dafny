@@ -1,0 +1,1 @@
+The `decreases` clause of a lemma or two-state lemma (as well as a method) can no longer call a function or lemma in the same mutually recursive cluster.

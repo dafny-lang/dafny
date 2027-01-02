@@ -27,15 +27,15 @@ class DetectUnsoundFunctionReferencesVisitor : ResolverBottomUpVisitor {
         visitor.whichChecks = Checks.Check0;
         visitor.Visit(function.ByMethodBody);
       }
-      // visit the "decreases" clause again, this time performing check 2
-      visitor.whichChecks = Checks.Check2;
-      visitor.Visit(callable.Decreases.Expressions!);
-
     } else {
-      // for the non-function, just performs checks 0 and 1
+      // for the non-function, perform checks 0 and 1
       visitor.whichChecks = Checks.Check0And1;
       visitor.Visit(callable);
     }
+
+    // visit the "decreases" clause again, this time performing check 2
+    visitor.whichChecks = Checks.Check2;
+    visitor.Visit(callable.Decreases.Expressions!);
   }
 
   protected override void VisitOneExpr(Expression expr) {
@@ -64,6 +64,14 @@ class DetectUnsoundFunctionReferencesVisitor : ResolverBottomUpVisitor {
       }
 
       resolver.reporter.Error(MessageSource.Resolver, callExpr.Origin, msg);
+    }
+  }
+
+  protected override void VisitOneStmt(Statement stmt) {
+    if (whichChecks == Checks.Check2 && stmt is CallStmt callStmt && ModuleDefinition.InSameSCC(context, callStmt.Method)) {
+      var msg = $"the decreases clause of {context.WhatKind} '{context.NameRelativeToModule}' is not allowed to call '{callStmt.Method}', " +
+                "because they are mutually recursive";
+      resolver.reporter.Error(MessageSource.Resolver, callStmt.Origin, msg);
     }
   }
 }
