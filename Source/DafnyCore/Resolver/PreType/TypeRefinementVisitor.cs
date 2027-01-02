@@ -31,6 +31,7 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
   }
 
   private readonly List<Flow> flows = [];
+  private readonly HashSet<TypeRefinementWrapper> allWrappers = [];
 
   public void DebugPrint() {
     var sw = new StringWriter();
@@ -42,7 +43,12 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
     systemModuleManager.Options.OutputWriter.Debug(sw.ToString());
   }
 
+  protected override void VisitUserProvidedType(Type type, IASTVisitorContext context) {
+    Flow.CollectWrappers(type, allWrappers);
+  }
+
   public override void VisitField(Field field) {
+    Flow.CollectWrappers(field.Type, allWrappers);
     base.VisitField(field);
     if (field is ConstantField { Rhs: { } rhs } constantField) {
       flows.Add(new FlowIntoVariable(constantField, rhs, field.Origin, ":="));
@@ -50,6 +56,22 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
   }
 
   protected override bool VisitOneExpression(Expression expr, IASTVisitorContext context) {
+    if (expr.UnnormalizedType != null) {
+      Flow.CollectWrappers(expr.UnnormalizedType, allWrappers);
+    }
+    if (expr is MemberSelectExpr memberSelectExpr && memberSelectExpr.TypeApplicationJustMember != null) {
+      foreach (var ta in memberSelectExpr.TypeApplicationJustMember) {
+        Flow.CollectWrappers(ta, allWrappers);
+      }
+    } else if (expr is FunctionCallExpr functionCallExpr && functionCallExpr.TypeApplication_JustFunction != null) {
+      foreach (var ta in functionCallExpr.TypeApplication_JustFunction) {
+        Flow.CollectWrappers(ta, allWrappers);
+      }
+    } else if (expr is DatatypeValue datatypeValue) {
+      foreach (var ta in datatypeValue.InferredTypeArgs) {
+        Flow.CollectWrappers(ta, allWrappers);
+      }
+    }
     if (expr is DatatypeUpdateExpr datatypeUpdateExpr) {
       // How a DatatypeUpdateExpr desugars depends on whether or not the expression is ghost, which hasn't been determined
       // yet. So, if there is a difference between the two, then pre-type resolution prepares two different resolved expressions.
@@ -366,6 +388,11 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
       }
 
     } else if (stmt is CallStmt callStmt) {
+      if (callStmt.MethodSelect.TypeApplicationJustMember != null) {
+        foreach (var ta in callStmt.MethodSelect.TypeApplicationJustMember) {
+          Flow.CollectWrappers(ta, allWrappers);
+        }
+      }
       Contract.Assert(callStmt.Args.Count == callStmt.Method.Ins.Count);
       for (var i = 0; i < callStmt.Args.Count; i++) {
         var formal = callStmt.Method.Ins[i];
@@ -430,13 +457,77 @@ public class TypeRefinementVisitor : ASTVisitor<IASTVisitorContext> {
     base.VisitExtendedPattern(pattern, context);
   }
 
+  private static Type StripUntargetedBottoms(Type type, HashSet<TypeRefinementWrapper> sinkWrappers) {
+    type = TypeRefinementWrapper.NormalizeSansRefinementWrappers(type);
+    if (type is BottomTypePlaceholder bottom) {
+      return StripUntargetedBottoms(bottom.T, sinkWrappers);
+    }
+    if (type is TypeRefinementWrapper wrapper) {
+      if (!sinkWrappers.Contains(wrapper)) {
+        return StripUntargetedBottoms(wrapper.T, sinkWrappers);
+      }
+      if (wrapper.T is BottomTypePlaceholder innerBottom) {
+        var stripped = StripUntargetedBottoms(innerBottom.T, sinkWrappers);
+        if (!ReferenceEquals(stripped, innerBottom.T)) {
+          wrapper.T = new BottomTypePlaceholder(stripped);
+        }
+      }
+      return wrapper;
+    }
+    if (type is TypeProxy proxy) {
+      return proxy.T == null ? proxy : StripUntargetedBottoms(proxy.T, sinkWrappers);
+    }
+    if (type.TypeArgs.Count == 0) {
+      return type;
+    }
+    var changed = false;
+    var newArgs = new List<Type>(type.TypeArgs.Count);
+    foreach (var arg in type.TypeArgs) {
+      var stripped = StripUntargetedBottoms(arg, sinkWrappers);
+      changed |= !ReferenceEquals(stripped, arg);
+      newArgs.Add(stripped);
+    }
+    return changed ? type.ReplaceTypeArguments(newArgs) : type;
+  }
+
   public void Solve(ErrorReporter reporter, bool debugPrint) {
     var context = new FlowContext(systemModuleManager, reporter, debugPrint);
+
+    // Any refinement wrapper that is not updated by any flow keeps its base type.
+    // Strip its bottom placeholder before solving so joins do not treat it as bottom.
+    var sinkWrappers = new HashSet<TypeRefinementWrapper>();
+    foreach (var flow in flows) {
+      flow.CollectSinkWrappers(sinkWrappers);
+    }
+    foreach (var wrapper in allWrappers) {
+      if (!sinkWrappers.Contains(wrapper)) {
+        wrapper.T = StripUntargetedBottoms(wrapper, sinkWrappers);
+      } else if (wrapper.T is BottomTypePlaceholder innerBottom) {
+        var stripped = StripUntargetedBottoms(innerBottom.T, sinkWrappers);
+        if (!ReferenceEquals(stripped, innerBottom.T)) {
+          wrapper.T = new BottomTypePlaceholder(stripped);
+        }
+      }
+    }
+
     bool anythingChanged;
     do {
+      do {
+        anythingChanged = false;
+        foreach (var flow in flows.Where(flow => !flow.HasError)) {
+          anythingChanged |= flow.Update(context);
+        }
+      } while (anythingChanged);
+
+      // Any refinement wrapper still holding a bottom placeholder after reaching a fixpoint
+      // (e.g., in a self-cycle with no non-bottom source) has its base type as its final type.
+      // Finalize it and re-run the fixpoint so flows reading it observe the base type.
       anythingChanged = false;
-      foreach (var flow in flows.Where(flow => !flow.HasError)) {
-        anythingChanged |= flow.Update(context);
+      foreach (var wrapper in allWrappers) {
+        if (wrapper.T is BottomTypePlaceholder bottom) {
+          wrapper.T = bottom.T;
+          anythingChanged = true;
+        }
       }
     } while (anythingChanged);
 
