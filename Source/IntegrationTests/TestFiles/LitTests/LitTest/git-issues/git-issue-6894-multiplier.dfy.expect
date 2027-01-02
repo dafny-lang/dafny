@@ -1,0 +1,2 @@
+git-issue-6894-multiplier.dfy(5,29): Error: the resource limit that {:timeLimitMultiplier} results in, 4000000000, is too large (the maximum is 2147483647)
+1 resolution/type errors detected in git-issue-6894-multiplier.dfy

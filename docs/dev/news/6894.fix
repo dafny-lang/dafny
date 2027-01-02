@@ -1,0 +1,1 @@
+Integer literals in attributes that are too large for the verifier are reported as errors, instead of crashing Dafny or giving another limit. The same holds for the exponent of a real literal, and the language server accepts any integer in `{:priority}`.

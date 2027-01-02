@@ -51,6 +51,30 @@ method Foo() {
   }
 
   [Fact]
+  public async Task PriorityAttributeAcceptsAnyInteger() {
+    await SetUp(options => {
+      options.Set(BoogieOptionBag.Cores, 1U);
+      options.Set(ProjectManager.Verification, VerifyOnMode.ChangeProject);
+    });
+
+    var source = @"
+method {:priority 2147483647} Second() {
+  assert false;
+}
+method {:priority 99999999999} First() {
+  assert false;
+}
+".TrimStart();
+
+    var document = await CreateOpenAndWaitForResolve(source, "PriorityAttributeAcceptsAnyInteger.dfy");
+    await WaitUntilAllStatusAreCompleted(document);
+    var firstErrorStatus = verificationStatusReceiver.History.First(h =>
+      h.NamedVerifiables.Any(v => v.Status == PublishedVerificationStatus.Error));
+    var error = firstErrorStatus.NamedVerifiables.First(v => v.Status == PublishedVerificationStatus.Error);
+    Assert.Equal(new Range(3, 31, 3, 36), error.NameRange);
+  }
+
+  [Fact]
   public async Task VerificationPriorityBasedOnChangesWorksWithMultipleFiles() {
     await SetUp(options => {
       options.Set(BoogieOptionBag.Cores, 1U);

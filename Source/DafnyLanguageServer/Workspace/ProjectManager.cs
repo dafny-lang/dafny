@@ -337,11 +337,11 @@ Determine when to automatically verify the program. Choose from: Never, OnChange
       changedVerifiables = GetChangedVerifiablesFromRanges(canVerifies, RecentChanges).ToList();
     }
 
-    int GetPriorityAttribute(ISymbol symbol) {
+    BigInteger GetPriorityAttribute(ISymbol symbol) {
       if (symbol is IAttributeBearingDeclaration hasAttributes &&
           hasAttributes.HasUserAttribute("priority", out var attribute) &&
           attribute.Args.Count >= 1 && attribute.Args[0] is LiteralExpr { Value: BigInteger priority }) {
-        return (int)priority;
+        return priority;
       }
       return 0;
     }

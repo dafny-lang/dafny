@@ -1101,6 +1101,7 @@ namespace Dafny {
           Contract.Assert(usaa.Arg.Type != null); // Already resolved
           continue;
         }
+        IntegerAttributeRanges.Check(resolver.Reporter, attr);
         foreach (var arg in attr.Args) {
           if (Attributes.Contains(attributeHost.Attributes, "opaque_reveal") && attr.Name is "revealedFunction" && arg is NameSegment nameSegment) {
             ResolveNameSegment(nameSegment, true, null, opts, false, out _, complain: true, specialOpaqueHackAllowance: true);
