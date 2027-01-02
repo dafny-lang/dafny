@@ -1,0 +1,1 @@
+A `Valid()` that `{:autocontracts}` generates, or extends for the new fields of a refining class, is now verified. Previously, `dafny verify` skipped it, which was unsound.

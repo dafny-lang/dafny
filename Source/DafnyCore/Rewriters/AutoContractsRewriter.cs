@@ -270,6 +270,7 @@ public class AutoContractsRewriter : IRewriter {
               sep = "\n";
             }
           }
+          valid.MustReverify |= validConjuncts.Count != 0; // even if "valid" is generated or inherited
           for (int i = validConjuncts.Count; 0 <= --i;) {
             var c = validConjuncts[i];
             valid.Body = BinBoolExpr(tok, BinaryExpr.ResolvedOpcode.And, c, valid.Body);

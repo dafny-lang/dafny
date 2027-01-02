@@ -73,4 +73,4 @@ git-issue-2056.dfy(214,26): Error: a postcondition could not be proved on this r
 git-issue-2056.dfy(165,14): Related location: this is the postcondition that could not be proved
 git-issue-2056.dfy(190,7): Related location: refining module
 
-Dafny program verifier finished with 60 verified, 23 errors
+Dafny program verifier finished with 64 verified, 23 errors
