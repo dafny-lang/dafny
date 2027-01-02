@@ -138,9 +138,7 @@ git-issue-663.dfy(333,4): Warning: program contains an assume statement (to supp
 git-issue-663.dfy(336,10): Warning: program contains an assume statement (to suppress this warning, annotate the statement with {:axiom})
 git-issue-663.dfy(340,6): Warning: program contains an assume statement (to suppress this warning, annotate the statement with {:axiom})
 git-issue-663.dfy(344,6): Warning: program contains an assume statement (to suppress this warning, annotate the statement with {:axiom})
-git-issue-663.dfy(221,11): Warning: program contains an assume statement (to suppress this warning, annotate the statement with {:axiom})
 git-issue-663.dfy(225,2): Warning: program contains an assume statement (to suppress this warning, annotate the statement with {:axiom})
-git-issue-663.dfy(232,11): Warning: program contains an assume statement (to suppress this warning, annotate the statement with {:axiom})
 
 Dafny program verifier finished with 23 verified, 0 errors
 git-issue-663.dfy(187,7): Error: Method _module._default.SpecificationOfCompiledMethodWithoutBody has no body so it cannot be compiled

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Diagnostics.Contracts;
+using System.Linq;
 
 namespace Dafny;
 
@@ -9,76 +8,57 @@ namespace Dafny;
 /// on a least (resp. greatest) lemma, but replaces the calls and equalities in "coConclusions"
 /// with corresponding prefix versions.  The resulting expression is then appropriate to be a
 /// precondition (resp. postcondition) of the least (resp. greatest) lemma's corresponding prefix lemma.
-/// It is assumed that the source expression has been resolved.  Note, the "k" given to the constructor
-/// is not cloned with each use; it is simply used as is.
-/// The resulting expression needs to be resolved by the caller.
+/// It is assumed that the source expression has been resolved.  The resulting expression is then resolved, too.
+/// Its types must not be inferred anew, because the two lemmas have to agree on them.
 /// </summary>
-class ExtremeLemmaSpecificationSubstituter : ExtremeCloner {
+class ExtremeLemmaSpecificationSubstituter : Substituter {
   readonly bool isCoContext;
   readonly ISet<Expression> friendlyCalls;
-  public ExtremeLemmaSpecificationSubstituter(ISet<Expression> friendlyCalls, Expression k, ErrorReporter reporter, bool isCoContext)
-    : base(k, reporter) {
+  readonly Expression k;
+  readonly ErrorReporter reporter;
+  public ExtremeLemmaSpecificationSubstituter(ISet<Expression> friendlyCalls, ExtremeLemma lemma, ErrorReporter reporter, SystemModuleManager systemModuleManager, bool isCoContext)
+    : base(null,
+      lemma.Ins.Zip(lemma.PrefixLemma.Ins.Skip(1)).ToDictionary(p => (IVariable)p.First, p => (Expression)new IdentifierExpr(p.Second.Origin, p.Second)),
+      TypeParameter.SubstitutionMap(lemma.TypeArgs, lemma.PrefixLemma.TypeArgs.ConvertAll(tp => (Type)new UserDefinedType(tp))), null, systemModuleManager) {
     this.isCoContext = isCoContext;
     this.friendlyCalls = friendlyCalls;
+    this.k = new IdentifierExpr(lemma.PrefixLemma.K.Origin, lemma.PrefixLemma.K);
+    this.reporter = reporter;
   }
-  [return: NotNullIfNotNull(nameof(expr))]
-  public override Expression? CloneExpr(Expression? expr) {
-    if (expr is NameSegment || expr is ExprDotName) {
-      // make sure to clone any user-supplied type-parameter instantiations
-      return base.CloneExpr(expr);
-    } else if (expr is ApplySuffix) {
-      var e = (ApplySuffix)expr;
-      var r = e.Resolved as FunctionCallExpr;
-      if (r != null && friendlyCalls.Contains(r)) {
-        return CloneCallAndAddK(e);
-      }
-    } else if (expr is SuffixExpr) {
-      // make sure to clone any user-supplied type-parameter instantiations
-      return base.CloneExpr(expr);
-    } else if (expr is ConcreteSyntaxExpression) {
+  public override Expression Substitute(Expression expr) {
+    if (expr is ConcreteSyntaxExpression) {
       var e = (ConcreteSyntaxExpression)expr;
-      // Note, the ExtremeLemmaSpecificationSubstituter is an unusual cloner in that it operates on
-      // resolved expressions.  Hence, we bypass the syntactic parts here, except for the ones
-      // checked above.
-      return CloneExpr(e.Resolved);
+      var r = Substitute(e.Resolved);
+      if (e is ApplySuffix { Lhs: NameSegment { OptTypeArguments: null } } && r is ApplySuffix { Lhs: ExprDotName name }) {
+        name.OptTypeArguments = null; // print the call as it was written
+      }
+      return r;
     } else if (expr is FunctionCallExpr) {
       var e = (FunctionCallExpr)expr;
       if (friendlyCalls.Contains(e)) {
-        return CloneCallAndAddK(e);
+        ReportPrefixVersion(e, e.Name);
+        var call = (FunctionCallExpr)base.Substitute(e).Resolved;
+        return Expression.WrapResolvedCall(((ExtremePredicate)e.Function).CreatePrefixPredicateCall(call, k), SystemModuleManager);
       }
+    } else if (expr is StaticReceiverExpr { Type: UserDefinedType { ResolvedClass: ClassLikeDecl } type } receiver) {
+      // print the receiver as "C", not as "C?"
+      type = UserDefinedType.CreateNonNullTypeIfReferenceType(type);
+      return base.Substitute(new StaticReceiverExpr(receiver.Origin, type, receiver.IsImplicit) { Type = type });
     } else if (expr is BinaryExpr && isCoContext) {
       var e = (BinaryExpr)expr;
       if ((e.ResolvedOp == BinaryExpr.ResolvedOpcode.EqCommon || e.ResolvedOp == BinaryExpr.ResolvedOpcode.NeqCommon) && friendlyCalls.Contains(e)) {
         var op = e.ResolvedOp == BinaryExpr.ResolvedOpcode.EqCommon ? TernaryExpr.Opcode.PrefixEqOp : TernaryExpr.Opcode.PrefixNeqOp;
-        var A = CloneExpr(e.E0);
-        var B = CloneExpr(e.E1);
-        var teq = new TernaryExpr(Origin(e.Origin), op, k, A, B);
+        var A = Substitute(e.E0);
+        var B = Substitute(e.E1);
+        var teq = new TernaryExpr(e.Origin, op, k, A, B) { Type = Type.Bool };
         var opString = op == TernaryExpr.Opcode.PrefixEqOp ? "==" : "!=";
-        reporter.Info(MessageSource.Cloner, e.Origin, opString + suffix);
+        ReportPrefixVersion(e, opString);
         return teq;
       }
     }
-    return base.CloneExpr(expr);
+    return base.Substitute(expr);
   }
-  [return: NotNullIfNotNull(nameof(t))]
-  public override Type? CloneType(Type? t) {
-    if (t is UserDefinedType) {
-      var tt = (UserDefinedType)t;
-      // We want syntactic cloning of the Expression that is tt.NamePath, unlike the semantic (that is, post-resolved)
-      // cloning that CloneExpr is doing above.
-      return new UserDefinedType(Origin(tt.Origin), CloneNamePathExpression(tt.NamePath));
-    } else {
-      return base.CloneType(t);
-    }
-  }
-  Expression CloneNamePathExpression(Expression expr) {
-    Contract.Requires(expr is NameSegment || expr is ExprDotName);
-    if (expr is NameSegment) {
-      var e = (NameSegment)expr;
-      return new NameSegment(this, e);
-    } else {
-      var e = (ExprDotName)expr;
-      return new ExprDotName(Origin(e.Origin), CloneNamePathExpression(e.Lhs), e.SuffixNameNode, e.OptTypeArguments == null ? null : e.OptTypeArguments.ConvertAll(t => CloneType(t)));
-    }
+  void ReportPrefixVersion(Expression expr, string name) {
+    reporter.Info(MessageSource.Cloner, expr.Origin, $"{name}#[{Printer.ExprToString(reporter.Options, k)}]");
   }
 }
