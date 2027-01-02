@@ -27,6 +27,7 @@ public abstract class DefaultValueExpression : ConcreteSyntaxExpression {
   private Formal formal;
   private Expression? receiver;
   private Dictionary<IVariable, Expression> substMap;
+  public Label? AtLabel; // the label of the two-state call, if any
 
   protected abstract Dictionary<TypeParameter, Type> GetTypeMap();
 
@@ -47,6 +48,7 @@ public abstract class DefaultValueExpression : ConcreteSyntaxExpression {
     formal = cloner.CloneFormal(original.formal, true);
     receiver = cloner.CloneExpr(original.receiver);
     substMap = original.substMap;
+    AtLabel = cloner.CloneLabel(original.AtLabel, true);
   }
 
   public void FillIn(ModuleResolver resolver, Dictionary<DefaultValueExpression, WorkProgress> visited) {
@@ -66,17 +68,23 @@ public abstract class DefaultValueExpression : ConcreteSyntaxExpression {
 
     visited.Add(this, WorkProgress.BeingVisited);
     var typeMap = GetTypeMap();
-    var s = new DefaultValueSubstituter(resolver, visited, this.receiver, this.substMap, typeMap);
-    this.ResolvedExpression = s.Substitute(this.formal.DefaultValue!);
+    var s = new DefaultValueSubstituter(resolver, visited, this.receiver, this.substMap, typeMap, this.AtLabel);
+    var body = s.Substitute(this.formal.DefaultValue!);
+    this.ResolvedExpression = s.LetLHSs.Count == 0 ? body : new LetExpr(this.Origin, s.LetLHSs, s.LetRHSs, body, true) { Type = body.Type };
     visited[this] = WorkProgress.Done;
   }
 
   class DefaultValueSubstituter : Substituter {
     private ModuleResolver resolver;
     private Dictionary<DefaultValueExpression, DefaultValueExpression.WorkProgress> visited;
+    private bool insideOld;
+    // Actual parameters are evaluated in the state of the call, so those used inside an "old" are let-bound outside of it.
+    public readonly List<CasePattern<BoundVar>> LetLHSs = [];
+    public readonly List<Expression> LetRHSs = [];
+
     public DefaultValueSubstituter(ModuleResolver resolver, Dictionary<DefaultValueExpression, DefaultValueExpression.WorkProgress> visited,
-      Expression? receiverReplacement, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap)
-      : base(receiverReplacement, substMap, typeMap) {
+      Expression? receiverReplacement, Dictionary<IVariable, Expression> substMap, Dictionary<TypeParameter, Type> typeMap, Label? oldHeapLabel)
+      : base(receiverReplacement, new Dictionary<IVariable, Expression>(substMap), typeMap, oldHeapLabel) {
       this.resolver = resolver;
       this.visited = visited;
     }
@@ -86,7 +94,22 @@ public abstract class DefaultValueExpression : ConcreteSyntaxExpression {
         dve.FillIn(resolver, visited);
         Contract.Assert(dve.ResolvedExpression != null); // postcondition of FillIn
       }
-      return base.Substitute(expr);
+      var wasInsideOld = insideOld;
+      insideOld |= expr is OldExpr;
+      var result = base.Substitute(expr);
+      insideOld = wasInsideOld;
+      if (insideOld && expr is IdentifierExpr or ThisExpr && result.Resolved is not (IdentifierExpr or ThisExpr or LiteralExpr)) {
+        var boundVar = new BoundVar(expr.Origin, "x", result.Type);
+        var lhs = new CasePattern<BoundVar>(expr.Origin, boundVar);
+        lhs.AssembleExpr(null);
+        LetLHSs.Add(lhs);
+        LetRHSs.Add(result);
+        result = new IdentifierExpr(expr.Origin, boundVar);
+        if (expr is IdentifierExpr identifierExpr) {
+          substMap[identifierExpr.Var] = result;
+        }
+      }
+      return result;
     }
   }
 }

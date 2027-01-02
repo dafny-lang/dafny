@@ -19,7 +19,7 @@ namespace Dafny {
     /// This method should be called only once. That is, bindings.arguments is required to be null on entry to this method.
     /// </summary>
     internal void ResolveActualParameters(ActualBindings bindings, List<Formal> formals, IOrigin callTok, object context, ResolutionContext opts,
-      Dictionary<TypeParameter, PreType> typeMap, Expression? receiver) {
+      Dictionary<TypeParameter, PreType> typeMap, Expression? receiver, Label? atLabel = null) {
       Contract.Requires(context is MethodOrConstructor || context is Function || context is DatatypeCtor || context is ArrowType);
 
       string whatKind;
@@ -129,7 +129,7 @@ namespace Dafny {
           // Note, in the following line, "substMap" is passed in, but it hasn't been fully filled in until the
           // end of this foreach loop. Still, that's soon enough, because DefaultValueExpression won't use it
           // until FillInDefaultValueExpressions at the end of Pass 0 of the Resolver.
-          var n = new DefaultValueExpressionPreType(callTok, formal, receiver, substMap, typeMap) { PreType = PreType.Of(formal).Substitute(typeMap) };
+          var n = new DefaultValueExpressionPreType(callTok, formal, receiver, substMap, typeMap) { PreType = PreType.Of(formal).Substitute(typeMap), AtLabel = atLabel };
           resolver.allDefaultValueExpressions.Add(n);
           actuals.Add(n);
           substMap.Add(formal, n);

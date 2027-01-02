@@ -1,0 +1,1 @@
+In a call to a two-state function or lemma, `old`, `unchanged`, `fresh` and two-state calls in the default value of an omitted argument now refer to the previous state of the call, for example to label `L` in `F@L(c)`, and no longer change the meaning of the other arguments. Before, such a default value could differ from the one checked in the declaration, which was unsound.

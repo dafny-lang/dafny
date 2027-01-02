@@ -405,7 +405,8 @@ namespace Dafny {
 
       } else if (expr is BoogieGenerator.BoogieFunctionCall) {
         var e = (BoogieGenerator.BoogieFunctionCall)expr;
-        bool anythingChanged = false;
+        var labelOldHeap = e.UsesOldHeap && oldHeapLabel != null;
+        bool anythingChanged = labelOldHeap;
         var newTyArgs = new List<Type>();
         foreach (var arg in e.TyArgs) {
           var newArg = arg.Subst(typeMap);
@@ -423,7 +424,8 @@ namespace Dafny {
           newArgs.Add(newArg);
         }
         if (anythingChanged) {
-          newExpr = new BoogieGenerator.BoogieFunctionCall(e.Origin, e.FunctionName, e.UsesHeap, e.UsesOldHeap, e.HeapAtLabels, newArgs, newTyArgs);
+          newExpr = new BoogieGenerator.BoogieFunctionCall(e.Origin, e.FunctionName, e.UsesHeap, e.UsesOldHeap && !labelOldHeap,
+            labelOldHeap ? [oldHeapLabel, .. e.HeapAtLabels] : e.HeapAtLabels, newArgs, newTyArgs);
         }
 
       } else if (expr is DecreasesToExpr decreasesToExpr) {
@@ -504,7 +506,7 @@ namespace Dafny {
         // keep copies of the substitution maps so we can reuse them at desugaring time
         var newSubstMap = new Dictionary<IVariable, Expression>(substMap);
         var newTypeMap = new Dictionary<TypeParameter, Type>(typeMap);
-        return new BoogieGenerator.SubstLetExpr(letExpr.Origin, newLHSs, [rhs], body, letExpr.Exact, letExpr, newSubstMap, newTypeMap, newBounds);
+        return new BoogieGenerator.SubstLetExpr(letExpr.Origin, newLHSs, [rhs], body, letExpr.Exact, letExpr, newSubstMap, newTypeMap, oldHeapLabel, newBounds);
       }
     }
 

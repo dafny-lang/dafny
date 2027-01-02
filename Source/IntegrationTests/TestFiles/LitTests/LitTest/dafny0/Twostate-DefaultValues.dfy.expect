@@ -1,0 +1,5 @@
+Twostate-DefaultValues.dfy(18,2): Error: assertion could not be proved
+Twostate-DefaultValues.dfy(47,2): Error: assertion could not be proved
+Twostate-DefaultValues.dfy(57,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 11 verified, 3 errors
