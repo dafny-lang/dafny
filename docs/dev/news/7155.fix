@@ -1,0 +1,1 @@
+The function result allocation consequence axiom now requires the function's receiver and parameters to be allocated in the target heap, preventing unsound proofs that newly allocated objects returned by heap-independent functions were already allocated in earlier states.
