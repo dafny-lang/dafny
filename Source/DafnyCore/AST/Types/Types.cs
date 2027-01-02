@@ -71,14 +71,22 @@ public abstract class Type : NodeWithOrigin {
     return null;
   }
 
-  public static void EnableScopes() {
+  /// Disposing the result resets all of the thread's scopes, also those pushed before, so that none carry over to the
+  /// next program the thread processes.
+  public static EnabledScopes EnableScopes() {
     Contract.Assert(!scopesEnabled);
     scopesEnabled = true;
+    return new EnabledScopes();
   }
 
   public static void DisableScopes() {
     Contract.Assert(scopesEnabled);
     scopesEnabled = false;
+  }
+
+  /// A ref struct, so that it can't be held across an await and then be disposed on another thread.
+  public readonly ref struct EnabledScopes {
+    public void Dispose() => ResetScopes();
   }
 
   public static string TypeArgsToString(DafnyOptions options, ModuleDefinition/*?*/ context, List<Type> typeArgs, bool parseAble = false) {

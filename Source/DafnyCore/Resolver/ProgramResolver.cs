@@ -29,7 +29,7 @@ public class ProgramResolver {
   public virtual Task Resolve(CancellationToken cancellationToken) {
     Type.ResetScopes();
 
-    Type.EnableScopes();
+    using var scopes = Type.EnableScopes();
     // For the formatter, we ensure we take snapshots of the PrefixNamedModules and topleveldecls
     Program.DefaultModuleDef.PreResolveSnapshotForFormatter();
 
