@@ -334,8 +334,10 @@ namespace Dafny {
                 }
                 ihBody = BplAnd(etran.CanCallAssumption(bodyK), ihBody);
                 ihBody = BplImp(less, ihBody);
+                List<bool> freeOfAlloc = BoundedPool.HasBounds(e.Bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
+                var inductionFreeOfAlloc = inductionVariables.ConvertAll(n => freeOfAlloc[e.BoundVars.IndexOf(n)]);
                 List<Variable> bvars = [];
-                Bpl.Expr typeAntecedent = etran.TrBoundVariables(kvars, bvars);  // no need to use allocation antecedent here, because the well-founded less-than ordering assures kk are allocated
+                Bpl.Expr typeAntecedent = etran.TrBoundVariables(kvars, bvars, false, inductionFreeOfAlloc);
                 Bpl.Expr ih;
                 var tr = TrTrigger(etran, e.Attributes, expr.Origin, substMap);
                 ih = new Bpl.ForallExpr(expr.Origin, bvars, tr, BplImp(typeAntecedent, ihBody));
@@ -366,7 +368,6 @@ namespace Dafny {
                   caseProduct = newCases;
                   i++;
                 }
-                List<bool> freeOfAlloc = BoundedPool.HasBounds(e.Bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
                 bvars = [];
                 typeAntecedent = etran.TrBoundVariables(e.BoundVars, bvars, false, freeOfAlloc);
                 foreach (var kase in caseProduct) {
