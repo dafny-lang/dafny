@@ -525,6 +525,14 @@ namespace Dafny {
     }
 
     public BoundedPool SubstituteBoundedPool(BoundedPool bound) {
+      var result = SubstituteBoundedPoolExpressions(bound);
+      if (result != bound) {
+        result.Definedness = bound.Definedness?.Map(Substitute);
+      }
+      return result;
+    }
+
+    private BoundedPool SubstituteBoundedPoolExpressions(BoundedPool bound) {
       if (bound == null) {
         return null;
       } else if (bound is ExactBoundedPool) {

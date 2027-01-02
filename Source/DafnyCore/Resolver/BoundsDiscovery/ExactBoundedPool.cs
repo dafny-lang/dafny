@@ -17,6 +17,6 @@ public class ExactBoundedPool : BoundedPool {
   public override int Preference() => 15;  // the best of all bounds
 
   public override BoundedPool Clone(Cloner cloner) {
-    return new ExactBoundedPool(cloner.CloneExpr(E));
+    return new ExactBoundedPool(cloner.CloneExpr(E)) { Definedness = Definedness?.Map(cloner.CloneExpr) };
   }
 }

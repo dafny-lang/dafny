@@ -1,0 +1,1 @@
+Comprehensions, quantifiers, `forall` statements and `:|` with several variables no longer crash at run time on a range like `j < k && i < 100 / (k - 1)`, whose condition on `i` is defined only where the condition on `j` holds for some `j`

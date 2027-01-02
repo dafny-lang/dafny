@@ -424,7 +424,7 @@ namespace Dafny.Compilers {
 
               var collectionElementType = CompileCollection(bound, bv, inLetExprBody, false, su, out var collection,
             out var newtypeConversionsWereExplicit, wStmts,
-                e.Bounds, e.BoundVars, i);
+                BoundDefinedness.Guard(bound, e.BoundVars, i, false), e.Bounds, e.BoundVars, i);
               wBody = EmitQuantifierExpr(collection, quantifierExpr is ForallExpr, collectionElementType, bv, wBody);
               var native = AsNativeType(e.BoundVars[i].Type);
               var tmpVarName = ProtectedFreshId(e is ForallExpr ? "_forall_var_" : "_exists_var_");
@@ -479,16 +479,17 @@ namespace Dafny.Compilers {
             List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = Expression.Conjuncts(e.Range)
               .Select(conj => (conj, ModuleResolver.FreeVariables(conj))).ToList();
             unusedConjuncts.ForEach(entry => entry.frees.IntersectWith(e.BoundVars));
-            wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
+            wr = EmitGuardFragment(unusedConjuncts, e.BoundVars, processedBounds, wr);
             for (var i = 0; i < n; i++) {
               var bound = e.Bounds[i];
               var bv = e.BoundVars[i];
+              var guard = BoundDefinedness.Guard(bound, e.BoundVars, i, true);
               processedBounds.Add(bv);
               var tmpVar = ProtectedFreshId("_compr_");
               var wStmtsLoop = wr.Fork();
-              var elementType = CompileCollection(bound, bv, inLetExprBody, true, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop);
+              var elementType = CompileCollection(bound, bv, inLetExprBody, true, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop, guard);
               wr = CreateGuardedForeachLoop(tmpVar, elementType, bv, newtypeConversionsWereExplicit, true, inLetExprBody, e.Origin, collection, wr);
-              wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
+              wr = EmitGuardFragment(unusedConjuncts, e.BoundVars, processedBounds, wr);
             }
 
             EmitSetBuilder_Add(setType, collectionName, e.Term, inLetExprBody, wr);
@@ -533,16 +534,17 @@ namespace Dafny.Compilers {
             List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts = Expression.Conjuncts(e.Range)
               .Select(conj => (conj, ModuleResolver.FreeVariables(conj))).ToList();
             unusedConjuncts.ForEach(entry => entry.frees.IntersectWith(e.BoundVars));
-            wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
+            wr = EmitGuardFragment(unusedConjuncts, e.BoundVars, processedBounds, wr);
             for (var i = 0; i < n; i++) {
               var bound = e.Bounds[i];
               var bv = e.BoundVars[i];
+              var guard = BoundDefinedness.Guard(bound, e.BoundVars, i, true);
               processedBounds.Add(bv);
               var tmpVar = ProtectedFreshId("_compr_");
               var wStmtsLoop = wr.Fork();
-              var elementType = CompileCollection(bound, bv, inLetExprBody, true, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop);
+              var elementType = CompileCollection(bound, bv, inLetExprBody, true, null, out var collection, out var newtypeConversionsWereExplicit, wStmtsLoop, guard);
               wr = CreateGuardedForeachLoop(tmpVar, elementType, bv, newtypeConversionsWereExplicit, true, false, bv.Origin, collection, wr);
-              wr = EmitGuardFragment(unusedConjuncts, processedBounds, wr);
+              wr = EmitGuardFragment(unusedConjuncts, e.BoundVars, processedBounds, wr);
             }
 
             var termLeftWriter = EmitMapBuilder_Add(mapType, e.Origin, collection_name, e.Term, inLetExprBody, wr);
@@ -611,11 +613,27 @@ namespace Dafny.Compilers {
           throw new Cce.UnreachableException(); // unexpected expression
       }
 
+      // Tests the conjuncts that mention only variables that already have values. A conjunct may be defined only where the ones
+      // to its left hold. If these mention other variables, then there must be values for those that satisfy them. If that
+      // cannot be tested, then the conjunct has to wait until those variables have values.
       ConcreteSyntaxTree EmitGuardFragment(List<(Expression conj, ISet<IVariable> frees)> unusedConjuncts,
-        HashSet<IVariable> processedBounds, ConcreteSyntaxTree wr) {
+        List<BoundVar> boundVars, HashSet<IVariable> processedBounds, ConcreteSyntaxTree wr) {
         Expression localGuard = Expression.CreateBoolLiteral(expr.Origin, true);
+        var pending = boundVars.Where(bv => !processedBounds.Contains(bv)).ToList<IVariable>();
+        var testedCount = 0;
 
         foreach (var entry in unusedConjuncts.ToList().Where(entry => entry.frees.IsSubsetOf(processedBounds))) {
+          var index = unusedConjuncts.IndexOf(entry);
+          if (testedCount < index && !BoundDefinedness.CannotFail(entry.conj)) {
+            var others = unusedConjuncts.Skip(index + 1).Select(other => other.conj).Where(BoundDefinedness.CannotFail).ToList();
+            var condition = BoundDefinedness.SomeValuesSatisfy(unusedConjuncts.Take(index).Select(other => other.conj).ToList(), others,
+              pending, out var isExact);
+            if (!isExact) {
+              continue;
+            }
+            localGuard = Expression.CreateAnd(localGuard, condition);
+            testedCount = index;
+          }
           localGuard = Expression.CreateAnd(localGuard, entry.conj);
           unusedConjuncts.Remove(entry);
         }

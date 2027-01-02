@@ -246,11 +246,14 @@ namespace Dafny {
     /// </summary>
     public static List<BoundedPool?> DiscoverBestBounds_MultipleVars<VT>(List<VT> bvars, Expression expr,
       bool polarity) where VT : IVariable {
+      var conjunctCount = NormalizedConjuncts(expr, polarity).Count();
       foreach (var bv in bvars) {
         var c = GetImpliedTypeConstraint(bv, bv.Type);
         expr = polarity ? Expression.CreateAnd(c, expr, false) : Expression.CreateImplies(c, expr, false);
       }
       var bests = DiscoverAllBounds_Aux_MultipleVars(bvars, expr, polarity);
+      var conjuncts = NormalizedConjuncts(expr, polarity).ToList();
+      BoundDefinedness.Record(bvars, conjuncts, conjuncts.Count - conjunctCount, bests);
       return bests;
     }
 
@@ -359,13 +362,14 @@ namespace Dafny {
       var totalNumberOfConjuncts = 0;
       var conjunctsQualifyingAsRangeConstraints = 0;
       foreach (var conjunct in NormalizedConjuncts(expr, polarity)) {
+        var source = (Position: totalNumberOfConjuncts, Implied: true);
         totalNumberOfConjuncts++;
 
         if (conjunct is IdentifierExpr) {
           var ide = (IdentifierExpr)conjunct;
           if (ide.Var == (IVariable)bv) {
             Contract.Assert(bvType.IsBoolType);
-            bounds.Add(new ExactBoundedPool(Expression.CreateBoolLiteral(Token.NoToken, true)));
+            bounds.Add(new ExactBoundedPool(Expression.CreateBoolLiteral(Token.NoToken, true)) { Source = source });
           }
           continue;
         }
@@ -375,7 +379,7 @@ namespace Dafny {
           if (unary != null) {
             if (unary.E.Resolved is IdentifierExpr ide && ide.Var == (IVariable)bv) {
               if (unary.ResolvedOp == UnaryOpExpr.ResolvedOpcode.BoolNot) {
-                bounds.Add(new ExactBoundedPool(Expression.CreateBoolLiteral(Token.NoToken, false)));
+                bounds.Add(new ExactBoundedPool(Expression.CreateBoolLiteral(Token.NoToken, false)) { Source = source });
               } else if (unary.ResolvedOp == UnaryOpExpr.ResolvedOpcode.Allocated) {
                 bounds.Add(new ExplicitAllocatedBoundedPool());
               }
@@ -394,10 +398,11 @@ namespace Dafny {
         }
         var e0 = c.E0;
         var e1 = c.E1;
-        int whereIsBv = SanitizeForBoundDiscovery(bvars, j, c.ResolvedOp, knownBounds, ref e0, ref e1);
+        int whereIsBv = SanitizeForBoundDiscovery(bvars, j, c.ResolvedOp, knownBounds, ref source, ref e0, ref e1);
         if (whereIsBv < 0) {
           continue;
         }
+        var previousCount = bounds.Count;
         switch (c.ResolvedOp) {
           case BinaryExpr.ResolvedOpcode.InSet:
             if (whereIsBv == 0) {
@@ -478,6 +483,12 @@ namespace Dafny {
             break;
           default:
             break;
+        }
+        foreach (var bound in bounds.Skip(previousCount)) {
+          bound.Source = source;
+          if (bound is IntBoundedPool intBound) {
+            intBound.LowerSource = intBound.UpperSource = source;
+          }
         }
       }
       constraintConsistsSolelyOfRangeConstraints = conjunctsQualifyingAsRangeConstraints == totalNumberOfConjuncts;
@@ -642,9 +653,11 @@ namespace Dafny {
     /// One of "e0" and "e1" is the identifier "boundVars[bvi]"; the return value is either 0 or 1, and indicates which.
     /// The other of "e0" and "e1" is an expression whose free variables are not among "boundVars[bvi..]".
     /// Ensures that the resulting "e0" and "e1" are not ConcreteSyntaxExpression's.
+    /// If a bound of another variable takes the place of that variable, then "source" is updated: the position becomes that
+    /// of the last conjunct that contributes to the result.
     /// </summary>
     static int SanitizeForBoundDiscovery<VT>(List<VT> boundVars, int bvi, BinaryExpr.ResolvedOpcode op,
-      List<BoundedPool?> knownBounds,
+      List<BoundedPool?> knownBounds, ref (int Position, bool Implied) source,
       ref Expression e0, ref Expression e1) where VT : IVariable {
       Contract.Requires(0 <= bvi && bvi < boundVars.Count);
       Contract.Requires(knownBounds.Count == boundVars.Count);
@@ -780,6 +793,8 @@ namespace Dafny {
             }
             if (u != null && !FreeVariables(u).Contains(bv) && IsMonotonic(u, boundVars[j], true)) {
               thatSide = BoogieGenerator.Substitute(thatSide, boundVars[j], u);
+              var uSource = u == jBounds.UpperBound ? jBounds.UpperSource : jBounds.LowerSource;
+              source = (System.Math.Max(source.Position, uSource.Position), false);
               fvThatSide = FreeVariables(thatSide);
               continue;
             }

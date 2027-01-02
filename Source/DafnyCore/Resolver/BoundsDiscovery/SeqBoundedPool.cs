@@ -16,6 +16,6 @@ public class SeqBoundedPool : CollectionBoundedPool {
   }
 
   public override BoundedPool Clone(Cloner cloner) {
-    return new SeqBoundedPool(cloner.CloneExpr(Seq), BoundVariableType, CollectionElementType);
+    return new SeqBoundedPool(cloner.CloneExpr(Seq), BoundVariableType, CollectionElementType) { Definedness = Definedness?.Map(cloner.CloneExpr) };
   }
 }
