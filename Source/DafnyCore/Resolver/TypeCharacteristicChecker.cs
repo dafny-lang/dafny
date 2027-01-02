@@ -216,10 +216,6 @@ namespace Dafny {
           if (iter.Body != null) {
             visitor.Visit(iter.Body, false);
           }
-        } else if (d is ClassLikeDecl cl) {
-          foreach (var parentTrait in cl.Traits) {
-            visitor.VisitType(cl.Origin, parentTrait, false);
-          }
         } else if (d is DatatypeDecl dt) {
           foreach (var ctor in dt.Ctors) {
             CheckAttributes(ctor.Attributes, visitor);
@@ -263,6 +259,9 @@ namespace Dafny {
         }
 
         if (d is TopLevelDeclWithMembers topLevelDeclWithMembers) {
+          foreach (var parentTrait in topLevelDeclWithMembers.Traits) {
+            visitor.VisitType(d.Origin, parentTrait, false);
+          }
           foreach (var member in topLevelDeclWithMembers.Members) {
             CheckAttributes(member.Attributes, visitor);
             if (member is Field field) {
