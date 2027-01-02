@@ -1817,6 +1817,8 @@ public partial class BoogieGenerator {
 
     DefineFrame(decl.Tok, etran.ReadsFrame(decl.Tok), [], builder, locals, null);
 
+    CheckConstraintVariance(decl, context, etran, locals, builder);
+
     // some initialization stuff;  // This is collected in builderInitializationArea
     // define frame;
     // if (*) {
@@ -1901,7 +1903,7 @@ public partial class BoogieGenerator {
   }
 
   private void SplitAndAssertExpression(BoogieStmtListBuilder witnessCheckBuilder, Expression witnessExpr,
-    ExpressionTranslator etran, BodyTranslationContext context, WitnessCheck desc) {
+    ExpressionTranslator etran, BodyTranslationContext context, ProofObligationDescription desc) {
     witnessCheckBuilder.Add(new Bpl.AssumeCmd(witnessExpr.Origin, etran.CanCallAssumption(witnessExpr)));
 
     var ss = TrSplitExpr(context, witnessExpr, etran, true, out var splitHappened);
@@ -1938,5 +1940,41 @@ public partial class BoogieGenerator {
 
     PathAsideBlock(decl.Origin, constraintCheckBuilder, builder);
     return builderInitializationArea;
+  }
+
+  /// <summary>
+  /// Type.IsSubtypeOf trusts the declared variance of type parameters. The resolver checks that the base type respects
+  /// it (see CheckVariance). Check here that the constraint does, too: if it holds for some type arguments, then it
+  /// also holds for other type arguments that make the type a supertype.
+  /// </summary>
+  private void CheckConstraintVariance(RedirectingTypeDecl decl, BodyTranslationContext context, ExpressionTranslator etran,
+    Variables locals, BoogieStmtListBuilder builder) {
+    var variantTypeParameters = decl.TypeArgs.Where(tp => tp.Variance != TypeParameter.TPVariance.Non).ToList();
+    if (decl.Constraint == null || variantTypeParameters.Count == 0) {
+      return;
+    }
+
+    var varianceCheckBuilder = new BoogieStmtListBuilder(this, options, context);
+    var x = TrVar(decl.Var.Origin, decl.Var);
+    varianceCheckBuilder.Add(TrAssumeCmd(decl.Var.Origin, MkIs(x, decl.Var.Type)));
+    varianceCheckBuilder.Add(TrAssumeCmd(decl.Constraint.Origin, etran.CanCallAssumption(decl.Constraint)));
+    varianceCheckBuilder.Add(TrAssumeCmd(decl.Constraint.Origin, etran.TrExpr(decl.Constraint)));
+
+    var typeMap = new Dictionary<TypeParameter, Type>();
+    foreach (var tp in variantTypeParameters) {
+      var other = new TypeParameter(tp.Origin, tp.NameNode.Append("#other"), tp.PositionalIndex, tp.Parent);
+      locals.GetOrAdd(BplLocalVar(NameTypeParam(other), Predef.Ty, out _));
+      typeMap.Add(tp, new UserDefinedType(other));
+
+      var (sub, super) = tp.Variance == TypeParameter.TPVariance.Co ? (tp, other) : (other, tp);
+      TypeBoundAxiomExpressions(tp.Origin, [], new UserDefinedType(sub), [new UserDefinedType(super)], out var isBoxExpr, out _);
+      varianceCheckBuilder.Add(TrAssumeCmd(tp.Origin, isBoxExpr));
+    }
+
+    var otherBaseType = decl.Var.Type.Subst(typeMap);
+    varianceCheckBuilder.Add(TrAssumeCmd(decl.Var.Origin, MkIs(x, otherBaseType)));
+    var otherConstraint = Substitute(decl.Constraint, null, new() { { decl.Var, new BoogieWrapper(x, otherBaseType) } }, typeMap);
+    SplitAndAssertExpression(varianceCheckBuilder, otherConstraint, etran, context, new ConstraintRespectsVariance());
+    PathAsideBlock(decl.Origin, varianceCheckBuilder, builder);
   }
 }

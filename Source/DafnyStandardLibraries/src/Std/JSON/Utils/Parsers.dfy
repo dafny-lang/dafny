@@ -14,7 +14,7 @@ module Std.JSON.Utils.Parsers {
 
   type SplitResult<+T, +R> = Result<Split<T>, CursorError<R>>
 
-  type Parser<!T, +R> = p: Parser_<T, R> | p.Valid?()
+  type Parser<!T, R> = p: Parser_<T, R> | p.Valid?()
       // BUG(https://github.com/dafny-lang/dafny/issues/2103)
     witness ParserWitness<T, R>() // BUG(https://github.com/dafny-lang/dafny/issues/2175)
   datatype Parser_<!T, +R> = Parser(fn: FreshCursor -> SplitResult<T, R>,
@@ -50,7 +50,7 @@ module Std.JSON.Utils.Parsers {
     }
   }
 
-  type SubParser<!T, +R> = p: SubParser_<T, R> | p.Valid?()
+  type SubParser<!T, R> = p: SubParser_<T, R> | p.Valid?()
     witness SubParserWitness<T, R>() // BUG(https://github.com/dafny-lang/dafny/issues/2175)
 
   function SubParserWitness<T, R>(): (subp: SubParser_<T, R>)

@@ -1,0 +1,1 @@
+Dafny now checks that the constraint of a subset type or newtype respects the declared variance (`+`, `*`, or `-`) of its type parameters; previously, a type whose constraint did not do so made it possible to prove false. For this reason, the types `Parser` and `SubParser` of `Std.JSON.Utils.Parsers` are no longer covariant in `R`.

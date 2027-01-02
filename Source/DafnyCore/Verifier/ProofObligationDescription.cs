@@ -1489,6 +1489,18 @@ public class WitnessCheck : ProofObligationDescription {
   }
 }
 
+public class ConstraintRespectsVariance : ProofObligationDescription {
+  public override string SuccessDescription =>
+    "constraint respects the declared variance of the type parameters";
+
+  public override string FailureDescription =>
+    "the constraint could not be proved to respect the declared variance of the type parameters; try declaring them without '+', '*', or '-'";
+
+  public override string ShortDescription => "constraint respects variance";
+
+  public override bool ProvedOutsideUserCode => true;
+}
+
 public class PrefixEqualityLimit : ProofObligationDescription {
   public override string SuccessDescription =>
     "prefix-equality limit is at least 0";

@@ -1230,6 +1230,8 @@ notation | variance | cardinality-preserving
 - _contra-variance_ (`A<-T>`) means that if `U` is a subtype of `V` then `A<V>` is a subtype of `A<U>`
 - _non-variance_ (`A<T>` or `A<!T>`)  means that if `U` is a different type than `V` then there is no subtyping relationship between `A<U>` and `A<V>`
 
+If `A` is a subset type or a newtype, the verifier checks that its constraint respects the declared variance, too.
+
 _Cardinality preserving_
 means that the cardinality of the type being defined never exceeds the cardinality of any of its type parameters.
 For example `type T<X> = X -> bool`
