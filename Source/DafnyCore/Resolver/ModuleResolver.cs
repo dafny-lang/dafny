@@ -824,15 +824,16 @@ namespace Dafny {
 
       var module = new ModuleDefinition(SourceOrigin.NoToken, new Name(name + ".Abs"), [], ModuleKindEnum.Abstract, true, null, null, null);
       module.Height = height;
+      var cloner = new AbstractSignatureCloner(origin.VisibilityScope);
       foreach (var kv in origin.TopLevels) {
         if (!(kv.Value is NonNullTypeDecl or DefaultClassDecl)) {
-          var clone = CloneDeclarationForAbstractSignature(origin.VisibilityScope, kv.Value, module, moduleSignatures, name);
+          var clone = CloneDeclarationForAbstractSignature(cloner, kv.Value, module, moduleSignatures, name);
           module.SourceDecls.Add(clone);
         }
       }
 
       var defaultClassDecl = new DefaultClassDecl(module, origin.StaticMembers.Values.ToList());
-      module.DefaultClass = (DefaultClassDecl)CloneDeclarationForAbstractSignature(origin.VisibilityScope, defaultClassDecl, module, moduleSignatures, name);
+      module.DefaultClass = (DefaultClassDecl)CloneDeclarationForAbstractSignature(cloner, defaultClassDecl, module, moduleSignatures, name);
 
       var sig = module.RegisterTopLevelDecls(this, true);
       sig.Refines = origin.Refines;
@@ -841,7 +842,8 @@ namespace Dafny {
 
       var good = module.Resolve(sig, this);
       if (good && reporter.Count(ErrorLevel.Error) == errCount) {
-        module.SuccessfullyResolved = true;
+        cloner.ReportReboundNames(origin, sig, reporter);
+        module.SuccessfullyResolved = reporter.Count(ErrorLevel.Error) == errCount;
       }
 
       /* A bug we ran into was that cloning done for abstract modules,
@@ -865,7 +867,7 @@ namespace Dafny {
       return sig;
     }
 
-    TopLevelDecl CloneDeclarationForAbstractSignature(VisibilityScope scope, TopLevelDecl d, ModuleDefinition newParent,
+    TopLevelDecl CloneDeclarationForAbstractSignature(AbstractSignatureCloner cloner, TopLevelDecl d, ModuleDefinition newParent,
       Dictionary<ModuleDefinition, ModuleSignature> mods, string name) {
       Contract.Requires(d != null);
       Contract.Requires(newParent != null);
@@ -881,7 +883,7 @@ namespace Dafny {
         };
         return result;
       } else {
-        return new AbstractSignatureCloner(scope).CloneDeclaration(d, newParent);
+        return cloner.CloneDeclaration(d, newParent);
       }
     }
 

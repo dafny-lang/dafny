@@ -1,0 +1,5 @@
+AbstractImportReboundNames.dfy(21,13): Error: module 'HiddenAlias' cannot be imported abstractly, because 'P.T' refers to a declaration that the import doesn't see by that name, and would there refer to a different declaration
+AbstractImportReboundNames.dfy(22,37): Error: module 'HiddenAlias' cannot be imported abstractly, because 'P.N' refers to a declaration that the import doesn't see by that name, and would there refer to a different declaration
+AbstractImportReboundNames.dfy(31,47): Error: module 'HiddenConstInPattern' cannot be imported abstractly, because 'N' refers to a declaration that the import doesn't see by that name, and would there refer to a different declaration
+AbstractImportReboundNames.dfy(50,37): Error: module 'HiddenAbstractImport' cannot be imported abstractly, because 'P.N' refers to a declaration that the import doesn't see by that name, and would there refer to a different declaration
+4 resolution/type errors detected in AbstractImportReboundNames.dfy

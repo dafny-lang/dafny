@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable): in an abstract import (`import A : B`), a name in an exported declaration of `B` could refer to a different declaration than in `B`, for example to one from an opened import, if `B` does not export the one it refers to. This is now an error
