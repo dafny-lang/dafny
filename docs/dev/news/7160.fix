@@ -1,0 +1,1 @@
+The prefix lemma of a `least lemma` or `greatest lemma` now uses the types inferred for the specification of that lemma, instead of inferring its own types, which could make Dafny accept a false lemma, such as `greatest lemma L() ensures forall x :: x != c ==> |x| > 0` where the type of `c` is a subset type of non-empty sequences

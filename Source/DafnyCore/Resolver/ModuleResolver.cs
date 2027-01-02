@@ -1737,9 +1737,9 @@ namespace Dafny {
           foreach (var p in com.Ens) {
             var coConclusions = new HashSet<Expression>();
             CollectFriendlyCallsInExtremeLemmaSpecification(p.E, true, coConclusions, true, com);
-            var subst = new ExtremeLemmaSpecificationSubstituter(coConclusions, new IdentifierExpr(k.Origin, k.Name),
-              this.reporter, true);
-            var post = subst.CloneExpr(p.E);
+            var subst = new ExtremeLemmaSpecificationSubstituter(coConclusions, com,
+              this.reporter, SystemModuleManager, true);
+            var post = subst.Substitute(p.E);
             prefixLemma.Ens.Add(new AttributedExpression(post));
             foreach (var e in coConclusions) {
               if (e is FunctionCallExpr fce) {
@@ -1764,9 +1764,9 @@ namespace Dafny {
           foreach (var p in com.Req) {
             var antecedents = new HashSet<Expression>();
             CollectFriendlyCallsInExtremeLemmaSpecification(p.E, true, antecedents, false, com);
-            var subst = new ExtremeLemmaSpecificationSubstituter(antecedents, new IdentifierExpr(k.Origin, k.Name),
-              this.reporter, false);
-            var pre = subst.CloneExpr(p.E);
+            var subst = new ExtremeLemmaSpecificationSubstituter(antecedents, com,
+              this.reporter, SystemModuleManager, false);
+            var pre = subst.Substitute(p.E);
             prefixLemma.Req.Add(new AttributedExpression(pre, p.Label, null));
             foreach (var e in antecedents) {
               var fce = (FunctionCallExpr)e; // we expect "antecedents" to contain only FunctionCallExpr's
