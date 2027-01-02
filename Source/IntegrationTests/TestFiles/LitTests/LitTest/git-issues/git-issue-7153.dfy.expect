@@ -1,0 +1,10 @@
+git-issue-7153.dfy(47,35): Error: yield statement is not allowed in this context (because it is guarded by a specification-only expression)
+git-issue-7153.dfy(4,29): Error: return statement is not allowed in a statement expression
+git-issue-7153.dfy(11,29): Error: return statement is not allowed in a statement expression
+git-issue-7153.dfy(16,29): Error: return statement is not allowed in a statement expression
+git-issue-7153.dfy(21,29): Error: return statement is not allowed in a statement expression
+git-issue-7153.dfy(26,37): Error: return statement is not allowed in a statement expression
+git-issue-7153.dfy(26,58): Error: return statement is not allowed in a statement expression
+git-issue-7153.dfy(34,24): Error: return statement is not allowed in a statement expression
+git-issue-7153.dfy(42,29): Error: return statement is not allowed in this context (because it is guarded by a specification-only expression)
+9 resolution/type errors detected in git-issue-7153.dfy
