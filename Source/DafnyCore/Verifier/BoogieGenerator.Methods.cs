@@ -213,6 +213,12 @@ namespace Dafny {
         m = ((ExtremeLemma)m).PrefixLemma;
         sink.AddTopLevelDeclaration(AddMethod(m, MethodTranslationKind.CoCall));
 
+        // recursive calls use the specification of the prefix lemma, so it must conform to the parent's, too
+        if (m.OverriddenMethod != null && InVerificationScope(m)) {
+          var procOverrideChk = AddMethod(m, MethodTranslationKind.OverrideCheck);
+          sink.AddTopLevelDeclaration(procOverrideChk);
+          AddMethodOverrideCheckImpl(m, procOverrideChk);
+        }
       }
       if (!m.HasVerifyFalseAttribute && m.Body != null && InVerificationScope(m)) {
         // ...and its implementation
@@ -899,7 +905,10 @@ namespace Dafny {
       AddMethodOverrideReqsChk(m, builder, etran, substMap, typeMap);
 
       //adding assert R <= Rank’;
-      AddOverrideTerminationChk(m, m.OverriddenMethod, builder, etran, substMap, typeMap);
+      // (a prefix lemma's decreases clause, which starts with the implicit _k, matters only if there is recursion through the trait)
+      if (m is not PrefixLemma || ModuleDefinition.InSameSCC(m, m.OverriddenMethod)) {
+        AddOverrideTerminationChk(m, m.OverriddenMethod, builder, etran, substMap, typeMap);
+      }
 
       //adding assert F <= Frame’ (for both reads and modifies clauses)
       AddMethodOverrideFrameSubsetChk(m, false, builder, etran, localVariables, substMap, typeMap);

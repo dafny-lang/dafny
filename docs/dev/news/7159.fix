@@ -1,0 +1,1 @@
+Fix unsoundness ("false" was provable): when a `least lemma` or `greatest lemma` overrides one in a trait, the specification of its prefix lemma is now also checked against the one in the trait

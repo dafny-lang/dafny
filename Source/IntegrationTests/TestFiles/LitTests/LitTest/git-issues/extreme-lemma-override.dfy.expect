@@ -1,0 +1,5 @@
+extreme-lemma-override.dfy(30,14): Error: the method must provide an equal or more permissive precondition than in its parent trait
+extreme-lemma-override.dfy(30,14): Error: the method must provide an equal or more permissive precondition than in its parent trait
+extreme-lemma-override.dfy(38,14): Error: prefix lemma's (possibly automatically generated) decreases clause must be below or equal to that in the trait
+
+Dafny program verifier finished with 14 verified, 3 errors
