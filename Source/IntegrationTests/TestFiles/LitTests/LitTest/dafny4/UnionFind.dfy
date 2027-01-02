@@ -148,7 +148,7 @@ abstract module M2 refines M1 {
     {
     }
 
-    method FindAux(ghost d: nat, e: Element) returns (r: Element)
+    method {:isolate_assertions} FindAux(ghost d: nat, e: Element) returns (r: Element)
       requires e in M && Reaches(d, e, M[e], Collect())
       ensures M == old(M) && M[e] == r
       ensures forall d: nat, e, r: Element :: e in old(Collect()) && Reaches(d, e, r, old(Collect())) ==> Reaches(d, e, r, Collect())

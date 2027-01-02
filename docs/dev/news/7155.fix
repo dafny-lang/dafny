@@ -1,0 +1,1 @@
+The result of a function is no longer assumed to be allocated in a heap where its arguments are not. Before, a method could prove that an object it allocates was already allocated on entry, and thus prove `false`.
