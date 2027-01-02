@@ -170,7 +170,9 @@ public partial class BoogieGenerator {
           expr = quantifierExpr;
         }
         boundVars = expr.BoundVars;
-        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, out substMap);
+        // without "definedness", this is the induction hypothesis of an extreme lemma, which needs no alloc antecedents
+        List<bool>? freeOfAlloc = definedness == null ? null : BoundedPool.HasBounds(expr.Bounds!, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
+        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, freeOfAlloc, out substMap);
         if (additionalRange != null) {
           typeAndAdditionalAntecedents = BplAnd(typeAndAdditionalAntecedents, additionalRange(substMap, initEtran));
         }
@@ -183,7 +185,8 @@ public partial class BoogieGenerator {
         post = BplAnd(post, callEtran.CanCallAssumption(p));
         post = BplAnd(post, callEtran.TrExpr(p));
       } else {
-        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, out substMap);
+        List<bool> freeOfAlloc = BoundedPool.HasBounds(bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
+        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, freeOfAlloc, out substMap);
         if (additionalRange != null) {
           // additionalRange produces something of the form canCallAssumptions ==> TrExpr
           typeAndAdditionalAntecedents = BplAnd(typeAndAdditionalAntecedents, additionalRange(substMap, initEtran));
