@@ -73,12 +73,12 @@ namespace Dafny {
     private static void AddTypeDependencyEdges(IASTVisitorContext context, Type type) {
       Contract.Requires(type != null);
       Contract.Requires(context != null);
+      type = type.Normalize();
       if (context is ICallable caller && type is NonProxyType) {
-        type.ForeachTypeComponent(ty => {
-          if ((ty as UserDefinedType)?.ResolvedClass is ICallable cl && caller.EnclosingModule == cl.EnclosingModule) {
-            caller.EnclosingModule.CallGraph.AddEdge(caller, cl);
-          }
-        });
+        if ((type as UserDefinedType)?.ResolvedClass is ICallable cl && caller.EnclosingModule == cl.EnclosingModule) {
+          caller.EnclosingModule.CallGraph.AddEdge(caller, cl);
+        }
+        type.TypeArgs.ForEach(typeArgument => AddTypeDependencyEdges(context, typeArgument));
       }
     }
 
@@ -155,6 +155,12 @@ namespace Dafny {
           // It hasn't yet been resolved, so we can't process it here. But that's okay, because we will set up the necessary
           // call graph edges when processing the callee's declaration.
           return false;
+        }
+
+        if (expr is FunctionCallExpr or MemberSelectExpr) {
+          foreach (var typeArgument in expr.ComponentTypes) {
+            AddTypeDependencyEdges(context.CodeContext, typeArgument);
+          }
         }
 
         if (expr is DatatypeValue dtv) {
