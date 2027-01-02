@@ -1,0 +1,4 @@
+FunctionResultAllocated.dfy(15,2): Error: assertion could not be proved
+FunctionResultAllocated.dfy(30,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 1 verified, 2 errors

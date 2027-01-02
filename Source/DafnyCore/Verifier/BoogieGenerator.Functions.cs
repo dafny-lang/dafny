@@ -221,18 +221,15 @@ public partial class BoogieGenerator {
       whr = GetWhereClause(f.Origin, funcAppl, f.ResultType, etranHeap, ISALLOC, true);
       Contract.Assert(whr != null); // since f.ResultType involves references, there should be an ISALLOC where clause
       if (whr != null) {
-        Bpl.Expr ante = canCall;
-        if (readsHeap) {
-          // all parameters are included in the CanCall, so that's the only antecedent we need
-          Contract.Assert(formals.Contains(bvHeap));
-        } else {
-          // CanCall does not include the heap parameter but, since we will quantify over a heap, we need to
-          // make sure the other parameters are connected to that heap
-          Contract.Assert(f is not TwoStateFunction);
-          ante = BplAnd(ante, parametersIsAlloc);
+        // CanCall does not imply that the parameters are allocated in the heap
+        var ante = BplAnd(canCall, parametersIsAlloc);
+        if (!readsHeap) {
           formals = Util.Cons(bvHeap, formals);
-          var goodHeap = FunctionCall(f.Origin, BuiltinFunction.IsGoodHeap, null, etranHeap.HeapExpr);
-          ante = BplAnd(ante, goodHeap);
+        }
+        var goodHeap = FunctionCall(f.Origin, BuiltinFunction.IsGoodHeap, null, etranHeap.HeapExpr);
+        ante = BplAnd(ante, goodHeap);
+        if (f is TwoStateFunction) {
+          ante = BplAnd(ante, HeapSameOrSucc(etranHeap.Old.HeapExpr, etranHeap.HeapExpr));
         }
 
         var axBody = BplImp(ante, whr);
