@@ -1,0 +1,9 @@
+github-issue-6943.dfy(25,10): Error: a postcondition could not be proved on this return path
+github-issue-6943.dfy(12,14): Related location: this is the postcondition that could not be proved
+github-issue-6943.dfy(23,7): Related location: refining module
+github-issue-6943.dfy(25,10): Error: a postcondition could not be proved on this return path
+github-issue-6943.dfy(12,14): Related location: this is the postcondition that could not be proved
+github-issue-6943.dfy(33,7): Related location: refining module
+github-issue-6943.dfy(33,7): Related location: refining module
+
+Dafny program verifier finished with 5 verified, 2 errors

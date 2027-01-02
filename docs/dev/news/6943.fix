@@ -1,0 +1,1 @@
+A `:-` statement that a refining module adds to a method body is now checked against the inherited postconditions. Previously, a method could verify although the `:-` returned a failure that breaks its postcondition.

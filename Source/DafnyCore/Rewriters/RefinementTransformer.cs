@@ -1525,6 +1525,10 @@ namespace Dafny {
         var a = (SingleAssignStmt)s;
         Error(ErrorId.ref_misplaced_assignment, a.Origin, "cannot have assignment statement");
       } else if (s is ConcreteAssignStatement) {
+        if (s is AssignOrReturnStmt assignOrReturn) {
+          // resolution turns this statement into one that contains a return statement
+          assignOrReturn.ReverifyPost = true;
+        }
         postTasks.Enqueue(() => {
           CheckIsOkayUpdateStmt((ConcreteAssignStatement)s, moduleUnderConstruction);
           foreach (var returnStmt in s.DescendantsAndSelf.OfType<ReturnStmt>()) { // from ":-"

@@ -1019,7 +1019,7 @@ namespace Dafny {
                 [new ExprRhs(resolver.VarDotMethod(s.Origin, temp, "PropagateFailure"))]
               ),
 
-              new ReturnStmt(s.Origin, null)
+              new ReturnStmt(s.Origin, null) { ReverifyPost = s.ReverifyPost }
 
             ]),
             // ELSE: no else block
