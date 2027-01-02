@@ -1,9 +1,9 @@
 // Copyright by the contributors to the Dafny Project
 // SPDX-License-Identifier: MIT
 
-using static Microsoft.Dafny.ErrorRegistry;
+using static Dafny.ErrorRegistry;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class ResolutionErrors {
 

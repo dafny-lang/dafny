@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 /// <summary>
 /// Has one-indexed line and column fields

@@ -1,3 +1,7 @@
+LabeledAssertsResolution.dfy(175,8): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+LabeledAssertsResolution.dfy(180,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+LabeledAssertsResolution.dfy(190,10): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
+LabeledAssertsResolution.dfy(402,6): Warning: the modify statement is deprecated; replace 'modify F;' with 'opaque modifies F'
 LabeledAssertsResolution.dfy(9,13): Error: assert label shadows a dominating label
 LabeledAssertsResolution.dfy(19,12): Error: label shadows a dominating label
 LabeledAssertsResolution.dfy(20,12): Error: label shadows a dominating label

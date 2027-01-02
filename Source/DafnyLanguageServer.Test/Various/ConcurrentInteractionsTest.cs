@@ -1,6 +1,6 @@
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Extensions;
-using Microsoft.Dafny.LanguageServer.IntegrationTest.Util;
-using Microsoft.Dafny.LanguageServer.Workspace;
+using Dafny.LanguageServer.IntegrationTest.Extensions;
+using Dafny.LanguageServer.IntegrationTest.Util;
+using Dafny.LanguageServer.Workspace;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
@@ -15,7 +15,7 @@ using OmniSharp.Extensions.JsonRpc.Server;
 using Xunit;
 using Range = OmniSharp.Extensions.LanguageServer.Protocol.Models.Range;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
+namespace Dafny.LanguageServer.IntegrationTest.Various {
 
   [Collection("Sequential Collection")]
   public class ConcurrentInteractionsTest : ClientBasedLanguageServerTest {

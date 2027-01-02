@@ -1,8 +1,8 @@
 #nullable disable
 using System.Collections.Generic;
-using static Microsoft.Dafny.ErrorRegistry;
+using static Dafny.ErrorRegistry;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class RewriterErrors {
 
@@ -11,6 +11,8 @@ public class RewriterErrors {
     rw_timelimit_multiplier,
     rw_old_argument_not_on_heap,
     rw_warn_negated_assertion,
+    rw_redundant_reveal,
+    rw_redundant_reveal_wildcard,
     rw_induction_arguments_quantifier_mismatch,
     rw_induction_arguments_lemma_mismatch,
     rw_invalid_induction_attribute,

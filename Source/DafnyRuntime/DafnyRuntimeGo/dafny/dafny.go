@@ -488,7 +488,12 @@ func Quantifier(iter interface{}, isForAll bool, pred interface{}) bool {
 		if !ok {
 			return isForAll
 		}
-		if predVal.Call([]refl.Value{refl.ValueOf(v)})[0].Interface() != isForAll {
+		arg := refl.ValueOf(v)
+		if !arg.IsValid() {
+			// The null of a trait is a nil interface, which has no reflect value
+			arg = refl.Zero(predVal.Type().In(0))
+		}
+		if predVal.Call([]refl.Value{arg})[0].Interface() != isForAll {
 			return !isForAll
 		}
 	}

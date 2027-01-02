@@ -4,11 +4,11 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using DafnyCore.Verifier;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using Bpl = Microsoft.Boogie;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
+using PODesc = Dafny.ProofObligationDescription;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public partial class BoogieGenerator {
   class FunctionWellformednessChecker {
@@ -53,7 +53,7 @@ public partial class BoogieGenerator {
         var canCalls = ensEtran.CanCallAssumption(ensures.E, new CanCallOptions(true, f));
         generator.AddEnsures(ens, generator.FreeEnsures(ensures.E.Origin, canCalls, null, true));
         foreach (var s in splits) {
-          if (s.IsChecked && !s.Tok.IsInherited(generator.currentModule)) {
+          if (s.IsChecked && (!s.Tok.IsInherited(generator.currentModule) || f.MustReverify)) {
             generator.AddEnsures(ens, generator.EnsuresWithDependencies(s.Tok, false, ensures.E, s.E, errorMessage, successMessage, null));
           }
         }

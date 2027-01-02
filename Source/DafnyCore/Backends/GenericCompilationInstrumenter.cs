@@ -1,5 +1,5 @@
 #nullable disable
-using Microsoft.Dafny;
+using Dafny;
 
 // Some common hooks for instrumenters,
 // since the compilation of these program elements tends to be similar

@@ -16,7 +16,8 @@ using System.Threading.Tasks;
 using Microsoft.Boogie;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
+  using Boogie = Microsoft.Boogie;
 
   public class DafnyMain {
     public static readonly Dictionary<string, Uri> StandardLibrariesDooUriTarget =

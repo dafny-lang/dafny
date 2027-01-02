@@ -1,0 +1,1 @@
+C# backend: sets, multisets and maps of strings and other sequences are faster, because different values now rarely share a hash. C# programs may print sets, multisets and maps in a different order, and the assign-such-that operator `:|` may pick different elements from them.

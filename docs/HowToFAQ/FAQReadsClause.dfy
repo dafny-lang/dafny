@@ -1,4 +1,4 @@
-// dafny Example.dfy
+// dafny verify Example.dfy
 class A {
   var x: string
 }

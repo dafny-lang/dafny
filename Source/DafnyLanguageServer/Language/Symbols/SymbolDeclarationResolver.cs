@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using Microsoft.Extensions.Logging;
 
-namespace Microsoft.Dafny.LanguageServer.Language.Symbols;
+namespace Dafny.LanguageServer.Language.Symbols;
 
 internal class SymbolDeclarationResolver {
   private readonly ILogger logger;

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace XUnitExtensions.Lit;
@@ -19,7 +20,7 @@ public class NonUniformTestCommand : ILitCommand {
   }
 
   public Task<int> Execute(TextReader inputReader,
-    TextWriter outputWriter, TextWriter errorWriter) {
+    TextWriter outputWriter, TextWriter errorWriter, CancellationToken cancellationToken) {
     return Task.FromResult(0);
   }
 }

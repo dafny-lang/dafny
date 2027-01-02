@@ -1,0 +1,1 @@
+// CHECK: error: incompatible types: Dafny(Multiset|Sequence)<CAP#1> cannot be converted to Dafny(Multiset|Sequence)<\? extends [AB]>

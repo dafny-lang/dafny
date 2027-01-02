@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class UndisposableTextWriter : TextWriter {
   public UndisposableTextWriter(TextWriter textWriterImplementation) {

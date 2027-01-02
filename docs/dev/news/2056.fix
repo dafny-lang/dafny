@@ -1,0 +1,1 @@
+Inherited code is now re-verified if a refining module adds something that may affect it, such as a method call, an allocation, an assignment to a field that the inherited code reads, or a field that an inherited constructor must initialize. Before, such refinements could prove `false`.

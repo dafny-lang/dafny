@@ -1,6 +1,6 @@
 using Microsoft.BaseTypes;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class FloatLiteralValidator {
   public static (bool isExact, BigFloat floatValue) ValidateAndCompute(

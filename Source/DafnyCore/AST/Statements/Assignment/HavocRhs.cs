@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class HavocRhs : AssignmentRhs, ICloneable<HavocRhs> {
   public HavocRhs Clone(Cloner cloner) {

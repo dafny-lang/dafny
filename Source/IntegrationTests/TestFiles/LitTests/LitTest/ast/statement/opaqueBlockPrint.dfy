@@ -26,3 +26,27 @@ method M(c: C)
   assert c.x == 2 && c.y == 1;
   assert t == 5; // error: the block may have changed t
 }
+
+datatype T = A | B
+
+method N(t0: T, t1: T, c: C)
+  modifies c
+{
+  c.y := 1;
+  match t0 {
+    case A =>
+      opaque modifies (match t1 case A => {c} case B => {})
+    case B =>
+  }
+  assert c.y == 1; // error: the block may have changed c.y
+}
+
+method O(t0: T, t1: T) returns (r: int) {
+  r := 0;
+  match t0 {
+    case A =>
+      opaque ensures (match t1 case A => r == 1 case B => r == 2)
+    case B =>
+  }
+  assert r == 0; // error: the block may have changed r
+}

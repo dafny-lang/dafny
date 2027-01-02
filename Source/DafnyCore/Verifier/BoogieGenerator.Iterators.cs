@@ -20,17 +20,17 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Boogie;
-using static Microsoft.Dafny.Util;
+using static Dafny.Util;
 using Core;
 using DafnyCore.Verifier;
 using Microsoft.BaseTypes;
-using Microsoft.Dafny.Compilers;
-using Microsoft.Dafny.Triggers;
+using Dafny.Compilers;
+using Dafny.Triggers;
 using Action = System.Action;
-using PODesc = Microsoft.Dafny.ProofObligationDescription;
-using static Microsoft.Dafny.GenericErrors;
+using PODesc = Dafny.ProofObligationDescription;
+using static Dafny.GenericErrors;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   public partial class BoogieGenerator {
     void AddIteratorSpecAndBody(IteratorDecl iter) {
       Contract.Requires(iter != null);
@@ -121,7 +121,7 @@ namespace Microsoft.Dafny {
           AddEnsures(ens, FreeEnsures(p.E.Origin, canCalls, comment, true));
 
           foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(false), p.E, clauseEtran, kind)) {
-            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule)) {
+            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule) && !iter.MustReverify) {
               // this postcondition was inherited into this module, so just ignore it
             } else {
               AddEnsures(ens, Ensures(split.Tok, split.IsOnlyFree, p.E, split.E, null, null, comment));
@@ -470,5 +470,77 @@ namespace Microsoft.Dafny {
       // $_OldIterHeap := Heap;
       builder.Add(Bpl.Cmd.SimpleAssign(tok, new Bpl.IdentifierExpr(tok, "$_OldIterHeap", Predef.HeapType), etran.HeapExpr));
     }
+
+    /// <summary>
+    /// An iterator body changes some heap locations without a check against the enclosing modifies clause: allocation
+    /// adds to this._new, and a yield adds to the history fields and lets the client change every object other than
+    /// "this" and those in this._reads and this._new. A frame condition assumed after a loop or an opaque block must
+    /// allow for these changes.
+    /// Returns null outside an iterator. Otherwise, "MayChange" says whether these changes may include the location
+    /// (o, f), allocated before "statement" (a null "f" stands for any field of "o"), and "StillKnown" what they keep
+    /// of this._new unless it is in "inFrame", the frame of "statement": it only grows, by allocation.
+    ///
+    /// "etranPre" and "etran" denote the states before and after "statement" (for a loop, at the loop head). So if
+    /// (this, _new) is not in "inFrame", an object allocated before "statement" that is in _new in "etran" has been in
+    /// _new throughout, and every yield has preserved it.
+    /// </summary>
+    (Func<Bpl.Expr, Bpl.Expr, Bpl.Expr> MayChange, Bpl.Expr StillKnown)? UncheckedIteratorChanges(Statement statement,
+      ExpressionTranslator etranPre, ExpressionTranslator etran, Func<Bpl.Expr, Bpl.Expr, Bpl.Expr> inFrame) {
+      if (codeContext is not IteratorDecl iter) {
+        return null;
+      }
+      var yields = ContainsYield(statement);
+      var tok = statement.Origin;
+      var th = new ThisExpr(iter);
+      Bpl.Expr InFrame(Field field) => inFrame(etran.TrExpr(th), new Bpl.IdentifierExpr(tok, GetField(field)));
+      Bpl.Expr In(ExpressionTranslator et, Field set, Bpl.Expr o) => FunctionCall(tok, BuiltinFunction.SetIsMember, null,
+        et.TrExpr(new MemberSelectExpr(tok, th, set)), ApplyBox(tok, o));
+
+      var updatedFields = new List<Field> { iter.Member_New };
+      if (yields) {
+        updatedFields.AddRange(iter.OutsHistoryFields);
+      }
+      Bpl.Expr MayChange(Bpl.Expr o, Bpl.Expr f) {
+        var isThis = Bpl.Expr.Eq(o, etran.TrExpr(th));
+        var changed = f == null ? isThis : BplAnd(isThis,
+          updatedFields.Select(field => (Bpl.Expr)Bpl.Expr.Eq(f, new Bpl.IdentifierExpr(tok, GetField(field)))).Aggregate(BplOr));
+        if (yields) {
+          var preserved = BplOr(isThis, In(etran, iter.Member_Reads, o));
+          preserved = BplOr(preserved, BplAnd(Bpl.Expr.Not(InFrame(iter.Member_New)), In(etran, iter.Member_New, o)));
+          changed = BplOr(changed, Bpl.Expr.Not(preserved));
+        }
+        return changed;
+      }
+
+      var oVar = new Bpl.BoundVariable(tok, new Bpl.TypedIdent(tok, "$o", Predef.RefType));
+      var bound = new Bpl.IdentifierExpr(tok, oVar);
+      var before = In(etranPre, iter.Member_New, bound);
+      var after = In(etran, iter.Member_New, bound);
+      var trigger = new Bpl.Trigger(tok, true, [after], new Bpl.Trigger(tok, true, [before]));
+      var newlyAllocated = BplAnd(Bpl.Expr.Neq(bound, Predef.Null), Bpl.Expr.Not(etranPre.IsAlloced(tok, bound)));
+      var body = BplAnd(BplImp(before, after), BplImp(after, BplOr(before, newlyAllocated)));
+      var stillKnown = BplOr(InFrame(iter.Member_New), new Bpl.ForallExpr(tok, [], [oVar], null, trigger, body));
+      return (MayChange, stillKnown);
+    }
+
+    /// <summary>
+    /// After an opaque block with a yield in it, forgets how many yields there were and the state at the start of the
+    /// last call to MoveNext. The yield count is increased rather than havocked: a havoc would assume its where clause,
+    /// _yieldCount == |ys|, which a modify statement in the block need not have kept.
+    /// </summary>
+    public void ForgetYieldState(Statement block, BoogieStmtListBuilder builder, Variables locals) {
+      if (codeContext is not IteratorDecl || !ContainsYield(block)) {
+        return;
+      }
+      var tok = block.Origin;
+      var yieldCount = new Bpl.IdentifierExpr(tok, yieldCountVariable);
+      var yields = new Bpl.IdentifierExpr(tok, locals.GetOrAdd(new Bpl.LocalVariable(tok,
+        new Bpl.TypedIdent(tok, CurrentIdGenerator.FreshId("$yields_in_opaque#"), yieldCountVariable.TypedIdent.Type))));
+      builder.Add(new Bpl.HavocCmd(tok, [yields, new Bpl.IdentifierExpr(tok, "$_OldIterHeap", Predef.HeapType)]));
+      builder.Add(TrAssumeCmd(tok, Bpl.Expr.Le(Bpl.Expr.Literal(0), yields)));
+      builder.Add(Bpl.Cmd.SimpleAssign(tok, yieldCount, Bpl.Expr.Binary(tok, Bpl.BinaryOperator.Opcode.Add, yieldCount, yields)));
+    }
+
+    static bool ContainsYield(Statement statement) => statement.DescendantsAndSelf.OfType<YieldStmt>().Any();
   }
 }

@@ -20,7 +20,7 @@ using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 using Xunit;
 
-namespace Microsoft.Dafny.LanguageServer.IntegrationTest.Various {
+namespace Dafny.LanguageServer.IntegrationTest.Various {
 
   [Collection("Sequential Collection")] // Let slow tests run sequentially
   public class LanguageServerProcessTest {

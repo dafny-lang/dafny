@@ -1208,7 +1208,8 @@ allowed, since such a loop is already known to terminate.
 If the end-expression is `*`, then the absence of an explicit `decreases`
 clause makes it default to `decreases *`. So, if the end-expression is `*` and no
 explicit `decreases` clause is given, the loop is allowed only in methods
-that are declared with `decreases *`.
+that are declared with `decreases *`. In an iterator, there is no such default;
+instead, every iteration must perform a `yield`.
 
 The directions `to` or `downto` are contextual keywords. That is, these two
 words are part of the syntax of the `for` loop, but they are not reserved
@@ -2360,10 +2361,12 @@ class MyClass {
 }
 ```
 
-Using `...` as the argument of the statement is deprecated.
-
-The form of the `modify` statement which includes a block
-statement is also deprecated.
+The `modify` statement is deprecated. An [opaque block](#sec-opaque-block)
+with the same frame and no body has the same effect, so write
+`opaque modifies this` instead of `modify this;`. If the next statement
+starts with `{` or `(`, write `opaque modifies this {}`, so that the next
+statement does not become part of the opaque block.
+Using `...` as the argument of the statement is deprecated as well.
 
 The [havoc assignment](#sec-havoc-statement) also sets a variable or field
 to some arbitrary (but type-consistent) value. The difference is that
@@ -2508,3 +2511,70 @@ method OpaqueBlockUser() returns (x: int)
 ```
 
 By default, the modifies clause of an opaque block is the same as that of the enclosing context. Opaque blocks may be nested.
+
+A local variable or out-parameter that the block assigns, or that an opaque block or a loop without a body in it may change, can have a different value after the block, and the statements that follow know only what the ensures clauses say about it. The same goes for whether it is definitely assigned (see [Section 12.6](#sec-definite-assignment)):
+
+- At the end of the block, the ensures clauses may read such a variable only where it is definitely assigned. As in any expression, a clause reads a variable only where its evaluation gets to it: `ensures b ==> x == 8` reads `x` only when `b` holds. A statement in a clause, such as an `assert` statement or a lemma call, reads each such variable that it uses wherever the clause evaluates the statement, even if it uses the variable only under a condition.
+- After the block, such a variable is definitely assigned wherever it was before the block and wherever the ensures clauses read it outside quantifiers, comprehensions and lambda expressions. To make `x` definitely assigned everywhere after the block, add `ensures assigned(x)`.
+- The ensures clauses' reads of other variables are checked after the block, like their other well-formedness conditions.
+
+<!-- %check-verify -->
+```dafny
+method OpaqueBlockAssignment(b: bool) returns (r: int) {
+  var x: int;
+  opaque
+    ensures b ==> x == 8 // reads x only when b holds
+  {
+    if b {
+      x := 8;
+    }
+  }
+  if b {
+    r := x; // x is definitely assigned here, since the ensures clause reads it when b holds
+  } else {
+    r := 0;
+  }
+}
+```
+
+An opaque block may omit its body, so that the statements after it can be verified before the body is written. The
+verifier then assumes the block's `ensures` clauses without checking them. Like a loop without a body, the block may
+change the mutable local variables and out-parameters that its `ensures` clauses mention outside statements, and
+whether they are definitely assigned afterwards follows the rules above, except that the verifier assumes the first one
+instead of checking it. Once the body is written, the block may also change the variables that the body assigns, so the
+body should assign only the variables that it declares and the ones that the `ensures` clauses mention outside
+statements. On the heap, it has the same effect as an opaque block with a body and the same `modifies` clause:
+
+<!-- %check-verify-warn Statements.opaqueBlockWithoutBodyEnsures.expect -->
+```dafny
+method Max(a: int, b: int) returns (m: int)
+  ensures m >= a && m >= b
+{
+  opaque
+    ensures m >= a && m >= b
+}
+```
+
+As for a loop without a body, Dafny warns about such a block, the auditor reports it, and a program that contains
+one cannot be compiled.
+
+An opaque block without a body and without an `ensures` clause assumes nothing. It says only that the memory locations
+in its `modifies` clause may have changed, like an opaque block with an empty body, and it compiles to nothing:
+
+<!-- %check-verify Statements.opaqueBlockWithoutBody.expect -->
+```dafny
+class Cell {
+  var data: int
+}
+
+method M(c: Cell)
+  modifies c
+{
+  c.data := 1;
+  opaque modifies c
+  assert c.data == 1; // error
+}
+```
+
+In compiled code, such a block is not allowed with `--enforce-determinism`. An opaque block without a body must
+have a `modifies` or an `ensures` clause, and a block statement that follows it is taken to be its body.

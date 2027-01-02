@@ -25,7 +25,7 @@ In addition to running dafny, the host OS must also be able to run the Z3 execut
 (The Dafny tools are tested using github runners, which limits the set of platforms that can be tested.)
 
 - Linux: `dafny` is tested on Ubuntu 20.04 and 22.04.
-- MacOS: `dafny` is tested on MacOS 11 (Big Sur) and MacOS 12 (Monterey)
+- MacOS: `dafny` is tested on MacOS 15 (Sequoia), the oldest version it supports
 - Windows: `dafny` is tested on Windows 2019 and Windows 2022
 
 ## Compilers {#compiling-dafny}
@@ -101,6 +101,11 @@ to your `.emacs`:
 (setq flycheck-dafny-executable "[path to dafny]/dafny/Scripts/dafny")
 ```
 
+By default, its checker passes options of Dafny's legacy command line, such as `/compile:0`, which Dafny no longer
+runs: set `dafny-prover-args` to `'("verify")` and `dafny-prover-alternate-args` to `'()`, and give the options in
+`dafny-prover-foreground-args` and `dafny-prover-background-args` the spellings of `dafny verify`, which `dafny /help`
+lists.
+
 Do look at the README, though! It's full of useful tips.
 
 
@@ -166,7 +171,7 @@ After the compiler dependencies are installed, you can run a quick test of the i
 The .NET [NuGet](https://www.nuget.org/) repository collects .NET libraries and tools for easy installation. Dafny is available on NuGet, and can be installed as follows:
 
 * Install .NET 10.0 as described for your platform in one of the subsections above.
-* Install a binary version of Z3 4.12.1 for your platform from its [GitHub releases page](https://github.com/Z3Prover/z3/releases/tag/z3-4.12.1) and put the `z3` executable in your `PATH`.
+* Install Z3 5.5.0 for your platform, for example a build from the [`snapshot-2026-12-31` release of dafny-lang/solver-builds](https://github.com/dafny-lang/solver-builds/releases/tag/snapshot-2026-12-31), whose builds Dafny's release zip files include, and put it in your `PATH` as `z3` (`z3.exe` on Windows). Z3's own x64 Linux build of 5.5.0 needs glibc 2.43.
 * Install Dafny using `dotnet tool install --global dafny` (or leave out the `--global` to use with `dotnet tool run` from the source directory of a .NET project).
 
 

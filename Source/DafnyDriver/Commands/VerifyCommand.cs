@@ -9,9 +9,9 @@ using DafnyCore;
 using DafnyCore.Options;
 using DafnyDriver.Commands;
 using Microsoft.Boogie;
-using Microsoft.Dafny.Compilers;
+using Dafny.Compilers;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public static class VerifyCommand {
 
@@ -64,6 +64,7 @@ public static class VerifyCommand {
       Concat(DafnyCommands.ResolverOptions);
 
   public static async Task<int> HandleVerification(DafnyOptions options) {
+    options.ResolveOnlyUsedLibraryModules = true;
     if (options.Get(DryRun)) {
       return await ResolveCommand.HandleWithoutSolver(options, async compilation => {
         await foreach (var _ in compilation.VerifyAllLazily()) {

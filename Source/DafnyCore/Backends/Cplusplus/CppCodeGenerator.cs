@@ -15,7 +15,8 @@ using System.Collections.ObjectModel;
 using System.IO;
 using JetBrains.Annotations;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
+  using BaseTypes = Microsoft.BaseTypes;
   class CppCodeGenerator : SinglePassCodeGenerator {
 
     private readonly ReadOnlyCollection<string> headers;

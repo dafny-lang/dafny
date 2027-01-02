@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 using Xunit.Sdk;
@@ -9,9 +10,13 @@ using Xunit.Sdk;
 namespace XUnitExtensions.Lit {
   public class LitTestCase {
     private static readonly TimeSpan IndividualTestTimeout = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
     public string FilePath { get; }
     public IEnumerable<ILitCommand> Commands { get; }
     public bool ExpectFailure { get; }
+    private volatile RunningCommand? running;
+
+    private record RunningCommand(ILitCommand Command, StringWriter Output, StringWriter Error);
 
     private static LitTestCase Parse(string filePath, LitTestConfiguration config) {
       ILitCommand[] commands = File.ReadAllLines(filePath)
@@ -54,11 +59,25 @@ namespace XUnitExtensions.Lit {
       return Parse(filePath, config);
     }
 
-    public static readonly TimeSpan MaxTestCaseRuntime = TimeSpan.FromMinutes(15);
     public static void Run(string filePath, LitTestConfiguration config, ITestOutputHelper outputHelper) {
-      var litTestCase = Read(filePath, config);
-      var task = Task.Run(() => litTestCase.Execute(outputHelper));
-      task.Wait(IndividualTestTimeout);
+      Read(filePath, config).Run(outputHelper, IndividualTestTimeout, StopTimeout);
+    }
+
+    public void Run(ITestOutputHelper outputHelper, TimeSpan timeout, TimeSpan stopTimeout) {
+      using var cancellation = new CancellationTokenSource();
+      var task = Task.Run(() => Execute(outputHelper, cancellation.Token));
+      if (task.Wait(timeout)) {
+        return;
+      }
+
+      var command = running;
+      cancellation.Cancel();
+      // A command that has not stopped may still be writing its output
+      var stopped = Task.WaitAny([task], stopTimeout) == 0;
+      var output = stopped
+        ? $"\nOutput:\n{command?.Output}\nError:\n{command?.Error}"
+        : $", which did not stop within {stopTimeout}";
+      throw new TimeoutException($"Test case did not finish within {timeout}, while running: {command?.Command}{output}");
     }
 
     public LitTestCase(string filePath, IEnumerable<ILitCommand> commands, bool expectFailure) {
@@ -67,19 +86,21 @@ namespace XUnitExtensions.Lit {
       this.ExpectFailure = expectFailure;
     }
 
-    public async Task Execute(ITestOutputHelper outputHelper) {
+    public async Task Execute(ITestOutputHelper outputHelper, CancellationToken cancellationToken) {
       Directory.CreateDirectory(Path.Join(Path.GetDirectoryName(FilePath), "Output"));
       // For debugging. Only printed on failure in case the true cause is buried in an earlier command.
       List<(string, string)> results = [];
 
 
       foreach (var command in Commands) {
+        cancellationToken.ThrowIfCancellationRequested();
         int exitCode;
         var outputWriter = new StringWriter();
         var errorWriter = new StringWriter();
+        running = new RunningCommand(command, outputWriter, errorWriter);
         try {
           outputHelper.WriteLine($"Executing command: {command}");
-          exitCode = await command.Execute(TextReader.Null, outputWriter, errorWriter);
+          exitCode = await command.Execute(TextReader.Null, outputWriter, errorWriter, cancellationToken);
         } catch (Exception e) {
           throw new Exception($"Exception thrown while executing command: {command}", e);
         }

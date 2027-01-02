@@ -13,7 +13,8 @@ using System.Diagnostics.Contracts;
 using Microsoft.BaseTypes;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny.Compilers {
+namespace Dafny.Compilers {
+  using Boogie = Microsoft.Boogie;
   public class ExtractorError : Exception {
     public readonly IToken Tok;
     public ExtractorError(IToken tok, string message)

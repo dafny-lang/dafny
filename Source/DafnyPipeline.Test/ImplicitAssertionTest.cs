@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Bpl = Microsoft.Boogie;
 using Xunit;
-using Microsoft.Dafny;
+using Dafny;
 
 namespace DafnyPipeline.Test;
 
@@ -144,7 +144,7 @@ method Test(m: map<int, int>, x: int) {
       Assert.Fail("Test is missing // Here");
     }
     var expectedLine = program.Split("// Here")[0].Count(c => c == '\n') + 1;
-    Microsoft.Dafny.Type.ResetScopes();
+    Dafny.Type.ResetScopes();
     options = options ?? new DafnyOptions(TextReader.Null, TextWriter.Null, TextWriter.Null);
     var uri = new Uri("virtual:///virtual");
     BatchErrorReporter reporter = new BatchErrorReporter(options);

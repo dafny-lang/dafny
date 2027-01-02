@@ -1,0 +1,2 @@
+// C# does not compile the DowncastClone method of D
+// CHECK: error CS1061: 'byte' does not contain a definition for 'DowncastClone'

@@ -1,0 +1,11 @@
+git-issue-6868.dfy(15,2): Error: assertion could not be proved
+git-issue-6868.dfy(21,2): Error: assertion could not be proved
+git-issue-6868.dfy(28,2): Error: assertion could not be proved
+git-issue-6868.dfy(39,2): Error: possible violation of yield-ensures condition
+git-issue-6868.dfy(32,30): Related location: this is the yield ensures that could not be proved
+git-issue-6868.dfy(50,2): Error: assertion could not be proved
+git-issue-6868.dfy(57,2): Error: assertion could not be proved
+git-issue-6868.dfy(65,2): Error: assertion could not be proved
+git-issue-6868.dfy(107,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 18 verified, 8 errors

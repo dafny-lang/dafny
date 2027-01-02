@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 /// <summary>
 /// This class is really just a WhileStmt, except that it serves the purpose of remembering if the object was created as the result of a refinement

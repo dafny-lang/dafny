@@ -13,7 +13,7 @@ using System.Threading;
 using DafnyCore;
 using Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
   class Interaction {
     internal static readonly string SUCCESS = "SUCCESS";
     internal static readonly string FAILURE = "FAILURE";

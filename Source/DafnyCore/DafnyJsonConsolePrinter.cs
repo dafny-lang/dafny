@@ -5,7 +5,9 @@ using System.Text.Json;
 using DafnyCore;
 using VCGeneration;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 public class JsonConsoleErrorReporter(DafnyOptions options) : BatchErrorReporter(options) {
   public override bool MessageCore(DafnyDiagnostic dafnyDiagnostic) {

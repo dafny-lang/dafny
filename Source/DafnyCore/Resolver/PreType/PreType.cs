@@ -11,7 +11,7 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using Bpl = Microsoft.Boogie;
 
-namespace Microsoft.Dafny {
+namespace Dafny {
 
   /// <summary>
   /// A PreType is a Type, but ignoring type synonyms and subset types. That is, to obtain the
@@ -117,7 +117,7 @@ namespace Microsoft.Dafny {
         if (pt is DPreType { Decl: NewtypeDecl newtypeDecl } preType) {
           // expand the newtype into its base type
           var subst = PreTypeSubstMap(newtypeDecl.TypeArgs, preType.Arguments);
-          var basePreType = ptResolver.Type2PreType(newtypeDecl.BaseType);
+          var basePreType = ptResolver.Type2PreType(newtypeDecl.BaseType!);
           pt = basePreType.Substitute(subst);
         } else {
           // nothing more we can do

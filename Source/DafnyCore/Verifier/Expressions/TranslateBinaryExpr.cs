@@ -2,10 +2,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
+
+using Boogie = Microsoft.Boogie;
 
 using System.Diagnostics.Contracts;
-using Boogie;
+using Microsoft.Boogie;
 
 public partial class BoogieGenerator {
   public partial class ExpressionTranslator {
@@ -27,6 +29,16 @@ public partial class BoogieGenerator {
         return Expr.Unary(GetToken(binaryExpr), UnaryOperator.Opcode.Not, arg);
       }
       Expr e1 = TrExpr(binaryExpr.E1);
+      if (binaryExpr.ResolvedOp is BinaryExpr.ResolvedOpcode.EqCommon or BinaryExpr.ResolvedOpcode.NeqCommon &&
+          !ModeledAsBoxType(binaryExpr.E0.Type) && !ModeledAsBoxType(binaryExpr.E1.Type) &&
+          (!BoogieGenerator.HaveSameRepresentation(binaryExpr.E0.Type, binaryExpr.E1.Type) ||
+           binaryExpr.E0.Type.AsDatatype != binaryExpr.E1.Type.AsDatatype)) {
+        // Such operands come from a trait (see ConvertExpression), so compare them as the trait's values, which are boxes.
+        // Two different codatatypes would otherwise be compared by the equality of one, with the type arguments of both.
+        return Expr.Binary(GetToken(binaryExpr),
+          binaryExpr.ResolvedOp == BinaryExpr.ResolvedOpcode.EqCommon ? BinaryOperator.Opcode.Eq : BinaryOperator.Opcode.Neq,
+          BoxIfNecessary(binaryExpr.Origin, e0, binaryExpr.E0.Type), BoxIfNecessary(binaryExpr.Origin, e1, binaryExpr.E1.Type));
+      }
       BinaryOperator.Opcode bOpcode;
       Boogie.Type typ;
       var oe0 = e0;

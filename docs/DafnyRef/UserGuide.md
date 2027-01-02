@@ -39,7 +39,7 @@ As is typical for Open Source projects, dafny can also be built directly from th
 Current and past Dafny binary releases can be found at
 [https://github.com/dafny-lang/dafny/releases](https://github.com/dafny-lang/dafny/releases) for each supported platform.
 Each release is a .zip file with a name combining the release name and the
-platform. Current platforms are Windows 11, Ubuntu 20 and later, and MacOS 10.14 and later.
+platform. Current platforms are Windows 11, Ubuntu 20 and later, and MacOS 15 and later.
 
 The dafny tool is distributed as a standalone executable. 
 A compatible version of the required Z3 solver is included in the release.
@@ -97,7 +97,7 @@ verification failure in a file that is being checked.
 Thus it is important to eventually check all files, preferably in an order
 in which the files without dependencies are checked first, then those that
 depend on them, etc., until all files are checked.
-The `--verify-included-files` option (`-verifyAllModules` in legacy mode) will cause all modules, whether the result of include directives or not,
+The `--verify-included-files` option will cause all modules, whether the result of include directives or not,
 to be verified.
 
 [^fn-duplicate-files]: File names are considered equal if they have the same absolute path, compared as case-sensitive strings (regardless of whether the underlying file-system is case sensitive).  Using symbolic links may make the same file have a different absolute path; this will generally cause duplicate declaration errors.
@@ -208,8 +208,8 @@ Also, the command-style command-line has modernized the syntax of options; they 
 Like many other tools, options now typically begin with a double hyphen, 
 with some options having a single-hyphen short form, such as `--help` and `-h`.
  
-If no \<command\> is given, then the command-line is presumed to use old-style syntax, so any previously 
-written command-line will still be valid.
+A command line without a \<command\>, as the legacy CLI took, no longer runs: `dafny` prints the equivalent
+command instead (see [Section 13.6.1.18](#sec-legacy-operation)).
 
 `dafny` recognizes the commands described in the following subsections. The most commonly used
 are [`dafny verify`](#sec-dafny-verify), [`dafny build`](#sec-dafny-build), and [`dafny run`](#sec-dafny-run).
@@ -236,7 +236,7 @@ No valid option values in dafny look like filenames or begin with `--`.
 
 A few options are not part of a command. In these cases any single-hyphen spelling also permits a spelling beginning with '/'.
 - `dafny --help` or `dafny -h` lists all the available commands
-- `dafny -?` or `dafny -help` list all legacy options
+- `dafny -?` or `dafny -help` lists the replacements of the legacy options
 - `dafny --version` (or `-version`) prints out the number of the version this build of dafny implements
 
 
@@ -302,7 +302,7 @@ save a small amount of work by parsing all files just once. But, one way or anot
 implementations of all methods and functions must eventually be verified.
 
 - By default, only those files listed on the command-line are verified in a given invocation of the `dafny` tool.
-- The option `--verify-included-files` (`-verifyAllModules` in legacy mode) forces the contents of all non-library files to be verified, whether they are listed on the command-line or recursively included by files on the command-line.
+- The option `--verify-included-files` forces the contents of all non-library files to be verified, whether they are listed on the command-line or recursively included by files on the command-line.
 - The `--library` option marks files that are excluded from `--verify-included-files`. Such a file may also, but need not, be the target of an `include` directive in some file of the program; in any case, such files are included in the program but not in the set of files verified (or compiled). The intent of this option is to mark files that
 should be considered as libraries that are independently verified prior to being released for shared use.
 - Verifying files individually is equivalent to verifying them in groups, presuming no other changes.
@@ -479,6 +479,10 @@ To improve assurance, provide a body that proves the conclusion.
 * Any loop without a body.
 This is equivalent to an assumption of any loop invariants in the code after the loop.
 To improve assurance, provide a body that establishes any stated invariants.
+
+* Any `opaque` block with an `ensures` clause and no body.
+This is equivalent to an assumption of its `ensures` clauses in the code after the block.
+To improve assurance, provide a body that establishes them.
 
 * Any declaration with no body and at least one `ensures` clause.
 Any code that calls this declaration will assume that all `ensures` clauses are true after it returns.
@@ -800,25 +804,24 @@ _This command is under development and not yet functional._
 
 This execution mode is not a command, per se, but rather a command-line option that enables executing plugins to the dafny tool.
 
-The form of the command-line is `dafny --plugin:<path-to-one-assembly[,argument]*>`
+The form of the command-line is `dafny <command> --plugin:<path-to-one-assembly[,argument]*>`
 where the argument to `--plugin` gives the path to the compiled assembly of the plugin and the arguments to be provided to the plugin.
 
 More on writing and building plugins can be found [in this section](#sec-plugins).
 
-#### 13.6.1.18. Legacy operation
+#### 13.6.1.18. Legacy operation {#sec-legacy-operation}
 
 Prior to implementing the command-based CLI, the `dafny` command-line simply took files and options and the arguments to options.
-That legacy mode of operation is still supported, though discouraged. The command `dafny -?` produces the list of legacy options.
-In particular, the common commands like `dafny verify` and `dafny build` are accomplished with combinations of 
-options like `-compile`, `-compileTarget` and `-spillTargetCode`.
- 
-Users are encouraged to migrate to the command-based style of command-lines and the double-hyphen options.
+Combinations of options like `-compile`, `-compileTarget` and `-spillTargetCode` did what commands like `dafny verify` and
+`dafny build` do. That legacy mode of operation was removed. For a legacy command line, `dafny` prints the equivalent
+command, with the options that keep the legacy defaults and a note for each option that has no equivalent, and exits with
+code 1. The command `dafny -?` lists the replacement of each legacy option.
 
 ### 13.6.2. In-tool help
 
 As is typical for command-line tools, `dafny` provides in-tool help through the `-h` and `--help` options:
 - `dafny -h`, `dafny --help` list the commands available in the `dafny` tool
-- `dafny -?` lists all the (legacy) options implemented in `dafny`
+- `dafny -?` lists the replacements of the legacy options
 - `dafny <command> -h`, `dafny <command> --help`, `dafny <command> -?` list the options available for that command
 
 ### 13.6.3. dafny exit codes {#sec-exit-codes}
@@ -875,8 +878,6 @@ The `excludes` does not remove any files that are listed explicitly on the comma
 - When using a Dafny IDE based on the `dafny server` command, the IDE will search for project files by traversing up the file tree looking for the closest `dfyconfig.toml` file to the dfy being parsed that it can find. Options from the project file will override options passed to `dafny server`.
 
 - The field `base` can be used to let one project file inherit includes, excludes and options from another. If an option is specified in both, then the value specified in the inheriting project is used. An include in the inheriting project overrides only an exclude of the same path in the base.
-
-It's not possible to use Dafny project files in combination with the legacy CLI UI.
 
 ## 13.7. Verification {#sec-verification}
 
@@ -1044,8 +1045,8 @@ This list is not exhaustive but can definitely be useful to provide the next ste
   <br><br>`assert forall i | 0 < i <= m :: P(i);` |  `assert forall i | 0 < i < m :: P(i);`<br>`assert forall i | i == m :: P(i);`<br>`assert forall i | 0 < i <= m :: P(i);`<br><br>
   <br><br>`assert forall i | i == m :: P(m);` |  `assert P(m);`<br>`assert forall i | i == m :: P(i);`
   `method m(i) returns (j: T)`<br>&nbsp;&nbsp;`  requires A(i)`<br>&nbsp;&nbsp;`  ensures B(i, j)`<br>`{`<br>&nbsp;&nbsp;`  ...`<br>`}`<br><br>`method n() {`<br>&nbsp;&nbsp;`  ...`<br><br><br>&nbsp;&nbsp;`  var x := m(a);`<br>&nbsp;&nbsp;`  assert P(x);` | `method m(i) returns (j: T)`<br>&nbsp;&nbsp;`  requires A(i)`<br>&nbsp;&nbsp;`  ensures B(i, j)`<br>`{`<br>&nbsp;&nbsp;`  ...`<br>`}`<br><br>`method n() {`<br>&nbsp;&nbsp;`  ...`<br>&nbsp;&nbsp;`  assert A(k);`<br>&nbsp;&nbsp;`  assert forall x :: B(k, x) ==> P(x);`<br>&nbsp;&nbsp;`  var x := m(k);`<br>&nbsp;&nbsp;`  assert P(x);`
-  `method m_mod(i) returns (j: T)`<br>&nbsp;&nbsp;`  requires A(i)`<br>&nbsp;&nbsp;`  modifies this, i`<br>&nbsp;&nbsp;`  ensures B(i, j)`<br>`{`<br>&nbsp;&nbsp;`  ...`<br>`}`<br><br>`method n_mod() {`<br>&nbsp;&nbsp;`  ...`<br><br><br><br><br>&nbsp;&nbsp;`  var x := m_mod(a);`<br>&nbsp;&nbsp;`  assert P(x);` | `method m_mod(i) returns (j: T)`<br>&nbsp;&nbsp;`  requires A(i)`<br>&nbsp;&nbsp;`  modifies this, i`<br>&nbsp;&nbsp;`  ensures B(i, j)`<br>`{`<br>&nbsp;&nbsp;`  ...`<br>`}`<br><br>`method n_mod() {`<br>&nbsp;&nbsp;`  ...`<br>&nbsp;&nbsp;`  assert A(k);`<br>&nbsp;&nbsp;`  modify this, i; // Temporarily`<br>&nbsp;&nbsp;`  var x: T;     // Temporarily`<br>&nbsp;&nbsp;`  assume B(k, x);`<br>&nbsp;&nbsp;`//  var x := m_mod(k);`<br>&nbsp;&nbsp;`  assert P(x);`
-  <br>`modify x, y;`<br>`assert P(x, y, z);` | `assert x != z && y != z;`<br>`modify x, y;`<br>`assert P(x, y, z);`
+  `method m_mod(i) returns (j: T)`<br>&nbsp;&nbsp;`  requires A(i)`<br>&nbsp;&nbsp;`  modifies this, i`<br>&nbsp;&nbsp;`  ensures B(i, j)`<br>`{`<br>&nbsp;&nbsp;`  ...`<br>`}`<br><br>`method n_mod() {`<br>&nbsp;&nbsp;`  ...`<br><br><br><br><br>&nbsp;&nbsp;`  var x := m_mod(a);`<br>&nbsp;&nbsp;`  assert P(x);` | `method m_mod(i) returns (j: T)`<br>&nbsp;&nbsp;`  requires A(i)`<br>&nbsp;&nbsp;`  modifies this, i`<br>&nbsp;&nbsp;`  ensures B(i, j)`<br>`{`<br>&nbsp;&nbsp;`  ...`<br>`}`<br><br>`method n_mod() {`<br>&nbsp;&nbsp;`  ...`<br>&nbsp;&nbsp;`  assert A(k);`<br>&nbsp;&nbsp;`  opaque modifies this, i // Temporarily`<br>&nbsp;&nbsp;`  var x: T;     // Temporarily`<br>&nbsp;&nbsp;`  assume B(k, x);`<br>&nbsp;&nbsp;`//  var x := m_mod(k);`<br>&nbsp;&nbsp;`  assert P(x);`
+  <br>`opaque modifies x, y`<br>`assert P(x, y, z);` | `assert x != z && y != z;`<br>`opaque modifies x, y`<br>`assert P(x, y, z);`
 
 #### 13.7.1.4. Counterexamples {#sec-counterexamples}
 
@@ -1475,7 +1476,7 @@ The fundamental unit of verification in `dafny` is an _assertion batch_, which c
 * If the verifier says it is correct,[^smt-encoding] it means that all the assertions hold.
 * If the verifier returns a counterexample, this counterexample is used to determine both the failing assertion and the failing path.
   In order to retrieve additional failing assertions, `dafny` will again query the verifier after turning previously failed assertions into assumptions.[^example-assertion-turned-into-assumption] [^caveat-about-assertion-and-assumption]
-* If the verifier returns `unknown` or times out, or even preemptively for difficult assertions or to reduce the chance that the verifier will ‘be confused’ by the many assertions in a large batch, `dafny` may partition the assertions into smaller batches[^smaller-batches]. An extreme case is the use of the `/vcsSplitOnEveryAssert` command-line option or the [`{:isolate_assertions}` attribute](#sec-isolate_assertions), which causes `dafny` to make one batch for each assertion.
+* If the verifier returns `unknown` or times out, or even preemptively for difficult assertions or to reduce the chance that the verifier will ‘be confused’ by the many assertions in a large batch, `dafny` may partition the assertions into smaller batches[^smaller-batches]. An extreme case is the use of the `--isolate-assertions` option or the [`{:isolate_assertions}` attribute](#sec-isolate_assertions), which causes `dafny` to make one batch for each assertion.
 
 [^smt-encoding]: The formula sent to the underlying SMT solver is the negation of the formula that the verifier wants to prove - also called a VC or verification condition. Hence, if the SMT solver returns "unsat", it means that the SMT formula is always false, meaning the verifier's formula is always true. On the other side, if the SMT solver returns "sat", it means that the SMT formula can be made true with a special variable assignment, which means that the verifier's formula is false under that same variable assignment, meaning it's a counter-example for the verifier. In practice and because of quantifiers, the SMT solver will usually return "unknown" instead of "sat", but will still provide a variable assignment that it couldn't prove that it does not make the formula true. `dafny` reports it as a "counter-example" but it might not be a real counter-example, only provide hints about what `dafny` knows.
 
@@ -1497,14 +1498,11 @@ Given an assertion that is placed into a separate batch, you can then further si
 
 There are many great options that control various aspects of verifying dafny programs. Here we mention only a few:
 
-- Control of output: [`/dprint`](#sec-controlling-output), [`/rprint`](#sec-controlling-output), `/stats`, [`/compileVerbose`](#sec-controlling-compilation)
-- Whether to print warnings: `/proverWarnings`
-- Control of time: `/timeLimit`
-- Control of resources: `/rLimit` and [`{:rlimit}`](#sec-rlimit)
-- Control of the prover used: `/prover`
+- Control of output: [`--log-format`](#sec-controlling-output), [`--progress`](#sec-controlling-verification)
+- Control of time: [`--verification-time-limit`](#sec-controlling-verification)
+- Control of resources: [`--resource-limit`](#sec-controlling-verification) and [`{:resource_limit}`](#sec-rlimit)
+- Control of the prover used: [`--solver-path`](#sec-controlling-boogie)
 - Control of how many times to _unroll_ functions: [`{:fuel}`](#sec-fuel)
-
-You can search for them in [this file](https://dafny-lang.github.io/dafny/DafnyRef/DafnyRef) as some of them are still documented in raw text format.
 
 ### 13.7.5. Analyzing proof dependencies {#sec-proof-dependencies}
 
@@ -1887,7 +1885,7 @@ are contained in [this separate document](integration-cs/IntegrationCS).
 The Dafny-to-Java compiler translation phase writes out the translated files of a file _A_`.dfy`
 to a directory _A_`-java`. 
 The build phase writes out a library or executable jar file.
-The `--output` option (`-out` in the legacy CLI) can be used to choose a
+The `--output` option can be used to choose a
 different jar file path and name and correspondingly different directory for .java and .class files. 
 
 The compiler produces a single wrapper method that then calls classes in 
@@ -1993,12 +1991,11 @@ while an X indicates that it is.
 
 There are many command-line options to the `dafny` tool.
 The most current documentation of the options is within the tool itself,
-using the `-?` or `--help` or `-h` options.
+using the `--help` or `-h` options.
 
 Remember that options are typically stated with either a leading `--`.
 
-Legacy options begin with either '-' or '/'; however they are being
-migrated to the POSIX-compliant `--` form as needed.
+The legacy options, which began with `-` or `/`, were removed; `dafny -?` lists their replacements.
 
 ### 13.9.1. Help and version information {#sec-controlling-help}
 
@@ -2010,31 +2007,13 @@ but without processing any files.
 
 * `--version` - show the version of the build
 
-Legacy options:
-
-* `-?` - print out the legacy list of command-line options
-  and terminate. All of these options are also described in this and
-  the following sections.
-
-* `-attrHelp` - print out the current list of supported attribute
-  declarations and terminate.
-
-* `-env:<n>` - print the command-line arguments supplied to the program.
-  The value of `<n>` can be one of the following.
-
-  * `0` - never print command-line arguments.
-
-  * `1` (default) - print them to Boogie (`.bpl`) files and prover logs.
-
-  * `2` - operate like with option `1` but also print to standard output.
-
-* `-wait` - wait for the user to press `Enter` before terminating after a successful execution.
+* `-?`, `/help` - list the replacements of the legacy options, and the options of Boogie, which `--boogie` takes
 
 ### 13.9.2. Controlling input {#sec-controlling-input}
 
 These options control how Dafny processes its input.
 
-* `-stdin` - read standard input and treat it as Dafny source code,
+* `--stdin` - read standard input and treat it as Dafny source code,
   instead of reading from a file.
 
 * `--library:<files>` - treat the given files as _library_ code, namely, skip
@@ -2080,6 +2059,11 @@ not tied to the local environment (which is a help in testing)
 * `--show-snippets` - include with an error message some of the source code text
 in the neighborhood of the error; the error location (file, line, column) is always given
 
+* `--print-includes:<Immediate|Transitive>` (was `-printIncludes`) - [resolve only] instead of resolving the program,
+  only parse it and print the files that the input files include, directly (`Immediate`) or also through
+  included files (`Transitive`). Each line names a file, followed by the files that it includes, separated by `;`;
+  `Immediate` lists these only for the input files.
+
 * `--solver-log <file>` - [verification only] the file in which to place the SMT text sent to the solver
 
 * `--log-format <configuration>` - [verification only] (was `-verificationLogger:<configuration string>`)
@@ -2091,7 +2075,7 @@ in the neighborhood of the error; the error location (file, line, column) is alw
   respectively. You can provide configuration using the same string
   format as when using the `--logger` option for dotnet test, such as:
 
-        -verificationLogger:trx;LogFileName=<...>
+        --log-format trx;LogFileName=<...>
 
   The exact mapping of verification concepts to these formats is
   experimental and subject to change!
@@ -2103,110 +2087,9 @@ in the neighborhood of the error; the error location (file, line, column) is alw
 
   The `text` logger also includes a more detailed breakdown of what
   assertions appear in each assertion batch. When combined with the
-  `-vcsSplitOnEveryAssert` option, it will provide approximate time and
+  `--isolate-assertions` option, it will provide approximate time and
   resource use costs for each assertion, allowing identification of
   especially expensive assertions.
-
-
-Legacy options:
-
-* `-stats` - print various statistics about the Dafny files supplied on
-  the command line. The statistics include the number of total
-  functions, recursive functions, total methods, ghost methods, classes,
-  and modules. They also include the maximum call graph width and the
-  maximum module height.
-
-* `-dprint:<file>` - print the Dafny program after parsing (use `-` for
-  `<file>` to print to the console).
-
-* `-rprint:<file>` - print the Dafny program after type resolution (use
-  `-` for `<file>` to print to the console).
-
-* `-printMode:<Everything|DllEmbed|NoIncludes|NoGhost>` - select what to
-  include in the output requested by `-dprint` or `-rprint`. The
-  argument can be one of the following.
-
-  * `Everything` (default) - include everything.
-
-  * `DllEmbed`- print the source that will be included in a compiled DLL.
-
-  * `NoIncludes` - disable printing of methods incorporated via the
-    include mechanism that have the `{:verify false}` attribute, as well
-    as datatypes and fields included from other files.
-
-  * `NoGhost` - disables printing of functions, ghost methods, and proof
-    statements in implementation methods. Also disable anything
-    `NoIncludes` disables.
-
-* `-printIncludes:<None|Immediate|Transitive>` - select what information
-  from included files to incorporate into the output selected by
-  `-dprint` or `-rprint`. The argument can be one of the following.
-
-  * `None` (default) - don't print anything from included files.
-
-  * `Immediate` - print files directly included by files specified on
-    the command line. Exit after printing.
-
-  * `Transitive` - print files transitively included by files specified
-    on the command line. Exit after printing.
-
-* `-view:<view1, view2>` - this option limits what is printed by /rprint
-  for a module to the names that are part of the given export set;
-  the option argument is a comma-separated list of fully-qualified export
-  set names.
-
-* `-funcCallGraph` - print out the function call graph. Each line has
-  the format `func,mod=callee*`, where `func` is the name of a function,
-  `mod` is the name of its containing module, and `callee*` is a
-  space-separated list of the functions that `func` calls.
-
-* `--show-snippets` (was `-showSnippets:<n>` ) - show a source code snippet for each Dafny
-  message. The legacy option was `-showSnippets` with values 0 and 1 for false and true.
-
-
-* `-printTooltips` - dump additional positional information (displayed
-  as mouse-over tooltips by LSP clients) to standard output as `Info`
-  messages.
-
-* `-pmtrace` - print debugging information from the pattern-match
-  compiler.
-
-* `-titrace` - print debugging information during the type inference
-  process.
-
-* `-diagnosticsFormat:<text|json>` - control how to report errors, warnings, and info
-  messages.  `<fmt>` may be one of the following:
-
-  * `text` (default): Report diagnostics in human-readable format.
-  * `json`: Report diagnostics in JSON format, one object per diagnostic, one
-    diagnostic per line.  Info-level messages are only included with
-    `-printTooltips`.  End positions are only included with `-showSnippets:1`.
-    Diagnostics are the following format (but without newlines):
-
-    ```json
-    {
-      "location": {
-        "filename": "xyz.dfy",
-        "range": { // Start and (optional) end of diagnostic
-          "start": {
-            "pos": 83, // 0-based character offset in input
-            "line": 6, // 1-based line number
-            "character": 0 // 0-based column number
-          },
-          "end": { "pos": 86, "line": 6, "character": 3 }
-        }
-      },
-      "severity": 2, // 1: error; 2: warning; 4: info
-      "message": "module-level const declarations are always non-instance ...",
-      "source": "Parser",
-      "relatedInformation": [ // Additional messages, if any
-        {
-          "location": { ... }, // Like above
-          "message": "...",
-        }
-      ]
-    }
-    ```
 
 ### 13.9.5. Controlling language features {#sec-controlling-language}
 
@@ -2219,11 +2102,6 @@ older versions of Dafny.
   * `autoRevealDependencies` makes all functions not explicitly labelled as opaque to be opaque but reveals them automatically in scopes which do not have `{:autoRevealDependencies false}`.
   * `opaque` means functions are always opaque so the opaque keyword is not needed, and functions must be revealed everywhere needed for a proof.
 
-* `--function-syntax` (value '3' or '4') - permits a choice of using the Dafny 3 syntax (`function` and `function method`)
-or the Dafny 4 syntax (`ghost function` and `function`)
-
-* `--quantifier-syntax` (value '3' or '4') - permits a choice between the Dafny 3 and Dafny 4 syntax for quantifiers
-
 * `--unicode-char` - if false, the `char` type represents any UTF-16 code unit,
   that is, any 16-bit value, including surrogate code points and
   allows `\uXXXX` escapes in string and character literals.
@@ -2234,12 +2112,6 @@ or the Dafny 4 syntax (`ghost function` and `function`)
   The legacy option was `-unicodeChar:<n>` with values 0 and 1 for
   false and true above.
 
-Legacy options:
-
-* `-noIncludes` - ignore `include` directives in the program.
-
-* `-noExterns` - ignore `extern` attributes in the program.
-
 <a id="sec-function-syntax"/>
 
 * `--function-syntax:<version>` (was `-functionSyntax:<version>` ) - select what function syntax to
@@ -2248,11 +2120,11 @@ Legacy options:
   also provides a mode to help with migration. The valid arguments
   include the following.
 
-  * `3` (default) - compiled functions are written `function method` and
+  * `3` - compiled functions are written `function method` and
     `predicate method`. Ghost functions are written `function` and
     `predicate`.
 
-  * `4` - compiled functions are written `function` and `predicate`.
+  * `4` (default) - compiled functions are written `function` and `predicate`.
     Ghost functions are written `ghost function` and `ghost predicate`.
 
   * `migration3to4` - compiled functions are written `function method`
@@ -2262,7 +2134,7 @@ Legacy options:
     `function` and `predicate` as parsing errors. These are ghost
     functions, so change those into the new syntax `ghost function` and
     `ghost predicate`. Then, start using \
-    `-functionSyntax:4`. This will
+    `--function-syntax:4`. This will
     flag all occurrences of `function method` and `predicate method` as
     parsing errors. So, change those to just `function` and `predicate`.
     As a result, your program will use version 4 syntax and have the
@@ -2295,25 +2167,13 @@ Legacy options:
     more specifically where quantifier ranges (`| <Range>`) are allowed.
     This switch gives early access to the new syntax.
 
-    * `3` (default) - Ranges are only allowed after all quantified variables are declared.
+    * `3` - Ranges are only allowed after all quantified variables are declared.
         (e.g. `set x, y | 0 <= x < |s| && y in s[x] && 0 <= y :: y`)
-    * `4` - Ranges are allowed after each quantified variable declaration.
+    * `4` (default) - Ranges are allowed after each quantified variable declaration.
         (e.g. `set x | 0 <= x < |s|, y <- s[x] | 0 <= y :: y`)
 
     Note that quantifier variable domains (`<- <Domain>`) are available
     in both syntax versions.
-
-* `-disableScopes` - treat all export sets as `export reveal *` to never
-    hide function bodies or type definitions during translation.
-
-* `-allowsGlobals` - allow the implicit class `_default` to contain
-  fields, instance functions, and instance methods. These class members
-  are declared at the module scope, outside of explicit classes. This
-  command-line option is provided to simplify a transition from the
-  behavior in the language prior to version 1.9.3, from which point
-  onward all functions and methods declared at the module scope are
-  implicitly static and field declarations are not allowed at the
-  module scope.
 
 ### 13.9.6. Controlling warnings {#sec-controlling-warnings}
 
@@ -2327,16 +2187,10 @@ warnings as errors.
 
 * `--warn-missing-constructor-parentheses` - warn if a constructor name in a pattern might be misinterpreted
 
-Legacy options
+* `--warn-redundant-reveals` - warn if a reveal statement in a declaration without a hide statement is `reveal *` or
+  names a function or constant that is not opaque, since such a reveal has no effect
 
-* `-deprecation:<n>` - control warnings about deprecated features. The
-  value of `<n>` can be any of the following.
-
-   * `0` - don't issue any warnings.
-
-   * `1` (default) - issue warnings.
-
-   * `2` - issue warnings and advise about alternate syntax.
+* `--allow-deprecation` (was `-deprecation:0`) - do not warn about deprecated features
 
 ### 13.9.7. Controlling verification {#sec-controlling-verification}
 
@@ -2387,8 +2241,7 @@ and what information it produces about the verification process.
   lemmas about non-linear operators), but will also result in more
   predictable behavior, since Z3 can sometimes get stuck down an
   unproductive path while attempting to prove things about those
-  operators. (This option will perhaps be replaced by `-arith` in the
-  future. For now, it takes precedence over `-arith`.)
+  operators.
 
   The behavior of `disable-nonlinear-arithmetic` can be turned on and off on a per-module basis 
   by placing the attribute [`{:disable-nonlinear-arithmetic}`](#sec-disable-nonlinear-arithmetic) after the module keyword.
@@ -2396,7 +2249,18 @@ and what information it produces about the verification process.
 
 * `--manual-lemma-induction` - disables automatic induction for lemmas
 
-* `--isolate-assertions` - verify assertions individually
+* `--isolate-assertions` (was `-vcsSplitOnEveryAssert`) - prove each (explicit or implicit) assertion
+  in each procedure separately. See also the attribute
+  [`{:isolate_assertions}`](#sec-isolate_assertions) for
+  restricting this option on specific procedures. By default, Boogie
+  attempts to prove that every assertion in a given procedure holds all
+  at once, in a single query to an SMT solver. This usually performs
+  well, but sometimes causes the solver to take longer. If a proof that
+  you believe should succeed is timing out, using this option can
+  sometimes help.
+
+* `--progress <Symbol|Batch>` - print progress during verification; with `Batch`, the time,
+  resource use and outcome of each assertion batch as it finishes
 
 * `--extract-counterexample` - if verification fails, report a potential
   counterexample as a set of assumptions that can be inserted into the code.
@@ -2407,155 +2271,11 @@ and what information it produces about the verification process.
 Controlling the proof engine:
 
 * `--cores:<n>` - sets the number or percent of the available cores to be used for verification
-* `--verification-time-limit <seconds>` - imposes a time limit on each verification attempt
+* `--verification-time-limit <seconds>` - imposes a time limit on each verification attempt; the attribute
+  [`{:timeLimit n}`](#sec-time-limit) sets it per method
 * `--verification-error-limit <number>` - limits the number of verification errors reported (0 is no limit)
-* `--resource-limit` - states a resource limit (to be used by the backend solver)
-
-Legacy options:
-
-* `-dafnyVerify:<n>` [discouraged] - turn verification of the program on or off. The
-  value of `<n>` can be any of the following.
-
-  * `0` - stop after type checking.
-
-  * `1` - continue on to verification and compilation.
-
-
-* `-separateModuleOutput` - output verification results for each module
-  separately, rather than aggregating them after they are all finished.
-
-* `-mimicVerificationOf:<dafny version>` - let `dafny` attempt to mimic
-  the verification behavior of a previous version of `dafny`. This can be
-  useful during migration to a newer version of `dafny` when a Dafny
-  program has proofs, such as methods or lemmas, that are highly variable in
-  the sense that their verification may become slower or fail altogether
-  after logically irrelevant changes are made in the verification input.
-
-  Accepted versions are: `3.3`. Note that falling back on the behavior
-  of version 3.3 turns off features that prevent certain classes of
-  verification variability.
-
-* `-noCheating:<n>` - control whether certain assumptions are allowed.
-  The value of `<n>` can be one of the following.
-
-  * `0` (default) - allow `assume` statements and free invariants.
-
-  * `1` - treat all assumptions as `assert` statements, and drop free
-    invariants.
-
-* `-induction:<n>` - control the behavior of induction. The value of
-  `<n>` can be one of the following.
-
-  * `0` - never do induction, not even when attributes request it.
-
-  * `1` - apply induction only when attributes request it.
-
-  * `2` - apply induction as requested (by attributes) and also for
-    heuristically chosen quantifiers.
-
-  * `3` - apply induction as requested, and for heuristically chosen
-    quantifiers and lemmas.
-
-  * `4` (default) - apply induction as requested, and for all lemmas.
-
-* `-inductionHeuristic:<n>` - control the heuristics used for induction.
-  The value of `<n>` can be one of the following.
-
-  * `0` - use the least discriminating induction heuristic (that is,
-    lean toward applying induction more often).
-
-  * `1`, `2`, `3`, `4`, `5` - use an intermediate heuristic, ordered as
-    follows as far as how discriminating they are: 0 < 1 < 2 < (3,4) < 5
-    < 6.
-
-  * `6` (default) - use the most discriminating induction heuristic.
-
-* `-allocated:<n>` - specify defaults for where Dafny should assert and
-  assume `allocated(x)` for various parameters `x`, local variables `x`,
-  bound variables `x`, etc. Lower `<n>` may require more manual
-  `allocated(x)` annotations and thus may be more difficult to use. The
-  value of `<n>` can be one of the following.
-
-  * `0` - never assume or assert `allocated(x)` by default.
-
-  * `1` - assume `allocated(x)` only for non-ghost variables and fields.
-    (These assumptions are free, since non-ghost variables always
-    contain allocated values at run-time.) This option may speed up
-    verification relative to `-allocated:2`.
-
-  * `2` - assert/assume `allocated(x)` on all variables, even bound
-    variables in quantifiers. This option is the easiest to use for code
-    that uses the heap heavily.
-
-  * `3` - (default) make frugal use of heap parameters.
-
-  * `4` - like `3` but add `allocated` antecedents when ranges don't imply
-    allocatedness.
-
-  Warning: this option should be chosen consistently across an entire
-  project; it would be unsound to use different defaults for different
-  files or modules within a project. Furthermore, modes `-allocated:0` and
-  `-allocated:1` let functions depend on the allocation state, which is
-  not sound in general.
-
-* `-noAutoReq` - ignore `autoReq` attributes, and therefore do not
-  automatically generate `requires` clauses.
-
-* `-autoReqPrint:<file>` - print the requires clauses that were
-  automatically generated by `autoReq` to the given `<file>`.
-
-* `-arith:<n>` - control how arithmetic is modeled during verification.
-  This is an experimental switch, and its options may change. The value
-  of `<n>` can be one of the following.
-
-  * `0` - use Boogie/Z3 built-ins for all arithmetic operations.
-
-  * `1` (default) - like `0`, but introduce symbolic synonyms for `*`,
-    `/`, and `%`, and allow these operators to be used in triggers.
-
-  * `2` - like `1`, but also introduce symbolic synonyms for `+` and
-    `-`.
-
-  * `3` - turn off non-linear arithmetic in the SMT solver. Still use
-    Boogie/Z3 built-in symbols for all arithmetic operations.
-
-  * `4` - like `3`, but introduce symbolic synonyms for `*`, `/`, and `%`,
-    and allow these operators to be used in triggers.
-
-  * `5` - like `4`, but also introduce symbolic synonyms for `+` and
-    `-`.
-
-  * `6` - like `5`, and introduce axioms that distribute `+` over `*`.
-
-  * `7` - like `6`, and introduce facts about the associativity of
-    literal arguments over `*`.
-
-  * `8` - like `7`, and introduce axioms for the connection between `*`,
-    `/`, and `%`.
-
-  * `9` - like `8`, and introduce axioms for sign of multiplication.
-
-  * `10` - like `9`, and introduce axioms for commutativity and
-    associativity of `*`.
-
-* `-autoTriggers:<n>` - control automatic generation of `{:trigger}`
-  annotations. See [triggers](#sec-trigger). The value of `<n>` can be one
-  of the following.
-
-  * `0` - do not generate `{:trigger}` annotations for user-level
-    quantifiers.
-
-  * `1` (default) - add a `{:trigger}` annotation to each user-level
-    quantifier. Existing annotations are preserved.
-
-* `-rewriteFocalPredicates:<n>` - control rewriting of predicates in the
-  body of prefix lemmas. See [the section about nicer extreme proofs](#sec-nicer-proofs-of-extremes).
-  The value of `<n>` can be one of the following.
-
-  * `0` - don't rewrite predicates in the body of prefix lemmas.
-
-  * `1` (default) - in the body of prefix lemmas, rewrite any use of a
-    focal predicate `P` to `P#[_k-1]`.
+* `--resource-limit` - states a resource limit (to be used by the backend solver); to choose a value,
+  see the attribute [`{:resource_limit}`](#sec-rlimit), which sets it per procedure
 
 ### 13.9.8. Controlling compilation {#sec-controlling-compilation}
 
@@ -2610,111 +2330,15 @@ Any file extension is ignored, so `--output:<file>` is the same as
   compiled assembly rather than including `DafnyRuntime.cs` in the build
   process. 
 
-
-Legacy options:
-
-* `-compile:<n>` -  [obsolete - use `dafny build` or `dafny run`] control whether compilation 
-   happens. The value of
-  `<n>` can be one of the following. Note that if the program is 
-   compiled, it will be compiled to the target language determined by
-   the `-compileTarget` option, which is C\# by default.
-
-   * `0` - do not compile the program
-
-   * `1` (default) - upon successful verification, compile the program
-     to the target language.
-
-   * `2` - always compile, regardless of verification success.
-
-   * `3` - if verification is successful, compile the program (like
-     option `1`), and then if there is a `Main` method, attempt to run the
-     program.
-
-   * `4` - always compile (like option `2`), and then if there is a
-     `Main` method, attempt to run the program.
-
-* `-spillTargetCode:<n>` - [obsolete - use `dafny translate`) control whether to write out compiled code in
-  the target language (instead of just holding it in internal temporary
-  memory). The value of `<n>` can be one of the following.
-
-   * `0` (default) - don't make any extra effort to write the textual
-     target program (but still compile it, if `-compile` indicates to do
-     so).
-
-   * `1` - write it out to the target language, if it is being compiled.
-
-   * `2` - write the compiled program if it passes verification,
-     regardless of the `-compile` setting.
-
-   * `3` - write the compiled program regardless of verification success
-     and the `-compile` setting.
-
-Note that some compiler targets may (always or in some situations) write
-out the textual target program as part of compilation, in which case
-`-spillTargetCode:0` behaves the same way as `-spillTargetCode:1`.
-
-* `-Main:<name>` - specify the (fully-qualified) name of the method to
+* `--main-method:<name>` (was `-Main:<name>`) - [run only] specify the (fully-qualified) name of the method to
   use as the executable entry point. The default is the method with the
   `{:main}` attribute, or else the method named `Main`.
-
-* `-compileVerbose:<n>` - control whether to write out compilation
-  progress information. The value of `<n>` can be one of the following.
-
-  * `0` - do not print any information (silent mode)
-
-  * `1` (default) - print information such as the files being created by
-    the compiler
-
-* `-coverage:<file>` - emit branch-coverage calls and outputs into
-  `<file>`, including a legend that gives a description of each
-  source-location identifier used in the branch-coverage calls. (Use `-`
-  as `<file>` to print to the console.)
-
-* `-optimize` - produce optimized C# code by passing the `/optimize`
-  flag to the `csc` executable.
-
-* `-optimizeResolution:<n>` - control optimization of method target
-  resolution. The value of `<n>` can be one of the following.
-
-  * `0` - resolve and translate all methods.
-
-  * `1` - translate methods only in the call graph of the current
-    verification target.
-
-  * `2` (default) - as in `1`, but resolve only methods that are defined
-    in the current verification target file, not in included files.
-
-
-* `-testContracts:<mode>` - test certain function and method contracts
-  at runtime. This works by generating a wrapper for each function or
-  method to be tested that includes a sequence of `expect` statements
-  for each requires clause, a call to the original, and sequence of
-  `expect` statements for each `ensures` clause. This is particularly
-  useful for code marked with the `{:extern}` attribute and implemented
-  in the target language instead of Dafny. Having runtime checks of the
-  contracts on such code makes it possible to gather evidence that the
-  target-language code satisfies the assumptions made of it during Dafny
-  verification through mechanisms ranging from manual tests through
-  fuzzing to full verification. For the latter two use cases, having
-  checks for `requires` clauses can be helpful, even if the Dafny
-  calling code will never violate them.
-
-  The `<mode>` parameter can currently be one of the following.
-
-  * `Externs` - insert dynamic checks when calling any function or
-    method marked with the `{:extern}` attribute, wherever the call
-    occurs.
-
-  * `TestedExterns` - insert dynamic checks when calling any function or
-    method marked with the `{:extern}` attribute directly from a
-    function or method marked with the `{:test}` attribute.
 
 ### 13.9.9. Controlling Boogie {#sec-controlling-boogie}
 
 Dafny builds on top of Boogie, a general-purpose intermediate language
-for verification. Options supported by Boogie on its own are also
-supported by Dafny. Some of the Boogie options most relevant to Dafny
-users include the following. We use the term "procedure" below to refer
+for verification. Some of the options that control Boogie and are most
+relevant to Dafny users are the following. We use the term "procedure" below to refer
 to a Dafny function, lemma, method, or predicate, following Boogie
 terminology.
 
@@ -2722,63 +2346,33 @@ terminology.
 
 * `--solver-plugin` - specifies a plugin to use as the SMT solver, instead of an external process
 
-* `--boogie` - arguments to send to boogie
+* `--boogie` - arguments to send to boogie, which must be Boogie options; `--boogie-help` lists them
 
-Legacy options:
+* `--bprint:<file>` (was `-print:<file>`) - print the translation of the Dafny file to a Boogie file.
 
-* `-proc:<name>` - verify only the procedure named `<name>`. The name
+Boogie options that Dafny has no option for can be passed with `--boogie`, as in
+`--boogie /proc:<name>`; `dafny /help` lists them. They include the following.
+
+* `/proc:<name>` - verify only the procedure named `<name>`. The name
   can include `*` to indicate arbitrary sequences of characters.
 
-* `-trace` - print extra information during verification, including
-  timing, resource use, and outcome for each procedure incrementally, as
-  verification finishes.
-
-* `-randomSeed:<n>` - turn on randomization of the input that Boogie
+* `/randomSeed:<n>` - turn on randomization of the input that Boogie
   passes to the SMT solver and turn on randomization in the SMT solver
   itself.
 
   Certain Boogie inputs cause proof variability in the sense that changes to the
   input that preserve its meaning may cause the output to change. The
-  `-randomSeed` option simulates meaning-preserving changes to the
+  `/randomSeed` option simulates meaning-preserving changes to the
   input without requiring the user to actually make those changes.
 
-  The `-randomSeed` option is implemented by renaming variables and
+  The `/randomSeed` option is implemented by renaming variables and
   reordering declarations in the input, and by setting
   solver options that have similar effects.
 
-* `-randomSeedIterations:<n>` - attempt to prove each VC `<n>` times
-  with `<n>` random seeds. If `-randomSeed` has been provided, each
-  proof attempt will use a new random seed derived from this original
-  seed. If not, it will implicitly use `-randomSeed:0` to ensure a
-  difference between iterations. This option can be very useful for
-  identifying input programs for which verification is highly variable. If the
-  verification times or solver resource counts associated with each
-  proof attempt vary widely for a given procedure, small changes to that
-  procedure might be more likely to cause proofs to fail in the future.
+`dafny measure-complexity --mutations <n>` replaces `-randomSeedIterations:<n>`: it attempts each proof `<n>` times,
+with different random seeds (see [Section 13.7.6](#sec-brittle-verification)).
 
-* `-vcsSplitOnEveryAssert` - prove each (explicit or implicit) assertion
-  in each procedure separately. See also the attribute
-  [`{:isolate_assertions}`](#sec-isolate_assertions) for
-  restricting this option on specific procedures. By default, Boogie
-  attempts to prove that every assertion in a given procedure holds all
-  at once, in a single query to an SMT solver. This usually performs
-  well, but sometimes causes the solver to take longer. If a proof that
-  you believe should succeed is timing out, using this option can
-  sometimes help.
-
-* `-timeLimit:<n>` - spend at most `<n>` seconds attempting to prove any
-  single SMT query. This setting can also be set per method using the
-  attribute [`{:timeLimit n}`](#sec-time-limit).
-
-* `-rlimit:<n>` - set the maximum solver resource count to use while
-  proving a single SMT query. This can be a more deterministic approach
-  than setting a time limit. To choose an appropriate value, please
-  refer to the documentation of the attribute [`{:rlimit}`](#sec-rlimit)
-  that can be applied per procedure.
-
-* `-print:<file>` - print the translation of the Dafny file to a Boogie file.
-
-If you have Boogie installed locally, you can run the printed Boogie file with the following script:
+If you have Boogie installed locally, you can run the Boogie file that `--bprint` prints with the following script:
 
 ```bash
 DOTNET=$(which dotnet)

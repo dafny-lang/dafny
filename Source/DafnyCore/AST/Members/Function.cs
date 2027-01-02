@@ -4,10 +4,10 @@ using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Numerics;
 using DafnyCore;
-using Microsoft.Dafny.Auditor;
+using Dafny.Auditor;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
 
-namespace Microsoft.Dafny;
+namespace Dafny;
 
 public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, ICanFormat, IHasDocstring,
   ICanAutoRevealDependencies, ICanVerify {
@@ -284,7 +284,7 @@ public class Function : MethodOrFunction, TypeParameter.ParentType, ICallable, I
     get { return _inferredDecr; }
   }
   ModuleDefinition IASTVisitorContext.EnclosingModule { get { return EnclosingClass.EnclosingModuleDefinition; } }
-  bool ICodeContext.MustReverify { get { return false; } }
+  public bool MustReverify { get; set; }
 
   [Pure]
   public bool IsFuelAware() { return IsRecursive || IsFueled || (OverriddenFunction != null && OverriddenFunction.IsFuelAware()); }
