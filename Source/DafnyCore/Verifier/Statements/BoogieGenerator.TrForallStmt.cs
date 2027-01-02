@@ -100,12 +100,13 @@ public partial class BoogieGenerator {
     // where Post(this,args) is the postcondition of method M and
     // INIT is the substitution [old($Heap),$Heap := old($Heap),initHeap].
 
+    List<bool> freeOfAlloc = BoundedPool.HasBounds(bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
+
     if (definedness != null) {
       if (boundVars.Count != 0) {
         // Note, it would be nicer (and arguably more appropriate) to do a SetupBoundVarsAsLocals
         // here (rather than a TrBoundVariables).  However, there is currently no way to apply
         // a substMap to a statement (in particular, to s.Body), so that doesn't work here.
-        List<bool> freeOfAlloc = BoundedPool.HasBounds(bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc);
         List<Variable> bvars = [];
         var ante = etran.TrBoundVariables(boundVars, bvars, true, freeOfAlloc);
         locals.AddRange(bvars);
@@ -170,7 +171,10 @@ public partial class BoogieGenerator {
           expr = quantifierExpr;
         }
         boundVars = expr.BoundVars;
-        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, out substMap);
+        var exprFreeOfAlloc = expr.Bounds != null
+          ? BoundedPool.HasBounds(expr.Bounds, BoundedPool.PoolVirtues.IndependentOfAlloc_or_ExplicitAlloc)
+          : freeOfAlloc;
+        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, out substMap, exprFreeOfAlloc);
         if (additionalRange != null) {
           typeAndAdditionalAntecedents = BplAnd(typeAndAdditionalAntecedents, additionalRange(substMap, initEtran));
         }
@@ -183,7 +187,7 @@ public partial class BoogieGenerator {
         post = BplAnd(post, callEtran.CanCallAssumption(p));
         post = BplAnd(post, callEtran.TrExpr(p));
       } else {
-        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, out substMap);
+        typeAndAdditionalAntecedents = initEtran.TrBoundVariablesRename(boundVars, bvars, out substMap, freeOfAlloc);
         if (additionalRange != null) {
           // additionalRange produces something of the form canCallAssumptions ==> TrExpr
           typeAndAdditionalAntecedents = BplAnd(typeAndAdditionalAntecedents, additionalRange(substMap, initEtran));

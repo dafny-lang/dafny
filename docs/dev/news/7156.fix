@@ -1,0 +1,1 @@
+Dafny now includes allocation antecedents (`$IsAlloc`) for unbounded variables in the postcondition assumptions of `forall` call statements and in the induction hypotheses of quantifiers with `{:induction}`, preventing reasoning about references or collections containing references that are not allocated in the relevant heap.
