@@ -1,0 +1,17 @@
+strings: 20
+long strings: 20
+sets: 20
+multisets: 20
+maps: 19
+keys of maps: 19
+tuples: 20
+multiset of booleans: 10
+multiset of tuples with booleans: 12
+big integers: 20
+native integers: 256
+chars: 26
+reals: 20
+sequences with and without a hash: 21
+objects and null: 20
+nulls of a class and a trait: 1
+nulls of a trait and a class: 1

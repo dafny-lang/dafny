@@ -1,0 +1,1 @@
+Go backend: set comprehensions, `m.Keys`, `m.Values`, `m.Items` and `multiset` conversions of sequences find duplicates in linear instead of quadratic time, unless their elements are, or contain, objects, null, maps or values of datatypes other than tuples, or contain more than 1024 elements in all.
