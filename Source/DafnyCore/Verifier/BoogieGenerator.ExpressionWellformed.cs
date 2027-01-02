@@ -1710,7 +1710,10 @@ namespace Dafny {
       // expressions. However, here, we're also having to translate e.S, which is a
       // Statement. Since statement translation (in particular, translation of CallStmt's)
       // work directly on the global variable $Heap, we temporarily change its value here.
-      if (etran.UsesOldHeap) {
+      // In a two-state lemma, labeled preconditions recorded for `reveal` refer to the
+      // lemma's current state via $Heap, so only statements that implicitly use $Heap
+      // (CallStmt and call ForallStmt) temporarily switch $Heap.
+      if (etran.UsesOldHeap && codeContext is not TwoStateLemma) {
         BuildWithHeapAs(stmtExpr.S.Origin, etran.HeapExpr, "StmtExpr#", locals, builder,
           () => {
             foreach (var statement in statements) {
