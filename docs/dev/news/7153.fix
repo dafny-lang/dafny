@@ -1,0 +1,1 @@
+Dafny now rejects `return` (and `yield`) statements inside statement expressions, including in lemmas, two-state lemmas, and ghost methods, preventing a `return` from skipping subsequent well-formedness checks or assertions.

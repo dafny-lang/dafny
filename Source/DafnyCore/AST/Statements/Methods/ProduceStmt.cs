@@ -1,9 +1,23 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Dafny;
 
 public abstract class ProduceStmt : Statement {
+  [ThreadStatic]
+  private static int statementExpressionDepth;
+
+  public static void RunInStatementExpression(Action action) {
+    statementExpressionDepth++;
+    try {
+      action();
+    }
+    finally {
+      statementExpressionDepth--;
+    }
+  }
+
   public List<AssignmentRhs>? Rhss;
   [FilledInDuringResolution]
   public AssignStatement? HiddenUpdate;
@@ -78,6 +92,9 @@ public abstract class ProduceStmt : Statement {
     if (mustBeErasable && !codeContext.IsGhost) {
       reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_produce_statement_not_allowed_in_ghost, this,
         "{0} statement is not allowed in this context (because it is guarded by a specification-only expression)", kind);
+    } else if (statementExpressionDepth > 0) {
+      reporter.Error(MessageSource.Resolver, ResolutionErrors.ErrorId.r_produce_statement_not_allowed_in_ghost, this,
+        "{0} statement is not allowed in a statement expression", kind);
     }
 
     this.HiddenUpdate?.ResolveGhostness(resolver, reporter, mustBeErasable, codeContext, proofContext,

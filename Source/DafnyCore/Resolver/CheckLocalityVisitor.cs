@@ -11,7 +11,8 @@ class CheckLocalityVisitor : ResolverBottomUpVisitor {
   protected override void VisitOneExpr(Expression expr) {
     if (expr is StmtExpr) {
       var e = (StmtExpr)expr;
-      resolver.ComputeGhostInterest(e.S, true, "a statement expression", codeContext);
+      ProduceStmt.RunInStatementExpression(() =>
+        resolver.ComputeGhostInterest(e.S, true, "a statement expression", codeContext));
     } else if (expr is LetExpr) {
       var e = (LetExpr)expr;
       if (codeContext.IsGhost) {
