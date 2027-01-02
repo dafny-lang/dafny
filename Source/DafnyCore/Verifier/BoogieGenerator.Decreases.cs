@@ -71,8 +71,8 @@ public partial class BoogieGenerator {
       tok = new ForceCheckOrigin(tok);
     }
     for (int i = 0; i < N; i++) {
-      Expression e0 = Substitute(calleeDecreases[i], receiverReplacement, substMap, typeMap);
-      Expression e0direct = Substitute(calleeDecreases[i], receiverReplacement, directSubstMap, typeMap);
+      Expression e0 = new Substituter(receiverReplacement, substMap, typeMap).SubstituteDecreases(calleeDecreases[i]);
+      Expression e0direct = new Substituter(receiverReplacement, directSubstMap, typeMap).SubstituteDecreases(calleeDecreases[i]);
       Expression e1 = contextDecreases[i];
       if (oldCaller) {
         e1 = new OldExpr(e1.Origin, e1) {

@@ -1007,7 +1007,7 @@ namespace Dafny {
             x = BoogieGenerator.MultisetMultiplicity(GetToken(selectExpr), TrExpr(e.Seq), BoxIfNecessary(GetToken(selectExpr), e0, domainType));
           } else { Contract.Assert(false); x = null; }
           if (!ModeledAsBoxType(elmtType) && !(seqType is MultiSetType)) {
-            x = BoogieGenerator.FunctionCall(GetToken(selectExpr), BuiltinFunction.Unbox, elType, x);
+            x = BoogieGenerator.UnboxValue(GetToken(selectExpr), x, elmtType);
           }
           return x;
         } else {
@@ -1061,12 +1061,11 @@ namespace Dafny {
       private Expr TranslateMultiSelectExpr(MultiSelectExpr selectExpr) {
         MultiSelectExpr e = selectExpr;
         Type elmtType = UserDefinedType.ArrayElementType(e.Array.Type); ;
-        Boogie.Type elType = BoogieGenerator.TrType(elmtType);
 
         Boogie.Expr fieldName = GetArrayIndexFieldName(GetToken(selectExpr), e.Indices);
         Boogie.Expr x = BoogieGenerator.ReadHeap(GetToken(selectExpr), HeapExpr, TrExpr(e.Array), fieldName);
         if (!ModeledAsBoxType(elmtType)) {
-          x = BoogieGenerator.FunctionCall(GetToken(selectExpr), BuiltinFunction.Unbox, elType, x);
+          x = BoogieGenerator.UnboxValue(GetToken(selectExpr), x, elmtType);
         }
         return x;
       }
@@ -1197,7 +1196,7 @@ namespace Dafny {
               if (field.IsMutable) {
                 var tok = GetToken(selectExpr);
                 result = BoogieGenerator.ReadHeap(tok, HeapExpr, obj, new Boogie.IdentifierExpr(GetToken(selectExpr), BoogieGenerator.GetField(field)));
-                result = fType == Predef.BoxType ? result : BoogieGenerator.ApplyUnbox(tok, result, fType);
+                result = BoogieGenerator.UnboxUnlessBoxType(tok, result, field.Type);
                 return BoogieGenerator.CondApplyUnbox(tok, result, field.Type, selectExpr.Type);
               } else {
                 result = new Boogie.NAryExpr(GetToken(selectExpr), new Boogie.FunctionCall(BoogieGenerator.GetReadonlyField(field)),
@@ -1836,6 +1835,8 @@ BplBoundVar(varNameGen.FreshId(string.Format("#{0}#", bv.Name)), Predef.BoxType,
             Boogie.Expr inner = TrExpr(arg);
             if (ModeledAsBoxType(arg.Type)) {
               return inner;
+            } else if (BoogieGenerator.CarriesNewtypeTag(arg.Type)) {
+              return BoxIfNecessary(arg.Origin, inner, arg.Type);
             } else {
               return BoogieGenerator.FunctionCall(arg.Origin, BuiltinFunction.Box, null, inner);
             }

@@ -1706,9 +1706,10 @@ namespace Dafny {
     }
 
     /// <summary>
-    /// Returns update(h: Heap, r: ref, f: Field, v: Box) : Heap.
+    /// Returns update(h: Heap, r: ref, f: Field, v: Box) : Heap. If "v" is not boxed, and its type may carry a newtype
+    /// tag, then "type" must be its type.
     /// </summary>
-    public Boogie.NAryExpr UpdateHeap(IOrigin tok, Expr heap, Expr r, Expr f, Expr v) {
+    public Boogie.NAryExpr UpdateHeap(IOrigin tok, Expr heap, Expr r, Expr f, Expr v, Type type = null) {
       Contract.Requires(tok != null);
       Contract.Requires(heap != null);
       Contract.Requires(r != null);
@@ -1719,7 +1720,7 @@ namespace Dafny {
 
       return new Boogie.NAryExpr(tok,
         new Boogie.FunctionCall(new Boogie.IdentifierExpr(tok, "update", heap.Type)),
-        new List<Boogie.Expr> { heap, r, f, ApplyBox(tok, v) });
+        new List<Boogie.Expr> { heap, r, f, BoxForHeap(tok, v, type) });
     }
 
     public Bpl.Expr DType(Bpl.Expr e, Bpl.Expr type) {
@@ -2883,6 +2884,7 @@ namespace Dafny {
       } else {
         name = AddTyAxioms(dl);
         classConstants.Add(dl, name);
+        AddNewtypeBoxAxiom(dl);
       }
       return name;
     }
@@ -3590,20 +3592,24 @@ namespace Dafny {
       Contract.Ensures(Contract.Result<Bpl.Expr>() != null);
 
       if (!ModeledAsBoxType(fromType) && (toType == null || ModeledAsBoxType(toType))) {
-        // if "e" denotes "Unbox(E): T", then just return "E"
-        if (e is Bpl.NAryExpr { Fun: Bpl.TypeCoercion } coerce) {
-          Contract.Assert(coerce.Args.Count == 1);
-          Contract.Assert(Bpl.Type.Equals(((Bpl.TypeCoercion)coerce.Fun).Type, TrType(fromType)));
-          if (coerce.Args[0] is Bpl.NAryExpr { Fun: Bpl.FunctionCall { FunctionName: UnboxFunctionName } } call) {
-            Contract.Assert(call.Args.Count == 1);
-            return call.Args[0];
-          }
-        }
-        // return "Box(e)"
-        return FunctionCall(tok, BuiltinFunction.Box, null, e);
+        return AddNewtypeTags(tok, BoxBaseValue(tok, e, fromType), NominalNewtypes(fromType));
       } else {
         return e;
       }
+    }
+
+    private Bpl.Expr BoxBaseValue(Bpl.IToken tok, Bpl.Expr e, Type fromType) {
+      // if "e" denotes "Unbox(E): T", then just return "E"
+      if (e is Bpl.NAryExpr { Fun: Bpl.TypeCoercion } coerce) {
+        Contract.Assert(coerce.Args.Count == 1);
+        Contract.Assert(Bpl.Type.Equals(((Bpl.TypeCoercion)coerce.Fun).Type, TrType(fromType)));
+        if (coerce.Args[0] is Bpl.NAryExpr { Fun: Bpl.FunctionCall { FunctionName: UnboxFunctionName } } call) {
+          Contract.Assert(call.Args.Count == 1);
+          return call.Args[0];
+        }
+      }
+      // return "Box(e)"
+      return FunctionCall(tok, BuiltinFunction.Box, null, e);
     }
 
     public Bpl.Expr BoxIfNecessary(Bpl.IToken tok, Bpl.Expr e, Type fromType) {
@@ -3623,10 +3629,17 @@ namespace Dafny {
       Contract.Ensures(Contract.Result<Bpl.Expr>() != null);
 
       if (ModeledAsBoxType(fromType) && !ModeledAsBoxType(toType)) {
-        return FunctionCall(tok, BuiltinFunction.Unbox, TrType(toType), e);
+        return UnboxValue(tok, e, toType);
       } else {
         return e;
       }
+    }
+
+    /// <summary>
+    ///   Unboxes the value "e" of type "type", which is not modeled as a box.
+    /// </summary>
+    private Bpl.Expr UnboxValue(Bpl.IToken tok, Bpl.Expr e, Type type) {
+      return FunctionCall(tok, BuiltinFunction.Unbox, TrType(type), RemoveNewtypeTags(tok, e, NominalNewtypes(type).Count));
     }
 
     /// <summary>
@@ -3634,7 +3647,9 @@ namespace Dafny {
     ///   For lambda functions.
     /// </summary>
     public Bpl.Expr BoxIfNotNormallyBoxed(Bpl.IToken tok, Bpl.Expr e, Type t) {
-      if (!ModeledAsBoxType(t)) {
+      if (CarriesNewtypeTag(t)) {
+        return BoxIfNecessary(tok, e, t);
+      } else if (!ModeledAsBoxType(t)) {
         return ApplyBox(tok, e);
       } else {
         return e;
@@ -3647,7 +3662,7 @@ namespace Dafny {
     public Bpl.Expr ApplyBox(Bpl.IToken tok, Bpl.Expr e) {
       Contract.Assert(tok != null);
       Contract.Assert(e != null);
-      if (e.Type == Predef.BoxType || e is NAryExpr { Fun.FunctionName: BoxFunctionName }) {
+      if (e.Type == Predef.BoxType || e is NAryExpr { Fun.FunctionName: BoxFunctionName or NewtypeBoxFunctionName }) {
         return e;
       }
       return FunctionCall(tok, BuiltinFunction.Box, null, e);
@@ -3659,13 +3674,16 @@ namespace Dafny {
     /// </summary>
     public Bpl.Expr UnboxUnlessInherentlyBoxed(Bpl.Expr e, Type t) {
       if (!ModeledAsBoxType(t)) {
-        return FunctionCall(e.tok, BuiltinFunction.Unbox, TrType(t), e);
+        return UnboxValue(e.tok, e, t);
       } else {
         return e;
       }
     }
 
     public Expr UnboxUnlessBoxType(IOrigin tok, Expr e, Type type) {
+      if (CarriesNewtypeTag(type)) {
+        return UnboxUnlessInherentlyBoxed(e, type);
+      }
       return TrType(type) == Predef.BoxType ? e : ApplyUnbox(tok, e, TrType(type));
     }
 
@@ -3705,12 +3723,13 @@ namespace Dafny {
     }
 
     /// <summary>
-    /// This method returns "expr" after stripping off any type coercions and box/unbox functions.
+    /// This method returns "expr" after stripping off any type coercions and box/unbox functions, including those that
+    /// put a newtype on a box and take it off.
     /// </summary>
     public static Boogie.Expr StripBoxAdjustments(Boogie.Expr expr) {
-      while (expr is Boogie.NAryExpr { Fun: Boogie.FunctionCall { FunctionName: BoxFunctionName or UnboxFunctionName } or Boogie.TypeCoercion } nAryExpr) {
-        Contract.Assert(nAryExpr.Args.Count == 1);
-        expr = nAryExpr.Args[0];
+      while (expr is Boogie.NAryExpr { Fun: Boogie.FunctionCall { FunctionName: BoxFunctionName or UnboxFunctionName or NewtypeBoxFunctionName or NewtypeBoxPayloadFunctionName } or Boogie.TypeCoercion } nAryExpr) {
+        Contract.Assert(nAryExpr.Args.Count == 1 || nAryExpr.Fun.FunctionName == NewtypeBoxFunctionName);
+        expr = nAryExpr.Args[^1];
       }
       return expr;
     }
@@ -4190,8 +4209,12 @@ namespace Dafny {
     /// <summary>
     /// The $Is and $IsAlloc axioms of a subset type or newtype whose base type is modeled as a box, like a type
     /// parameter, are stated on boxes, even for an instantiation that is not modeled as a box, like Wrap<int>.
+    /// So are those of a type whose boxes carry a newtype.
     /// </summary>
-    static bool HasBoxedAxioms(Type t) {
+    bool HasBoxedAxioms(Type t) {
+      if (CarriesNewtypeTag(t)) {
+        return true;
+      }
       return t.NormalizeExpandKeepConstraints() is UserDefinedType { ResolvedClass: RedirectingTypeDecl decl } &&
              ((decl as NewtypeDecl)?.BaseType ?? decl.Var?.Type) is { } baseType && ModeledAsBoxType(baseType);
     }
@@ -4401,9 +4424,17 @@ namespace Dafny {
       targetType = targetType.NormalizeExpandKeepConstraints();
       var udt = targetType as UserDefinedType;
       Bpl.Expr cre;
-      // Like ConvertExpression, go through the box if the representations differ, so that "x is T" tells about "x as T"
-      if (HasBoxedAxioms(targetType) ||
-          !IsNumericConversion(sourceType, targetType) && !HaveSameRepresentation(sourceType, targetType)) {
+      if (ModeledAsBoxType(targetType) && (CarriesNewtypeTag(sourceType) || CarriesNewtypeTag(targetType))) {
+        cre = MkIs(ConvertNewtypeBox(bSource.tok, bSource, sourceType, targetType), TypeToTy(targetType), true, tok);
+      } else if (ModeledAsBoxType(sourceType) && CarriesNewtypeTag(targetType)) {
+        cre = MkIs(bSource, TypeToTy(targetType), true, tok);
+      } else if (CarriesNewtypeTag(targetType) &&
+                 (IsNumericConversion(sourceType, targetType) || HaveSameRepresentation(sourceType, targetType))) {
+        // Neither type is modeled as a box, and the representations agree, but the boxes may differ
+        cre = MkIs(bSource, targetType, tok);
+      } else if (HasBoxedAxioms(targetType) ||
+                 !IsNumericConversion(sourceType, targetType) && !HaveSameRepresentation(sourceType, targetType)) {
+        // Like ConvertExpression, go through the box if the representations differ, so that "x is T" tells about "x as T"
         cre = MkIs(BoxIfNecessary(bSource.tok, bSource, sourceType), TypeToTy(targetType), true, tok);
       } else if (ModeledAsBoxType(sourceType)) {
         cre = MkIs(bSource, TypeToTy(targetType), true, tok);

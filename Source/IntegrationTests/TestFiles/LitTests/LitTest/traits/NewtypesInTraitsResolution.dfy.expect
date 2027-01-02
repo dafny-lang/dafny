@@ -1,0 +1,9 @@
+NewtypesInTraitsResolution.dfy(25,8): Error: newtype 'Direct' cannot inherit lemma 'Requires' from newtype 'N', because the specification of lemma 'Requires' in trait 'T' depends on 'this'
+NewtypesInTraitsResolution.dfy(25,8): Error: newtype 'Direct' cannot inherit lemma 'Ensures' from newtype 'N', because the specification of lemma 'Ensures' in trait 'Child' depends on 'this'
+NewtypesInTraitsResolution.dfy(25,8): Error: newtype 'Direct' cannot inherit lemma 'Decreases' from newtype 'N', because the specification of lemma 'Decreases' in trait 'T' depends on 'this'
+NewtypesInTraitsResolution.dfy(25,8): Error: newtype 'Direct' cannot inherit function 'Reads' from newtype 'N', because the specification of function 'Reads' in trait 'T' depends on 'this'
+NewtypesInTraitsResolution.dfy(26,8): Error: newtype 'Indirect' cannot inherit lemma 'Requires' from newtype 'N', because the specification of lemma 'Requires' in trait 'T' depends on 'this'
+NewtypesInTraitsResolution.dfy(26,8): Error: newtype 'Indirect' cannot inherit lemma 'Ensures' from newtype 'N', because the specification of lemma 'Ensures' in trait 'T' depends on 'this'
+NewtypesInTraitsResolution.dfy(26,8): Error: newtype 'Indirect' cannot inherit lemma 'Decreases' from newtype 'N', because the specification of lemma 'Decreases' in trait 'T' depends on 'this'
+NewtypesInTraitsResolution.dfy(26,8): Error: newtype 'Indirect' cannot inherit function 'Reads' from newtype 'N', because the specification of function 'Reads' in trait 'T' depends on 'this'
+8 resolution/type errors detected in NewtypesInTraitsResolution.dfy

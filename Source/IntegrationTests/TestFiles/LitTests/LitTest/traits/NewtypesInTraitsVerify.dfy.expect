@@ -1,0 +1,32 @@
+NewtypesInTraitsVerify.dfy(79,30): Warning: Could not find a trigger for this quantifier. Without a trigger, the quantifier may cause brittle verification. To silence this warning, add an explicit trigger using the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
+NewtypesInTraitsVerify.dfy(79,58): Warning: Could not find a trigger for this quantifier. Without a trigger, the quantifier may cause brittle verification. To silence this warning, add an explicit trigger using the {:trigger} attribute. For more information, see the section on quantifier instantiation rules in the reference manual.
+NewtypesInTraitsVerify.dfy(93,90): Warning: This ensures clause is part of a bodyless method. Add the {:axiom} attribute to it or the enclosing method to suppress this warning
+NewtypesInTraitsVerify.dfy(7,39): Error: the function must provide an equal or more detailed postcondition than in its parent trait
+NewtypesInTraitsVerify.dfy(15,17): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(16,17): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(17,28): Error: value of expression (of type 'T') is not known to be an instance of type 'N2'
+NewtypesInTraitsVerify.dfy(18,96): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(28,30): Error: a postcondition could not be proved on this return path
+NewtypesInTraitsVerify.dfy(28,24): Related location: this is the postcondition that could not be proved
+NewtypesInTraitsVerify.dfy(36,22): Error: result of operation could not be proved to satisfy newtype constraint for 'Pos'
+NewtypesInTraitsVerify.dfy(55,78): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(56,84): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(57,105): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(58,99): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(59,98): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(77,98): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(78,91): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(79,77): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(97,70): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(98,61): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(99,63): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(105,4): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(126,29): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(112,27): Related location: this proposition could not be proved
+NewtypesInTraitsVerify.dfy(127,29): Error: assertion could not be proved
+NewtypesInTraitsVerify.dfy(112,27): Related location: this proposition could not be proved
+NewtypesInTraitsVerify.dfy(128,33): Error: function precondition could not be proved
+NewtypesInTraitsVerify.dfy(113,40): Related location: this proposition could not be proved
+NewtypesInTraitsVerify.dfy(129,65): Error: assertion could not be proved
+
+Dafny program verifier finished with 20 verified, 23 errors

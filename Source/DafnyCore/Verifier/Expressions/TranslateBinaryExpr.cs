@@ -442,10 +442,10 @@ public partial class BoogieGenerator {
 
       Contract.Ensures(Contract.Result<Expr>() != null);
       var elmtBox = BoxIfNecessary(tok, elmt, elmtType);
-      return TrInMultiSet_Aux(tok, elmt, elmtBox, s, aggressive);
+      return TrInMultiSet_Aux(tok, elmt, elmtBox, s, aggressive, elmtType);
     }
 
-    public Expr TrInMultiSet_Aux(IOrigin tok, Expr elmt, Expr elmtBox, Expression s, bool aggressive) {
+    public Expr TrInMultiSet_Aux(IOrigin tok, Expr elmt, Expr elmtBox, Expression s, bool aggressive, Type elmtType = null) {
       Contract.Requires(tok != null);
       Contract.Requires(elmt != null);
       Contract.Requires(s != null);
@@ -458,9 +458,9 @@ public partial class BoogieGenerator {
         BinaryExpr bin = (BinaryExpr)s;
         switch (bin.ResolvedOp) {
           case BinaryExpr.ResolvedOpcode.MultiSetUnion:
-            return Expr.Binary(tok, BinaryOperator.Opcode.Or, TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E0, aggressive), TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E1, aggressive));
+            return Expr.Binary(tok, BinaryOperator.Opcode.Or, TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E0, aggressive, elmtType), TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E1, aggressive, elmtType));
           case BinaryExpr.ResolvedOpcode.MultiSetIntersection:
-            return Expr.Binary(tok, BinaryOperator.Opcode.And, TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E0, aggressive), TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E1, aggressive));
+            return Expr.Binary(tok, BinaryOperator.Opcode.And, TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E0, aggressive, elmtType), TrInMultiSet_Aux(tok, elmt, elmtBox, bin.E1, aggressive, elmtType));
           default:
             break;
         }
@@ -468,7 +468,7 @@ public partial class BoogieGenerator {
         MultiSetDisplayExpr disp = (MultiSetDisplayExpr)s;
         Expr disjunction = null;
         foreach (Expression a in disp.Elements) {
-          Expr disjunct = Expr.Eq(elmt, TrExpr(a));
+          var disjunct = EqualsDisplayElement(tok, elmt, elmtBox, elmtType, TrExpr(a), a.Type);
           if (disjunction == null) {
             disjunction = disjunct;
           } else {
@@ -488,6 +488,16 @@ public partial class BoogieGenerator {
 
 
     /// <summary>
+    /// "elmt == element", where "element" is an element of a display. A value of a datatype or newtype may be compared
+    /// with one of a trait that it extends; if the types are represented differently, the boxes are compared.
+    /// </summary>
+    private Expr EqualsDisplayElement(IOrigin tok, Expr elmt, Expr elmtBox, Type elmtType, Expr element, Type elementType) {
+      return elmtType == null || BoogieGenerator.HaveSameRepresentation(elmtType, elementType)
+        ? Expr.Eq(elmt, element)
+        : Expr.Eq(elmtBox, BoxIfNecessary(tok, element, elementType));
+    }
+
+    /// <summary>
     /// Translate like s[Box(elmt)], but try to avoid as many set functions as possible in the
     /// translation, because such functions can mess up triggering.
     /// </summary>
@@ -499,7 +509,7 @@ public partial class BoogieGenerator {
       Contract.Ensures(Contract.Result<Expr>() != null);
 
       var elmtBox = BoxIfNecessary(tok, elmt, elmtType);
-      var r = TrInSet_Aux(tok, elmt, elmtBox, s, isFiniteSet, aggressive, out performedRewrite);
+      var r = TrInSet_Aux(tok, elmt, elmtBox, s, isFiniteSet, aggressive, out performedRewrite, null, elmtType);
       Contract.Assert(performedRewrite == RewriteInExpr(s, aggressive)); // sanity check
       return r;
     }
@@ -507,10 +517,11 @@ public partial class BoogieGenerator {
     /// The worker routine for TrInSet.  This method takes both "elmt" and "elmtBox" as parameters,
     /// using the former when the unboxed form is needed and the latter when the boxed form is needed.
     /// This gives the caller the flexibility to pass in either "o, Box(o)" or "Unbox(bx), bx".
+    /// "elmtType" is the type of "elmt", or null if "elmt" is represented as the elements of "s" are.
     /// Note: This method must be kept in synch with RewriteInExpr.
     /// </summary>
     public Expr TrInSet_Aux(IOrigin tok, Expr elmt, Expr elmtBox, Expression s, bool isFiniteSet, bool aggressive,
-      out bool performedRewrite, Func<Expr, Expr> extractObjectFromMemoryLocation = null) {
+      out bool performedRewrite, Func<Expr, Expr> extractObjectFromMemoryLocation = null, Type elmtType = null) {
       Contract.Requires(tok != null);
       Contract.Requires(elmt != null);
       Contract.Requires(elmtBox != null);
@@ -525,16 +536,16 @@ public partial class BoogieGenerator {
         switch (bin.ResolvedOp) {
           case BinaryExpr.ResolvedOpcode.Union:
             return BplOr(
-              TrInSet_Aux(tok, elmt, elmtBox, bin.E0, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation),
-              TrInSet_Aux(tok, elmt, elmtBox, bin.E1, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation));
+              TrInSet_Aux(tok, elmt, elmtBox, bin.E0, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation, elmtType),
+              TrInSet_Aux(tok, elmt, elmtBox, bin.E1, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation, elmtType));
           case BinaryExpr.ResolvedOpcode.Intersection:
             return BplAnd(
-              TrInSet_Aux(tok, elmt, elmtBox, bin.E0, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation),
-              TrInSet_Aux(tok, elmt, elmtBox, bin.E1, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation));
+              TrInSet_Aux(tok, elmt, elmtBox, bin.E0, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation, elmtType),
+              TrInSet_Aux(tok, elmt, elmtBox, bin.E1, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation, elmtType));
           case BinaryExpr.ResolvedOpcode.SetDifference:
             return BplAnd(
-              TrInSet_Aux(tok, elmt, elmtBox, bin.E0, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation),
-              Expr.Not(TrInSet_Aux(tok, elmt, elmtBox, bin.E1, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation)));
+              TrInSet_Aux(tok, elmt, elmtBox, bin.E0, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation, elmtType),
+              Expr.Not(TrInSet_Aux(tok, elmt, elmtBox, bin.E1, isFiniteSet, aggressive, out pr, extractObjectFromMemoryLocation, elmtType)));
           default:
             break;
         }
@@ -544,7 +555,7 @@ public partial class BoogieGenerator {
         foreach (Expression a in disp.Elements) {
           var oneElem = TrExpr(a);
           oneElem = extractObjectFromMemoryLocation != null ? extractObjectFromMemoryLocation(oneElem) : oneElem;
-          Expr disjunct = Expr.Eq(elmt, oneElem);
+          var disjunct = EqualsDisplayElement(tok, elmt, elmtBox, elmtType, oneElem, a.Type);
           if (disjunction == null) {
             disjunction = disjunct;
           } else {
@@ -565,8 +576,16 @@ public partial class BoogieGenerator {
         if (compr.TermIsSimple && extractObjectFromMemoryLocation == null) {
           // CorrectType(elmt) && R[xs := elmt]
           // Note, we can always use NOALLOC here.
-          Expr typeAntecedent = BoogieGenerator.GetWhereClause(GetToken(compr), elmt, compr.BoundVars[0].Type, this, NOALLOC) ?? Expr.True;
-          var range = Substitute(compr.Range, compr.BoundVars[0], new BoogieWrapper(elmt, compr.BoundVars[0].Type));
+          var boundVarType = compr.BoundVars[0].Type;
+          Expr typeAntecedent;
+          if (elmtType == null || BoogieGenerator.HaveSameRepresentation(elmtType, boundVarType)) {
+            typeAntecedent = BoogieGenerator.GetWhereClause(GetToken(compr), elmt, boundVarType, this, NOALLOC) ?? Expr.True;
+          } else {
+            // The value need not be of the type of the bound variable, so ask that of its box
+            typeAntecedent = BoogieGenerator.MkIs(elmtBox, BoogieGenerator.TypeToTy(boundVarType), true);
+            elmt = BoogieGenerator.UnboxUnlessInherentlyBoxed(elmtBox, boundVarType);
+          }
+          var range = Substitute(compr.Range, compr.BoundVars[0], new BoogieWrapper(elmt, boundVarType));
           return BplAnd(typeAntecedent, TrExpr(range));
         } else {
           // exists xs :: CorrectType(xs) && R && elmt==T[xs]

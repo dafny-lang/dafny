@@ -579,6 +579,8 @@ namespace Dafny {
               Bpl.Expr inner = etran.TrExpr(arg);
               if (ModeledAsBoxType(arg.Type)) {
                 return inner;
+              } else if (CarriesNewtypeTag(arg.Type)) {
+                return BoxIfNecessary(arg.Origin, inner, arg.Type);
               } else {
                 return FunctionCall(arg.Origin, BuiltinFunction.Box, null, inner);
               }

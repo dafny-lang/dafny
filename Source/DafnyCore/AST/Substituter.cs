@@ -30,6 +30,47 @@ namespace Dafny {
       this.oldHeapLabel = oldHeapLabel;
       this.SystemModuleManager = systemModuleManager;
     }
+
+    /// <summary>
+    /// Substitute in a component of a decreases clause.  A component "this" is not converted to the trait (see
+    /// TraitTypeOfThis), because it is compared with the "this" of the caller or of the overriding member, which is a
+    /// value of the newtype.
+    /// </summary>
+    public Expression SubstituteDecreases(Expression component) {
+      return receiverReplacement != null && component.Resolved is ThisExpr thisExpr
+        ? ReplaceThis(thisExpr)
+        : Substitute(component);
+    }
+
+    private Expression ReplaceThis(Expression thisExpr) {
+      return new ParensExpression(thisExpr.Origin, receiverReplacement) {
+        ResolvedExpression = receiverReplacement,
+        Type = receiverReplacement.Type
+      };
+    }
+
+    /// <summary>
+    /// If "thisExpr" is the "this" of a trait and is replaced by a value of a newtype, return the trait type to convert
+    /// the replacement to; otherwise, return null.
+    /// A trait value records which newtype it was converted from, so in the body or the contract of a member of the trait,
+    /// "this is N" must be evaluated on the trait value, not on the replacement.
+    /// </summary>
+    private Type TraitTypeOfThis(Expression thisExpr) {
+      if (thisExpr.Type?.NormalizeExpand() is not UserDefinedType { ResolvedClass: TraitDecl { IsReferenceTypeDecl: false } trait }) {
+        return null;
+      }
+      // The type arguments come from the replacement, since not every caller gives those of the trait in "typeMap".
+      // A newtype that does not extend the trait inherits the member from a base type that does.
+      var type = receiverReplacement.Type?.NormalizeExpand();
+      while (type is UserDefinedType { ResolvedClass: NewtypeDecl newtype }) {
+        if (newtype.TraitAncestors().Contains(trait)) {
+          return type.AsParentType(trait);
+        }
+        type = newtype.ConcreteBaseType(type.TypeArgs).NormalizeExpand();
+      }
+      return null;
+    }
+
     public virtual Expression Substitute(Expression expr) {
       Contract.Requires(expr != null);
       Contract.Ensures(Contract.Result<Expression>() != null);
@@ -60,12 +101,11 @@ namespace Dafny {
       } else if (expr is ThisExpr) {
         if (receiverReplacement == null) {
           return expr;
-        } else {
-          return new ParensExpression(expr.Origin, receiverReplacement) {
-            ResolvedExpression = receiverReplacement,
-            Type = receiverReplacement.Type
-          };
         }
+        var replacement = ReplaceThis(expr);
+        return TraitTypeOfThis(expr) is { } traitType
+          ? new ConversionExpr(expr.Origin, replacement, traitType) { Type = traitType }
+          : replacement;
       } else if (expr is IdentifierExpr) {
         IdentifierExpr e = (IdentifierExpr)expr;
         if (substMap.TryGetValue(e.Var, out var substExpr)) {
