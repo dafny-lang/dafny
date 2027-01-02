@@ -375,24 +375,46 @@ abstract module {:options "/functionSyntax:4"} Dafny {
   // Compilers could special case this type to inline declarations and avoid
   // the cost of allocation and indirection, e.g. by replacing a `const fooBox: AtomicBox<T>`
   // with a direct `volatile T fooBox;` in the target language.
-  trait {:extern} AtomicBox<T> {
+  //
+  // The box holds a Sequence<T>. Get and Put say `object` instead,
+  // so that external implementations can treat the value as opaque.
+  //
+  // The invariant is a predicate, and not a function that is stored in the box:
+  // a sequence can contain the box, so such a function could apply itself.
+  // Since the predicate also leads from the box to sequences that can contain boxes,
+  // it needs a termination measure, which is the number of nodes in the first value.
+  trait {:extern} AtomicBox<T> extends object {
 
-    ghost const inv: T -> bool
+    // The first value in the box. All others stand for the same seq<T>, and have no more nodes.
+    ghost const initial: Sequence<T>
+
+    ghost predicate Inv(t: object)
+      decreases initial.NodeCount, 3
+    {
+      && t is Sequence<T>
+      && var s := t as Sequence<T>;
+      && s.NodeCount <= initial.NodeCount
+      && s.Valid()
+      && initial.Valid()
+      && s.Value() == initial.Value()
+    }
 
     ghost predicate Valid()
+      decreases initial.NodeCount, 4
+      ensures Valid() ==> initial.Valid()
 
-    static method {:axiom} {:extern} Make(ghost inv: T -> bool, t: T) returns (ret: AtomicBox<T>)
-      requires inv(t)
+    static method {:axiom} {:extern} Make(s: Sequence<T>) returns (ret: AtomicBox<T>)
+      requires s.Valid()
       ensures ret.Valid()
-      ensures ret.inv == inv
+      ensures ret.initial == s
 
-    method {:axiom} {:extern} Get() returns (t: T)
+    method {:axiom} {:extern} Get() returns (t: object)
       requires Valid()
-      ensures inv(t)
+      ensures Inv(t)
 
-    method {:extern} Put(t: T)
+    method {:extern} Put(t: object)
       requires Valid()
-      requires inv(t)
+      requires Inv(t)
   }
 
   trait {:extern} Sequence<T> extends object {
@@ -621,13 +643,15 @@ abstract module {:options "/functionSyntax:4"} Dafny {
       var left' := left;
       if (left is LazySequence<T>) {
         var lazyLeft := left as LazySequence<T>;
-        left' := lazyLeft.box.Get();
+        var boxed := lazyLeft.box.Get();
+        left' := boxed as Sequence<T>;
       }
 
       var right' := right;
       if (right is LazySequence<T>) {
         var lazyRight := right as LazySequence<T>;
-        right' := lazyRight.box.Get();
+        var boxed := lazyRight.box.Get();
+        right' := boxed as Sequence<T>;
       }
 
       var c := new ConcatSequence(left', right');
@@ -778,7 +802,7 @@ abstract module {:options "/functionSyntax:4"} Dafny {
     } else if e is LazySequence<T> {
       var lazy := e as LazySequence<T>;
       var boxed := lazy.box.Get();
-      AppendRecursive(builder, boxed);
+      AppendRecursive(builder, boxed as Sequence<T>);
     } else {
       var a: ImmutableArray<T> := e.ToArray();
       builder.Append(a);
@@ -810,8 +834,8 @@ abstract module {:options "/functionSyntax:4"} Dafny {
     } else if e is LazySequence<T> {
       var lazy := e as LazySequence<T>;
       var boxed := lazy.box.Get();
-      AppendOptimized(builder, boxed, stack);
-      assert builder.Value() == old(builder.Value()) + boxed.Value() + ConcatValueOnStack(old(stack.Value()));
+      AppendOptimized(builder, boxed as Sequence<T>, stack);
+      assert builder.Value() == old(builder.Value()) + (boxed as Sequence<T>).Value() + ConcatValueOnStack(old(stack.Value()));
     } else if e is ArraySequence<T> {
       var a := e as ArraySequence<T>;
       builder.Append(a.values);
@@ -862,15 +886,15 @@ abstract module {:options "/functionSyntax:4"} Dafny {
 
   class LazySequence<T> extends Sequence<T> {
     ghost const value: seq<T>
-    const box: AtomicBox<Sequence<T>>
+    const box: AtomicBox<T>
     const length: size_t
 
     method PrototypeArray() returns (ret: ImmutableArray<T>)
       requires Valid()
       decreases NodeCount, 1
     {
-      var expr : Sequence<T> := box.Get();
-      ret := expr.PrototypeArray();
+      var boxed := box.Get();
+      ret := (boxed as Sequence<T>).PrototypeArray();
     }
 
     ghost predicate Valid()
@@ -880,11 +904,9 @@ abstract module {:options "/functionSyntax:4"} Dafny {
       && 0 < NodeCount
       && |value| < SIZE_T_LIMIT
       && length == |value| as size_t
+      && box.initial.NodeCount < NodeCount
       && box.Valid()
-      && box.inv == (s: Sequence<T>) =>
-                      && s.NodeCount < NodeCount
-                      && s.Valid()
-                      && s.Value() == value
+      && box.initial.Value() == value
     }
 
     constructor(wrapped: Sequence<T>)
@@ -893,19 +915,13 @@ abstract module {:options "/functionSyntax:4"} Dafny {
       ensures Valid()
       ensures Value() == wrapped.Value()
     {
-      var value := wrapped.Value();
-      var nodeCount := 1 + wrapped.NodeCount;
-      var inv := (s: Sequence<T>) =>
-          && s.NodeCount < nodeCount
-          && s.Valid()
-          && s.Value() == value;
-      var box := AtomicBox.Make(inv, wrapped);
+      var box := AtomicBox.Make(wrapped);
 
       this.box := box;
       this.length := wrapped.Cardinality();
       this.isString := wrapped.isString;
-      this.value := value;
-      this.NodeCount := nodeCount;
+      this.value := wrapped.Value();
+      this.NodeCount := 1 + wrapped.NodeCount;
     }
 
     function Cardinality(): size_t
@@ -931,7 +947,8 @@ abstract module {:options "/functionSyntax:4"} Dafny {
       ensures ret.Length() == Cardinality()
       ensures ret.values == Value()
     {
-      var expr : Sequence<T> := box.Get();
+      var boxed := box.Get();
+      var expr := boxed as Sequence<T>;
       if expr is ArraySequence<T> {
         return (expr as ArraySequence<T>).values;
       }

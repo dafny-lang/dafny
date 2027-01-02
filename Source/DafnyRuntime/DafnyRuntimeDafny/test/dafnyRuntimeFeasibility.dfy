@@ -164,9 +164,9 @@ module {:options "/functionSyntax:4"} FeasibilityImplementation refines Dafny {
   }
 
   trait {:extern} AtomicBox<T> ... {
-    static method Make(ghost inv: T -> bool, t: T) returns (ret: AtomicBox<T>)
+    static method Make(s: Sequence<T>) returns (ret: AtomicBox<T>)
     {
-      return new DafnyAtomicBox(inv, t);
+      return new DafnyAtomicBox(s);
     }
   }
 
@@ -178,31 +178,34 @@ module {:options "/functionSyntax:4"} FeasibilityImplementation refines Dafny {
   // 0% hit rate...
   class DafnyAtomicBox<T> extends AtomicBox<T> {
 
-    const value: T
+    const contents: Sequence<T>
 
-    ghost predicate Valid() {
-      inv(value)
+    ghost predicate Valid()
+      decreases initial.NodeCount, 4
+      ensures Valid() ==> initial.Valid()
+    {
+      Inv(contents)
     }
 
-    constructor(ghost inv: T -> bool, value: T)
-      requires inv(value)
+    constructor(s: Sequence<T>)
+      requires s.Valid()
       ensures Valid()
-      ensures this.inv == inv
+      ensures this.initial == s
     {
-      this.inv := inv;
-      this.value := value;
+      this.contents := s;
+      this.initial := s;
     }
 
-    method {:axiom} Get() returns (t: T) // Axiom is needed because this incorrectly inherits {:extern}
+    method {:axiom} Get() returns (t: object) // Axiom is needed because this incorrectly inherits {:extern}
       requires Valid()
-      ensures inv(t)
+      ensures Inv(t)
     {
-      return value;
+      return contents;
     }
 
-    method {:axiom} Put(t: T) // Axiom is needed because this incorrectly inherits {:extern}
+    method {:axiom} Put(t: object) // Axiom is needed because this incorrectly inherits {:extern}
       requires Valid()
-      requires inv(t)
+      requires Inv(t)
     {
       // Whoops!
     }

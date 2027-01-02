@@ -88,6 +88,10 @@ public class ProgramResolver {
       cancellationToken.ThrowIfCancellationRequested();
       rewriter.PostResolve(Program);
     }
+
+    if (Reporter.ErrorCount == startingErrorCount) {
+      StoredFunctionChecker.Check(Program, cancellationToken);
+    }
     return Task.CompletedTask;
   }
 
