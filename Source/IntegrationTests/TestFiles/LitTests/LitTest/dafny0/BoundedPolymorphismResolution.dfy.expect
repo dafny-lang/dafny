@@ -103,4 +103,6 @@ BoundedPolymorphismResolution.dfy(442,5): Error: type parameter 2 ('T') passed t
 BoundedPolymorphismResolution.dfy(459,5): Error: type parameter ('G') passed to method 'Q' must meet type bound 'GoodTrait' (got 'E?')
 BoundedPolymorphismResolution.dfy(462,9): Error: type parameter ('G') passed to method 'Q' must meet type bound 'GoodTrait' (got 'E?')
 BoundedPolymorphismResolution.dfy(463,9): Error: type parameter ('G') passed to method 'Q' must meet type bound 'GoodTrait' (got 'E?')
-104 resolution/type errors detected in BoundedPolymorphismResolution.dfy
+BoundedPolymorphismResolution.dfy(474,13): Error: type parameter ('X') passed to method 'M' must meet type bound 'S' (got 'object')
+BoundedPolymorphismResolution.dfy(475,8): Error: type parameter ('X') passed to method 'M' must meet type bound 'S' (got 'D')
+106 resolution/type errors detected in BoundedPolymorphismResolution.dfy

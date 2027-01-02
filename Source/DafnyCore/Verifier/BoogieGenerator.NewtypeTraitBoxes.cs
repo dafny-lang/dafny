@@ -94,11 +94,6 @@ public partial class BoogieGenerator {
   }
 
   /// <summary>
-  /// Whether the values of two comparable types have the same representation, so that these can be compared without boxing.
-  /// </summary>
-  private bool HaveSameRepresentation(Type a, Type b) => ModeledAsBoxType(a) == ModeledAsBoxType(b);
-
-  /// <summary>
   /// Converts the representation "r" of a value from "fromType" to "toType", where one of the types carries a newtype tag
   /// and one of them is modeled as a box.
   /// </summary>

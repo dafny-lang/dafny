@@ -211,7 +211,7 @@ namespace Dafny {
         Contract.Assert(subsetType.Var.PreType != null);
         var typeArguments = type.TypeArgs.ConvertAll(ty => Type2PreType(ty, null, option));
         var preTypeMap = PreType.PreTypeSubstMap(subsetType.TypeArgs, typeArguments);
-        return subsetType.Var.PreType.Substitute(preTypeMap);
+        return PreTypeInScope(subsetType.Var.PreType, subsetType.Var.Type).Substitute(preTypeMap);
       } else if (type is UserDefinedType { ResolvedClass: NewtypeDecl newtypeDecl }) {
         // Make sure the newtype declaration itself has been pre-type resolved
         ResolvePreTypeSignature(newtypeDecl);
@@ -226,6 +226,40 @@ namespace Dafny {
       var decl = Type2Decl(type);
       var arguments = type.TypeArgs.ConvertAll(ty => Type2PreType(ty, null, option));
       return new DPreType(decl, arguments);
+    }
+
+    /// <summary>
+    /// The pre-type to use for "type" in the current scope, given its pre-type "declared" in the scope of its
+    /// declaration: "declared", or, where the current scope reveals the definition of a type that is abstract there,
+    /// the pre-type computed again from "type".
+    /// </summary>
+    internal PreType PreTypeInScope(PreType declared, Type type) {
+      return NamesRevealedSelfSynonym(declared) ? Type2PreType(type) : declared;
+    }
+
+    private PreType DeclaredPreType(Formal formal) {
+      return PreTypeInScope(PreType.Of(formal), formal.Type);
+    }
+
+    /// <summary>
+    /// The base pre-type to use for "newtypeDecl" in the current scope. Where the current scope does not reveal
+    /// "newtypeDecl", or reveals a base type that no newtype can have (which the declaration could use only because it
+    /// was abstract there), it is the base pre-type computed in the scope of the declaration.
+    /// </summary>
+    internal PreType BasePreTypeInScope(NewtypeDecl newtypeDecl) {
+      var declared = PreType.BaseOf(newtypeDecl);
+      if (!newtypeDecl.IsRevealedInScope(Type.GetScope())) {
+        return declared;
+      }
+      var inScope = PreTypeInScope(declared, newtypeDecl.BaseType!);
+      return inScope == declared || Constraints.CanBeNewtypeBase(inScope) ? inScope : declared;
+    }
+
+    private static bool NamesRevealedSelfSynonym(PreType preType) {
+      return preType.Normalize() is DPreType dPreType &&
+             (dPreType.Decl is InternalTypeSynonymDecl selfSynonym && selfSynonym.IsRevealedInScope(Type.GetScope()) ||
+              dPreType.Arguments.Exists(NamesRevealedSelfSynonym) ||
+              dPreType.PrintablePreType != null && NamesRevealedSelfSynonym(dPreType.PrintablePreType));
     }
 
     public TopLevelDecl Type2Decl(Type type) {
@@ -280,10 +314,10 @@ namespace Dafny {
     /// have been done.
     /// If the base type is a type parameter (of the newtype's) and that type parameter is not determined, then this method returns null.
     /// </summary>
-    public static DPreType? AncestorPreType(DPreType preType) {
+    public static DPreType? AncestorPreType(DPreType preType, PreTypeResolver? preTypeResolver = null) {
       while (preType.Decl is NewtypeDecl newtypeDecl) {
         var subst = PreType.PreTypeSubstMap(newtypeDecl.TypeArgs, preType.Arguments);
-        if (PreType.BaseOf(newtypeDecl).Substitute(subst).Normalize() is DPreType baseWithSubstitution) {
+        if ((preTypeResolver?.BasePreTypeInScope(newtypeDecl) ?? PreType.BaseOf(newtypeDecl)).Substitute(subst).Normalize() is DPreType baseWithSubstitution) {
           preType = baseWithSubstitution;
         } else {
           return null;
@@ -581,8 +615,8 @@ namespace Dafny {
     }
 
     bool IsConversionCompatible(DPreType fromType, DPreType toType) {
-      var fromAncestor = AncestorPreType(fromType);
-      var toAncestor = AncestorPreType(toType);
+      var fromAncestor = AncestorPreType(fromType, this);
+      var toAncestor = AncestorPreType(toType, this);
       if (fromAncestor == null || toAncestor == null) {
         return false;
       }

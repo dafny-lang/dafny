@@ -404,7 +404,7 @@ public abstract class Type : NodeWithOrigin {
   /// <summary>
   /// This property returns true if the type is known to be nonempty.
   /// This property should be used only after successful resolution. It is assumed that all type proxies have
-  /// been resolved and that all recursion through types comes to an end.
+  /// been resolved.
   /// Note, HasCompilableValue ==> IsNonEmpty.
   /// </summary>
   public bool IsNonempty => GetAutoInit() != AutoInitInfo.MaybeEmpty;
@@ -412,7 +412,7 @@ public abstract class Type : NodeWithOrigin {
   /// <summary>
   /// This property returns true if the type has a known compilable value.
   /// This property should be used only after successful resolution. It is assumed that all type proxies have
-  /// been resolved and that all recursion through types comes to an end.
+  /// been resolved.
   /// Note, HasCompilableValue ==> IsNonEmpty.
   /// </summary>
   public bool HasCompilableValue => GetAutoInit() == AutoInitInfo.CompilableValue;
@@ -433,9 +433,16 @@ public abstract class Type : NodeWithOrigin {
   ///     - Nonempty,        if the type is known to contain some value
   ///     - MaybeEmpty,      otherwise
   /// This property should be used only after successful resolution. It is assumed that all type proxies have
-  /// been resolved and that all recursion through types comes to an end.
+  /// been resolved.
+  ///
+  /// The recursion follows the grounding constructor of each inductive datatype. That leads back to the datatype if a
+  /// parameter of the constructor has a type that is opaque in the module of the datatype, but not where this property is
+  /// used. "datatypesBeingVisited" holds the inductive datatypes that the recursion is inside of, each with the type that the
+  /// recursion has reached, written with the type parameters of the datatype. It leaves out a datatype once the recursion
+  /// has gone into one of its type arguments. So, meeting a datatype in the list means that the recursion would not end.
   /// </summary>
-  public AutoInitInfo GetAutoInit(List<UserDefinedType>/*?*/ coDatatypesBeingVisited = null) {
+  public AutoInitInfo GetAutoInit(List<UserDefinedType>/*?*/ coDatatypesBeingVisited = null,
+    List<(IndDatatypeDecl Datatype, Type Reached)>/*?*/ datatypesBeingVisited = null) {
     var t = NormalizeExpandKeepConstraints();
     Contract.Assume(t is NonProxyType); // precondition
 
@@ -460,6 +467,15 @@ public abstract class Type : NodeWithOrigin {
     var udt = (UserDefinedType)t;
     var cl = udt.ResolvedClass;
     Contract.Assert(cl != null);
+
+    // Returns "datatypesBeingVisited" for the recursive call on "next(udt.TypeArgs)"
+    List<(IndDatatypeDecl Datatype, Type Reached)> Step(Func<List<Type>, Type> next) {
+      return datatypesBeingVisited?
+        .Select(visit => (visit.Datatype, Reached: next(visit.Reached.NormalizeExpandKeepConstraints().TypeArgs)))
+        .Where(visit => !visit.Reached.IsTypeParameter)
+        .ToList();
+    }
+
     if (cl is AbstractTypeDecl) {
       var otd = (AbstractTypeDecl)cl;
       return CharacteristicToAutoInitInfo(otd.Characteristics);
@@ -502,7 +518,7 @@ public abstract class Type : NodeWithOrigin {
             return AutoInitInfo.CompilableValue;
           } else if (ArrowType.IsTotalArrowTypeName(td.Name)) {
             // total arrow
-            return udt.TypeArgs.Last().GetAutoInit(coDatatypesBeingVisited);
+            return udt.TypeArgs.Last().GetAutoInit(coDatatypesBeingVisited, Step(typeArgs => typeArgs.Last()));
           } else if (((NonNullTypeDecl)td).Class is ArrayClassDecl) {
             // non-null array type; we know how to initialize them
             return AutoInitInfo.CompilableValue;
@@ -538,9 +554,17 @@ public abstract class Type : NodeWithOrigin {
           coDatatypesBeingVisited = [];
         }
         coDatatypesBeingVisited.Add(udt);
+        datatypesBeingVisited = null; // meeting the codatatype again ends the recursion
+      } else {
+        var datatype = (IndDatatypeDecl)cl;
+        if (datatype.GroundingCtor == null || datatypesBeingVisited?.Exists(visit => visit.Datatype == datatype) == true) {
+          return AutoInitInfo.MaybeEmpty;
+        }
+        datatypesBeingVisited = [.. datatypesBeingVisited ?? [], (datatype, UserDefinedType.FromTopLevelDecl(datatype.Origin, datatype))];
       }
       foreach (var formal in dt.GetGroundingCtor().Formals) {
-        var autoInit = formal.Type.Subst(subst).GetAutoInit(coDatatypesBeingVisited);
+        var autoInit = formal.Type.Subst(subst).GetAutoInit(coDatatypesBeingVisited,
+          Step(typeArgs => formal.Type.Subst(TypeParameter.SubstitutionMap(dt.TypeArgs, typeArgs))));
         if (autoInit == AutoInitInfo.MaybeEmpty) {
           return AutoInitInfo.MaybeEmpty;
         } else if (formal.IsGhost) {
@@ -640,7 +664,7 @@ public abstract class Type : NodeWithOrigin {
     }
   }
   /// <summary>
-  /// Returns "true" if the type represents the type "object".
+  /// Returns "true" if the type represents the type "object" or any subset type thereof.
   /// </summary>
   public bool IsObject {
     get {
@@ -1821,7 +1845,7 @@ public abstract class Type : NodeWithOrigin {
 
     // There is a special case, namely when super is the non-null "object". Since "sub.ParentTypes()" only gives
     // back the explicitly declared parent traits, the general case below may miss it.
-    if (super.IsObject) {
+    if (super.IsObject && super.AsRedirectingType is NonNullTypeDecl) {
       return sub.IsNonNullRefType;
     }
 

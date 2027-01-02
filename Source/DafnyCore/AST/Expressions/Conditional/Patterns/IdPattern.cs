@@ -22,6 +22,9 @@ public class IdPattern : ExtendedPattern, IHasReferences {
   public LiteralExpr? ResolvedLit; // null if just an identifier
 
   [FilledInDuringResolution]
+  public NameSegment? ConstantName; // set if the name refers to a constant; resolving a clone of this pattern looks it up again
+
+  [FilledInDuringResolution]
   public DatatypeCtor? Ctor;
 
   public bool IsWildcardPattern =>
@@ -42,6 +45,8 @@ public class IdPattern : ExtendedPattern, IHasReferences {
     Arguments = original.Arguments?.Select(cloner.CloneExtendedPattern).ToList();
     HasParenthesis = original.HasParenthesis;
     SyntacticType = cloner.CloneType(original.SyntacticType);
+    // Needed even without resolved fields: RefinementTransformer checks what the clone of this name refers to
+    ConstantName = (NameSegment?)cloner.CloneExpr(original.ConstantName);
     if (cloner.CloneResolvedFields) {
       type = cloner.CloneType(original.type);
       BoundVar = cloner.CloneIVariable(original.BoundVar, false);
@@ -158,7 +163,7 @@ public class IdPattern : ExtendedPattern, IHasReferences {
       // Wildcard, ignore
       return;
     } else {
-      NameSegment e = new NameSegment(this.Origin, this.Id, null);
+      NameSegment e = ConstantName ?? new NameSegment(this.Origin, this.Id, null);
       resolver.ResolveNameSegment(e, true, null, resolutionContext, false, false);
       if (e.ResolvedExpression == null) {
         resolver.ScopePushAndReport(resolver.scope, new BoundVar(this.Origin, this.Id, type), "parameter");
@@ -168,6 +173,7 @@ public class IdPattern : ExtendedPattern, IHasReferences {
           if (mse.Member.IsStatic && mse.Member is ConstantField cf) {
             Expression? c = cf.Rhs;
             if (c is LiteralExpr lit) {
+              this.ConstantName = e;
               this.ResolvedLit = lit;
               if (type.Equals(e.ResolvedExpression.Type)) {
                 // OK - type is correct

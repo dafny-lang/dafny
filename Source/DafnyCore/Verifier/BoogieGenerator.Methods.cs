@@ -702,14 +702,21 @@ namespace Dafny {
     public void ApplyModifiesEffect(INode node, ExpressionTranslator beforeBlockExpressionTranslator,
       ExpressionTranslator etran, BoogieStmtListBuilder builder,
       Specification<FrameExpression> modifies, bool allowsAllocation, bool isGhostContext) {
+      var iteratorChanges = node is Statement statement
+        ? UncheckedIteratorChanges(statement, beforeBlockExpressionTranslator, etran,
+          (o, f) => InRWClause(node.Origin, o, f, modifies.Expressions, beforeBlockExpressionTranslator, null, null))
+        : null;
       // play havoc with the heap according to the modifies clause
       builder.Add(new Boogie.HavocCmd(node.Origin, [etran.HeapCastToIdentifierExpr]));
       // assume the usual two-state boilerplate information
       foreach (BoilerplateTriple tri in GetTwoStateBoilerplate(node.Origin, modifies.Expressions, isGhostContext,
-                 allowsAllocation, beforeBlockExpressionTranslator, etran, beforeBlockExpressionTranslator)) {
+                 allowsAllocation, beforeBlockExpressionTranslator, etran, beforeBlockExpressionTranslator, iteratorChanges?.MayChange)) {
         if (tri.IsFree) {
           builder.Add(TrAssumeCmd(node.Origin, tri.Expr));
         }
+      }
+      if (iteratorChanges is { StillKnown: var stillKnown }) {
+        builder.Add(TrAssumeCmd(node.Origin, stillKnown));
       }
     }
 
@@ -1877,7 +1884,7 @@ namespace Dafny {
           comment = null;
           foreach (var split in TrSplitExprForMethodSpec(new BodyTranslationContext(m.ContainsHide), p.E, etran, kind)) {
             var post = split.E;
-            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule)) {
+            if (kind == MethodTranslationKind.Implementation && split.Tok.IsInherited(currentModule) && !m.MustReverify) {
               // this postcondition was inherited into this module, so make it into the form "$_reverifyPost ==> s.E"
               post = BplImp(new Boogie.IdentifierExpr(split.E.tok, "$_reverifyPost", Boogie.Type.Bool), post);
             }

@@ -1308,11 +1308,21 @@ namespace Dafny {
 
       // Perform the stratosphere check on inductive datatypes, and compute to what extent the inductive datatypes require equality support
       if (reporter.Count(ErrorLevel.Error) == prevErrorCount) { // because SccStratosphereCheck depends on subset-type/newtype base types being successfully resolved
-        foreach (var dtd in datatypeDependencies.TopologicallySortedComponents()) {
-          if (datatypeDependencies.GetSCCRepresentative(dtd) == dtd) {
-            // do the following check once per SCC, so call it on each SCC representative
-            SccStratosphereCheck(dtd, datatypeDependencies);
-            DetermineEqualitySupport(dtd, datatypeDependencies);
+        // do the following checks once per SCC, so call them on each SCC representative
+        var representatives = datatypeDependencies.TopologicallySortedComponents()
+          .Where(dtd => datatypeDependencies.GetSCCRepresentative(dtd) == dtd).ToList();
+        // The graph has no edges for the type arguments of types other than the inductive datatypes of this module. Since the
+        // check may depend on such type arguments, repeat it until it finds nothing new.
+        while (representatives.Count(dtd => SccStratosphereCheck(dtd, datatypeDependencies)) != 0) {
+        }
+        foreach (var dtd in representatives) {
+          DetermineEqualitySupport(dtd, datatypeDependencies);
+        }
+
+        // Whether a datatype supports auto-initialization depends on its grounding constructor, which has now been determined
+        foreach (var p in declarations.OfType<IteratorDecl>().SelectMany(iter => iter.Outs)) {
+          if (!p.Type.KnownToHaveToAValue(p.IsGhost)) {
+            reporter.Error(MessageSource.Resolver, p.Origin, "type of yield-parameter must support auto-initialization (got '{0}')", p.Type);
           }
         }
       }
@@ -2781,32 +2791,30 @@ namespace Dafny {
     /// equivalence classes in the given SCC were unions of actual SCC's.  In particular, this method
     /// would still work if "dependencies" consisted of one large SCC containing all the inductive
     /// datatypes in the module.
+    ///
+    /// Returns "true" if this call filled in the GroundingCtor field of some datatype.
     /// </summary>
-    void SccStratosphereCheck(IndDatatypeDecl startingPoint, Graph<IndDatatypeDecl/*!*/>/*!*/ dependencies) {
+    bool SccStratosphereCheck(IndDatatypeDecl startingPoint, Graph<IndDatatypeDecl/*!*/>/*!*/ dependencies) {
       Contract.Requires(startingPoint != null);
       Contract.Requires(dependencies != null);  // more expensive check: Contract.Requires(Cce.NonNullElements(dependencies));
 
       var scc = dependencies.GetSCC(startingPoint);
-      int totalCleared = 0;
+      var clearedSome = false;
       while (true) {
-        int clearedThisRound = 0;
+        var clearedThisRound = false;
         foreach (var dt in scc) {
           if (dt.GroundingCtor != null) {
             // previously cleared
           } else if (ComputeGroundingCtor(dt)) {
             Contract.Assert(dt.GroundingCtor != null);  // should have been set by the successful call to ComputeGroundingCtor)
-            clearedThisRound++;
-            totalCleared++;
+            clearedThisRound = true;
           }
         }
-        if (totalCleared == scc.Count) {
-          // all is good
-          return;
-        } else if (clearedThisRound != 0) {
-          // some progress was made, so let's keep going
-        } else {
-          return;
+        if (!clearedThisRound) {
+          return clearedSome;
         }
+        // some progress was made, so let's keep going
+        clearedSome = true;
       }
     }
 
@@ -2822,10 +2830,12 @@ namespace Dafny {
       // Stated differently, check that there is some constructor where no argument type goes to the same stratum.
       DatatypeCtor groundingCtor = null;
       ISet<TypeParameter> lastTypeParametersUsed = null;
+      ISet<TypeParameter> lastTypeParametersNeeded = null;
       foreach (DatatypeCtor ctor in dt.Ctors) {
         var typeParametersUsed = new HashSet<TypeParameter>();
+        var typeParametersNeeded = new HashSet<TypeParameter>();
         foreach (Formal p in ctor.Formals) {
-          if (!CheckCanBeConstructed(p.Type, typeParametersUsed)) {
+          if (!CheckCanBeConstructed(p.Type, typeParametersUsed, typeParametersNeeded)) {
             // the argument type (has a component which) is not yet known to be constructable
             goto NEXT_OUTER_ITERATION;
           }
@@ -2835,9 +2845,10 @@ namespace Dafny {
         //   * a ghost constructor is better than a non-ghost constructor
         //   * among those, a constructor with fewer type arguments is better
         //   * among those, the first one is preferred.
-        if (groundingCtor == null || (!groundingCtor.IsGhost && ctor.IsGhost) || typeParametersUsed.Count < lastTypeParametersUsed.Count) {
+        if (groundingCtor == null || (!groundingCtor.IsGhost && ctor.IsGhost) || typeParametersNeeded.Count < lastTypeParametersNeeded.Count) {
           groundingCtor = ctor;
           lastTypeParametersUsed = typeParametersUsed;
+          lastTypeParametersNeeded = typeParametersNeeded;
         }
 
       NEXT_OUTER_ITERATION: { }
@@ -2846,8 +2857,10 @@ namespace Dafny {
       if (groundingCtor != null) {
         dt.GroundingCtor = groundingCtor;
         dt.TypeParametersUsedInConstructionByGroundingCtor = new bool[dt.TypeArgs.Count];
+        dt.TypeParametersNeededByGroundingCtor = new bool[dt.TypeArgs.Count];
         for (int i = 0; i < dt.TypeArgs.Count; i++) {
           dt.TypeParametersUsedInConstructionByGroundingCtor[i] = lastTypeParametersUsed.Contains(dt.TypeArgs[i]);
+          dt.TypeParametersNeededByGroundingCtor[i] = lastTypeParametersNeeded.Contains(dt.TypeArgs[i]);
         }
         return true;
       }
@@ -2856,7 +2869,11 @@ namespace Dafny {
       return false;
     }
 
-    bool CheckCanBeConstructed(Type type, ISet<TypeParameter> typeParametersUsed) {
+    /// <summary>
+    /// "typeParametersNeeded" collects the type parameters that must be nonempty for "type" to have a value, and
+    /// "typeParametersUsed" those among them that the compiled value may use.
+    /// </summary>
+    bool CheckCanBeConstructed(Type type, ISet<TypeParameter> typeParametersUsed, ISet<TypeParameter> typeParametersNeeded) {
       type = type.NormalizeExpandKeepConstraints();
       if (type is BasicType) {
         // values of primitive types can always be constructed
@@ -2872,7 +2889,14 @@ namespace Dafny {
       if (cl is TypeParameter) {
         // treat a type parameter like a ground type
         typeParametersUsed.Add((TypeParameter)cl);
+        typeParametersNeeded.Add((TypeParameter)cl);
         return true;
+      } else if (cl is AbstractTypeDecl or InternalTypeSynonymDecl or NewtypeDecl or NonNullTypeDecl or SubsetTypeDecl { Witness: not null } &&
+                 cl.TypeArgs.Zip(udt.TypeArgs).Any(pair => pair.First.Characteristics.IsNonempty &&
+                                                           !CheckCanBeConstructed(pair.Second, typeParametersNeeded, typeParametersNeeded))) {
+        // the type may have a value only if its type arguments do, as in "type S<X(00)>" (the other subset types without a
+        // witness are checked below instead)
+        return false;
       } else if (cl is AbstractTypeDecl) {
         // an opaque is like a ground type
         return true;
@@ -2887,17 +2911,18 @@ namespace Dafny {
         if (td.Witness != null) {
           // a witness exists, but may depend on type parameters
           type.AddFreeTypeParameters(typeParametersUsed);
+          type.AddFreeTypeParameters(typeParametersNeeded);
           return true;
         } else if (td.WitnessKind == SubsetTypeDecl.WKind.Special) {
           // WKind.Special is only used with -->, ->, and non-null types:
           Contract.Assert(ArrowType.IsPartialArrowTypeName(td.Name) || ArrowType.IsTotalArrowTypeName(td.Name) || td is NonNullTypeDecl);
           if (ArrowType.IsTotalArrowTypeName(td.Name)) {
-            return CheckCanBeConstructed(udt.TypeArgs.Last(), typeParametersUsed);
+            return CheckCanBeConstructed(udt.TypeArgs.Last(), typeParametersUsed, typeParametersNeeded);
           } else {
             return true;
           }
         } else {
-          return CheckCanBeConstructed(td.RhsWithArgument(udt.TypeArgs), typeParametersUsed);
+          return CheckCanBeConstructed(td.RhsWithArgument(udt.TypeArgs), typeParametersUsed, typeParametersNeeded);
         }
       } else if (cl is TraitDecl traitDecl) {
         return traitDecl.IsReferenceTypeDecl; // null is a value for reference types
@@ -2909,6 +2934,7 @@ namespace Dafny {
       } else if (cl is CoDatatypeDecl) {
         // may depend on type parameters
         type.AddFreeTypeParameters(typeParametersUsed);
+        type.AddFreeTypeParameters(typeParametersNeeded);
         return true;
       }
 
@@ -2922,7 +2948,9 @@ namespace Dafny {
       Contract.Assert(udt.TypeArgs.Count == dependee.TypeParametersUsedInConstructionByGroundingCtor.Length);
       var i = 0;
       foreach (var ta in udt.TypeArgs) {
-        if (dependee.TypeParametersUsedInConstructionByGroundingCtor[i] && !CheckCanBeConstructed(ta, typeParametersUsed)) {
+        if (dependee.TypeParametersNeededByGroundingCtor[i] &&
+            !CheckCanBeConstructed(ta, dependee.TypeParametersUsedInConstructionByGroundingCtor[i] ? typeParametersUsed : typeParametersNeeded,
+              typeParametersNeeded)) {
           return false;
         }
         i++;
@@ -3216,9 +3244,6 @@ namespace Dafny {
       }
       foreach (var p in iter.Outs) {
         ResolveType(p.Origin, p.Type, iter, option, iter.TypeArgs);
-        if (!p.Type.KnownToHaveToAValue(p.IsGhost)) {
-          reporter.Error(MessageSource.Resolver, p.Origin, "type of yield-parameter must support auto-initialization (got '{0}')", p.Type);
-        }
       }
       // resolve the types of the added fields (in case some of these types would cause the addition of default type arguments)
       if (prevErrorCount == reporter.Count(ErrorLevel.Error)) {

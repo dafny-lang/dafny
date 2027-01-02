@@ -19,39 +19,15 @@ on:
         default: ""
 
 jobs:
-  # This job is used to dynamically calculate the matrix dimensions.
-  # For now that just makes the sharding a little cleaner, but it will shortly
-  # be used to switch between one platform and all platforms based on an input parameter.
-  populate-matrix-dimensions:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Populate OS list (all platforms)
-        id: populate-os-list-all
-        if: inputs.all_platforms
-        run: echo "os-list=[\"ubuntu-24.04\", \"macos-15\", \"windows-2022\"]" >> "$GITHUB_OUTPUT"
-      - name: Populate OS list (one platform)
-        id: populate-os-list-one
-        if: "!inputs.all_platforms"
-        run: echo "os-list=[\"ubuntu-24.04\"]" >> "$GITHUB_OUTPUT"
-      - name: Populate OS mapping for package.py
-        id: populate-os-mapping
-        run: |
-          echo "os-mapping={\"ubuntu-24.04\": \"ubuntu\", \"macos-15\": \"macos\", \"windows-2022\": \"windows\"}" >> "$GITHUB_OUTPUT"
-      - name: Populate shard list
-        id: populate-shard-list
-        run: echo "shard-list=[$(seq -s , 1 ${{ inputs.num_shards }})]" >> "$GITHUB_OUTPUT"
-    outputs:
-      os-list: ${{ steps.populate-os-list-all.outputs.os-list }} ${{ steps.populate-os-list-one.outputs.os-list }}
-      os-mapping: ${{ steps.populate-os-mapping.outputs.os-mapping }}
-      shard-list: ${{ steps.populate-shard-list.outputs.shard-list }}
   test:
-    needs: populate-matrix-dimensions
     timeout-minutes: 120
-    runs-on: ${{ matrix.os }}
+    # arm64 is set here, not in matrix.os, because branch protection requires the job names "test (ubuntu-24.04, N)".
+    runs-on: ${{ inputs.all_platforms && matrix.os || 'ubuntu-24.04-arm' }}
     strategy:
       matrix:
-        os: ${{ fromJson(needs.populate-matrix-dimensions.outputs.os-list) }}
-        shard: ${{ fromJson(needs.populate-matrix-dimensions.outputs.shard-list) }}
+        os: ${{ fromJson(inputs.all_platforms && '["ubuntu-24.04", "macos-15", "windows-2022"]' || '["ubuntu-24.04"]') }}
+        # Expressions have no range function, so this table maps num_shards (at most 12) to 1..num_shards.
+        shard: ${{ fromJson('[[], [1], [1,2], [1,2,3], [1,2,3,4], [1,2,3,4,5], [1,2,3,4,5,6], [1,2,3,4,5,6,7], [1,2,3,4,5,6,7,8], [1,2,3,4,5,6,7,8,9], [1,2,3,4,5,6,7,8,9,10], [1,2,3,4,5,6,7,8,9,10,11], [1,2,3,4,5,6,7,8,9,10,11,12]]')[inputs.num_shards] }}
       fail-fast: false
     steps:
     - name: Set up oldest supported JDK
@@ -113,7 +89,7 @@ jobs:
       if: inputs.all_platforms
       # The macOS runners are arm64, where the x64 release would run under Rosetta.
       run: |
-        python dafny/Scripts/package.py 0.0.0-CI --platform ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }} --os ${{ fromJson(needs.populate-matrix-dimensions.outputs.os-mapping)[matrix.os] }} --skip_manual=true --trial=true --github_secret=${{ secrets.GITHUB_TOKEN }} --out=CI.zip
+        python dafny/Scripts/package.py 0.0.0-CI --platform ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }} --os ${{ fromJson('{"ubuntu-24.04": "ubuntu", "macos-15": "macos", "windows-2022": "windows"}')[matrix.os] }} --skip_manual=true --trial=true --github_secret=${{ secrets.GITHUB_TOKEN }} --out=CI.zip
     - if: runner.os == 'Windows' && inputs.all_platforms
       shell: pwsh
       run: |
@@ -123,12 +99,12 @@ jobs:
         unzip dafny/Package/CI.zip -d unzippedRelease
     - name: Load Z3
       if: "!inputs.all_platforms"
+      # solver-builds has no Linux arm64 Z3, so this is Z3's own build.
       run: |
-        sudo apt-get update && sudo apt-get install -qq libarchive-tools
         mkdir -p dafny/Binaries/z3/bin
-        wget -qO- https://github.com/dafny-lang/solver-builds/releases/download/snapshot-2026-12-31/z3-5.5.0-x64-ubuntu-24.04-bin.zip | bsdtar -xf -
-        mv z3-5.5.0 dafny/Binaries/z3/bin/
-        chmod +x dafny/Binaries/z3/bin/z3-5.5.0
+        curl -fsSL -o z3.zip https://github.com/Z3Prover/z3/releases/download/z3-5.5.0/z3-5.5.0-arm64-glibc-2.38.zip
+        unzip -q -j z3.zip '*/bin/z3' -d dafny/Binaries/z3/bin
+        mv dafny/Binaries/z3/bin/z3 dafny/Binaries/z3/bin/z3-5.5.0
         mkdir -p unzippedRelease/dafny/z3/bin
         ln dafny/Binaries/z3/bin/z3-5.5.0 unzippedRelease/dafny/z3/bin/z3-5.5.0
     - name: Run integration tests (Windows)

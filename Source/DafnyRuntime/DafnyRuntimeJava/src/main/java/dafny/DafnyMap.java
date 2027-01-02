@@ -108,7 +108,7 @@ public class DafnyMap<K, V> {
     }
 
     @SuppressWarnings("unchecked")
-    public static <K, V> DafnyMap<? extends K, ? extends V> subtract(DafnyMap<? extends K, ? extends V> th, DafnySet<? extends K> keys) {
+    public static <K, V> DafnyMap<? extends K, ? extends V> subtract(DafnyMap<? extends K, ? extends V> th, DafnySet<?> keys) {
         assert th != null : "Precondition Violation";
         assert keys != null : "Precondition Violation";
 
@@ -117,7 +117,7 @@ public class DafnyMap<K, V> {
         }
 
         Map<K, V> m = new HashMap(th.innerMap);
-        for (K k : keys.Elements()) {
+        for (Object k : keys.Elements()) {
             m.remove(k);
         }
         return new DafnyMap<K, V>(m);
