@@ -1,6 +1,9 @@
 package dafny
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestArraySequence(t *testing.T) {
 	arrSeq := MakeArraySequence()
@@ -215,5 +218,198 @@ func TestQuantifierNull(t *testing.T) {
 	isNull := func(x interface{}) bool { return x == nil }
 	if !Quantifier(Iterate(SeqOf(nil)), true, isNull) {
 		t.Fatal("Expected the quantifier to be true for null")
+	}
+}
+
+// equalByKey is a value that hashOf cannot hash, equal to each equalByKey with
+// its key, whatever the tag. Against EqualsGeneric's rule, it also equals the
+// Int of its key, though that Int does not equal it.
+type equalByKey struct{ key, tag int }
+
+func (x equalByKey) EqualsGeneric(other interface{}) bool {
+	if i, ok := other.(Int); ok {
+		return i.Cmp(IntOf(x.key)) == 0
+	}
+	y, ok := other.(equalByKey)
+	return ok && x.key == y.key
+}
+
+func TestHashOfAgreesWithAreEqual(t *testing.T) {
+	bytes := []byte{1, 2}
+	pairs := [][2]interface{}{
+		{IntOfString("123456789012345678901234567890"),
+			IntOfString("61728394506172839450617283945").Times(Two)},
+		{RealOfString("1.5"), RealOfFrac(IntOf(6), IntOf(4))},
+		{SeqOfBytes(bytes),
+			Companion_Sequence_.Concatenate(SeqOf(), SeqOfBytes(bytes))},
+		{TupleOf(IntOf(1), SeqOfString("x")), TupleOf(IntOf(1), SeqOf(Char('x')))},
+		{SetOf(IntOf(1), IntOf(2)), SetOf(IntOf(2), IntOf(1))},
+		{MultiSetOf(IntOf(1), IntOf(1), IntOf(2)),
+			MultiSetOf(IntOf(2), IntOf(1), IntOf(1))},
+		{MultiSetOf(IntOf(1)), MultiSetOf(IntOf(1), IntOf(2)).Update(IntOf(2), Zero)},
+	}
+	for _, p := range pairs {
+		if !AreEqual(p[0], p[1]) {
+			t.Fatalf("expected %v and %v to be equal", p[0], p[1])
+		}
+		h0, ok0 := hashOf(p[0])
+		h1, ok1 := hashOf(p[1])
+		if !ok0 || !ok1 || h0 != h1 {
+			t.Errorf("expected equal hashes of %v and %v, got %x (%v) and %x (%v)",
+				p[0], p[1], h0, ok0, h1, ok1)
+		}
+	}
+	ints := []interface{}{}
+	for i := 0; i <= maxHashedSize; i++ {
+		ints = append(ints, IntOf(i))
+	}
+	nested := SeqOf(SeqOf(ints[:1]...), SeqOf(ints[1:maxHashedSize-1]...))
+	// The last three have maxHashedSize + 1 elements, nested only if those of
+	// its sequences count.
+	for i, v := range []interface{}{SeqOf(equalByKey{1, 0}),
+		TupleOf(equalByKey{1, 0}), SetOf(equalByKey{1, 0}),
+		MultiSetOf(equalByKey{1, 0}), (*ArraySequence)(nil), nested,
+		SetOf(ints...), MultiSetOf(ints...)} {
+		if _, ok := hashOf(v); ok {
+			t.Errorf("expected value %d to have no hash", i)
+		}
+	}
+}
+
+// padded puts distinct values before the given ones to make SetOf and
+// MultiSetOf hash.
+func padded(values ...interface{}) []interface{} {
+	padding := []interface{}{}
+	for i := 0; i <= smallCollectionSize; i++ {
+		padding = append(padding, IntOf(1000+i))
+	}
+	return append(padding, values...)
+}
+
+// sameValue tells whether a and b are the same value: identical if Go can
+// compare them, else equal and of the same type.
+func sameValue(a, b interface{}) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	if reflect.TypeOf(a) != reflect.TypeOf(b) {
+		return false
+	}
+	if reflect.TypeOf(a).Comparable() {
+		return a == b
+	}
+	return AreEqual(a, b)
+}
+
+// sameValues tells whether a and b hold the same values in the same order (see
+// sameValue).
+func sameValues(a, b []interface{}) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !sameValue(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// referenceSetOf is SetOf without hashing.
+func referenceSetOf(values ...interface{}) []interface{} {
+	uniq := []interface{}{}
+NEXT_INPUT:
+	for _, v := range values {
+		for _, u := range uniq {
+			if AreEqual(u, v) {
+				continue NEXT_INPUT
+			}
+		}
+		uniq = append(uniq, v)
+	}
+	return uniq
+}
+
+func TestSetOfRemovesDuplicates(t *testing.T) {
+	ints := []interface{}{}
+	for i := 0; i < maxHashedSize; i++ {
+		ints = append(ints, IntOf(i))
+	}
+	large := MultiSetOf(ints...)
+	if _, ok := hashOf(large); !ok {
+		t.Fatal("expected a multiset of maxHashedSize elements to have a hash")
+	}
+	// An equal multiset that, with an element of multiplicity zero, has too
+	// many elements to have a hash
+	larger := MultiSetOf(append(ints, IntOf(-1))...).Update(IntOf(-1), Zero)
+	x := Char('x')
+	inputs := [][]interface{}{
+		// Values without a hash are compared with all others, as
+		// AreEqual(earlier, later).
+		{equalByKey{1, 0}, IntOf(1), equalByKey{2, 0}, equalByKey{1, 1},
+			IntOf(3), IntOf(3), IntOf(5), equalByKey{5, 0}},
+		// Values of different types can have the same hash.
+		{IntOf(3), uint8(3), Char(3), CodePoint(3), IntOf(3)},
+		// A map comprehension can repeat an entry.
+		{NewMapBuilder().Add(Zero, x).Add(Zero, x).Add(One, x).ToMap(),
+			NewMapBuilder().Add(Zero, x).Add(One, x).Add(One, x).ToMap()},
+		{large, larger},
+		{larger, large},
+	}
+	// For the inputs to test the valueIndex, padded values must build one that
+	// hashes; put after a value too large to hash, they still build one, and
+	// after one that cannot be hashed, they do not.
+	index := newValueIndex(0)
+	for _, v := range padded() {
+		index.findOrAdd(v)
+	}
+	tooLarge := SeqOf(append(ints, IntOf(-1))...)
+	if index.latest == nil || !useValueIndex(padded()) ||
+		!useValueIndex(append([]interface{}{tooLarge}, padded()...)) ||
+		useValueIndex(append([]interface{}{equalByKey{1, 0}}, padded()...)) {
+		t.Errorf("expected a hashing valueIndex after a value with a hash " +
+			"or a large one, but none after one without a hash")
+	}
+	for _, input := range inputs {
+		values := padded(input...)
+		expected, actual := referenceSetOf(values...), SetOf(values...).contents
+		if !sameValues(actual, expected) {
+			t.Errorf("expected %v, got %v", expected, actual)
+		}
+	}
+}
+
+func TestMultiSetOfCounts(t *testing.T) {
+	values := []interface{}{SeqOfString("ab"), equalByKey{1, 0},
+		Companion_Sequence_.Concatenate(SeqOfString("a"), SeqOfString("b")),
+		equalByKey{1, 1}}
+	m := MultiSetOf(padded(values...)...)
+	elts := m.elts[smallCollectionSize+1:]
+	if len(elts) != 2 || !sameValue(elts[0].value, values[0]) ||
+		elts[0].count.Cmp(Two) != 0 ||
+		!sameValue(elts[1].value, equalByKey{1, 0}) ||
+		elts[1].count.Cmp(Two) != 0 {
+		t.Errorf("expected ab and equalByKey{1, 0} twice each after the "+
+			"padding, got %v", elts)
+	}
+	// A valueIndex compares the first values it holds instead of hashing them,
+	// and hashes them when it holds more.
+	one, two, three := IntOf(1), IntOf(2), IntOf(3)
+	firsts := []interface{}{one, one, two, two, three, one, two, three}
+	few := MultiSetOf(append(firsts, padded()...)...)
+	for i, n := range []int{3, 3, 2} {
+		e := few.elts[i]
+		if !AreEqual(e.value, IntOf(i+1)) || e.count.Cmp(IntOf(n)) != 0 {
+			t.Errorf("expected 1, 2 and 3 three, three and two times, got %v",
+				few.elts[:3])
+			break
+		}
+	}
+	// Update compares counts by identity: unless the count it finds is the Int
+	// it is given, it stores the given ab in place of the equal one.
+	ab := SeqOfString("ab")
+	updated := m.Update(ab, Two)
+	if !sameValue(updated.elts[smallCollectionSize+1].value, ab) {
+		t.Errorf("expected Update to store the given ab, got %v", updated.elts)
 	}
 }
