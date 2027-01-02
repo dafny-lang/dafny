@@ -1,0 +1,4 @@
+git-issue-7154.dfy(12,13): Error: the decreases clause of lemma 'L' is not allowed to call 'F', because they are mutually recursive
+git-issue-7154.dfy(26,14): Error: the decreases clause of twostate lemma 'TL' is not allowed to call 'TF', because they are mutually recursive
+git-issue-7154.dfy(32,34): Error: the decreases clause of lemma 'Self' is not allowed to call 'Self', because they are mutually recursive
+3 resolution/type errors detected in git-issue-7154.dfy
