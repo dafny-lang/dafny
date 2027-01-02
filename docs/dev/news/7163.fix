@@ -1,0 +1,1 @@
+Revealing a labeled precondition of a two-state lemma inside an `old(...)` expression now refers to the current state of the lemma rather than the old state.

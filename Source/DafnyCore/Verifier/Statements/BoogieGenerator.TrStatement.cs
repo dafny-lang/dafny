@@ -265,7 +265,12 @@ public partial class BoogieGenerator {
         }
       case CallStmt callStmt:
         AddComment(builder, callStmt, "call statement");
-        TrCallStmt(callStmt, builder, locals, etran, null);
+        if (etran.UsesOldHeap) {
+          BuildWithHeapAs(callStmt.Origin, etran.HeapExpr, "StmtExpr#", locals, builder,
+            () => TrCallStmt(callStmt, builder, locals, etran, null));
+        } else {
+          TrCallStmt(callStmt, builder, locals, etran, null);
+        }
         break;
       case DividedBlockStmt blockStmt1: {
           var s = blockStmt1;
@@ -382,7 +387,12 @@ public partial class BoogieGenerator {
           break;
         }
       case ForallStmt forallStmt:
-        TrForallStmt(builder, locals, etran, forallStmt);
+        if (etran.UsesOldHeap && forallStmt.Kind == ForallStmt.BodyKind.Call) {
+          BuildWithHeapAs(forallStmt.Origin, etran.HeapExpr, "StmtExpr#", locals, builder,
+            () => TrForallStmt(builder, locals, etran, forallStmt));
+        } else {
+          TrForallStmt(builder, locals, etran, forallStmt);
+        }
         break;
       case CalcStmt calcStmt:
         TrCalcStmt(calcStmt, builder, locals, etran);
