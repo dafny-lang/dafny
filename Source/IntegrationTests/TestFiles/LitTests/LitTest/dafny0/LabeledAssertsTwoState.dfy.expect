@@ -1,0 +1,6 @@
+LabeledAssertsTwoState.dfy(13,0): Error: a postcondition could not be proved on this return path
+LabeledAssertsTwoState.dfy(12,19): Related location: this is the postcondition that could not be proved
+LabeledAssertsTwoState.dfy(22,2): Error: a postcondition could not be proved on this return path
+LabeledAssertsTwoState.dfy(20,19): Related location: this is the postcondition that could not be proved
+
+Dafny program verifier finished with 1 verified, 2 errors

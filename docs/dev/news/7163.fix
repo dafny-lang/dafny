@@ -1,0 +1,1 @@
+Fix unsoundness: for a labeled precondition `L` of a two-state lemma or function, `reveal L` inside `old(...)` now assumes the precondition in the current state; it used the previous state

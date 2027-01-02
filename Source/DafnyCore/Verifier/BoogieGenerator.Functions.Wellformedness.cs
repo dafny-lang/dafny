@@ -127,7 +127,7 @@ public partial class BoogieGenerator {
         builder.Add(new CommentCmd("Check well-formedness of preconditions, and then assume them"));
         foreach (AttributedExpression require in ConjunctsOf(f.Req)) {
           if (require.Label != null) {
-            require.Label.E = (f is TwoStateFunction ? ordinaryEtran : etran.Old).TrExpr(require.E);
+            require.Label.E = (f is TwoStateFunction ? ordinaryEtran.WithHeapVariable("current$Heap") : etran.Old).TrExpr(require.E);
             generator.CheckWellformed(require.E, wfo, locals, builder, etran);
           } else {
             generator.CheckWellformedAndAssume(require.E, wfo, locals, builder, etran, "requires clause");
