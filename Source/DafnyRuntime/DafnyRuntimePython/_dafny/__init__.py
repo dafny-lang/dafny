@@ -245,6 +245,9 @@ class Seq:
         return Seq(Concat(self.elems, other.elems), isStr=self.isStr and other.isStr)
 
     def __getitem__(self, key):
+        elems = self.elems
+        if type(key) is int and type(elems) is not Concat:
+            return elems[key]
         if isinstance(key, slice):
             start, stop, step = key.indices(len(self))
             elements = self.elems if isinstance(self.elems, Slice) else self.Elements
