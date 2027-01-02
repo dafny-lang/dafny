@@ -1,0 +1,5 @@
+git-issue-7155.dfy(30,2): Error: assertion could not be proved
+git-issue-7155.dfy(38,2): Error: assertion could not be proved
+git-issue-7155.dfy(46,2): Error: assertion could not be proved
+
+Dafny program verifier finished with 1 verified, 3 errors
