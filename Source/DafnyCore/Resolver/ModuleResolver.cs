@@ -2531,6 +2531,9 @@ namespace Dafny {
             var classMethod = (Method)member;
             var traitMethod = (Method)baseMember;
             classMethod.OverriddenMethod = traitMethod;
+            if (classMethod is ExtremeLemma extremeLemma) {
+              extremeLemma.PrefixLemma.OverriddenMethod = ((ExtremeLemma)traitMethod).PrefixLemma;
+            }
 
             CheckOverride_MethodParameters(classMethod, traitMethod, cl.ParentFormalTypeParametersToActuals);
 
@@ -2545,6 +2548,9 @@ namespace Dafny {
             var classFunction = (Function)member;
             var traitFunction = (Function)baseMember;
             classFunction.OverriddenFunction = traitFunction;
+            if (classFunction is ExtremePredicate extremePredicate) {
+              extremePredicate.PrefixPredicate.OverriddenFunction = ((ExtremePredicate)traitFunction).PrefixPredicate;
+            }
 
             CheckOverride_FunctionParameters(classFunction, traitFunction, cl.ParentFormalTypeParametersToActuals);
 
